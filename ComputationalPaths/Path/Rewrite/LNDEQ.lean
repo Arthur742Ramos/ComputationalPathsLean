@@ -120,6 +120,7 @@ noncomputable def toRwEq : RwEq (A := _) i.p i.q :=
     Rw (A := _) i.p i.q :=
   i.toRw
 
+/-- The two sides of an instantiated rule are rewrite equivalent. -/
 noncomputable def complete_to_rweq (i : Instantiation) :
     RwEq (A := _) i.p i.q :=
   i.toRwEq
@@ -140,6 +141,7 @@ noncomputable def complete_to_rweq (i : Instantiation) :
     i.p.toEq = i.q.toEq ∧ Rw (A := _) i.p i.q :=
   ⟨i.rw_sound, i.toRw⟩
 
+/-- The two sides of an instantiated rule are equal as proofs, and rewrite equivalent. -/
 noncomputable def sound_complete_rweq_bundle (i : Instantiation) :
     PProd (i.p.toEq = i.q.toEq) (RwEq (A := _) i.p i.q) :=
   ⟨i.rweq_sound, i.toRwEq⟩
@@ -180,6 +182,7 @@ noncomputable def sound_complete_rweq_bundle (i : Instantiation) :
     Rw (A := _) i.p i.q ∧ i.p.toEq = i.q.toEq :=
   ⟨i.toRw, i.rw_sound⟩
 
+/-- The pair of `sound_complete_rweq_bundle` in the other order. -/
 noncomputable def complete_sound_rweq_pair (i : Instantiation) :
     PProd (RwEq (A := _) i.p i.q) (i.p.toEq = i.q.toEq) :=
   ⟨i.toRwEq, i.rweq_sound⟩
@@ -200,36 +203,42 @@ section
 
 variable {A : Type u}
 
+/-- Rule `sr`: `symm (refl a)` rewrites to `refl a`. -/
 @[simp] noncomputable def instSr (a : A) : Instantiation :=
   { rule := Rule.sr
     , p := Path.symm (Path.refl a)
     , q := Path.refl a
     , step := Step.symm_refl (A := A) a }
 
+/-- Rule `ss`: `symm (symm p)` rewrites to `p`. -/
 @[simp] noncomputable def instSs {a b : A} (p : Path a b) : Instantiation :=
   { rule := Rule.ss
     , p := Path.symm (Path.symm p)
     , q := p
     , step := Step.symm_symm (A := A) (p := p) }
 
+/-- Rule `tr`: `trans p (symm p)` rewrites to `refl x`. -/
 @[simp] noncomputable def instTr {x y : A} (p : Path x y) : Instantiation :=
   { rule := Rule.tr
     , p := Path.trans p (Path.symm p)
     , q := Path.refl x
     , step := Step.trans_symm (A := A) (p := p) }
 
+/-- Rule `tsr`: `trans (symm p) p` rewrites to `refl y`. -/
 @[simp] noncomputable def instTsr {x y : A} (p : Path x y) : Instantiation :=
   { rule := Rule.tsr
     , p := Path.trans (Path.symm p) p
     , q := Path.refl y
     , step := Step.symm_trans (A := A) (p := p) }
 
+/-- Rule `rrr`: `trans p (refl y)` rewrites to `p`. -/
 @[simp] noncomputable def instRrr {x y : A} (p : Path x y) : Instantiation :=
   { rule := Rule.rrr
     , p := Path.trans p (Path.refl y)
     , q := p
     , step := Step.trans_refl_right (A := A) (p := p) }
 
+/-- Rule `lrr`: `trans (refl x) p` rewrites to `p`. -/
 @[simp] noncomputable def instLrr {x y : A} (p : Path x y) : Instantiation :=
   { rule := Rule.lrr
     , p := Path.trans (Path.refl x) p
@@ -240,18 +249,21 @@ end
 
 section
 
+/-- Rule `slr`: left substitution into a reflexive path is the image of `p` under the context. -/
 @[simp] noncomputable def instSlr (C : Context A B) {a₁ a₂ : A} (p : Path a₁ a₂) : Instantiation :=
   { rule := Rule.slr
     , p := Context.substLeft (A := A) (B := B) C (Path.refl (C.fill a₁)) p
     , q := Context.map (A := A) (B := B) C p
     , step := Step.context_subst_left_refl_left (A := A) (B := B) (C := C) (p := p) }
 
+/-- Rule `srr`: right substitution into a reflexive path is the image of `p` under the context. -/
 @[simp] noncomputable def instSrr (C : Context A B) {a₁ a₂ : A} (p : Path a₁ a₂) : Instantiation :=
   { rule := Rule.srr
     , p := Context.substRight (A := A) (B := B) C p (Path.refl (C.fill a₂))
     , q := Context.map (A := A) (B := B) C p
     , step := Step.context_subst_right_refl_right (A := A) (B := B) (C := C) (p := p) }
 
+/-- Rule `slss`: an inner left substitution of a reflexive path can be dropped. -/
 @[simp] noncomputable def instSlss (C : Context A B) {x : B} {a₁ a₂ : A}
     (r : Path x (C.fill a₁)) (p : Path a₁ a₂) : Instantiation :=
   { rule := Rule.slss
@@ -261,6 +273,7 @@ section
     , step := Step.context_subst_left_idempotent (A := A) (B := B)
         (C := C) (r := r) (p := p) }
 
+/-- Rule `slsss`: rule `slss` under `symm`. -/
 @[simp] noncomputable def instSlsss (C : Context A B) {x : B} {a₁ a₂ : A}
     (r : Path x (C.fill a₁)) (p : Path a₁ a₂) : Instantiation :=
   { rule := Rule.slsss
@@ -273,6 +286,7 @@ section
           (Step.context_subst_left_idempotent (A := A) (B := B)
             (C := C) (r := r) (p := p)) }
 
+/-- Rule `srsr`: an inner right substitution of a reflexive path can be dropped. -/
 @[simp] noncomputable def instSrsr (C : Context A B) {a₁ a₂ : A} {y : B}
     (p : Path a₁ a₂) (t : Path (C.fill a₂) y) : Instantiation :=
   { rule := Rule.srsr
@@ -282,6 +296,7 @@ section
     , step := Step.context_subst_right_cancel_inner (A := A)
         (B := B) (C := C) (p := p) (t := t) }
 
+/-- Rule `srrrr`: an outer right substitution of a reflexive path can be dropped. -/
 @[simp] noncomputable def instSrrrr (C : Context A B) {a₁ a₂ : A} {y : B}
     (p : Path a₁ a₂) (t : Path (C.fill a₂) y) : Instantiation :=
   { rule := Rule.srrrr
@@ -291,6 +306,7 @@ section
     , step := Step.context_subst_right_cancel_outer (A := A)
         (B := B) (C := C) (p := p) (t := t) }
 
+/-- Rule `tsbll`: `trans r (map C p)` rewrites to the left substitution of `p` after `r`. -/
 @[simp] noncomputable def instTsbll (C : Context A B) {x : B} {a₁ a₂ : A}
     (r : Path x (C.fill a₁)) (p : Path a₁ a₂) : Instantiation :=
   { rule := Rule.tsbll
@@ -299,6 +315,7 @@ section
     , step := Step.context_subst_left_beta (A := A) (B := B)
         (C := C) (r := r) (p := p) }
 
+/-- Rule `tsbrl`: `trans (map C p) t` rewrites to the right substitution of `p` before `t`. -/
 @[simp] noncomputable def instTsbrl (C : Context A B) {a₁ a₂ : A} {y : B}
     (p : Path a₁ a₂) (t : Path (C.fill a₂) y) : Instantiation :=
   { rule := Rule.tsbrl
@@ -307,6 +324,8 @@ section
     , step := Step.context_subst_right_beta (A := A) (B := B)
         (C := C) (p := p) (t := t) }
 
+/-- Rule `tsblr`: a left substitution followed by `t` rewrites to `r` followed by a right
+substitution. -/
 @[simp] noncomputable def instTsblr (C : Context A B) {x : B} {a₁ a₂ : A} {y : B}
     (r : Path x (C.fill a₁)) (p : Path a₁ a₂) (t : Path (C.fill a₂) y) : Instantiation :=
   { rule := Rule.tsblr
@@ -315,6 +334,7 @@ section
     , step := Step.context_subst_left_assoc (A := A) (B := B)
         (C := C) (r := r) (p := p) (t := t) }
 
+/-- Rule `tsbrr`: composition after a right substitution moves inside it. -/
 @[simp] noncomputable def instTsbrr (C : Context A B) {a₁ a₂ : A} {y z : B}
     (p : Path a₁ a₂) (t : Path (C.fill a₂) y) (u : Path y z) : Instantiation :=
   { rule := Rule.tsbrr
@@ -329,6 +349,7 @@ section
 
 variable {A : Type u} {B : Type u}
 
+/-- Rule `mx2l1`: the first projection of a path of pairs rewrites to its first component. -/
 @[simp] noncomputable def instMx2l1 {a₁ a₂ : A} {b₁ b₂ : B}
   (p : Path a₁ a₂) (q : Path b₁ b₂) : Instantiation :=
   { rule := Rule.mx2l1
@@ -337,6 +358,7 @@ variable {A : Type u} {B : Type u}
     , q := p
     , step := Step.prod_fst_beta (A := A) (B := B) (p := p) (q := q) }
 
+/-- Rule `mx2l2`. In this encoding it is the same instance as `mx2l1`. -/
 @[simp] noncomputable def instMx2l2 {a₁ a₂ : A} {b₁ b₂ : B}
     (p : Path a₁ a₂) (q : Path b₁ b₂) : Instantiation :=
   { rule := Rule.mx2l2
@@ -345,6 +367,7 @@ variable {A : Type u} {B : Type u}
     , q := p
     , step := Step.prod_fst_beta (A := A) (B := B) (p := p) (q := q) }
 
+/-- Rule `mx2r1`: the second projection of a path of pairs rewrites to its second component. -/
 @[simp] noncomputable def instMx2r1 {a₁ a₂ : A} {b₁ b₂ : B}
     (p : Path a₁ a₂) (q : Path b₁ b₂) : Instantiation :=
   { rule := Rule.mx2r1
@@ -354,6 +377,7 @@ variable {A : Type u} {B : Type u}
     , step := Step.prod_snd_beta (A := B) (B := A)
         (p := p) (q := q) }
 
+/-- Rule `mx2r2`: rule `mx2r1` with a reflexive first component. -/
 @[simp] noncomputable def instMx2r2 {a : A} {b₁ b₂ : B}
     (q : Path b₁ b₂) : Instantiation :=
   { rule := Rule.mx2r2
@@ -364,6 +388,7 @@ variable {A : Type u} {B : Type u}
     , step := Step.prod_snd_beta (A := B) (B := A)
         (p := Path.refl a) (q := q) }
 
+/-- Rule `mxetaProd`: the pair of the two projections of `p` rewrites to `p`. -/
 @[simp] noncomputable def instMxetaProd {α β : Type u}
     {a₁ a₂ : α} {b₁ b₂ : β}
     (p : Path (A := Prod α β) (a₁, b₁) (a₂, b₂)) : Instantiation :=
@@ -378,6 +403,7 @@ section
 
 variable {A : Type u} {α β : Type u}
 
+/-- Rule `mx3l`: case analysis on the image of `p` under `Sum.inl` rewrites to the left branch. -/
 @[simp] noncomputable def instMx3l {a₁ a₂ : α} (f : α → A) (g : β → A)
     (p : Path a₁ a₂) : Instantiation :=
   let h : Sum α β → A := fun
@@ -394,6 +420,7 @@ variable {A : Type u} {α β : Type u}
           (Step.sum_rec_inl_beta (A := A) (α := α) (β := β)
             (f := f) (g := g) (p := p)) }
 
+/-- Rule `mx3r`: case analysis on the image of `p` under `Sum.inr` rewrites to the right branch. -/
 @[simp] noncomputable def instMx3r {b₁ b₂ : β} (f : α → A) (g : β → A)
     (p : Path b₁ b₂) : Instantiation :=
   let h : Sum α β → A := fun
@@ -410,6 +437,7 @@ variable {A : Type u} {α β : Type u}
           (Step.sum_rec_inr_beta (A := A) (α := α) (β := β)
             (f := f) (g := g) (p := p)) }
 
+/-- Rule `mxcase`: a rewrite step may be made under case analysis on a sum. -/
 @[simp] noncomputable def instMxcase {a₁ a₂ : Sum α β}
     (f : α → A) (g : β → A)
     {p q : Path a₁ a₂} (h : Step (A := Sum α β) p q) : Instantiation :=
@@ -420,6 +448,7 @@ variable {A : Type u} {α β : Type u}
     , step := Step.context_congr (A := Sum α β) (B := A)
         (C := C) (p := p) (q := q) h }
 
+/-- Rule `sx`: `symm` moves inside the image under `Sum.inl`. -/
 @[simp] noncomputable def instSx {a₁ a₂ : α}
     (p : Path a₁ a₂) : Instantiation :=
   let C : Context α (Sum α β) := ⟨fun a => Sum.inl a⟩
@@ -429,6 +458,7 @@ variable {A : Type u} {α β : Type u}
     , step := Step.context_map_symm (A := α) (B := Sum α β)
         (C := C) (p := p) }
 
+/-- Rule `sxss`: `symm` of a pair of paths rewrites to the pair of the inverses. -/
 @[simp] noncomputable def instSxss {a₁ a₂ : α} {b₁ b₂ : β}
     (p : Path a₁ a₂) (q : Path b₁ b₂) : Instantiation :=
   { rule := Rule.sxss
@@ -436,6 +466,7 @@ variable {A : Type u} {α β : Type u}
     , q := Path.prodMk (Path.symm p) (Path.symm q)
     , step := Step.prod_mk_symm (A := α) (B := β) (p := p) (q := q) }
 
+/-- Rule `smcase`: `symm` moves inside case analysis on a sum. -/
 @[simp] noncomputable def instSmcase {a₁ a₂ : Sum α β}
     (f : α → A) (g : β → A)
     (p : Path a₁ a₂) : Instantiation :=
@@ -446,6 +477,7 @@ variable {A : Type u} {α β : Type u}
     , step := Step.context_map_symm (A := Sum α β) (B := A)
         (C := C) (p := p) }
 
+/-- Rule `mxlam`: evaluating a pointwise path of functions at `a` rewrites to the path at `a`. -/
 @[simp] noncomputable def instMxlam {f g : α → A} (p : ∀ x : α, Path (f x) (g x)) (a : α) : Instantiation :=
   { rule := Rule.mxlam
     , p := Path.congrArg (fun h : α → A => h a)
@@ -454,6 +486,7 @@ variable {A : Type u} {α β : Type u}
     , step := Step.fun_app_beta (A := A) (α := α) (f := f) (g := g)
         (p := p) (a := a) }
 
+/-- Rule `smss`: `symm` of a pointwise path of functions rewrites to the pointwise inverse. -/
 @[simp] noncomputable def instSmss {f g : α → A}
     (p : ∀ x : α, Path (f x) (g x)) : Instantiation :=
   { rule := Rule.smss
@@ -462,6 +495,7 @@ variable {A : Type u} {α β : Type u}
     , step := Step.lam_congr_symm (α := α) (β := A)
         (f := f) (g := g) (p := p) }
 
+/-- Rule `mxetaFun`: the pointwise path of the evaluations of `p` rewrites to `p`. -/
 @[simp] noncomputable def instMxetaFun {α β : Type u}
     {f g : α → β} (p : Path f g) : Instantiation :=
   { rule := Rule.mxetaFun
@@ -475,6 +509,8 @@ section
 
 variable {A : Type u} {B : A → Type u}
 
+/-- Rule `mxsigmaFst`: the first projection of a path of dependent pairs rewrites to the one-step
+path of its first component. -/
 @[simp] noncomputable def instMxsigmaFst {a₁ a₂ : A} {b₁ : B a₁} {b₂ : B a₂}
     (p : Path a₁ a₂)
     (q : Path (Path.transport (A := A) (D := fun a => B a) p b₁) b₂) : Instantiation :=
@@ -484,6 +520,8 @@ variable {A : Type u} {B : A → Type u}
     , step := Step.sigma_fst_beta (A := A) (B := B)
         (p := p) (q := q) }
 
+/-- Rule `mxsigmaSnd`: the second projection of a path of dependent pairs rewrites to a one-step
+path. -/
 @[simp] noncomputable def instMxsigmaSnd {a₁ a₂ : A} {b₁ : B a₁} {b₂ : B a₂}
     (p : Path a₁ a₂)
     (q : Path (Path.transport (A := A) (D := fun a => B a) p b₁) b₂) : Instantiation :=
@@ -496,6 +534,7 @@ variable {A : Type u} {B : A → Type u}
     , step := Step.sigma_snd_beta (A₀ := A) (B := B)
         (p := p) (q := q) }
 
+/-- Rule `mxetaSigma`: the dependent pair of the two projections of `p` rewrites to `p`. -/
 @[simp] noncomputable def instMxetaSigma {a₁ a₂ : A} {b₁ : B a₁} {b₂ : B a₂}
     (p : Path (A := Sigma B) ⟨a₁, b₁⟩ ⟨a₂, b₂⟩) : Instantiation :=
   { rule := Rule.mxetaSigma
@@ -503,6 +542,7 @@ variable {A : Type u} {B : A → Type u}
     , q := p
     , step := Step.sigma_eta (A := A) (B := B) (p := p) }
 
+/-- Rule `smsigma`: `symm` moves inside the image under a dependent context. -/
 @[simp] noncomputable def instSmsigma (C : DepContext A B)
     {a₁ a₂ : A} (p : Path a₁ a₂) : Instantiation :=
   { rule := Rule.smsigma
@@ -517,6 +557,7 @@ section
 
 variable {A : Type u} {B : Type u}
 
+/-- Rule `smfst`: `symm` moves inside the first projection. -/
 @[simp] noncomputable def instSmfst {a₁ a₂ : Prod A B}
     (p : Path a₁ a₂) : Instantiation :=
   let C : Context (Prod A B) A := ⟨Prod.fst⟩
@@ -526,6 +567,7 @@ variable {A : Type u} {B : Type u}
     , step := Step.context_map_symm (A := Prod A B) (B := A)
         (C := C) (p := p) }
 
+/-- Rule `smsnd`: `symm` moves inside the second projection. -/
 @[simp] noncomputable def instSmsnd {a₁ a₂ : Prod A B}
     (p : Path a₁ a₂) : Instantiation :=
   let C : Context (Prod A B) B := ⟨Prod.snd⟩
@@ -541,12 +583,14 @@ section
 
 variable {A : Type u}
 
+/-- Rule `stss`: `symm (trans p q)` rewrites to `trans (symm q) (symm p)`. -/
 @[simp] noncomputable def instStss {a b c : A} (p : Path a b) (q : Path b c) : Instantiation :=
   { rule := Rule.stss
     , p := Path.symm (Path.trans p q)
     , q := Path.trans (Path.symm q) (Path.symm p)
     , step := Step.symm_trans_congr (A := A) (p := p) (q := q) }
 
+/-- Rule `ssbl`: rule `tsbll` under `symm`. -/
 @[simp] noncomputable def instSsbl (C : Context A B) {x : B} {a₁ a₂ : A}
     (r : Path x (C.fill a₁)) (p : Path a₁ a₂) : Instantiation :=
   { rule := Rule.ssbl
@@ -557,6 +601,7 @@ variable {A : Type u}
           (Step.context_subst_left_beta (A := A) (B := B)
             (C := C) (r := r) (p := p)) }
 
+/-- Rule `ssbr`: rule `tsbrl` under `symm`. -/
 @[simp] noncomputable def instSsbr (C : Context A B) {a₁ a₂ : A} {y : B}
     (p : Path a₁ a₂) (t : Path (C.fill a₂) y) : Instantiation :=
   { rule := Rule.ssbr
@@ -567,12 +612,15 @@ variable {A : Type u}
           (Step.context_subst_right_beta (A := A) (B := B)
             (C := C) (p := p) (t := t)) }
 
+/-- Rule `tt`: `trans (trans p q) r` rewrites to `trans p (trans q r)`. -/
 @[simp] noncomputable def instTt {a b c d : A} (p : Path a b) (q : Path b c) (r : Path c d) : Instantiation :=
   { rule := Rule.tt
     , p := Path.trans (Path.trans p q) r
     , q := Path.trans p (Path.trans q r)
     , step := Step.trans_assoc (A := A) (p := p) (q := q) (r := r) }
 
+/-- Rule `ttsv`: the image of `p` followed by the image of its inverse is collected into one image.
+-/
 @[simp] noncomputable def instTtsv (C : Context A B) {a₁ a₂ : A} {y : B}
     (p : Path a₁ a₂) (v : Path (C.fill a₁) y) : Instantiation :=
   { rule := Rule.ttsv
@@ -587,6 +635,7 @@ variable {A : Type u}
     , step := Step.context_tt_cancel_left (A := A) (B := B)
         (C := C) (p := p) (v := v) }
 
+/-- Rule `tstu`: the same as `ttsv`, with a path before the two images instead of after them. -/
 @[simp] noncomputable def instTstu (C : Context A B) {a₁ a₂ : A} {x : B}
     (p : Path a₁ a₂) (v : Path x (C.fill a₁)) : Instantiation :=
   { rule := Rule.tstu
@@ -655,6 +704,7 @@ end Builder
 
 /-! ## Local peak closure lemmas (bridge to confluence proofs) -/
 
+/-- The two targets of a one-step peak are rewrite equivalent. -/
 @[simp] noncomputable def peak_rweq_of_steps {A : Type u} {a b : A}
     {p q r : Path a b}
     (hq : Step (A := A) p q) (hr : Step (A := A) p r) :
@@ -682,6 +732,7 @@ end Builder
   refine ⟨normalize_isNormal q, ?_⟩
   simp
 
+/-- The overlap of rules `tt` and `rrr`, closed through its peak. -/
 noncomputable def critical_pair_tt_rrr_via_peak {A : Type u} {a b c : A}
     (p : Path a b) (q : Path b c) :
     RwEq
@@ -692,6 +743,7 @@ noncomputable def critical_pair_tt_rrr_via_peak {A : Type u} {a b c : A}
       (r := Path.refl c)).step)
     (hr := (Builder.instRrr (A := A) (p := Path.trans p q)).step)
 
+/-- The overlap of rules `tt` and `lrr`, closed through its peak. -/
 noncomputable def critical_pair_tt_lrr_via_peak {A : Type u} {a b c : A}
     (q : Path a b) (r : Path b c) :
     RwEq
@@ -702,6 +754,7 @@ noncomputable def critical_pair_tt_lrr_via_peak {A : Type u} {a b c : A}
       (q := q) (r := r)).step)
     (hr := (Builder.instLrr (A := A) (p := Path.trans q r)).step)
 
+/-- The overlap of rules `tt` and `rrr`, closed by one step. -/
 noncomputable def critical_pair_tt_rrr_rweq {A : Type u} {a b c : A}
     (p : Path a b) (q : Path b c) :
     RwEq
@@ -711,6 +764,7 @@ noncomputable def critical_pair_tt_rrr_rweq {A : Type u} {a b c : A}
   exact rweq_of_step
     (Step.trans_congr_right (p := p) (Step.trans_refl_right (p := q)))
 
+/-- The overlap of rules `tt` and `lrr`, closed by one step. -/
 noncomputable def critical_pair_tt_lrr_rweq {A : Type u} {a b c : A}
     (q : Path a b) (r : Path b c) :
     RwEq

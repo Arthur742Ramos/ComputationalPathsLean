@@ -18,6 +18,7 @@ namespace ComputationalPaths.Path.GeometricTopology.CertifiedTorusPreimage.Coupl
 open Matrix FiniteTorusWinding
 open ComputationalPaths.Path.Algebra.CertifiedIntegerMatrixPreimage
 
+/-- The integer matrix of the example. -/
 def observations : Mat 4 3 := ![![2, 4, 0], ![0, 3, 3], ![2, 7, 3], ![4, 8, 0]]
 
 theorem two_constraints (a b : ℤ) (x : Vec 3) :

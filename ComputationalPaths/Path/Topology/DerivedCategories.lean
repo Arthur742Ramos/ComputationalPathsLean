@@ -100,6 +100,7 @@ theorem derivedstep_toEq {A : Type u} {a b : A} {p q : Path a b}
   | shift_compose σ τ p => rfl
   | triangle_rotate p q => rfl
 
+/-- A step in the derived category is a rewrite equivalence. -/
 noncomputable def derivedstep_rweq {A : Type u} {a b : A} {p q : Path a b}
     (h : DerivedStep p q) : RwEq p q := by
   cases h with

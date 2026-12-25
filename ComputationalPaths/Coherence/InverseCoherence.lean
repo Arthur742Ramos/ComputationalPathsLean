@@ -29,20 +29,24 @@ universe u
 variable {A : Type u}
 variable {a b c : A}
 
+/-- The inverse of a path is a left inverse up to `RwEq`. -/
 noncomputable def symm_weak_inverse_left (p : Path a b) :
     RwEq (Path.trans (Path.symm p) p) (Path.refl b) :=
   rweq_cmpA_inv_left p
 
+/-- The inverse of a path is a right inverse up to `RwEq`. -/
 noncomputable def symm_weak_inverse_right (p : Path a b) :
     RwEq (Path.trans p (Path.symm p)) (Path.refl a) :=
   rweq_cmpA_inv_right p
 
+/-- A path and its inverse cancel in front of another path. -/
 noncomputable def zig_identity (p : Path a b) (q : Path a c) :
     RwEq (Path.trans (Path.trans p (Path.symm p)) q) q :=
   rweq_trans
     (rweq_trans_congr_left q (symm_weak_inverse_right p))
     (rweq_cmpA_refl_left q)
 
+/-- The inverse of a path and the path cancel after another path. -/
 noncomputable def zag_identity {d : A} (p : Path a b) (q : Path d b) :
     RwEq (Path.trans q (Path.trans (Path.symm p) p)) q :=
   rweq_trans

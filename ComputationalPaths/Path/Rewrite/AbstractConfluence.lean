@@ -36,6 +36,7 @@ universe u
 
 /-! ## Abstract confluence infrastructure -/
 
+/-- The reflexive-transitive closure of a relation. -/
 inductive RTC {α : Type u} (R : α → α → Prop) : α → α → Prop
   | refl (a : α) : RTC R a a
   | step {a b c : α} : R a b → RTC R b c → RTC R a c
@@ -73,12 +74,15 @@ theorem cases_head {a b : α} (h : RTC R a b) :
 
 end RTC
 
+/-- Every one-step peak can be joined by finitely many steps. -/
 noncomputable def LocallyConfluent {α : Type u} (R : α → α → Prop) : Prop :=
   ∀ a b c, R a b → R a c → ∃ d, RTC R b d ∧ RTC R c d
 
+/-- Every peak of finitely many steps can be joined. -/
 noncomputable def Confluent {α : Type u} (R : α → α → Prop) : Prop :=
   ∀ a b c, RTC R a b → RTC R a c → ∃ d, RTC R b d ∧ RTC R c d
 
+/-- Every one-step peak can be joined by one step on each side. -/
 noncomputable def Diamond {α : Type u} (R : α → α → Prop) : Prop :=
   ∀ a b c, R a b → R a c → ∃ d, R b d ∧ R c d
 
@@ -115,6 +119,7 @@ section PathLayer
 
 variable {A : Type u} {a b : A}
 
+/-- One rewrite step between paths, as a relation in `Prop`. -/
 abbrev StepRel : Path a b → Path a b → Prop :=
   fun p q => Nonempty (Path.Step p q)
 
@@ -136,10 +141,12 @@ theorem rw_of_rtc {p q : Path a b}
       rcases hpq with ⟨hpq⟩
       exact rw_trans (Rw.tail (Rw.refl _) hpq) ih
 
+/-- Every peak of two `Step`s can be joined by `Rw`. -/
 noncomputable def StepLocallyConfluent : Prop :=
   ∀ p q r : Path a b, StepRel (A := A) (a := a) (b := b) p q →
     StepRel (A := A) (a := a) (b := b) p r → ∃ m, Rw q m ∧ Rw r m
 
+/-- Every peak of two `Rw`s can be joined by `Rw`. -/
 noncomputable def StepConfluent : Prop :=
   ∀ p q r : Path a b, Rw p q → Rw p r → ∃ m, Rw q m ∧ Rw r m
 

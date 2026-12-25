@@ -438,15 +438,19 @@ namespace Wedge
 variable {A : Type u} {B : Type u}
 variable {a₀ : A} {b₀ : B}
 
+/-- The inclusion of the left summand in a wedge. -/
 noncomputable def inl (a : A) : Wedge A B a₀ b₀ :=
   Pushout.inl (A := A) (B := B) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀) a
 
+/-- The inclusion of the right summand in a wedge. -/
 noncomputable def inr (b : B) : Wedge A B a₀ b₀ :=
   Pushout.inr (A := A) (B := B) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀) b
 
+/-- The base point of a wedge. -/
 noncomputable def wedgeBasepoint : Wedge A B a₀ b₀ :=
   inl (A := A) (B := B) (a₀ := a₀) (b₀ := b₀) a₀
 
+/-- The path in a wedge between the two images of the base point. -/
 noncomputable def glue : Path (inl (A := A) (B := B) (a₀ := a₀) (b₀ := b₀) a₀)
     (inr (A := A) (B := B) (a₀ := a₀) (b₀ := b₀) b₀) :=
   Pushout.glue (A := A) (B := B) (C := PUnit') (f := fun _ => a₀) (g := fun _ => b₀) PUnit'.unit

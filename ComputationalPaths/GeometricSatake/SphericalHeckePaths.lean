@@ -133,10 +133,12 @@ noncomputable def normalizeStep {X Y : HeckeObject} (r : SphericalHeckeRewrite X
     Path.Step (Path.trans r.toPath (Path.refl Y)) r.toPath :=
   Path.Step.trans_refl_right r.toPath
 
+/-- The path `toPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def normalize_rweq {X Y : HeckeObject} (r : SphericalHeckeRewrite X Y) :
     RwEq (Path.trans r.toPath (Path.refl Y)) r.toPath :=
   rweq_of_step (normalizeStep r)
 
+/-- The inverse of `toPath`, composed with it, is trivial. -/
 noncomputable def cancel_rweq {X Y : HeckeObject} (r : SphericalHeckeRewrite X Y) :
     RwEq (Path.trans (Path.symm r.toPath) r.toPath) (Path.refl Y) :=
   rweq_cmpA_inv_left r.toPath
@@ -167,6 +169,7 @@ noncomputable def leadingConvolutionMonoid : HeckeObjectMonoidPathData where
   rightUnitPath := rightUnitPath
   fusionNormalizePath := fusionNormalizePath
 
+/-- The path `fusionNormalizePath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def fusionNormalize_rweq (X Y : HeckeObject) :
     RwEq
       (Path.trans (leadingConvolutionMonoid.fusionNormalizePath X Y)

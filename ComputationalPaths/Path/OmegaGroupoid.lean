@@ -142,6 +142,7 @@ inductive Derivation₂ {a b : A} : Path a b → Path a b → Type (u + 2) where
 
 namespace Derivation₂
 
+/-- The number of constructors in a 2-cell, not counting reflexivity. -/
 noncomputable def depth {p q : Path a b} : Derivation₂ p q → Nat
   | .refl _ => 0
   | .step _ => 1
@@ -217,6 +218,7 @@ def derivation₂_of_stepstar {p q : Path a b} :
 
 /-! ## Horizontal Composition (Whiskering) -/
 
+/-- Compose a 2-cell with a path on the left. -/
 noncomputable def whiskerLeft {a b c : A} (f : Path a b) {p q : Path b c}
     (α : Derivation₂ p q) : Derivation₂ (Path.trans f p) (Path.trans f q) :=
   match α with
@@ -225,6 +227,7 @@ noncomputable def whiskerLeft {a b c : A} (f : Path a b) {p q : Path b c}
   | .inv d => .inv (whiskerLeft f d)
   | .vcomp d₁ d₂ => .vcomp (whiskerLeft f d₁) (whiskerLeft f d₂)
 
+/-- Compose a 2-cell with a path on the right. -/
 noncomputable def whiskerRight {a b c : A} {p q : Path a b}
     (α : Derivation₂ p q) (g : Path b c) : Derivation₂ (Path.trans p g) (Path.trans q g) :=
   match α with
@@ -233,6 +236,7 @@ noncomputable def whiskerRight {a b c : A} {p q : Path a b}
   | .inv d => .inv (whiskerRight d g)
   | .vcomp d₁ d₂ => .vcomp (whiskerRight d₁ g) (whiskerRight d₂ g)
 
+/-- Horizontal composition of 2-cells: whisker `α` on the right, then `β` on the left. -/
 noncomputable def hcomp {a b c : A} {p p' : Path a b} {q q' : Path b c}
     (α : Derivation₂ p p') (β : Derivation₂ q q') :
     Derivation₂ (Path.trans p q) (Path.trans p' q') :=
@@ -361,6 +365,7 @@ inductive Derivation₃ {a b : A} {p q : Path a b} :
 
 namespace Derivation₃
 
+/-- The number of constructors in a 3-cell, not counting reflexivity. -/
 noncomputable def depth {p q : Path a b} {d₁ d₂ : Derivation₂ p q} : Derivation₃ d₁ d₂ → Nat
   | .refl _ => 0
   | .step _ => 1
@@ -2528,6 +2533,7 @@ noncomputable def strict_loop_via_inverse {p : Path a b}
       (inv_congr₃ hInv)
       (to_normal_form_inv₃ (.refl p)))
 
+/-- Contract a strict normal loop to the reflexive cell. The number is fuel for the recursion. -/
 noncomputable def strict_loop_contract_go {p : Path a b} :
     Nat → (d : Derivation₂ p p) → StrictNormalForm d → Derivation₃ d (.refl p)
   | 0, d, hd =>
@@ -3055,6 +3061,7 @@ noncomputable def connect_strict_nonloop {p q : Path a b}
     Derivation₃ d₁ d₂ := by
   exact connect_strict_structural d₁ d₂ h₁ h₂
 
+/-- A 3-cell between any two strict normal forms with the same ends. -/
 noncomputable def connect_strict {p q : Path a b}
     {d₁ d₂ : Derivation₂ p q}
     (h₁ : StrictNormalForm d₁) (h₂ : StrictNormalForm d₂) :
@@ -3101,6 +3108,7 @@ noncomputable def to_core_normal_form₃ {p q : Path a b}
     (d : Derivation₂ p q) : Derivation₃ d (normalize d).1 := by
   simpa [normalize_val] using (to_normal_form₃ d)
 
+/-- A 3-cell between any two parallel 2-cells. -/
 noncomputable def contractibility₃ {p q : Path a b}
     (d₁ d₂ : Derivation₂ p q) : Derivation₃ d₁ d₂ := by
   let loop : Derivation₂ p p := .vcomp d₁ (.inv d₂)
@@ -3218,6 +3226,7 @@ noncomputable def whiskerRight₄ {a b : A} {p q : Path a b} {d₁ d₂ d₃ : D
   | .inv α => .inv (whiskerRight₄ α c)
   | .vcomp α β => .vcomp (whiskerRight₄ α c) (whiskerRight₄ β c)
 
+/-- The number of constructors in a 4-cell, not counting reflexivity. -/
 noncomputable def depth {p q : Path a b} {d₁ d₂ : Derivation₂ p q}
     {m₁ m₂ : Derivation₃ d₁ d₂} : Derivation₄ m₁ m₂ → Nat
   | .refl _ => 0

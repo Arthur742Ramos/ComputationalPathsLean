@@ -75,6 +75,7 @@ theorem abelRel_equiv {A : Type u} {a : A} :
   symm := AbelRel.symm
   trans := AbelRel.trans
 
+/-- The abelianized relation on loops, as a setoid. -/
 noncomputable def abelSetoid (A : Type u) (a : A) : Setoid (Loop A a) where
   r := AbelRel
   iseqv := abelRel_equiv
@@ -429,6 +430,7 @@ structure HurewiczTheoremWitness (A : Type u) (a : A) where
   kernel : ∀ α, map α = h1One a ↔ InCommutatorSubgroup α
   target_abelian : ∀ x y : H₁ A a, h1Mul x y = h1Mul y x
 
+/-- The Hurewicz theorem in dimension one. -/
 noncomputable def hurewiczTheorem (A : Type u) (a : A) : HurewiczTheoremWitness A a where
   map := hurewiczMap A a
   map_mul := hurewiczMap_mul
@@ -623,6 +625,7 @@ structure HigherHurewiczWitness (A : Type u) (a : A) where
   simply_connected : IsSimplyConnected A a
   map : Pi2 A a → H₂ A
 
+/-- The Hurewicz map in dimension two for a simply connected type. -/
 noncomputable def higherHurewicz {A : Type u} {a : A}
     (hsc : IsSimplyConnected A a) : HigherHurewiczWitness A a where
   simply_connected := hsc
@@ -653,6 +656,7 @@ structure HurewiczPackage (A : Type u) (a : A) where
   dim1 : HurewiczTheoremWitness A a
   h1Group : H1GroupWitness A a
 
+/-- The Hurewicz theorem in dimension one, together with the group structure on `H1`. -/
 noncomputable def hurewiczPackage (A : Type u) (a : A) : HurewiczPackage A a where
   dim1 := hurewiczTheorem A a
   h1Group := h1GroupWitness A a

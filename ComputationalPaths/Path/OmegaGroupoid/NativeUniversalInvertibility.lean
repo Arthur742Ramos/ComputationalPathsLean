@@ -54,6 +54,7 @@ noncomputable def cancelRight (C : BoundaryOperations A) {n : Nat}
     (C.target_compose _ _ _).trans ((NativeTower.target_reverse p).trans (C.target_identity _).symm)
   exact ⟨NativeTower.fillPositive l r hs ht, NativeTower.fillPositive_boundary l r hs ht⟩
 
+/-- A cell from the inverse of `p` followed by `p` to the identity, for any such operations. -/
 noncomputable def cancelLeft (C : BoundaryOperations A) {n : Nat}
     (p : NativeTower.Cell A (n + 1)) :
     { r : NativeTower.Cell A (n + 2) //
@@ -169,9 +170,11 @@ theorem binaryDiagram_top_target (G : GlobularSet.{u + 1}) {n : Nat}
     ((heq_of_eq hc).trans (Pasting.CutBoundary.target_top (Pasting.globular G) (Pasting.singleton q))))).trans
     (Pasting.target_singleton G q)
 
+/-- The shape of an identity: a cell of dimension `n`, seen in dimension `n + 1`. -/
 def identityShape (n : Nat) : Pasting (n + 1) GlobularSet.terminal.{u + 1} :=
   Pasting.identity (Pasting.singleton (n := n) PUnit.unit)
 
+/-- The shape of a composite of two cells in the adjacent dimension. -/
 noncomputable def binaryShape (n : Nat) : Pasting (n + 1) GlobularSet.terminal.{u + 1} :=
   binaryDiagramOn GlobularSet.terminal (Pasting.Cut.top n) PUnit.unit PUnit.unit
     (@Subsingleton.elim PUnit _ _ _)
@@ -218,10 +221,12 @@ theorem composeInput_arity (S : OperadicSystem A) {n : Nat} (p q : NativeTower.C
     (binaryDiagramOn_map (GlobularSet.terminalMap (carrier A)) (Pasting.Cut.top n) p q
       (top_matching p q h) (@Subsingleton.elim PUnit _ _ _)).symm
 
+/-- The identity that a system of operations defines. -/
 noncomputable def identity (S : OperadicSystem A) {n : Nat} (p : NativeTower.Cell A n) :
     NativeTower.Cell A (n + 1) :=
   applyOperation (S.identityOp n) (Pasting.identity (Pasting.singleton p)) (S.identityInput_arity p)
 
+/-- The composition that a system of operations defines. -/
 noncomputable def compose (S : OperadicSystem A) {n : Nat} (p q : NativeTower.Cell A (n + 1))
     (h : NativeTower.target p = NativeTower.source q) : NativeTower.Cell A (n + 1) :=
   applyOperation (S.composeOp n) (binaryDiagramOn (carrier A) (Pasting.Cut.top n) p q (top_matching p q h))

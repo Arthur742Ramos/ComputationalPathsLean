@@ -68,6 +68,7 @@ theorem selectedAssociatorComparison_invertible {A : Type u} {a b c d : A}
     NativeOperadic.WeaklyInvertible 2 (selectedAssociatorComparison p q r).val :=
   NativeOperadic.all_cells_weaklyInvertible _ _
 
+/-- A derivation as a two-dimensional cell of the native tower. -/
 noncomputable def two {A : Type u} {a b : A} {p q : Path a b}
     (d : Derivation₂ p q) : NativeTower.Cell A 2 := ⟨a, b, p, q, d.toRwEq⟩
 
@@ -100,6 +101,7 @@ noncomputable def horizontalComparison {A : Type u} {a b c : A}
       (horizontal_boundary d e).1 (horizontal_boundary d e).2,
     NativeTower.fillPositive_boundary _ _ _ _⟩
 
+/-- A path as a one-dimensional cell of the native tower. -/
 def onePath {A : Type u} {a b : A} (p : Path a b) : NativeTower.Cell A 1 := ULift.up ⟨a, b, p⟩
 
 /-- Whiskering uses the selected operadic identity two-cell, not a raw
@@ -111,6 +113,7 @@ noncomputable def operadicWhiskerRight {A : Type u} {a b c : A}
     (_root_.congrArg (NativeTower.source (A := A) (n := 0))
       (NativeOperadic.identity_boundary (A := A) (n := 1) (onePath q)).1).symm
 
+/-- Whiskering on the left with the operadic identity and composition. -/
 noncomputable def operadicWhiskerLeft {A : Type u} {a b c : A}
     (p : Path a b) {q q' : Path b c} (e : Derivation₂ q q') : NativeTower.Cell A 2 :=
   NativeOperadic.composeAt (.bottom : Pasting.Cut 2)
@@ -154,6 +157,7 @@ theorem operadicWhiskerLeft_boundary {A : Type u} {a b c : A}
       ((NativeOperadic.composeAt_congr (.bottom : Pasting.Cut 1)
         (p' := onePath p) (q' := onePath q') ht rfl _ rfl).trans (NativeOperadic.composeAt_paths p q'))
 
+/-- A 3-cell from operadic whiskering on the right to whiskering of derivations. -/
 noncomputable def whiskerRightComparison {A : Type u} {a b c : A}
     {p p' : Path a b} (d : Derivation₂ p p') (q : Path b c) :
     { h : NativeTower.Cell A 3 // NativeTower.source h = operadicWhiskerRight d q ∧
@@ -162,6 +166,7 @@ noncomputable def whiskerRightComparison {A : Type u} {a b c : A}
       (operadicWhiskerRight_boundary d q).1 (operadicWhiskerRight_boundary d q).2,
     NativeTower.fillPositive_boundary _ _ _ _⟩
 
+/-- A 3-cell from operadic whiskering on the left to whiskering of derivations. -/
 noncomputable def whiskerLeftComparison {A : Type u} {a b c : A}
     (p : Path a b) {q q' : Path b c} (e : Derivation₂ q q') :
     { h : NativeTower.Cell A 3 // NativeTower.source h = operadicWhiskerLeft p e ∧
@@ -236,10 +241,12 @@ theorem three_parallel_images {A : Type u} {a b : A} {p q : Path a b}
   NativeTower.higher_ext _ _ ((three h).property.1.trans (three k).property.1.symm)
     ((three h).property.2.trans (three k).property.2.symm)
 
+/-- The two-dimensional cell of an associativity trace, for loops assigned to the leaves. -/
 noncomputable def trace {α : Type v} {A : Type u} {a : A}
     (label : α → Path a a) {x y : FreeMagma α} (p : AssocRwEq x y) :
     NativeTower.Cell A 2 := ⟨a, a, evalTree label x, evalTree label y, evalTrace label p⟩
 
+/-- The number of rewrite steps in a derivation of `RwEq`. -/
 noncomputable def rewriteSteps {A : Type u} {a b : A} :
     {p q : Path a b} → RwEq p q → Nat
   | _, _, .refl _ => 0
@@ -247,6 +254,7 @@ noncomputable def rewriteSteps {A : Type u} {a b : A} :
   | _, _, .symm h => rewriteSteps h
   | _, _, .trans h k => rewriteSteps h + rewriteSteps k
 
+/-- The number of rewrite steps in a two-dimensional cell. -/
 noncomputable def traceSteps {A : Type u} (c : NativeTower.Cell A 2) : Nat :=
   rewriteSteps c.2.2.2.2
 
@@ -395,6 +403,7 @@ noncomputable def certificatePentagonShortComparison {α : Type v} {A : Type u} 
         (evalTree label y) (evalTree label z)).property.2,
     NativeTower.fillPositive_boundary _ _ _ _⟩
 
+/-- A 3-cell from the long side of the operadic pentagon to the trace of the certificate. -/
 noncomputable def certificatePentagonLongComparison {α : Type v} {A : Type u} {a : A}
     (label : α → Path a a) (w x y z : FreeMagma α) :
     { h : NativeTower.Cell A 3 // NativeTower.source h =
@@ -485,6 +494,7 @@ noncomputable def certificateInterchangeLeftComparison {α : Type v} {A : Type u
       (NativeOperadic.rewriteInterchangeLeft (evalTrace label p) (evalTrace label q)).property.2,
     NativeTower.fillPositive_boundary _ _ _ _⟩
 
+/-- A 3-cell from one side of the operadic interchange square to the trace of the certificate. -/
 noncomputable def certificateInterchangeRightComparison {α : Type v} {A : Type u} {a : A}
     (label : α → Path a a) {x x' y y' : FreeMagma α}
     (p : AssocRwEq x x') (q : AssocRwEq y y') :

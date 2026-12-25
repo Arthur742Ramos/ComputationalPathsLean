@@ -45,6 +45,7 @@ structure IndepAxiomatization (α : Type u) where
 
 namespace IndepAxiomatization
 
+/-- The independence axioms, as an `IndepMatroid` of Mathlib. -/
 noncomputable def toIndepMatroid (A : IndepAxiomatization α) : IndepMatroid α :=
   IndepMatroid.ofFinite (E := A.E) (hE := A.finite_ground) (Indep := A.Indep)
     (indep_empty := A.indep_empty)
@@ -54,6 +55,7 @@ noncomputable def toIndepMatroid (A : IndepAxiomatization α) : IndepMatroid α 
       intro I hI
       exact A.subset_ground hI)
 
+/-- The matroid with the given independent sets. -/
 noncomputable def toMatroid (A : IndepAxiomatization α) : Matroid α :=
   A.toIndepMatroid.matroid
 
@@ -77,6 +79,7 @@ structure BaseAxiomatization (α : Type u) where
 
 namespace BaseAxiomatization
 
+/-- The matroid with the given bases. -/
 noncomputable def toMatroid (A : BaseAxiomatization α) : Matroid α :=
   Matroid.ofIsBaseOfFinite (hE := A.finite_ground) (IsBase := A.IsBase)
     (exists_isBase := A.exists_isBase)
@@ -157,6 +160,7 @@ structure CircuitPresentation (α : Type u) where
 
 namespace Matroid
 
+/-- The circuits of a matroid. -/
 noncomputable def toCircuitPresentation (M : Matroid α) : CircuitPresentation α where
   M := M
   IsCircuit := M.IsCircuit
@@ -180,6 +184,7 @@ structure RankPresentation (α : Type u) where
 
 namespace Matroid
 
+/-- The rank function of a matroid. -/
 noncomputable def toRankPresentation (M : Matroid α) : RankPresentation α where
   M := M
   rk := M.eRk
@@ -238,6 +243,7 @@ noncomputable def uniformAxiomatization (r : ℕ) : IndepAxiomatization α where
     intro I hI
     exact subset_univ I
 
+/-- The uniform matroid: the independent sets are those with at most `r` elements. -/
 noncomputable def uniformMatroid (r : ℕ) : Matroid α :=
   (uniformAxiomatization (α := α) r).toMatroid
 

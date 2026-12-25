@@ -75,7 +75,9 @@ noncomputable def maxAtomSucc : PosExpr → Nat
 
 /-! ## Monoid Structure -/
 
+/-- The composite of two positive expressions. -/
 @[simp] noncomputable def comp (e₁ e₂ : PosExpr) : PosExpr := .trans e₁ e₂
+/-- The unit expression. -/
 @[simp] noncomputable def one : PosExpr := .refl
 
 /-- Rewrite equivalence inherited from Expr. -/

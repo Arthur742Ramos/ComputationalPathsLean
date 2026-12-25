@@ -34,9 +34,7 @@ namespace SymmetricMonoidalDeep
 
 variable {A : Type u}
 
--- ============================================================================
--- §1  Monoidal Structure on Paths
--- ============================================================================
+/-! ## Monoidal Structure on Paths -/
 
 /-- A monoidal structure on a type: a tensor operation with unit, where
     associator and unitors are paths connecting the rearranged expressions. -/
@@ -60,26 +58,24 @@ noncomputable def tensorPath (M : MonoidalData A) {a b c d : A}
     Path (M.tensor a c) (M.tensor b d) :=
   Path.trans (Path.congrArg (M.tensor · c) p) (Path.congrArg (M.tensor b ·) q)
 
--- tensorPath with refl on both sides is refl
+/-- tensorPath with refl on both sides is refl. -/
 theorem tensorPath_refl_refl (M : MonoidalData A) (a b : A) :
     tensorPath M (Path.refl a) (Path.refl b) = Path.refl (M.tensor a b) := by
   simp [tensorPath]
 
--- tensorPath with refl on right
+/-- tensorPath with refl on right. -/
 theorem tensorPath_refl_right (M : MonoidalData A) {a b : A}
     (p : Path a b) (c : A) :
     tensorPath M p (Path.refl c) = Path.congrArg (M.tensor · c) p := by
   simp [tensorPath]
 
--- tensorPath with refl on left
+/-- tensorPath with refl on left. -/
 theorem tensorPath_refl_left (M : MonoidalData A) (a : A) {c d : A}
     (q : Path c d) :
     tensorPath M (Path.refl a) q = Path.congrArg (M.tensor a ·) q := by
   simp [tensorPath]
 
--- ============================================================================
--- §2  Pentagon Axiom
--- ============================================================================
+/-! ## Pentagon Axiom -/
 
 /-- Left path around the pentagon: two associators. -/
 noncomputable def pentagonLeft (M : MonoidalData A) (a b c d : A) :
@@ -101,9 +97,7 @@ noncomputable def pentagonRight (M : MonoidalData A) (a b c d : A) :
 structure PentagonAxiom (M : MonoidalData A) where
   pentagon : (a b c d : A) → pentagonLeft M a b c d = pentagonRight M a b c d
 
--- ============================================================================
--- §3  Triangle Axiom
--- ============================================================================
+/-! ## Triangle Axiom -/
 
 /-- Left side of the triangle: right unitor tensored with identity. -/
 noncomputable def triangleLeft (M : MonoidalData A) (a b : A) :
@@ -119,9 +113,7 @@ noncomputable def triangleRight (M : MonoidalData A) (a b : A) :
 structure TriangleAxiom (M : MonoidalData A) where
   triangle : (a b : A) → triangleLeft M a b = triangleRight M a b
 
--- ============================================================================
--- §4  Coherence Theorem Structure
--- ============================================================================
+/-! ## Coherence Theorem Structure -/
 
 /-- Full monoidal coherence: pentagon + triangle. -/
 structure MonoidalCoherence (M : MonoidalData A) extends
@@ -233,9 +225,7 @@ theorem not_coherent_of_unitor_step (M : MonoidalData A) (a : A)
     (h : (M.leftUnitor a).steps ≠ []) : ¬ MacLaneCoherence M :=
   fun C => h ((maclane_iff_no_steps M).mp C _ (.leftUnitor a))
 
--- ============================================================================
--- §5  Braided Structure
--- ============================================================================
+/-! ## Braided Structure -/
 
 /-- A braiding: paths `a ⊗ b → b ⊗ a` with two-sided inverses. Since `braidIso`
 says that two composed traces are empty, `braid` can record no steps
@@ -258,9 +248,7 @@ theorem BraidingData.braidInv_steps {M : MonoidalData A} (B : BraidingData M) (a
   have h := _root_.congrArg Path.steps (B.braidIso a b)
   exact (List.append_eq_nil_iff.mp h).2
 
--- ============================================================================
--- §6  Hexagon Axioms
--- ============================================================================
+/-! ## Hexagon Axioms -/
 
 /-- Left path of first hexagon:
     (a⊗b)⊗c →[α] a⊗(b⊗c) →[σ] (b⊗c)⊗a →[α] b⊗(c⊗a) -/
@@ -299,9 +287,7 @@ structure HexagonAxioms (M : MonoidalData A) (B : BraidingData M) where
   hexI : (a b c : A) → hexLeftI M B a b c = hexRightI M B a b c
   hexII : (a b c : A) → hexLeftII M B a b c = hexRightII M B a b c
 
--- ============================================================================
--- §7  Symmetric Structure
--- ============================================================================
+/-! ## Symmetric Structure -/
 
 /-- Symmetry: braiding twice is the identity. -/
 structure SymmetryAxiom (M : MonoidalData A) (B : BraidingData M) where
@@ -326,9 +312,7 @@ structure SymMonoidalData (A : Type u) extends MonoidalData A where
   coherence : MonoidalCoherence toMonoidalData
   hexagons : HexagonAxioms toMonoidalData braiding
 
--- ============================================================================
--- §8  The example: `Nat` under addition
--- ============================================================================
+/-! ## The example: `Nat` under addition -/
 
 /-- `Nat` with `+` and `0`; no structure path records a step. -/
 def natMonoidal : MonoidalData Nat where
@@ -364,9 +348,7 @@ noncomputable def natSymMonoidal : SymMonoidalData Nat where
     { hexI := fun _ _ _ => (Path.ext_steps _ _).mpr rfl
       hexII := fun _ _ _ => (Path.ext_steps _ _).mpr rfl }
 
--- ============================================================================
--- §9  Monoidal Functors (Lax and Strong)
--- ============================================================================
+/-! ## Monoidal Functors (Lax and Strong) -/
 
 /-- A path functor acting on our type. -/
 structure PathEndofunctor (A : Type u) where

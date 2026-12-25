@@ -158,6 +158,7 @@ noncomputable def NSOperad.gamma_unit_left_path (O : NSOperad) {k : Nat} (f : O.
     Path (O.gamma O.unit (fun _ => ⟨k, f⟩)) ⟨k, f⟩ :=
   Path.stepChain (O.gamma_unit_left f)
 
+/-- The unit is a right unit for the composition of the operad. -/
 noncomputable def NSOperad.gamma_unit_right_path (O : NSOperad) {n : Nat} (f : O.ops n) :
     Path (O.gamma f (fun _ => ⟨1, O.unit⟩)) ⟨n, f⟩ :=
   Path.stepChain (O.gamma_unit_right f)
@@ -562,6 +563,7 @@ noncomputable def OperadModule.add_zero_left_path {O : CleanOperad} (M : OperadM
     Path (M.add M.zero x) x :=
   Path.stepChain (M.add_zero_left x)
 
+/-- Zero is a right unit for addition in a module over an operad. -/
 noncomputable def OperadModule.add_zero_right_path {O : CleanOperad} (M : OperadModule O) (x : M.carrier) :
     Path (M.add x M.zero) x :=
   Path.stepChain (M.add_zero_right x)

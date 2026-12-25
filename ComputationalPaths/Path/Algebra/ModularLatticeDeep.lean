@@ -24,9 +24,7 @@ namespace ComputationalPaths
 
 universe u v w
 
--- ============================================================================
--- Section 1: Lattice Structure via Computational Paths
--- ============================================================================
+/-! ## Lattice Structure via Computational Paths -/
 
 /-- A lattice structure with meet and join witnessed by computational paths -/
 structure PathLattice (L : Type u) where
@@ -43,9 +41,7 @@ structure PathLattice (L : Type u) where
 
 variable {L : Type u}
 
--- ============================================================================
--- Section 2: The lattice order
--- ============================================================================
+/-! ## The lattice order -/
 
 /-- Lattice order: `a ≤ b` iff `meet a b = a`, witnessed by a path. -/
 noncomputable def latLeq (lat : PathLattice L) (a b : L) : Prop :=
@@ -111,27 +107,25 @@ theorem latLeq_meet (lat : PathLattice L) {a b c : L}
   ⟨Path.trans (Path.symm (lat.meet_assoc c a b))
     (Path.trans (Path.congrArg (lat.meet · b) p) q)⟩
 
--- ============================================================================
--- Section 3: Modular Lattice
--- ============================================================================
+/-! ## Modular Lattice -/
 
 /-- A modular lattice: satisfies the modular law -/
 structure ModularLattice (L : Type u) extends PathLattice L where
   modular_law : (a b c : L) → Path (meet c a) c →
     Path (meet a (join b c)) (join (meet a b) c)
 
--- Modular law with commutativity
+/-- The modular law with the arguments of join exchanged. -/
 noncomputable def modular_comm_meet (ml : ModularLattice L) (a b c : L)
     (h : Path (ml.meet c a) c) :
     Path (ml.meet a (ml.join b c)) (ml.join c (ml.meet a b)) :=
   Path.trans (ml.modular_law a b c h) (ml.join_comm (ml.meet a b) c)
 
--- Self-modular identity
+/-- The modular law with the element itself as the bound. -/
 noncomputable def modular_self (ml : ModularLattice L) (a b : L) :
     Path (ml.meet a (ml.join b a)) (ml.join (ml.meet a b) a) :=
   ml.modular_law a b a (ml.meet_idem a)
 
--- Modular self-application yields absorption variant
+/-- Modular self-application yields absorption variant. -/
 noncomputable def modular_self_absorption (ml : ModularLattice L) (a b : L) :
     Path (ml.join (ml.meet a b) a) a :=
   Path.trans (ml.join_comm (ml.meet a b) a) (ml.join_meet_absorb a b)
@@ -153,22 +147,20 @@ noncomputable def dedekind_meet_join (ml : ModularLattice L) {a b y : L}
     (Path.trans (Path.congrArg (ml.join · y) (ml.meet_comm b a))
       (join_of_meet ml.toPathLattice haby))
 
--- ============================================================================
--- Section 4: Distributive Lattice
--- ============================================================================
+/-! ## Distributive Lattice -/
 
 /-- A distributive lattice: meet distributes over join -/
 structure DistributiveLattice (L : Type u) extends PathLattice L where
   meet_join_distrib : (a b c : L) →
     Path (meet a (join b c)) (join (meet a b) (meet a c))
 
--- Distributivity with commutativity on result
+/-- Distributivity with commutativity on result. -/
 noncomputable def distrib_comm (dl : DistributiveLattice L) (a b c : L) :
     Path (dl.meet a (dl.join b c)) (dl.join (dl.meet a c) (dl.meet a b)) :=
   Path.trans (dl.meet_join_distrib a b c)
     (dl.join_comm (dl.meet a b) (dl.meet a c))
 
--- Every distributive lattice is modular
+/-- Every distributive lattice is modular. -/
 noncomputable def distributive_is_modular (dl : DistributiveLattice L) :
     ModularLattice L :=
   { dl.toPathLattice with
@@ -177,7 +169,7 @@ noncomputable def distributive_is_modular (dl : DistributiveLattice L) :
         (Path.congrArg (dl.join (dl.meet a b) ·)
           (Path.trans (dl.meet_comm a c) h)) }
 
--- Distributivity with commutativity on input
+/-- Distributivity with commutativity on input. -/
 noncomputable def distrib_comm_input (dl : DistributiveLattice L) (a b c : L) :
     Path (dl.meet a (dl.join c b)) (dl.join (dl.meet a c) (dl.meet a b)) :=
   Path.trans
@@ -200,9 +192,7 @@ noncomputable def DistributiveLattice.join_meet_distrib (dl : DistributiveLattic
     (Path.trans (Path.symm (dl.join_assoc a (dl.meet a c) (dl.meet b c)))
       (Path.congrArg (dl.join · (dl.meet b c)) (dl.join_meet_absorb a c)))))
 
--- ============================================================================
--- Section 5: Bounded Lattices and Complements
--- ============================================================================
+/-! ## Bounded Lattices and Complements -/
 
 /-- A bounded lattice with top and bottom -/
 structure BoundedLattice (L : Type u) extends PathLattice L where
@@ -219,23 +209,23 @@ structure Complement (bl : BoundedLattice L) (a : L) where
   meet_eq_bot : Path (bl.meet a comp) bl.bot
   join_eq_top : Path (bl.join a comp) bl.top
 
--- Top meet commutativity
+/-- The top element is a left unit for meet. -/
 noncomputable def top_meet_comm (bl : BoundedLattice L) (a : L) :
     Path (bl.meet bl.top a) a :=
   Path.trans (bl.meet_comm bl.top a) (bl.meet_top a)
 
--- Bot join commutativity
+/-- The bottom element is a left unit for join. -/
 noncomputable def bot_join_comm (bl : BoundedLattice L) (a : L) :
     Path (bl.join bl.bot a) a :=
   Path.trans (bl.join_comm bl.bot a) (bl.join_bot a)
 
--- Complement meet is symmetric
+/-- Complement meet is symmetric. -/
 noncomputable def complement_meet_symm (bl : BoundedLattice L) (a : L)
     (c : Complement bl a) :
     Path (bl.meet c.comp a) bl.bot :=
   Path.trans (bl.meet_comm c.comp a) c.meet_eq_bot
 
--- Complement join is symmetric
+/-- Complement join is symmetric. -/
 noncomputable def complement_join_symm (bl : BoundedLattice L) (a : L)
     (c : Complement bl a) :
     Path (bl.join c.comp a) bl.top :=
@@ -256,9 +246,7 @@ noncomputable def complement_unique (bl : BoundedLattice L)
   Path.trans (below c d)
     (Path.trans (bl.meet_comm c.comp d.comp) (Path.symm (below d c)))
 
--- ============================================================================
--- Section 6: Boolean Algebra
--- ============================================================================
+/-! ## Boolean Algebra -/
 
 /-- A Boolean algebra: complemented distributive lattice -/
 structure BooleanAlgebra (L : Type u) extends BoundedLattice L where
@@ -286,6 +274,7 @@ noncomputable def eq_complement (ba : BooleanAlgebra L) {a x : L}
   complement_unique ba.toBoundedLattice ba.meet_join_distrib
     ⟨x, hm, hj⟩ (ba.complementOf a)
 
+/-- The complement of the complement is the element itself. -/
 noncomputable def complement_complement (ba : BooleanAlgebra L) (a : L) :
     Path (ba.complement (ba.complement a)) a :=
   Path.symm <| ba.eq_complement
@@ -333,9 +322,7 @@ noncomputable def complement_join (ba : BooleanAlgebra L) (a b : L) :
 
 end BooleanAlgebra
 
--- ============================================================================
--- Section 7: Lattice Homomorphisms
--- ============================================================================
+/-! ## Lattice Homomorphisms -/
 
 variable {M : Type v} {N : Type w}
 
@@ -347,13 +334,13 @@ structure LatticeHom (lat1 : PathLattice L) (lat2 : PathLattice M) where
   preserves_join : (a b : L) →
     Path (lat2.join (func a) (func b)) (func (lat1.join a b))
 
--- Identity is a lattice homomorphism
+/-- The identity is a lattice homomorphism. -/
 noncomputable def id_lattice_hom (lat : PathLattice L) : LatticeHom lat lat where
   func := id
   preserves_meet := fun a b => Path.refl (lat.meet a b)
   preserves_join := fun a b => Path.refl (lat.join a b)
 
--- Composition of homomorphisms
+/-- Composition of homomorphisms. -/
 noncomputable def hom_compose (lat1 : PathLattice L) (lat2 : PathLattice M) (lat3 : PathLattice N)
     (f : LatticeHom lat1 lat2) (g : LatticeHom lat2 lat3) :
     LatticeHom lat1 lat3 where
@@ -365,21 +352,19 @@ noncomputable def hom_compose (lat1 : PathLattice L) (lat2 : PathLattice M) (lat
     Path.trans (g.preserves_join (f.func a) (f.func b))
       (Path.congrArg g.func (f.preserves_join a b))
 
--- Homomorphism preserves idempotency of meet
+/-- Homomorphism preserves idempotency of meet. -/
 noncomputable def hom_preserves_meet_idem (lat1 : PathLattice L) (lat2 : PathLattice M)
     (h : LatticeHom lat1 lat2) (a : L) :
     Path (lat2.meet (h.func a) (h.func a)) (h.func a) :=
   Path.trans (h.preserves_meet a a) (Path.congrArg h.func (lat1.meet_idem a))
 
--- Homomorphism preserves idempotency of join
+/-- Homomorphism preserves idempotency of join. -/
 noncomputable def hom_preserves_join_idem (lat1 : PathLattice L) (lat2 : PathLattice M)
     (h : LatticeHom lat1 lat2) (a : L) :
     Path (lat2.join (h.func a) (h.func a)) (h.func a) :=
   Path.trans (h.preserves_join a a) (Path.congrArg h.func (lat1.join_idem a))
 
--- ============================================================================
--- Section 8: Lattice Congruences
--- ============================================================================
+/-! ## Lattice Congruences -/
 
 /-- A congruence relation on a lattice, witnessed by paths -/
 structure LatticeCongruence (lat : PathLattice L) where
@@ -392,7 +377,7 @@ structure LatticeCongruence (lat : PathLattice L) where
   compat_join : (a b c d : L) → rel a b → rel c d →
     rel (lat.join a c) (lat.join b d)
 
--- Path congruence
+/-- The congruence that relates elements connected by a path. -/
 noncomputable def path_congruence (lat : PathLattice L) : LatticeCongruence lat where
   rel := fun a b => Nonempty (Path a b)
   rel_refl := fun a => ⟨Path.refl a⟩
@@ -403,9 +388,7 @@ noncomputable def path_congruence (lat : PathLattice L) : LatticeCongruence lat 
   compat_join := fun _ _ _ _ ⟨p⟩ ⟨q⟩ =>
     ⟨Path.trans (Path.congrArg (lat.join · _) p) (Path.congrArg (lat.join _ ·) q)⟩
 
--- ============================================================================
--- Section 9: Ideals and Filters
--- ============================================================================
+/-! ## Ideals and Filters -/
 
 /-- A lattice ideal: downward closed, closed under join -/
 structure LatticeIdeal (lat : PathLattice L) where
@@ -423,9 +406,7 @@ structure LatticeFilter (lat : PathLattice L) where
   up_closed : (a b : L) → carrier a →
     Nonempty (Path (lat.join a b) b) → carrier b
 
--- ============================================================================
--- Section 10: Prime filters and irreducible elements
--- ============================================================================
+/-! ## Prime filters and irreducible elements -/
 
 /-- A prime filter in a distributive lattice. It is proper: some element is
 outside it. -/
@@ -445,9 +426,7 @@ structure MeetIrreducible (bl : BoundedLattice L) (m : L) : Prop where
   witness : (a b : L) → Nonempty (Path (bl.meet a b) m) →
     Nonempty (Path a m) ∨ Nonempty (Path b m)
 
--- ============================================================================
--- Section 11: Chains and composition series
--- ============================================================================
+/-! ## Chains and composition series -/
 
 /-- A chain in a lattice -/
 structure LatticeChain (lat : PathLattice L) (n : Nat) where
@@ -473,9 +452,7 @@ structure CompositionSeries (bl : BoundedLattice L) (n : Nat)
     Nonempty (Path x (elements ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)) ∨
     Nonempty (Path x (elements ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩))
 
--- ============================================================================
--- Section 12: Examples on five elements and on Bool
--- ============================================================================
+/-! ## Examples on five elements and on Bool -/
 
 /-- Meet in the diamond: `0` below three incomparable atoms `1, 2, 3` below `4`. -/
 def diamondMeet (a b : Fin 5) : Fin 5 :=

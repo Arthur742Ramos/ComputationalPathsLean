@@ -22,6 +22,7 @@ namespace ComputationalPaths
 namespace Path
 namespace Polygraph
 
+/-- The path expressions of the groupoid rewrite system. -/
 abbrev Expr := Rewrite.GroupoidTRS.Expr
 local notation "eRefl" => Rewrite.GroupoidTRS.Expr.refl
 local notation "eSymm" => Rewrite.GroupoidTRS.Expr.symm

@@ -95,6 +95,7 @@ noncomputable def chartMul_step (x y : Obj) :
       (L.chartMulPath x y) :=
   Path.Step.trans_refl_right (L.chartMulPath x y)
 
+/-- The path `chartMulPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def chartMul_rweq (x y : Obj) :
     RwEq
       (Path.trans (L.chartMulPath x y)
@@ -109,6 +110,7 @@ noncomputable def chartUnit_step :
       L.chartUnitPath :=
   Path.Step.trans_refl_right L.chartUnitPath
 
+/-- The path `chartUnitPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def chartUnit_rweq :
     RwEq
       (Path.trans L.chartUnitPath (Path.refl L.unitMonoid))
@@ -122,12 +124,14 @@ noncomputable def transportChart_step {x y : Obj} (p : Path x y) :
       (L.transportChart p) :=
   Path.Step.trans_refl_right (L.transportChart p)
 
+/-- The path `transportChart`, composed with the reflexive path, reduces to itself. -/
 noncomputable def transportChart_rweq {x y : Obj} (p : Path x y) :
     RwEq
       (Path.trans (L.transportChart p) (Path.refl (L.chart y)))
       (L.transportChart p) :=
   rweq_of_step (L.transportChart_step p)
 
+/-- The inverse of `chartUnitPath`, composed with it, is trivial. -/
 noncomputable def chartUnit_cancel_rweq :
     RwEq
       (Path.trans (Path.symm L.chartUnitPath) L.chartUnitPath)

@@ -56,6 +56,7 @@ namespace ChromaticFiltrationPaths
 
 variable {X : Type u} (F : ChromaticFiltrationPaths X)
 
+/-- The path `twoStepPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def twoStep_rweq (n : Nat) (x : F.stage (n + 2)) :
     RwEq
       (Path.trans (F.twoStepPath n x)
@@ -63,6 +64,7 @@ noncomputable def twoStep_rweq (n : Nat) (x : F.stage (n + 2)) :
       (F.twoStepPath n x) :=
   rweq_of_step (F.twoStepStep n x)
 
+/-- The inverse of `twoStepPath`, composed with it, is trivial. -/
 noncomputable def twoStep_cancel_rweq (n : Nat) (x : F.stage (n + 2)) :
     RwEq
       (Path.trans (Path.symm (F.twoStepPath n x)) (F.twoStepPath n x))

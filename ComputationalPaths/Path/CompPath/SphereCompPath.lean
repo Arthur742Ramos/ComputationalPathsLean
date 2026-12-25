@@ -135,6 +135,7 @@ theorem sphere2CompPath_path_trans {x y z : Sphere2CompPath}
     (p : Path x y) (q : Path y z) : Nonempty (Path x z) :=
   ⟨Path.trans p q⟩
 
+/-- Composition of paths in the 2-sphere is associative up to `RwEq`. -/
 noncomputable def sphere2CompPath_path_trans_assoc_rweq {w x y z : Sphere2CompPath}
     (p : Path w x) (q : Path x y) (r : Path y z) :
     RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
@@ -145,6 +146,7 @@ theorem sphere2CompPath_path_trans_assoc {w x y z : Sphere2CompPath}
     Path.trans (Path.trans p q) r = Path.trans p (Path.trans q r) :=
   Path.trans_assoc p q r
 
+/-- The reflexive path is a left unit in the 2-sphere up to `RwEq`. -/
 noncomputable def sphere2CompPath_path_trans_refl_left_rweq {x y : Sphere2CompPath}
     (p : Path x y) : RwEq (Path.trans (Path.refl x) p) p :=
   rweq_cmpA_refl_left p
@@ -153,6 +155,7 @@ theorem sphere2CompPath_path_trans_refl_left {x y : Sphere2CompPath}
     (p : Path x y) : Path.trans (Path.refl x) p = p :=
   Path.trans_refl_left p
 
+/-- The reflexive path is a right unit in the 2-sphere up to `RwEq`. -/
 noncomputable def sphere2CompPath_path_trans_refl_right_rweq {x y : Sphere2CompPath}
     (p : Path x y) : RwEq (Path.trans p (Path.refl y)) p :=
   rweq_cmpA_refl_right p
@@ -161,6 +164,7 @@ theorem sphere2CompPath_path_trans_refl_right {x y : Sphere2CompPath}
     (p : Path x y) : Path.trans p (Path.refl y) = p :=
   Path.trans_refl_right p
 
+/-- A path in the 2-sphere cancels with its inverse on the left of a composite. -/
 noncomputable def sphere2CompPath_path_cancel_right_rweq {x y z : Sphere2CompPath}
     (p : Path x y) (q : Path y z) :
     RwEq (Path.trans (Path.symm p) (Path.trans p q)) q :=

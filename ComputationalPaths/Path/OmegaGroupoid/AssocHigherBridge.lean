@@ -86,39 +86,51 @@ namespace NativeCell
 
 variable {label : α → Path a a} {w x y z : FreeMagma α}
 
+/-- The reflexive cell. -/
 noncomputable def refl (p : AssocRwEq x y) : NativeCell label p p := ⟨.refl _⟩
+/-- The inverse of a cell. -/
 noncomputable def symm {p q : AssocRwEq x y} (h : NativeCell label p q) :
     NativeCell label q p := ⟨.inv h.witness⟩
+/-- The vertical composite of two cells. -/
 noncomputable def trans {p q r : AssocRwEq x y}
     (h : NativeCell label p q) (k : NativeCell label q r) : NativeCell label p r :=
   ⟨.vcomp h.witness k.witness⟩
+/-- Cells may be composed along the composition of traces. -/
 noncomputable def comp {p p' : AssocRwEq x y} {q q' : AssocRwEq y z}
     (h : NativeCell label p p') (k : NativeCell label q q') :
     NativeCell label (.trans p q) (.trans p' q') :=
   ⟨.vcomp (Derivation₃.whiskerRight₃ h.witness (eval₂ label q))
     (Derivation₃.whiskerLeft₃ (eval₂ label p') k.witness)⟩
+/-- Composition of traces is associative, up to a cell. -/
 noncomputable def assoc (p : AssocRwEq w x) (q : AssocRwEq x y) (r : AssocRwEq y z) :
     NativeCell label (.trans (.trans p q) r) (.trans p (.trans q r)) :=
   ⟨.step (.vcomp_assoc _ _ _)⟩
+/-- The reflexive trace is a left unit, up to a cell. -/
 noncomputable def unitLeft (p : AssocRwEq x y) : NativeCell label (.trans (.refl x) p) p :=
   ⟨.step (.vcomp_refl_left _)⟩
+/-- The reflexive trace is a right unit, up to a cell. -/
 noncomputable def unitRight (p : AssocRwEq x y) : NativeCell label (.trans p (.refl y)) p :=
   ⟨.step (.vcomp_refl_right _)⟩
+/-- A trace followed by its inverse cancels, up to a cell. -/
 noncomputable def cancel (p : AssocRwEq x y) :
     NativeCell label (.trans p (.symm p)) (.refl x) := ⟨.step (.vcomp_inv_right _)⟩
+/-- The inverse of a trace followed by the trace cancels, up to a cell. -/
 noncomputable def cancelRev (p : AssocRwEq x y) :
     NativeCell label (.trans (.symm p) p) (.refl y) := ⟨.step (.vcomp_inv_left _)⟩
 
+/-- Cancel a suffix that is followed by its inverse. -/
 noncomputable def eraseSuffix (p : AssocRwEq x y) (r : AssocRwEq y z) :
     NativeCell label (.trans (.trans p r) (.symm r)) p :=
   .trans (.assoc p r (.symm r))
     (.trans (.comp (.refl p) (.cancel r)) (.unitRight p))
 
+/-- If two traces agree after a common suffix, then they agree. -/
 noncomputable def cancelSuffix {p q : AssocRwEq x y} (r : AssocRwEq y z)
     (h : NativeCell label (.trans p r) (.trans q r)) : NativeCell label p q :=
   .trans (.symm (eraseSuffix p r))
     (.trans (.comp h (.refl (.symm r))) (eraseSuffix q r))
 
+/-- The trace of a concatenation is the composite of the traces, up to a cell. -/
 noncomputable def appendCell {x y z : FreeMagma α} (p : AssocSeq x y) (q : AssocSeq y z) :
     NativeCell label (.trans p.toTrace q.toTrace) (p.append q).toTrace :=
   match p, q with
@@ -126,6 +138,7 @@ noncomputable def appendCell {x y z : FreeMagma α} (p : AssocSeq x y) (q : Asso
   | .cons s p, q => .trans (.assoc (.step s) p.toTrace q.toTrace)
       (.comp (.refl (.step s)) (appendCell p q))
 
+/-- A reduction and its sequence of steps have the same trace, up to a cell. -/
 noncomputable def flattenCell {x y : FreeMagma α} (p : AssocReduces x y) :
     NativeCell label p.toRwEq (AssocSeq.ofReduces p).toTrace :=
   match p with
@@ -206,6 +219,8 @@ noncomputable def terminalCoherence (x : FreeMagma α) :
           (.trans (.comp (.refl _) (appendCell r k))
             (.comp (.refl _) (.symm hq)))))))) x
 
+/-- A trace commutes, up to a cell, with chosen reductions of its two ends to a common normal form.
+-/
 noncomputable def normalizationSquare {x y : FreeMagma α} (p : AssocRwEq x y) :
     ∀ {n : FreeMagma α}, (∀ {z}, AssocStep n z → False) →
       (nx : AssocSeq x n) → (ny : AssocSeq y n) →

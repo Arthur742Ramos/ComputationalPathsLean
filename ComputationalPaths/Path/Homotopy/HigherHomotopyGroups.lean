@@ -64,6 +64,7 @@ noncomputable def piN_inv (n : Nat) (x : X) : PiN n X x → PiN n X x :=
   | 2 => HigherHomotopy.PiTwo.inv (A := X) (a := x)
   | _ + 3 => fun _ => ULift.up PUnit.unit
 
+/-- The product on the higher homotopy groups is associative. -/
 noncomputable def piN_mul_assoc (n : Nat) [Nat.AtLeastTwo n] {x : X}
     (a b c : PiN n X x) :
     Path
@@ -87,6 +88,7 @@ noncomputable def piN_mul_assoc (n : Nat) [Nat.AtLeastTwo n] {x : X}
               cases c
               exact Path.refl _
 
+/-- The unit is a left unit. -/
 noncomputable def piN_one_mul (n : Nat) [Nat.AtLeastTwo n] {x : X}
     (a : PiN n X x) :
     Path (piN_mul n x (piN_one n x) a) a := by
@@ -106,6 +108,7 @@ noncomputable def piN_one_mul (n : Nat) [Nat.AtLeastTwo n] {x : X}
               cases a
               exact Path.refl _
 
+/-- The unit is a right unit. -/
 noncomputable def piN_mul_one (n : Nat) [Nat.AtLeastTwo n] {x : X}
     (a : PiN n X x) :
     Path (piN_mul n x a (piN_one n x)) a := by
@@ -125,6 +128,7 @@ noncomputable def piN_mul_one (n : Nat) [Nat.AtLeastTwo n] {x : X}
               cases a
               exact Path.refl _
 
+/-- The inverse is a left inverse. -/
 noncomputable def piN_inv_mul_self (n : Nat) [Nat.AtLeastTwo n] {x : X}
     (a : PiN n X x) :
     Path (piN_mul n x (piN_inv n x a) a) (piN_one n x) := by
@@ -144,6 +148,7 @@ noncomputable def piN_inv_mul_self (n : Nat) [Nat.AtLeastTwo n] {x : X}
               cases a
               exact Path.refl _
 
+/-- The inverse is a right inverse. -/
 noncomputable def piN_mul_inv_self (n : Nat) [Nat.AtLeastTwo n] {x : X}
     (a : PiN n X x) :
     Path (piN_mul n x a (piN_inv n x a)) (piN_one n x) := by
@@ -163,6 +168,7 @@ noncomputable def piN_mul_inv_self (n : Nat) [Nat.AtLeastTwo n] {x : X}
               cases a
               exact Path.refl _
 
+/-- The product on the higher homotopy groups is commutative. -/
 noncomputable def piN_mul_comm (n : Nat) [Nat.AtLeastTwo n] {x : X}
     (a b : PiN n X x) :
     Path (piN_mul n x a b) (piN_mul n x b a) := by

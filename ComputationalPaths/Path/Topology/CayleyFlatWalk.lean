@@ -29,6 +29,7 @@ noncomputable section
 /-- The label of an edge: its source vertex and its generator. -/
 abbrev EdgeLabel := G × Label
 
+/-- The edges of the Cayley tree, as generating paths. -/
 def system : ContinuousGeometricStepSystem Tree EdgeLabel where
   src s := .vertex s.1
   tgt s := .vertex (s.1 * FreeGroup.of s.2)
@@ -37,7 +38,9 @@ def system : ContinuousGeometricStepSystem Tree EdgeLabel where
   continuous_tgt := continuous_of_discreteTopology
   continuous_realize := continuous_of_discreteTopology
 
+/-- Words of signed edges that fit together. -/
 abbrev WalkWord := LiteralWord.Word system.toGeometricStepSystem
+/-- Traces built from the edges of the Cayley tree. -/
 abbrev WalkTrace := GeometricTrace system.toGeometricStepSystem
 
 /-- Endpoint transport changes no signed edge in a literal word. -/
@@ -77,6 +80,7 @@ theorem signedEdge_tgt (g : G) (s : Label × Bool) :
   rcases s with ⟨i, b⟩
   cases b <;> rfl
 
+/-- The word with one signed edge, from `g` in the direction `s`. -/
 def atomWord (g : G) (s : Label × Bool) :
     WalkWord (.vertex g) (.vertex (g * letterValue s)) :=
   castWord (LiteralWord.Word.atom (signedEdge g s))
@@ -132,6 +136,7 @@ theorem walkWord_append (g : G) (l r : List (Label × Bool)) :
   simp only [walkWord_toList, castWord_toList, LiteralWord.Word.toList_append,
     signedEdges_append]
 
+/-- The trace of a walk from `g` that reads the word `l`. -/
 def walkTrace (g : G) (l : List (Label × Bool)) :
     WalkTrace (.vertex g) (.vertex (g * FreeGroup.mk l)) := (walkWord g l).toTrace
 
@@ -139,6 +144,7 @@ def walkTrace (g : G) (l : List (Label × Bool)) :
     GeometricTrace.traceLength (walkTrace g l) = l.length := by
   simp [walkTrace, LiteralWord.Word.length]
 
+/-- The path of a walk from `g` that reads the word `l`. -/
 def walkPath (g : G) (l : List (Label × Bool)) :
     _root_.Path (Tree.vertex g) (Tree.vertex (g * FreeGroup.mk l)) :=
   GeometricTrace.flatRealize (walkTrace g l)

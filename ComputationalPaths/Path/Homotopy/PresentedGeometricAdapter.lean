@@ -194,6 +194,7 @@ structure Certificate where
     geometricArrow P p =
       (topologicalComparisonFunctor P).map (PathClass.ofRaw (P := P) p)
 
+/-- The proof of `Certificate`. -/
 noncomputable def certificate : Certificate P where
   stepSystem := presentedStepSystem P
   edgePath := edgeGeometricPath P

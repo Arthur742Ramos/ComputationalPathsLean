@@ -69,10 +69,12 @@ variable {a b : A} {f : Path a b}
 noncomputable def composite (F : FactorizationWitness A L R f) : Path a b :=
   Path.trans F.left F.right
 
+/-- The path `composite`, composed with the reflexive path, reduces to itself. -/
 noncomputable def right_unit_rweq (F : FactorizationWitness A L R f) :
     RwEq (Path.trans F.composite (Path.refl b)) F.composite :=
   rweq_of_step F.rightUnitStep
 
+/-- The reflexive path, composed with `composite`, reduces to `composite`. -/
 noncomputable def left_unit_rweq (F : FactorizationWitness A L R f) :
     RwEq (Path.trans (Path.refl a) F.composite) F.composite :=
   rweq_of_step F.leftUnitStep
@@ -245,18 +247,22 @@ theorem left_and_right_iff {a b : A} (f : Path a b) :
 noncomputable def factorComposite {a b : A} (f : Path a b) : Path a b :=
   (W.factor f).composite
 
+/-- One step removes a reflexive path after the factored path. -/
 noncomputable def factor_right_unit_step {a b : A} (f : Path a b) :
     Path.Step (Path.trans (W.factorComposite f) (Path.refl b)) (W.factorComposite f) :=
   (W.factor f).rightUnitStep
 
+/-- One step removes a reflexive path before the factored path. -/
 noncomputable def factor_left_unit_step {a b : A} (f : Path a b) :
     Path.Step (Path.trans (Path.refl a) (W.factorComposite f)) (W.factorComposite f) :=
   (W.factor f).leftUnitStep
 
+/-- The path `factorComposite`, composed with the reflexive path, reduces to itself. -/
 noncomputable def factor_right_unit_rweq {a b : A} (f : Path a b) :
     RwEq (Path.trans (W.factorComposite f) (Path.refl b)) (W.factorComposite f) :=
   rweq_of_step (W.factor_right_unit_step f)
 
+/-- The reflexive path, composed with `factorComposite`, reduces to `factorComposite`. -/
 noncomputable def factor_left_unit_rweq {a b : A} (f : Path a b) :
     RwEq (Path.trans (Path.refl a) (W.factorComposite f)) (W.factorComposite f) :=
   rweq_of_step (W.factor_left_unit_step f)
@@ -400,24 +406,30 @@ theorem steps_nil_of_all {a b : A} {f : Path a b} (h1 : M.cofibration f) (h2 : M
   (M.cofTrivFib.left_and_right_iff f).1
     ⟨(M.cofibration_iff f).2 h1, (M.trivialFibration_iff f).2 ⟨h2, h3⟩⟩
 
+/-- One step removes a reflexive path after the factorization into a cofibration and a trivial
+fibration. -/
 noncomputable def cof_factor_step {a b : A} (f : Path a b) :
     Path.Step
       (Path.trans (M.cofTrivFib.factorComposite f) (Path.refl b))
       (M.cofTrivFib.factorComposite f) :=
   M.cofTrivFib.factor_right_unit_step f
 
+/-- One step removes a reflexive path before the factorization into a trivial cofibration and a
+fibration. -/
 noncomputable def fib_factor_step {a b : A} (f : Path a b) :
     Path.Step
       (Path.trans (Path.refl a) (M.trivCofFib.factorComposite f))
       (M.trivCofFib.factorComposite f) :=
   M.trivCofFib.factor_left_unit_step f
 
+/-- The path `factorComposite`, composed with the reflexive path, reduces to itself. -/
 noncomputable def cof_factor_rweq {a b : A} (f : Path a b) :
     RwEq
       (Path.trans (M.cofTrivFib.factorComposite f) (Path.refl b))
       (M.cofTrivFib.factorComposite f) :=
   rweq_of_step (M.cof_factor_step f)
 
+/-- The reflexive path, composed with `factorComposite`, reduces to `factorComposite`. -/
 noncomputable def fib_factor_rweq {a b : A} (f : Path a b) :
     RwEq
       (Path.trans (Path.refl a) (M.trivCofFib.factorComposite f))

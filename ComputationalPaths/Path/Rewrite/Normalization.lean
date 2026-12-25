@@ -34,6 +34,7 @@ variable {A : Type u} {a b c : A}
 
 /-! ## Normal forms and normalization -/
 
+/-- A path is normal if its trace is the single step of its own proof. -/
 noncomputable def IsNormal {A : Type u} {a b : A} (p : Path a b) : Prop :=
   p = Path.stepChain p.toEq
 
@@ -46,6 +47,7 @@ noncomputable def IsNormal {A : Type u} {a b : A} (p : Path a b) : Prop :=
   unfold IsNormal
   simp
 
+/-- The one-step path with the same proof as `p`. -/
 @[simp] noncomputable def normalize {A : Type u} {a b : A} (p : Path a b) : Path a b :=
   Path.stepChain (A := A) (a := a) (b := b) p.toEq
 
@@ -55,10 +57,12 @@ noncomputable def IsNormal {A : Type u} {a b : A} (p : Path a b) : Prop :=
   unfold normalize IsNormal
   simp
 
+/-- A path together with a proof that it is normal. -/
 structure NormalForm (A : Type u) (a b : A) where
   path : Path a b
   isNormal : IsNormal (A := A) (a := a) (b := b) path
 
+/-- `normalize p`, packaged with the proof that it is normal. -/
 @[simp] noncomputable def normalizeForm {A : Type u} {a b : A}
     (p : Path a b) : NormalForm A a b :=
   { path := normalize p

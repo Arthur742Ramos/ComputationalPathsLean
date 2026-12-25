@@ -44,6 +44,7 @@ variable {A : Type u} [TopologicalSpace A]
 
 /-! ## Presentation maps and transport of derivations -/
 
+/-- A map of presentations: a map of step systems that sends relations to equivalences. -/
 structure PresentationMap
     (P : ScopedGeometricRewritePresentation S)
     (Q : ScopedGeometricRewritePresentation T) where
@@ -99,6 +100,7 @@ theorem mapScopedRwEq
 
 /-! A presentation map transports the explicit trace-length composition path. -/
 
+/-- A map of presentations keeps the length of a composite trace. -/
 noncomputable def presentationMapTraceCompositionPath
     (F : PresentationMap P Q)
     {a b c : A}
@@ -133,6 +135,7 @@ theorem mapScopedEquivalent
 
 /-! ## Quotient arrow maps -/
 
+/-- The map of classes induced by a map of presentations. -/
 noncomputable def mapClass (F : PresentationMap P Q) :
     ScopedClass P → ScopedClass Q :=
   Quotient.lift
@@ -171,6 +174,7 @@ theorem mapClass_tgt (F : PresentationMap P Q) (x : ScopedClass P) :
 
 /-! ## The composable quotient also transports -/
 
+/-- Apply a map of presentations to a composable pair. -/
 noncomputable def mapComposableRaw (F : PresentationMap P Q)
     (c : ScopedComposableRaw (S := S)) : ScopedComposableRaw (S := T) :=
   { src := F.systemMap.map c.src
@@ -233,6 +237,7 @@ theorem mapScopedComposableEquivalent
     scopedComposableEquivalent Q (mapComposableRaw F c) (mapComposableRaw F d) := by
   exact ⟨mapScopedEquivalent F h.1, mapScopedEquivalent F h.2⟩
 
+/-- The induced map on classes of composable pairs. -/
 noncomputable def mapComposableClass (F : PresentationMap P Q) :
     ScopedComposableClass P → ScopedComposableClass Q :=
   Quotient.lift
@@ -389,6 +394,7 @@ theorem scopedCompositionOnStrong_pairMap (P : ScopedGeometricRewritePresentatio
   intro c
   exact scopedCompositionOnStrong_mk P c
 
+/-- The induced map on composable pairs of classes, with the quotient topology. -/
 noncomputable def mapStrongPair (F : PresentationMap P Q)
     (c : ScopedStrongComposablePair P) : ScopedStrongComposablePair Q :=
   ⟨⟨mapClass F c.val.val.1, mapClass F c.val.val.2⟩, by
@@ -416,6 +422,7 @@ theorem mapClass_composition_on_strong
 
 /-! ## Ordinary composable pairs and a complete functor certificate -/
 
+/-- The induced map on composable pairs of classes, with the subspace topology. -/
 noncomputable def mapOrdinaryPair (F : PresentationMap P Q)
     (pq : ScopedComposablePair P) : ScopedComposablePair Q :=
   ⟨(mapClass F pq.val.1, mapClass F pq.val.2), by
@@ -462,6 +469,7 @@ theorem mapClass_composition_on_product
     mapOrdinaryPair_pairToOrdinary F c,
     scopedCompositionOnProduct_pairMap Q]
 
+/-- The induced maps are continuous and respect ends, identities, inverses and composition. -/
 structure ScopedPresentationFunctorCertificate
     (F : PresentationMap P Q) where
   arrow_continuous : Continuous (mapClass F : ScopedClass P → ScopedClass Q)
@@ -530,6 +538,7 @@ theorem scopedPresentationFunctorCertificate_of_compatibility
 
 /-! ## Identity and composition of presentation maps -/
 
+/-- The identity map of a step system. -/
 noncomputable def identitySystemMap
     (S : ContinuousGeometricStepSystem A Step) :
     ContinuousGeometricStepSystemMap S S where
@@ -551,6 +560,7 @@ theorem identitySystemMap_mapTrace
   | trans p q ihp ihq => exact _root_.congrArg₂ GeometricTrace.trans ihp ihq
   | symm p ih => exact _root_.congrArg GeometricTrace.symm ih
 
+/-- The identity map of a presentation. -/
 noncomputable def identityPresentationMap
     (P : ScopedGeometricRewritePresentation S) :
     PresentationMap P P where
@@ -580,6 +590,7 @@ variable {C : Type u''} [TopologicalSpace C]
   {U : ContinuousGeometricStepSystem C Step''}
   {R : ScopedGeometricRewritePresentation U}
 
+/-- The composite of two maps of step systems. -/
 noncomputable def systemMapComp
     (N : ContinuousGeometricStepSystemMap T U)
     (M : ContinuousGeometricStepSystemMap S T) :
@@ -680,6 +691,7 @@ theorem systemMapComp_mapTrace
   | trans p q ihp ihq => exact _root_.congrArg₂ GeometricTrace.trans ihp ihq
   | symm p ih => exact _root_.congrArg GeometricTrace.symm ih
 
+/-- The composite of two maps of presentations. -/
 noncomputable def presentationMapComp
     (N : PresentationMap Q R)
     (M : PresentationMap P Q) :
@@ -729,6 +741,7 @@ theorem presentationMapComp_mapComposableClass
     mapTotal_comp_scopedEquivalent N.systemMap M.systemMap (leftRaw c),
     mapTotal_comp_scopedEquivalent N.systemMap M.systemMap (rightRaw c)⟩
 
+/-- The identity map of a presentation induces the identity maps. -/
 structure PresentationFunctorIdentityCertificate
     (P : ScopedGeometricRewritePresentation S) where
   arrow_identity : ∀ x,
@@ -759,6 +772,7 @@ theorem presentationFunctorIdentityCertificate
       rw [identitySystemMap_mapTrace]
       exact ScopedRwEq.refl _
 
+/-- The composite of two maps of presentations induces the composite maps. -/
 structure PresentationFunctorCompositionCertificate
     (N : PresentationMap Q R) (M : PresentationMap P Q) where
   arrow_composition : ∀ x,

@@ -123,8 +123,10 @@ theorem sound {a b : Tm G Γ A} {p q : PathTm a b} (h : PathEq p q) : mk p = mk 
 theorem exact {a b : Tm G Γ A} {p q : PathTm a b} (h : mk p = mk q) : PathEq p q :=
   Quotient.exact h
 
+/-- The class of the reflexive path term. -/
 def refl (a : Tm G Γ A) : Hom a a := mk (.refl a)
 
+/-- The inverse of a class. -/
 def symm {a b : Tm G Γ A} : Hom a b → Hom b a :=
   Quotient.lift (fun p => mk p.symm) fun _ _ h => sound (.symm_congr h)
 
@@ -134,23 +136,29 @@ def trans {a b c : Tm G Γ A} : Hom a b → Hom b c → Hom a c :=
 
 @[inherit_doc] scoped infixl:70 " ⬝ " => Hom.trans
 
+/-- The class of a pair. -/
 def pair {a a' : Tm G Γ A} {b b' : Tm G Γ B} :
     Hom a a' → Hom b b' → Hom (Tm.pair a b) (.pair a' b') :=
   Quotient.lift₂ (fun p q => mk (p.pair q)) fun _ _ _ _ h h' => sound (.pair_congr h h')
 
+/-- The first projection of a class. -/
 def fst {a a' : Tm G Γ (.prod A B)} : Hom a a' → Hom a.fst a'.fst :=
   Quotient.lift (fun p => mk p.fst) fun _ _ h => sound (.fst_congr h)
 
+/-- The second projection of a class. -/
 def snd {a a' : Tm G Γ (.prod A B)} : Hom a a' → Hom a.snd a'.snd :=
   Quotient.lift (fun p => mk p.snd) fun _ _ h => sound (.snd_congr h)
 
+/-- Abstraction on classes. -/
 def lam {b b' : Tm G (A :: Γ) B} : Hom b b' → Hom (Tm.lam b) (.lam b') :=
   Quotient.lift (fun p => mk p.lam) fun _ _ h => sound (.lam_congr h)
 
+/-- Application on classes. -/
 def app {f f' : Tm G Γ (.arr A B)} {a a' : Tm G Γ A} :
     Hom f f' → Hom a a' → Hom (Tm.app f a) (.app f' a') :=
   Quotient.lift₂ (fun p q => mk (p.app q)) fun _ _ _ _ h h' => sound (.app_congr h h')
 
+/-- Renaming on classes. -/
 def ren {a b : Tm G Γ A} (p : Hom a b) (ρ : Ren Γ Δ) : Hom (a.ren ρ) (b.ren ρ) :=
   Quotient.lift (fun p => mk (p.ren ρ)) (fun _ _ (h : PathEq _ _) => sound (h.ren ρ)) p
 
@@ -286,11 +294,16 @@ end Laws
 
 /-! ### Beta and eta -/
 
+/-- The class of the first beta rule for pairs. -/
 def fstBeta (a : Tm G Γ A) (b : Tm G Γ B) : Hom (Tm.pair a b).fst a := mk (.fstBeta a b)
+/-- The class of the second beta rule for pairs. -/
 def sndBeta (a : Tm G Γ A) (b : Tm G Γ B) : Hom (Tm.pair a b).snd b := mk (.sndBeta a b)
+/-- The class of the eta rule for pairs. -/
 def pairEta (a : Tm G Γ (.prod A B)) : Hom a (.pair a.fst a.snd) := mk (.pairEta a)
+/-- The class of the beta rule for functions. -/
 def beta (b : Tm G (A :: Γ) B) (a : Tm G Γ A) {c : Tm G Γ B} (h : c = b.subst (inst a)) :
     Hom (.app (.lam b) a) c := mk (.beta b a h)
+/-- The class of the eta rule for functions. -/
 def eta (f : Tm G Γ (.arr A B)) {c : Tm G Γ (.arr A B)}
     (h : c = .lam (.app (f.ren wk) (.var .zero))) : Hom f c := mk (.eta f h)
 
@@ -623,6 +636,7 @@ theorem NF.ext' {t : Tm G Γ A} {x y : NF t} (h : x.tm = y.tm) (h' : x.hom ⬝ o
 /-- Precompose with a path. -/
 def NF.star {t t' : Tm G Γ A} (p : Hom t t') (x : NF t') : NF t := ⟨x.tm, p ⬝ x.hom⟩
 
+/-- Renaming acts on the term and on the path. -/
 def NF.ren {t : Tm G Γ A} (x : NF t) (ρ : Ren Γ Δ) : NF (t.ren ρ) := ⟨x.tm.ren ρ, x.hom.ren ρ⟩
 
 /-- Pair-eta, followed by a path in each component. -/
@@ -907,28 +921,33 @@ theorem app_ren {f : Tm G Γ (.arr A B)} {a : Tm G Γ A} (x : (val G (.arr A B))
 
 namespace Fund
 
+/-- The interpretation of a variable: look it up in the environment. -/
 def var (x : Var Γ A) : Fund (.var x : Tm G Γ A) where
   ev _ e := e _ x
   ev_act _ _ := rfl
   ev_ren _ _ _ := ((val G A).star_refl _).symm
 
+/-- The interpretation of a vertex. -/
 def vertex (v : G.Vertex) : Fund (.vertex v : Tm G Γ .base) where
   ev _ _ := (val G .base).reflect (.refl _)
   ev_act _ _ := ((val G .base).star_refl _).symm
   ev_ren _ _ _ := ((val G .base).reflect_ren _ _).trans ((val G .base).star_refl _).symm
 
+/-- The interpretation of a first projection. -/
 def fst {t : Tm G Γ (.prod A B)} (F : Fund t) : Fund t.fst where
   ev σ e := (F.ev σ e).1
   ev_act q e := congrArg Prod.fst (F.ev_act q e)
   ev_ren σ e δ := (congrArg Prod.fst (F.ev_ren σ e δ)).trans
     (congrArg ((val G A).star · _) (ofEq_fst _))
 
+/-- The interpretation of a second projection. -/
 def snd {t : Tm G Γ (.prod A B)} (F : Fund t) : Fund t.snd where
   ev σ e := (F.ev σ e).2
   ev_act q e := congrArg Prod.snd (F.ev_act q e)
   ev_ren σ e δ := (congrArg Prod.snd (F.ev_ren σ e δ)).trans
     (congrArg ((val G B).star · _) (ofEq_snd _))
 
+/-- The interpretation of a pair. -/
 def pair {a : Tm G Γ A} {b : Tm G Γ B} (F : Fund a) (F' : Fund b) : Fund (.pair a b) where
   ev σ e := pairVal (F.ev σ e) (F'.ev σ e)
   ev_act q e := by
@@ -940,6 +959,7 @@ def pair {a : Tm G Γ A} {b : Tm G Γ B} (F : Fund a) (F' : Fund b) : Fund (.pai
     refine (pair_star _ _ _ _).trans (congrArg ((val G (.prod A B)).star · _) ?_)
     exact ofEq_pair _ _
 
+/-- The interpretation of an application. -/
 def app {f : Tm G Γ (.arr A B)} {a : Tm G Γ A} (F : Fund f) (F' : Fund a) : Fund (.app f a) where
   ev σ e := appVal (F.ev σ e) (F'.ev σ e)
   ev_act q e := by
@@ -1016,6 +1036,7 @@ theorem lamFn_ofEq {b : Tm G (A :: Γ) B} {Γ' : Ctx} {b₁ : Tm G (A :: Γ') B}
   refine (mk_over (congrArg (fun f => Tm.app (f.ren ρ) a) p) (q ρ a) (heq_beta ?_ rfl (q ρ a) _ _)).symm
   exact congrArg (Tm.ren · ρ.lift) (by injection p)
 
+/-- The interpretation of an abstraction. -/
 def lam {b : Tm G (A :: Γ) B} (F : Fund b) : Fund (.lam b) where
   ev := F.lamFn
   ev_act {_ σ τ} q e := by

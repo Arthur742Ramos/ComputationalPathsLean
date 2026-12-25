@@ -34,7 +34,7 @@ namespace ComputationalPaths
 
 universe u
 
--- Formulas for our sequent calculus
+/-- The formulas of the sequent calculus. -/
 inductive SeqFormula : Type where
   | atom : Nat → SeqFormula
   | neg : SeqFormula → SeqFormula
@@ -49,7 +49,7 @@ inductive SeqFormula : Type where
   | bot : SeqFormula                                   -- falsity
   deriving BEq, Repr
 
--- Sequent: antecedent list ⊢ succedent list
+/-- Sequent: antecedent list ⊢ succedent list. -/
 structure Sequent where
   ante : List SeqFormula
   succ : List SeqFormula
@@ -122,21 +122,24 @@ inductive PTStep : SeqFormula → SeqFormula → Type where
   | nbeReify : PTStep A A
   | nbeReflect : PTStep A A
 
--- Paths as lists of steps
+/-- Lists of proof steps between formulas. -/
 inductive PTPath : SeqFormula → SeqFormula → Type where
   | nil : PTPath A A
   | cons : PTStep A B → PTPath B C → PTPath A C
 
 namespace PTPath
 
+/-- Composition of proof transformations. -/
 noncomputable def trans : PTPath A B → PTPath B C → PTPath A C
   | .nil, q => q
   | .cons s p, q => .cons s (trans p q)
 
+/-- The inverse of a proof transformation. -/
 noncomputable def symm : PTPath A B → PTPath B A
   | .nil => .nil
   | .cons s p => trans (symm p) (.cons (.symm s) .nil)
 
+/-- A proof transformation inside a context. -/
 noncomputable def congrArg (C : SeqCtx) : PTPath A B → PTPath (C.fill A) (C.fill B)
   | .nil => .nil
   | .cons s p => .cons (.congrArg C s) (congrArg C p)
@@ -282,9 +285,7 @@ theorem medial_not_reversible :
 
 end PTDer
 
--- ============================================================================
--- THEOREMS
--- ============================================================================
+/-! ## Theorems -/
 
 /-- An atom and its negation are contradictory. -/
 noncomputable def cut_atom_elimination (n : Nat) :

@@ -31,9 +31,12 @@ noncomputable section
 
 local instance : SimplyConnectedSpace Tree := CayleyContraction.simplyConnected
 
+/-- Mathlib's fundamental group of the wedge of two circles. -/
 abbrev RosePiOne := FundamentalGroup Rose base
+/-- The group of traces on the two loops of the rose. -/
 abbrev RoseScopedGroup := ScopedGroup loopA loopB
 
+/-- The vertex `1` of the tree, as a point over the base point of the rose. -/
 def fiberBase : CayleyRoseCovering.project ⁻¹' {base} :=
   ⟨Tree.vertex 1, CayleyRoseCovering.project_vertex 1⟩
 

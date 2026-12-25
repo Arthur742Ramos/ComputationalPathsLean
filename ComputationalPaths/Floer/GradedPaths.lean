@@ -125,6 +125,7 @@ noncomputable def differentialDegree_step (x : Gen) (h : G.Homogeneous x)
       (G.differentialDegreePath x h hx) :=
   Path.Step.trans_refl_right (G.differentialDegreePath x h hx)
 
+/-- The path `differentialDegreePath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def differentialDegree_rweq (x : Gen) (h : G.Homogeneous x)
     (hx : G.complex.differential x ≠ 0) :
     RwEq
@@ -153,6 +154,7 @@ noncomputable def continuationDegree_step (x : Gen) (h : G.Homogeneous x)
       (G.continuationDegreePath x h hx) :=
   Path.Step.trans_refl_right (G.continuationDegreePath x h hx)
 
+/-- The path `continuationDegreePath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def continuationDegree_rweq (x : Gen) (h : G.Homogeneous x)
     (hx : G.complex.continuation x ≠ 0) :
     RwEq
@@ -167,6 +169,7 @@ noncomputable def shiftDegree_step (x : Gen) (h : G.Homogeneous x) (hx : G.shift
       (G.shiftDegreePath x h hx) :=
   Path.Step.trans_refl_left (G.shiftDegreePath x h hx)
 
+/-- The reflexive path, composed with `shiftDegreePath`, reduces to `shiftDegreePath`. -/
 noncomputable def shiftDegree_rweq (x : Gen) (h : G.Homogeneous x) (hx : G.shift x ≠ 0) :
     RwEq
       (Path.trans (Path.refl (G.grading (G.shift x))) (G.shiftDegreePath x h hx))
@@ -180,6 +183,7 @@ noncomputable def shiftCommutes_step (x : Gen) :
       (G.shiftCommutesPath x) :=
   Path.Step.trans_refl_right (G.shiftCommutesPath x)
 
+/-- The path `shiftCommutesPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def shiftCommutes_rweq (x : Gen) :
     RwEq
       (Path.trans (G.shiftCommutesPath x) (Path.refl (G.complex.differential (G.shift x))))
@@ -194,6 +198,7 @@ noncomputable def continuationShift_step (x : Gen) (h : G.Homogeneous x)
       (G.continuationShiftPath x h hx) :=
   Path.Step.trans_refl_right (G.continuationShiftPath x h hx)
 
+/-- The path `continuationShiftPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def continuationShift_rweq (x : Gen) (h : G.Homogeneous x)
     (hx : G.shift (G.complex.continuation x) ≠ 0) :
     RwEq
@@ -201,6 +206,7 @@ noncomputable def continuationShift_rweq (x : Gen) (h : G.Homogeneous x)
       (G.continuationShiftPath x h hx) :=
   rweq_of_step (G.continuationShift_step x h hx)
 
+/-- The inverse of `shiftCommutesPath`, composed with it, is trivial. -/
 noncomputable def shiftCommutes_cancel_rweq (x : Gen) :
     RwEq
       (Path.trans (Path.symm (G.shiftCommutesPath x)) (G.shiftCommutesPath x))

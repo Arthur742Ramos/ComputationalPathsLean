@@ -73,17 +73,20 @@ noncomputable def omegaNInv (n : Nat) {X : Pointed}
     (p : (OmegaN (n + 1) X).carrier) : (OmegaN (n + 1) X).carrier :=
   LoopSpace.inv p
 
+/-- Composition of iterated loops is associative up to `RwEq`. -/
 noncomputable def omegaN_comp_assoc_rweq (n : Nat) {X : Pointed}
     (p q r : (OmegaN (n + 1) X).carrier) :
     RwEq (omegaNComp n (omegaNComp n p q) r)
       (omegaNComp n p (omegaNComp n q r)) := by
   simpa [omegaNComp, LoopSpace.comp] using LoopSpace.comp_assoc_rweq p q r
 
+/-- The constant loop is a left unit up to `RwEq`. -/
 noncomputable def omegaN_id_comp_rweq (n : Nat) {X : Pointed}
     (p : (OmegaN (n + 1) X).carrier) :
     RwEq (omegaNComp n (omegaNId n X) p) p := by
   simpa [omegaNComp, omegaNId, LoopSpace.comp, LoopSpace.id] using LoopSpace.loop_refl_trans p
 
+/-- The constant loop is a right unit up to `RwEq`. -/
 noncomputable def omegaN_comp_id_rweq (n : Nat) {X : Pointed}
     (p : (OmegaN (n + 1) X).carrier) :
     RwEq (omegaNComp n p (omegaNId n X)) p := by

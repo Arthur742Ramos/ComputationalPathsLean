@@ -105,6 +105,7 @@ noncomputable def constantFamilyObstructionRank
     Path (C.obstructionRank (D.fiber n)) (C.obstructionRank D.specialFiber) :=
   Path.congrArg C.obstructionRank (D.specializeFrom n)
 
+/-- The path `constantFamilyClass`, composed with the reflexive path, reduces to itself. -/
 noncomputable def constantFamilyClass_refl_right_rweq
     (D : ConstantFamilyPathData X) (n : Nat) :
     RwEq
@@ -114,6 +115,7 @@ noncomputable def constantFamilyClass_refl_right_rweq
       (C.constantFamilyClass D n) :=
   rweq_of_step (Path.Step.trans_refl_right (C.constantFamilyClass D n))
 
+/-- The inverse of `constantFamilyClass`, composed with it, is trivial. -/
 noncomputable def constantFamilyClass_cancel_left
     (D : ConstantFamilyPathData X) (n : Nat) :
     RwEq
@@ -123,6 +125,7 @@ noncomputable def constantFamilyClass_cancel_left
       (Path.refl (C.classOf D.specialFiber)) :=
   rweq_cmpA_inv_left (C.constantFamilyClass D n)
 
+/-- The path `constantFamilyExpectedDim`, composed with the reflexive path, reduces to itself. -/
 noncomputable def constantFamilyExpectedDim_refl_right_rweq
     (D : ConstantFamilyPathData X) (n : Nat) :
     RwEq
@@ -132,6 +135,8 @@ noncomputable def constantFamilyExpectedDim_refl_right_rweq
       (C.constantFamilyExpectedDim D n) :=
   rweq_of_step (Path.Step.trans_refl_right (C.constantFamilyExpectedDim D n))
 
+/-- The reflexive path, composed with `constantFamilyObstructionRank`, reduces to
+`constantFamilyObstructionRank`. -/
 noncomputable def constantFamilyObstructionRank_refl_left_rweq
     (D : ConstantFamilyPathData X) (n : Nat) :
     RwEq

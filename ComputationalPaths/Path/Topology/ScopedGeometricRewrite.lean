@@ -202,6 +202,7 @@ abbrev ScopedRawPath
     {S : ContinuousGeometricStepSystem A Step} :=
   TotalOpenGeometricCompPath A Step S
 
+/-- Change the ends of a trace along equalities. -/
 noncomputable def castScopedTrace
     {A : Type u} [TopologicalSpace A]
     {Step : Type v} [TopologicalSpace Step]
@@ -223,6 +224,7 @@ def scopedEquivalent
   ∃ hs : q.src = p.src, ∃ ht : q.tgt = p.tgt,
     ScopedRwEq P (castScopedTrace hs ht) q.trace
 
+/-- The equivalence of bundled paths under a presentation, as a setoid. -/
 noncomputable def scopedSetoid
     {A : Type u} [TopologicalSpace A]
     {Step : Type v} [TopologicalSpace Step]
@@ -253,6 +255,7 @@ noncomputable def scopedSetoid
       cases ht₂
       exact ⟨rfl, rfl, ScopedRwEq.trans h₁ h₂⟩
 
+/-- The classes of bundled paths under a presentation. -/
 abbrev ScopedClass
     {A : Type u} [TopologicalSpace A]
     {Step : Type v} [TopologicalSpace Step]
@@ -260,6 +263,7 @@ abbrev ScopedClass
     (P : ScopedGeometricRewritePresentation S) : Type _ :=
   Quotient (scopedSetoid P)
 
+/-- The class of a bundled path. -/
 noncomputable def scopedQuotientMk
     {A : Type u} [TopologicalSpace A]
     {Step : Type v} [TopologicalSpace Step]

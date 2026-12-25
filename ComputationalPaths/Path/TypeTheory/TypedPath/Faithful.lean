@@ -51,9 +51,11 @@ theorem BasePath.cls_eq_iff {v w : G.Vertex} {p q : BasePath G v w} :
 
 namespace BaseClass
 
+/-- The inverse of a class. -/
 def symm {v w : G.Vertex} : BaseClass G v w → BaseClass G w v :=
   Quotient.lift (fun p => p.symm.cls) fun _ _ h => BasePath.cls_eq_iff.2 (.symm_congr h)
 
+/-- The composite of two classes. -/
 def trans {v w x : G.Vertex} : BaseClass G v w → BaseClass G w x → BaseClass G v x :=
   Quotient.lift₂ (fun p q => (p.trans q).cls)
     fun _ _ _ _ h h' => BasePath.cls_eq_iff.2 (.trans_congr h h')

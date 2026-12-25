@@ -62,18 +62,21 @@ namespace Differentials
 
 variable {E : Pages.{u}} (D : Differentials E)
 
+/-- The path `dSquaredPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def d_squared_rweq (r p q : Nat) (x : E.term p q) :
     RwEq
       (Path.trans (D.dSquaredPath r p q x) (Path.refl (E.base p q)))
       (D.dSquaredPath r p q x) :=
   rweq_of_step (D.dSquaredStep r p q x)
 
+/-- The inverse of `dSquaredPath`, composed with it, is trivial. -/
 noncomputable def d_squared_cancel_rweq (r p q : Nat) (x : E.term p q) :
     RwEq
       (Path.trans (Path.symm (D.dSquaredPath r p q x)) (D.dSquaredPath r p q x))
       (Path.refl (E.base p q)) :=
   rweq_cmpA_inv_left (D.dSquaredPath r p q x)
 
+/-- The reflexive path, composed with `commutePath`, reduces to `commutePath`. -/
 noncomputable def commute_rweq (r p q : Nat) :
     RwEq
       (Path.trans
@@ -82,6 +85,7 @@ noncomputable def commute_rweq (r p q : Nat) :
       (D.commutePath r p q) :=
   rweq_of_step (D.commuteStep r p q)
 
+/-- The inverse of `commutePath`, composed with it, is trivial. -/
 noncomputable def commute_cancel_rweq (r p q : Nat) :
     RwEq
       (Path.trans (Path.symm (D.commutePath r p q)) (D.commutePath r p q))
@@ -93,6 +97,7 @@ noncomputable def boundaryLoop (r p q : Nat) (x : E.term p q) :
     Path (D.d r p q (D.d r p q x)) (D.d r p q (D.d r p q x)) :=
   Path.trans (D.dSquaredPath r p q x) (Path.symm (D.dSquaredPath r p q x))
 
+/-- The loop from `dSquaredPath` and its inverse is trivial. -/
 noncomputable def boundaryLoop_contracts (r p q : Nat) (x : E.term p q) :
     RwEq (D.boundaryLoop r p q x)
       (Path.refl (D.d r p q (D.d r p q x))) := by
@@ -106,6 +111,7 @@ noncomputable def stabilizedBoundary (r p q : Nat) (x : E.term p q) :
       (E.shift r p q (E.base p q)) :=
   Path.congrArg (E.shift r p q) (D.dSquaredPath r p q x)
 
+/-- The path `stabilizedBoundary`, composed with its inverse, is trivial. -/
 noncomputable def stabilizedBoundary_contracts (r p q : Nat) (x : E.term p q) :
     RwEq
       (Path.trans (D.stabilizedBoundary r p q x) (Path.symm (D.stabilizedBoundary r p q x)))

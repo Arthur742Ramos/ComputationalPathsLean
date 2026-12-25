@@ -78,6 +78,7 @@ noncomputable def mapPath_step {x y : A × A} (p : Path x y) :
       (R.mapPath p) :=
   Path.Step.trans_refl_right (R.mapPath p)
 
+/-- The path `mapPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def mapPath_rweq {x y : A × A} (p : Path x y) :
     RwEq
       (Path.trans (R.mapPath p) (Path.refl (R.braid y)))
@@ -91,6 +92,7 @@ noncomputable def leftInv_step (x : A × A) :
       (R.leftInvPath x) :=
   Path.Step.trans_refl_right (R.leftInvPath x)
 
+/-- The path `leftInvPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def leftInv_rweq (x : A × A) :
     RwEq
       (Path.trans (R.leftInvPath x) (Path.refl x))
@@ -104,18 +106,21 @@ noncomputable def rightInv_step (x : A × A) :
       (R.rightInvPath x) :=
   Path.Step.trans_refl_right (R.rightInvPath x)
 
+/-- The path `rightInvPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def rightInv_rweq (x : A × A) :
     RwEq
       (Path.trans (R.rightInvPath x) (Path.refl x))
       (R.rightInvPath x) :=
   rweq_of_step (R.rightInv_step x)
 
+/-- The inverse of `leftInvPath`, composed with it, is trivial. -/
 noncomputable def leftInv_cancel_rweq (x : A × A) :
     RwEq
       (Path.trans (Path.symm (R.leftInvPath x)) (R.leftInvPath x))
       (Path.refl x) :=
   rweq_cmpA_inv_left (R.leftInvPath x)
 
+/-- The inverse of `rightInvPath`, composed with it, is trivial. -/
 noncomputable def rightInv_cancel_rweq (x : A × A) :
     RwEq
       (Path.trans (Path.symm (R.rightInvPath x)) (R.rightInvPath x))
@@ -131,6 +136,7 @@ noncomputable def yangBaxter_step (x : A × A × A) :
       (R.yangBaxterPath x) :=
   Path.Step.trans_refl_right (R.yangBaxterPath x)
 
+/-- The path `yangBaxterPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def yangBaxter_rweq (x : A × A × A) :
     RwEq
       (Path.trans
@@ -139,6 +145,7 @@ noncomputable def yangBaxter_rweq (x : A × A × A) :
       (R.yangBaxterPath x) :=
   rweq_of_step (R.yangBaxter_step x)
 
+/-- The Yang-Baxter equation, read from right to left. -/
 noncomputable def yangBaxter_symm (x : A × A × A) :
     Path
       (braid23 R.braid (braid12 R.braid (braid23 R.braid x)))

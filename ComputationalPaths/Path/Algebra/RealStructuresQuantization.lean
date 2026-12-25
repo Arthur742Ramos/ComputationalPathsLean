@@ -43,14 +43,14 @@ universe u
 
 /-! ## The notions of `NoncommutativeGeomDeep` -/
 
+/-- The C*-algebras of `NoncommutativeGeomDeep`. -/
 @[inherit_doc NoncommutativeGeomDeep.CStarAlg]
 abbrev CStarAlg := @NoncommutativeGeomDeep.CStarAlg
+/-- The spectral triples of `NoncommutativeGeomDeep`. -/
 @[inherit_doc NoncommutativeGeomDeep.SpectralTriple]
 abbrev SpectralTriple := @NoncommutativeGeomDeep.SpectralTriple
 
--- ============================================================================
--- Section 1: Gelfand-Naimark Representation Theory
--- ============================================================================
+/-! ## Gelfand-Naimark Representation Theory -/
 
 variable (A : CStarAlg.{u})
 
@@ -109,9 +109,7 @@ noncomputable def complexRep : GelfandNaimarkRep NoncommutativeGeomDeep.complexA
     have h1 : (a : ℂ) * 1 = b * 1 := h (1 : ℂ)
     rwa [_root_.mul_one, _root_.mul_one] at h1)
 
--- ============================================================================
--- Section 2: Real/graded data using Sym and Gam
--- ============================================================================
+/-! ## Real/graded data using Sym and Gam -/
 
 /-- A spectral triple with two commuting involutions `Sym` and `Gam` of its space. For the real
 structure `J` and the grading `γ` of a real spectral triple the following is missing: that `J` is
@@ -124,9 +122,7 @@ structure RealGradedData where
   Gam_sq : (h : triple.HSpace) -> Path (Gam (Gam h)) h
   SymGam : (h : triple.HSpace) -> Path (Sym (Gam h)) (Gam (Sym h))
 
--- ============================================================================
--- Section 3: Deformation Quantization
--- ============================================================================
+/-! ## Deformation Quantization -/
 
 /-- A formal deformation of the product of a complex algebra `R`: bilinear maps `B₀, B₁, …`, with
 `B₀` the product, such that `a ⋆ b = ab + ħ B₁(a, b) + ħ² B₂(a, b) + …` is associative and 1 is its

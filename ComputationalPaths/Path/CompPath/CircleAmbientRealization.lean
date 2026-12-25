@@ -36,12 +36,15 @@ attribute [local instance] _root_.Path.Homotopic.setoid
 
 /-! ## Raw presented paths as ambient loops -/
 
+/-- Raw loops of the circle presentation. -/
 abbrev RawPath :=
   Presented.RawPath CirclePresented.graph
     circleCompPathBase circleCompPathBase
 
+/-- Loops of the circle presentation up to its relations. -/
 abbrev PresentedClass := CirclePresented.PiOne
 
+/-- Homotopy classes of continuous loops in the topological circle. -/
 abbrev AmbientLoop := CircleTopologicalRealization.TopologicalLoopQuot
 
 /-- The standard topological loop carrying a presented path's winding. -/
@@ -232,6 +235,7 @@ structure Certificate.{u_1, u_2, u_3} where
     Presented.Realization.Object.{u_3, _} CirclePresented.presentation ≌
       _root_.FundamentalGroupoid TopologicalCircle
 
+/-- The proof of `Certificate`. -/
 noncomputable def certificate : Certificate where
   rawPath := fun {p} => ambientPath p
   rawArrow := fun {p} => ambientArrow p

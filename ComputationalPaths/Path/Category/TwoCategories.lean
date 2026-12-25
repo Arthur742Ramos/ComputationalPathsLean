@@ -82,9 +82,7 @@ noncomputable def TwoPathCertificate.refl {α : Type u} (x : α) :
   path := Path.refl x
   rewrite := RwEq.refl _
 
--- ============================================================
--- §1  2-Categorical Rewrite Steps
--- ============================================================
+/-! ## 2-Categorical Rewrite Steps -/
 
 /-- Names for the operations of a 2-category, tagged with objects.  No reduction relation is
 attached to them. -/
@@ -98,9 +96,7 @@ inductive TwoCategoryStep (Obj : Type u) : Type u where
   | matesCorr       : Obj → Obj → TwoCategoryStep Obj
   deriving Repr, BEq
 
--- ============================================================
--- §2  Strict 2-Category
--- ============================================================
+/-! ## Strict 2-Category -/
 
 /-- A strict 2-category: a category enriched over the category of categories (Kelly and
 Street).  1-cells form a category, 2-cells form a category under vertical composition, and
@@ -242,9 +238,7 @@ theorem strict_interchange (C : StrictTwoCategory) [HasInterchange C]
     C.hcomp (C.vcomp α β) (C.vcomp γ δ) :=
   HasInterchange.interchange α β γ δ
 
--- ============================================================
--- §3  Bicategory
--- ============================================================
+/-! ## Bicategory -/
 
 /-- A bicategory (Bénabou; Johnson and Yau, Definition 2.1.3), with composition written in
 diagrammatic order.  Composition of 1-cells is associative and unital up to invertible
@@ -590,9 +584,7 @@ end BicategoryData
   triangle := fun f g => by
     rw [← C.eqCell_rfl, ← C.eqCell_rfl, C.hcomp_eqCell, C.hcomp_eqCell, C.eqCell_trans]
 
--- ============================================================
--- §4  Lax Functors and Pseudofunctors
--- ============================================================
+/-! ## Lax Functors and Pseudofunctors -/
 
 /-- A lax functor between bicategories (Johnson and Yau, Definition 4.1.2): a functor on each
 category of 2-cells, with natural comparison cells for composition and identities that are
@@ -841,9 +833,7 @@ def compLaxFunctor {B₁ B₂ B₃ : BicategoryData}
     simp only [B₃.vcomp_assoc, ← G.mapTwo_vcomp]
     rw [F.idCell_right, G.idCell_right]
 
--- ============================================================
--- §5  Strictification and coherence
--- ============================================================
+/-! ## Strictification and coherence -/
 
 namespace BicategoryData
 
@@ -1277,9 +1267,7 @@ end Canonical
 
 end BicategoryData
 
--- ============================================================
--- §6  Mates Correspondence
--- ============================================================
+/-! ## Mates Correspondence -/
 
 /-- An adjunction `l ⊣ r` between 1-cells of a bicategory, with both triangle identities
 (Johnson and Yau, Definition 6.1.1). -/
@@ -1515,9 +1503,7 @@ theorem mates_bijection (C : StrictTwoCategory) {a b a' b' : C.Obj}
         ∃ α : C.TwoHom (C.comp₁ h f') (C.comp₁ f k), Adjunction₂.mate adj₁ adj₂ α = β :=
   BicategoryData.mate_bijective (B := C.toBicategory) adj₁.toInternal adj₂.toInternal
 
--- ============================================================
--- §7  2-Monads
--- ============================================================
+/-! ## 2-Monads -/
 
 /-- A 2-monad on a strict 2-category (Blackwell, Kelly and Power): a strict 2-functor `T`
 with strictly 2-natural unit and multiplication that satisfy the monad laws. -/
@@ -1680,9 +1666,7 @@ def StrictAlgebra.toPseudoAlgebra {C : StrictTwoCategory} {M : TwoMonad C}
     unfold TwoMonad.outerUnitPaste
     simp only [← C.eqCell_rfl, C.hcomp_eqCell, C.eqCell_trans]
 
--- ============================================================
--- §8  Doctrinal Adjunction
--- ============================================================
+/-! ## Doctrinal Adjunction -/
 
 /-- A 2-monad sends an adjunction to an adjunction. -/
 def TwoMonad.mapAdjunction {C : StrictTwoCategory} (M : TwoMonad C) {a b : C.Obj}
@@ -1747,9 +1731,7 @@ theorem doctrinal_mates_bijection {C : StrictTwoCategory} (M : TwoMonad C) {a b 
           Adjunction₂.mate (M.mapAdjunction adj) adj α = β :=
   mates_bijection C (M.mapAdjunction adj) adj x y
 
--- ============================================================
--- §9  Flexible and Cofibrant Replacements
--- ============================================================
+/-! ## Flexible and Cofibrant Replacements -/
 
 /-- A strict algebra with the same carrier as a pseudo-algebra.  Nothing relates the two
 actions, so this is weaker than an equivalence of pseudo-algebras. -/
@@ -1781,9 +1763,7 @@ theorem flexible_strictification (C : StrictTwoCategory) (M : TwoMonad C)
     Nonempty (StrictificationCertificate C M A) := by
   exact hflex A
 
--- ============================================================
--- §10  Coherence Theorem
--- ============================================================
+/-! ## Coherence Theorem -/
 
 /-- The strict 2-category with the given objects, one 1-cell between any two objects and one
 2-cell between any two 1-cells. -/
@@ -1875,9 +1855,7 @@ theorem twoCat_yoneda_locally_ff (C : StrictTwoCategory.{u, v, w}) {a b : C.Obj}
     exact eq_of_heq ((C.id_hcomp β).symm.trans
       ((heq_of_eq (hβ (C.id₁ a)).symm).trans (conj _ _ _).symm))
 
--- ============================================================
--- §11  Additional Theorems
--- ============================================================
+/-! ## Additional Theorems -/
 
 /-- Associativity of vertical composition as a class.  It is a field of `StrictTwoCategory`,
 so every strict 2-category is an instance. -/
@@ -1950,6 +1928,7 @@ structure TwoMonadAlgebraMorphism (C : StrictTwoCategory) (M : TwoMonad C)
   preservesAction :
     TwoPathCertificate (C.comp₁ (M.TMap map) B.action) (C.comp₁ A.action map)
 
+/-- A strict algebra of a monad, as an object of its category of algebras. -/
 structure EMObject (C : StrictTwoCategory) (M : TwoMonad C) where
   algebra : StrictAlgebra C M
 
@@ -2002,16 +1981,19 @@ noncomputable def bicategory_coherence_strictification_exists (B : BicategoryDat
 
 /-! ## Computational-path 2-categorical integration -/
 
+/-- The computational paths between two 1-cells, in the role of 2-cells. -/
 noncomputable def twoCellAsPath {C : StrictTwoCategory} {a b : C.Obj}
     (f g : C.Hom a b) : Type v :=
   Path f g
 
+/-- Vertical composition of these 2-cells is composition of paths. -/
 noncomputable def twoCellVerticalPath {C : StrictTwoCategory} {a b : C.Obj}
     {f g h : C.Hom a b}
     (α : twoCellAsPath f g) (β : twoCellAsPath g h) :
     twoCellAsPath f h :=
   Path.trans α β
 
+/-- The inverse of such a 2-cell. -/
 noncomputable def twoCellMatesTransposition {C : StrictTwoCategory} {a b : C.Obj}
     {f g : C.Hom a b} (α : twoCellAsPath f g) :
     twoCellAsPath g f :=
@@ -2031,10 +2013,13 @@ set_option backward.isDefEq.respectTransparency false in
   simp [twoCellVerticalPath]
   rfl
 
+/-- Two such 2-cells are related if they prove the same equality. This holds for any two with the
+same ends. -/
 noncomputable def twoCategoryRewrite {C : StrictTwoCategory} {a b : C.Obj}
     {f g : C.Hom a b} (α β : twoCellAsPath f g) : Prop :=
   Path.toEq α = Path.toEq β
 
+/-- The relation `twoCategoryRewrite` is confluent. -/
 noncomputable def twoCategoryRewriteConfluent {C : StrictTwoCategory} {a b : C.Obj}
     {f g : C.Hom a b} : Prop :=
   ∀ α β γ : twoCellAsPath f g,

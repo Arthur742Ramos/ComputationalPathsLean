@@ -309,6 +309,7 @@ def criticalLeft {f : CPFamily} {a b c : Expr} {s : CStep a b} {t : CStep a c}
     (k : CriticalPeak f s t) : RwEqDeriv a k.resolve.target :=
   .trans (.ofStep s) (.ofReduction k.resolve.left)
 
+/-- The derivation along the right side of a critical peak. -/
 @[inherit_doc criticalLeft]
 def criticalRight {f : CPFamily} {a b c : Expr} {s : CStep a b} {t : CStep a c}
     (k : CriticalPeak f s t) : RwEqDeriv a k.resolve.target :=
@@ -343,42 +344,52 @@ The generators are the critical pairs of `CriticalPairEnum`.  Nine of them have
 constructors of their own, with the two sides written out; `critical` covers all 48
 families, these nine included. -/
 
+/-- The critical pair of `refl · p` and associativity: reduce the unit first. -/
 @[simp] def cp_refl_left_assoc_left (p q : Expr) :
     RwEqDeriv (eTrans (eTrans eRefl p) q) (eTrans p q) :=
   .trans_congr_left q (.trans_refl_left p)
 
+/-- The critical pair of `refl · p` and associativity: move the brackets first. -/
 @[simp] def cp_refl_left_assoc_right (p q : Expr) :
     RwEqDeriv (eTrans (eTrans eRefl p) q) (eTrans p q) :=
   .trans (.trans_assoc eRefl p q) (.trans_refl_left (eTrans p q))
 
+/-- The critical pair of `p · p⁻¹` and associativity: cancel first. -/
 @[simp] def cp_symm_assoc_left (p q : Expr) :
     RwEqDeriv (eTrans (eTrans p (eSymm p)) q) q :=
   .trans (.trans_congr_left q (.trans_symm p)) (.trans_refl_left q)
 
+/-- The critical pair of `p · p⁻¹` and associativity: move the brackets first. -/
 @[simp] def cp_symm_assoc_right (p q : Expr) :
     RwEqDeriv (eTrans (eTrans p (eSymm p)) q) q :=
   .trans (.trans_assoc p (eSymm p) q) (.trans_cancel_left p q)
 
+/-- The critical pair of `p⁻¹ · p` and associativity: cancel first. -/
 @[simp] def cp_symm_trans_assoc_left (p q : Expr) :
     RwEqDeriv (eTrans (eTrans (eSymm p) p) q) q :=
   .trans (.trans_congr_left q (.symm_trans p)) (.trans_refl_left q)
 
+/-- The critical pair of `p⁻¹ · p` and associativity: move the brackets first. -/
 @[simp] def cp_symm_trans_assoc_right (p q : Expr) :
     RwEqDeriv (eTrans (eTrans (eSymm p) p) q) q :=
   .trans (.trans_assoc (eSymm p) p q) (.trans_cancel_right p q)
 
+/-- The critical pair of `p · refl` and associativity: reduce the unit first. -/
 @[simp] def cp_refl_right_assoc_left (p q : Expr) :
     RwEqDeriv (eTrans (eTrans p eRefl) q) (eTrans p q) :=
   .trans_congr_left q (.trans_refl_right p)
 
+/-- The critical pair of `p · refl` and associativity: move the brackets first. -/
 @[simp] def cp_refl_right_assoc_right (p q : Expr) :
     RwEqDeriv (eTrans (eTrans p eRefl) q) (eTrans p q) :=
   .trans (.trans_assoc p eRefl q) (.trans_congr_right p (.trans_refl_left q))
 
+/-- The critical pair of associativity with itself: move the outer brackets first. -/
 @[simp] def cp_assoc_assoc_left (p q r s : Expr) :
     RwEqDeriv (eTrans (eTrans (eTrans p q) r) s) (eTrans p (eTrans q (eTrans r s))) :=
   .trans (.trans_assoc (eTrans p q) r s) (.trans_assoc p q (eTrans r s))
 
+/-- The critical pair of associativity with itself: move the inner brackets first. -/
 @[simp] def cp_assoc_assoc_right (p q r s : Expr) :
     RwEqDeriv (eTrans (eTrans (eTrans p q) r) s) (eTrans p (eTrans q (eTrans r s))) :=
   .trans
@@ -387,6 +398,7 @@ families, these nine included. -/
       (.trans_assoc p (eTrans q r) s)
       (.trans_congr_right p (.trans_assoc q r s)))
 
+/-- The critical pair on the inverse of `refl · p`: take the inverse of the composite first. -/
 @[simp] def cp_symm_congr_refl_left_left (p : Expr) :
     RwEqDeriv (eSymm (eTrans eRefl p)) (eSymm p) :=
   .trans
@@ -395,10 +407,12 @@ families, these nine included. -/
       (.trans_congr_right (eSymm p) .symm_refl)
       (.trans_refl_right (eSymm p)))
 
+/-- The critical pair on the inverse of `refl · p`: reduce the unit first. -/
 @[simp] def cp_symm_congr_refl_left_right (p : Expr) :
     RwEqDeriv (eSymm (eTrans eRefl p)) (eSymm p) :=
   .symm_congr (.trans_refl_left p)
 
+/-- The critical pair on the inverse of `p · refl`: take the inverse of the composite first. -/
 @[simp] def cp_symm_congr_refl_right_left (p : Expr) :
     RwEqDeriv (eSymm (eTrans p eRefl)) (eSymm p) :=
   .trans
@@ -407,14 +421,17 @@ families, these nine included. -/
       (.trans_congr_left (eSymm p) .symm_refl)
       (.trans_refl_left (eSymm p)))
 
+/-- The critical pair on the inverse of `p · refl`: reduce the unit first. -/
 @[simp] def cp_symm_congr_refl_right_right (p : Expr) :
     RwEqDeriv (eSymm (eTrans p eRefl)) (eSymm p) :=
   .symm_congr (.trans_refl_right p)
 
+/-- The critical pair of `p · (p⁻¹ · q)` and associativity: cancel first. -/
 @[simp] def cp_cancel_left_assoc_left (p q r : Expr) :
     RwEqDeriv (eTrans (eTrans p (eTrans (eSymm p) q)) r) (eTrans q r) :=
   .trans_congr_left r (.trans_cancel_left p q)
 
+/-- The critical pair of `p · (p⁻¹ · q)` and associativity: move the brackets first. -/
 @[simp] def cp_cancel_left_assoc_right (p q r : Expr) :
     RwEqDeriv (eTrans (eTrans p (eTrans (eSymm p) q)) r) (eTrans q r) :=
   .trans
@@ -423,10 +440,12 @@ families, these nine included. -/
       (.trans_congr_right p (.trans_assoc (eSymm p) q r))
       (.trans_cancel_left p (eTrans q r)))
 
+/-- The critical pair of `p⁻¹ · (p · q)` and associativity: cancel first. -/
 @[simp] def cp_cancel_right_assoc_left (p q r : Expr) :
     RwEqDeriv (eTrans (eTrans (eSymm p) (eTrans p q)) r) (eTrans q r) :=
   .trans_congr_left r (.trans_cancel_right p q)
 
+/-- The critical pair of `p⁻¹ · (p · q)` and associativity: move the brackets first. -/
 @[simp] def cp_cancel_right_assoc_right (p q r : Expr) :
     RwEqDeriv (eTrans (eTrans (eSymm p) (eTrans p q)) r) (eTrans q r) :=
   .trans
@@ -500,11 +519,14 @@ namespace DerivEquivT
 
 open Rewrite.GroupoidConfluence (toRW)
 
+/-- Every derivation is equivalent to itself. -/
 abbrev refl' {e₁ e₂ : Expr} (d : RwEqDeriv e₁ e₂) : DerivEquivT d d := .refl d
 
+/-- Equivalence of derivations is symmetric. -/
 abbrev symm' {e₁ e₂ : Expr} {d₁ d₂ : RwEqDeriv e₁ e₂}
     (h : DerivEquivT d₁ d₂) : DerivEquivT d₂ d₁ := .symm h
 
+/-- Equivalence of derivations is transitive. -/
 abbrev trans' {e₁ e₂ : Expr} {d₁ d₂ d₃ : RwEqDeriv e₁ e₂}
     (h₁ : DerivEquivT d₁ d₂) (h₂ : DerivEquivT d₂ d₃) : DerivEquivT d₁ d₃ :=
   .dtrans h₁ h₂

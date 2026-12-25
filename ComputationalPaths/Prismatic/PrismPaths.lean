@@ -127,24 +127,28 @@ namespace PrismPathData
 
 variable {p : Nat} {A : Type u} [CommRing A] (P : PrismPathData p A)
 
+/-- The path `phiDeltaPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def phi_delta_rweq (a : A) :
     RwEq
       (Path.trans (P.phiDeltaPath a) (Path.refl (a ^ p + p * P.delta a)))
       (P.phiDeltaPath a) :=
   rweq_of_prism_step (P.phiDeltaStep a)
 
+/-- The reflexive path, composed with `nygaardPath`, reduces to `nygaardPath`. -/
 noncomputable def nygaard_rweq (a : A) :
     RwEq
       (Path.trans (Path.refl (P.frobenius (P.delta a))) (P.nygaardPath a))
       (P.nygaardPath a) :=
   rweq_of_prism_step (P.nygaardStep a)
 
+/-- The path `generatorFixedPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def generator_fixed_rweq :
     RwEq
       (Path.trans P.generatorFixedPath (Path.refl P.idealGenerator))
       P.generatorFixedPath :=
   rweq_of_prism_step P.generatorFixedStep
 
+/-- The inverse of `generatorFixedPath`, composed with it, is trivial. -/
 noncomputable def generator_fixed_cancel_rweq :
     RwEq
       (Path.trans (Path.symm P.generatorFixedPath) P.generatorFixedPath)
@@ -160,6 +164,7 @@ noncomputable def frobeniusTransport {x y : A} (p : Path x y) :
 noncomputable def generatorRoundTrip : Path P.idealGenerator P.idealGenerator :=
   Path.trans (Path.symm P.generatorFixedPath) P.generatorFixedPath
 
+/-- The loop `generatorRoundTrip` is trivial. -/
 noncomputable def generator_roundtrip_rweq :
     RwEq P.generatorRoundTrip (Path.refl P.idealGenerator) :=
   P.generator_fixed_cancel_rweq

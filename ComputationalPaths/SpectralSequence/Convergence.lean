@@ -255,6 +255,7 @@ noncomputable def eventualTerm (p q : Nat) : C.limit p q :=
 noncomputable def shiftedTerm (r p q : Nat) : C.limit p q :=
   C.embed p q (E.shift r p q (E.base p q))
 
+/-- The path `stabilizePath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def stabilize_rweq (r p q : Nat) :
     RwEq
       (Path.trans (C.stabilizePath r p q) (Path.refl (C.eventualTerm p q)))
@@ -266,6 +267,7 @@ noncomputable def stabilizationLoop (r p q : Nat) :
     Path (C.shiftedTerm r p q) (C.shiftedTerm r p q) :=
   Path.trans (C.stabilizePath r p q) (Path.symm (C.stabilizePath r p q))
 
+/-- The loop that stabilizes a term and comes back is trivial. -/
 noncomputable def stabilizationLoop_contracts (r p q : Nat) :
     RwEq (C.stabilizationLoop r p q) (Path.refl (C.shiftedTerm r p q)) := by
   unfold stabilizationLoop
@@ -285,6 +287,7 @@ noncomputable def convergedBoundary (r p q : Nat) :
       (C.eventualTerm p q) :=
   Path.trans (C.boundaryShiftToLimit r p q) (C.stabilizePath r p q)
 
+/-- The path `convergedBoundary`, composed with the reflexive path, reduces to itself. -/
 noncomputable def convergedBoundary_normalizes (r p q : Nat) :
     RwEq
       (Path.trans (C.convergedBoundary r p q) (Path.refl (C.eventualTerm p q)))

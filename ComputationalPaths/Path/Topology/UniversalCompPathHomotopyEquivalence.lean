@@ -33,14 +33,18 @@ namespace UniversalCompPathHomotopyEquivalence
 
 variable {A : Type u} [TopologicalSpace A]
 
+/-- The step system whose generators are all paths of `A`. -/
 noncomputable abbrev UniversalSystem := continuousPathStepSystem A
+/-- The paths of the universal step system between two fixed points. -/
 abbrev UniversalOpen {a b : A} :=
   OpenGeometricCompPath UniversalSystem.toGeometricStepSystem a b
+/-- The homotopy classes of paths between two fixed points. -/
 abbrev UniversalClass {a b : A} :=
   TotalOpenGeometricCompPath.HomotopyClass UniversalSystem (a := a) (b := b)
 
 /-! ## The universal open-path section -/
 
+/-- A path with its one-step trace. -/
 noncomputable def universalOpenSection {a b : A} (γ : _root_.Path a b) :
     UniversalOpen (A := A) (a := a) (b := b) :=
   { trace :=
@@ -78,11 +82,13 @@ theorem universalOpenSection_traceRealize {a b : A}
 
 /-! ## The two quotient maps -/
 
+/-- The homotopy class of the geometric path. -/
 noncomputable def toPathClass {a b : A} :
     UniversalClass (A := A) (a := a) (b := b) →
       _root_.Path.Homotopic.Quotient a b :=
   TotalOpenGeometricCompPath.geometricClass UniversalSystem
 
+/-- The class of a homotopy class of paths. -/
 noncomputable def fromPathClass {a b : A} :
     _root_.Path.Homotopic.Quotient a b →
       UniversalClass (A := A) (a := a) (b := b) :=
@@ -140,6 +146,7 @@ theorem continuous_universalOpenSection {a b : A} :
         Continuous (id : _root_.Path a b → _root_.Path a b)))
   exact htrace.prodMk continuous_id
 
+/-- The chosen trace has length one. -/
 noncomputable def universalOpenSection_traceLengthPath
     {a b : A} (γ : _root_.Path a b) :
     ComputationalPaths.Path
@@ -148,6 +155,7 @@ noncomputable def universalOpenSection_traceLengthPath
     (ComputationalPaths.Path.ofEq (universalOpenSection_traceLength γ))
     (ComputationalPaths.Path.refl 1)
 
+/-- The reflexive path at `n`, composed with itself, is reflexive. -/
 noncomputable def universalTraceUnitRewrite (n : Nat) :
     ComputationalPaths.Path.RwEq
       (ComputationalPaths.Path.trans
@@ -158,6 +166,7 @@ noncomputable def universalTraceUnitRewrite (n : Nat) :
     (ComputationalPaths.Path.Step.trans_refl_right
       (ComputationalPaths.Path.refl n))
 
+/-- The classes are in bijection with the homotopy classes of paths. -/
 noncomputable def quotientEquiv {a b : A} :
     UniversalClass (A := A) (a := a) (b := b) ≃
       _root_.Path.Homotopic.Quotient a b where
@@ -183,6 +192,8 @@ theorem quotientEquiv_surjective {a b : A} :
 
 /-! ## A compact phase-eleven certificate -/
 
+/-- The two kinds of homotopy classes are in bijection, and the bijection respects the operations.
+-/
 structure Certificate where
   quotient_equivalence {a b : A} :
     UniversalClass (A := A) (a := a) (b := b) ≃
@@ -203,6 +214,7 @@ structure Certificate where
         (ComputationalPaths.Path.refl n))
       (ComputationalPaths.Path.refl n)
 
+/-- The proof of `Certificate`. -/
 noncomputable def certificate : Certificate (A := A) where
   quotient_equivalence := quotientEquiv
   endpointwise_surjective := quotientEquiv_surjective

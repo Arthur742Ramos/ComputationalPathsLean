@@ -25,6 +25,7 @@ namespace ComputationalPaths.Path.GeometricTopology.RoseReducedWords
 open scoped Topology
 universe u
 
+/-- The two generators. -/
 inductive Label
   | a | b
   deriving DecidableEq
@@ -38,6 +39,7 @@ instance : Fintype Label where
 
 variable {A : Type u} [TopologicalSpace A] {x : A}
 
+/-- Two loops at `x`, as generating steps. -/
 noncomputable def system (α β : _root_.Path x x) :
     ContinuousGeometricStepSystem A Label where
   src := fun _ => x
@@ -49,14 +51,17 @@ noncomputable def system (α β : _root_.Path x x) :
   continuous_tgt := continuous_const
   continuous_realize := continuous_of_discreteTopology
 
+/-- The presentation with two generators and no relations. -/
 noncomputable def presentation (α β : _root_.Path x x) :
     ScopedGeometricRewritePresentation (system α β) where
   rule := fun {_ _} _ _ => False
   sound_rule := by intro _ _ _ _ h; exact False.elim h
 
+/-- Loop traces in the two generators. -/
 abbrev Trace (α β : _root_.Path x x) :=
   GeometricTrace (system α β).toGeometricStepSystem x x
 
+/-- The group of loop traces, up to the groupoid laws. -/
 abbrev ScopedGroup (α β : _root_.Path x x) :=
   BasedScopedTraceGroup.Carrier (presentation α β) x
 
@@ -68,6 +73,7 @@ def rawWord (α β : _root_.Path x x) : {a b : A} →
   | _, _, .trans p q => rawWord α β p ++ rawWord α β q
   | _, _, .symm p => FreeGroup.invRev (rawWord α β p)
 
+/-- The element of the free group that a trace spells. -/
 def encode (α β : _root_.Path x x) : {a b : A} →
     GeometricTrace (system α β).toGeometricStepSystem a b → FreeGroup Label
   | _, _, .refl _ => 1
@@ -104,9 +110,11 @@ theorem encode_invariant (α β : _root_.Path x x) {a b : A}
   | symm_refl a => simp [encode]
   | symm_comp p q => simp [encode]
 
+/-- The trace of a signed letter. -/
 def decodeLetter (α β : _root_.Path x x) (s : Label × Bool) : Trace α β :=
   if s.2 then .single s.1 else .symm (.single s.1)
 
+/-- The trace of a list of signed letters. -/
 def decode (α β : _root_.Path x x) : List (Label × Bool) → Trace α β
   | [] => .refl x
   | s :: l => .trans (decodeLetter α β s) (decode α β l)
@@ -128,6 +136,7 @@ theorem endpoints_eq (α β : _root_.Path x x) {a b : A}
   | trans p q ihp ihq => exact ihp.trans ihq
   | symm p ih => exact ih.symm
 
+/-- Change the ends of a trace to `x`. -/
 def castTrace (α β : _root_.Path x x) {a b : A}
     (ha : a = x) (hb : b = x)
     (p : GeometricTrace (system α β).toGeometricStepSystem a b) : Trace α β := by
@@ -135,6 +144,7 @@ def castTrace (α β : _root_.Path x x) {a b : A}
   cases hb
   exact p
 
+/-- The class of a generator. -/
 noncomputable def generatorClass (α β : _root_.Path x x) (s : Label) : ScopedGroup α β :=
   BasedScopedTraceGroup.mk (presentation α β) x (.single s)
 
@@ -180,6 +190,7 @@ theorem class_eq_interpret_encode (α β : _root_.Path x x) (p : Trace α β) :
     BasedScopedTraceGroup.mk (presentation α β) x p = interpret α β (encode α β p) :=
   class_eq_interpret_encode_aux α β p rfl rfl
 
+/-- The reduced word of a trace. -/
 def reducedWord (α β : _root_.Path x x) (p : Trace α β) : List (Label × Bool) :=
   FreeGroup.reduce (rawWord α β p)
 
@@ -227,12 +238,15 @@ theorem primitive_roundtrip (α β : _root_.Path x x) (s : Label) :
   rw [FreeGroup.toWord_of]
   exact (ScopedRwEq.trans_refl (P := presentation α β) (.single s : Trace α β)).symm
 
+/-- The element of the free group for a class of traces. -/
 noncomputable def quotientEncode (α β : _root_.Path x x) : ScopedGroup α β → FreeGroup Label :=
   Quotient.lift (encode α β) (fun _ _ h => encode_invariant α β h)
 
+/-- The class of traces that spells an element of the free group. -/
 noncomputable def quotientDecode (α β : _root_.Path x x) (z : FreeGroup Label) : ScopedGroup α β :=
   BasedScopedTraceGroup.mk (presentation α β) x (decode α β z.toWord)
 
+/-- The classes of traces are in bijection with the free group. -/
 noncomputable def quotientEquiv (α β : _root_.Path x x) : ScopedGroup α β ≃ FreeGroup Label where
   toFun := quotientEncode α β
   invFun := quotientDecode α β
@@ -249,6 +263,7 @@ noncomputable def quotientEquiv (α β : _root_.Path x x) : ScopedGroup α β �
     change encode α β (decode α β z.toWord) = z
     rw [encode_decode, FreeGroup.mk_toWord]
 
+/-- The group of traces is the free group on two generators. -/
 noncomputable def quotientMulEquiv (α β : _root_.Path x x) : ScopedGroup α β ≃* FreeGroup Label where
   toEquiv := quotientEquiv α β
   map_mul' := by
@@ -258,7 +273,9 @@ noncomputable def quotientMulEquiv (α β : _root_.Path x x) : ScopedGroup α β
     change encode α β (p.trans q) = encode α β p * encode α β q
     rfl
 
+/-- The trace `a b`. -/
 noncomputable def abTrace (α β : _root_.Path x x) : Trace α β := .trans (.single .a) (.single .b)
+/-- The trace `b a`. -/
 noncomputable def baTrace (α β : _root_.Path x x) : Trace α β := .trans (.single .b) (.single .a)
 
 /-- Word order survives scoped rewriting, even if the actual geometric loops

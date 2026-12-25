@@ -4817,6 +4817,7 @@ noncomputable def matrixMapQuotientContinuousAddEquivOfDetUnit {n : ℕ}
     (matrixCompose_nonsingInv_mul_of_det_unit A hA)
     (matrixCompose_mul_nonsingInv_of_det_unit A hA)
 
+/-- The map of loop quotients induced by an integer matrix, as an additive homomorphism. -/
 noncomputable def matrixMapQuotientAddHom {n m : ℕ}
     (A : Fin m → Fin n → ℤ) : LoopQuot n →+ LoopQuot m where
   toFun := matrixMapQuotientMap A

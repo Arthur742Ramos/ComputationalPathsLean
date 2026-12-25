@@ -100,6 +100,7 @@ theorem idEquiv_left_inv_path (A : Type u) (a : A) :
 theorem inv_inv_toFun {A B : Type u} (e : PathEquiv A B) (a : A) :
     (PathEquiv.inv (PathEquiv.inv e)).toFun a = e.toFun a := rfl
 
+/-- The inverse of the inverse of an equivalence is the equivalence, on each point. -/
 noncomputable def inv_inv_path {A B : Type u} (e : PathEquiv A B) (a : A) :
     Path ((PathEquiv.inv (PathEquiv.inv e)).toFun a) (e.toFun a) := Path.refl _
 
@@ -217,12 +218,14 @@ noncomputable def pathToEquiv {A B : Type u} (h : A = B) : PathEquiv A B := by
 theorem pathToEquiv_refl (A : Type u) :
     (pathToEquiv (rfl : A = A)).toFun = id := rfl
 
+/-- The equivalence of the reflexive equality is the identity function. -/
 noncomputable def pathToEquiv_refl_path (A : Type u) :
     Path (pathToEquiv (rfl : A = A)).toFun (PathEquiv.idEquiv A).toFun := Path.refl _
 
 theorem pathToEquiv_refl_path_toEq (A : Type u) :
     (pathToEquiv_refl_path A).toEq = rfl := rfl
 
+/-- The equivalence of the reflexive equality fixes each point. -/
 noncomputable def pathToEquiv_rfl_apply (A : Type u) (a : A) :
     Path ((pathToEquiv (rfl : A = A)).toFun a) a := Path.refl _
 
@@ -235,6 +238,7 @@ theorem equivComp_assoc {A B C D : Type u}
     (PathEquiv.comp (PathEquiv.comp e₁ e₂) e₃).toFun a =
     (PathEquiv.comp e₁ (PathEquiv.comp e₂ e₃)).toFun a := rfl
 
+/-- Composition of equivalences is associative, on each point. -/
 noncomputable def equivComp_assoc_path {A B C D : Type u}
     (e₁ : PathEquiv A B) (e₂ : PathEquiv B C) (e₃ : PathEquiv C D)
     (a : A) :
@@ -248,9 +252,11 @@ theorem equivComp_id_left {A B : Type u} (e : PathEquiv A B) (a : A) :
 theorem equivComp_id_right {A B : Type u} (e : PathEquiv A B) (a : A) :
     (PathEquiv.comp e (PathEquiv.idEquiv B)).toFun a = e.toFun a := rfl
 
+/-- The identity is a left unit for composition of equivalences, on each point. -/
 noncomputable def equivComp_id_left_path {A B : Type u} (e : PathEquiv A B) (a : A) :
     Path ((PathEquiv.comp (PathEquiv.idEquiv A) e).toFun a) (e.toFun a) := Path.refl _
 
+/-- The identity is a right unit for composition of equivalences, on each point. -/
 noncomputable def equivComp_id_right_path {A B : Type u} (e : PathEquiv A B) (a : A) :
     Path ((PathEquiv.comp e (PathEquiv.idEquiv B)).toFun a) (e.toFun a) := Path.refl _
 
@@ -305,6 +311,7 @@ noncomputable def transportEquiv (A B : Type u) (h : A = B) : PathEquiv A B := b
 theorem transportEquiv_refl (A : Type u) :
     (transportEquiv A A rfl).toFun = id := rfl
 
+/-- Transport along the reflexive equality is the identity function. -/
 noncomputable def transportEquiv_refl_path (A : Type u) :
     Path (transportEquiv A A rfl).toFun (PathEquiv.idEquiv A).toFun := Path.refl _
 

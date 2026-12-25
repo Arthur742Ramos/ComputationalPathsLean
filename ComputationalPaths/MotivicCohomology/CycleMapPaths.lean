@@ -83,6 +83,7 @@ noncomputable def cycleClassAddPath (n : Int) (x y : C.term n) :
     Path (M.cycleClass n (C.add n x y)) (M.cycleClass n x + M.cycleClass n y) :=
   Path.stepChain (map_add (M.cycleClass n) x y)
 
+/-- The path `cycleMapPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def cycleMap_rweq (n : Int) (x : C.term n) :
     RwEq
       (Path.trans (M.cycleMapPath n x)
@@ -90,18 +91,21 @@ noncomputable def cycleMap_rweq (n : Int) (x : C.term n) :
       (M.cycleMapPath n x) :=
   rweq_of_step (M.cycleMapStep n x)
 
+/-- The reflexive path, composed with `zeroMapPath`, reduces to `zeroMapPath`. -/
 noncomputable def zeroMap_rweq (n : Int) :
     RwEq
       (Path.trans (Path.refl (M.cycleClass n (C.zero n))) (M.zeroMapPath n))
       (M.zeroMapPath n) :=
   rweq_of_step (M.zeroMapStep n)
 
+/-- The inverse of `cycleMapPath`, composed with it, is trivial. -/
 noncomputable def cycleMap_cancel_left_rweq (n : Int) (x : C.term n) :
     RwEq
       (Path.trans (Path.symm (M.cycleMapPath n x)) (M.cycleMapPath n x))
       (Path.refl (M.cohDifferential n (M.cycleClass n x))) :=
   rweq_cmpA_inv_left (M.cycleMapPath n x)
 
+/-- The path `cycleMapPath`, composed with its inverse, is trivial. -/
 noncomputable def cycleMap_cancel_right_rweq (n : Int) (x : C.term n) :
     RwEq
       (Path.trans (M.cycleMapPath n x) (Path.symm (M.cycleMapPath n x)))

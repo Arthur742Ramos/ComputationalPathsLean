@@ -628,6 +628,7 @@ variable {k : Type u} (DM : DieudonneModule k)
 /-- Multiplication by `p`. -/
 def timesP (x : DM.module) : DM.module := natMul DM.add DM.zero DM.p x
 
+/-- `F V F V` is multiplication by `p` twice. -/
 noncomputable def fv_twice (x : DM.module) :
     Path (DM.frobenius (DM.verschiebung (DM.frobenius (DM.verschiebung x))))
       (DM.timesP (DM.timesP x)) :=
@@ -635,6 +636,7 @@ noncomputable def fv_twice (x : DM.module) :
     (congrArg (fun y => DM.frobenius (DM.verschiebung y)) (DM.fv_relation x))
     (DM.fv_relation _)
 
+/-- `V F V F` is multiplication by `p` twice. -/
 noncomputable def vf_twice (x : DM.module) :
     Path (DM.verschiebung (DM.frobenius (DM.verschiebung (DM.frobenius x))))
       (DM.timesP (DM.timesP x)) :=
@@ -642,6 +644,7 @@ noncomputable def vf_twice (x : DM.module) :
     (congrArg (fun y => DM.verschiebung (DM.frobenius y)) (DM.vf_relation x))
     (DM.vf_relation _)
 
+/-- `F V F V F V` is multiplication by `p` three times. -/
 noncomputable def fvfv_triple (x : DM.module) :
     Path (DM.frobenius (DM.verschiebung (DM.frobenius (DM.verschiebung
       (DM.frobenius (DM.verschiebung x))))))
@@ -735,6 +738,7 @@ variable {k : Type u} (WV : WittVectors k)
 /-- Multiplication by `p`. -/
 def timesP (x : WV.witt) : WV.witt := natMul WV.add WV.zero WV.p x
 
+/-- `F V F V` is multiplication by `p` twice on Witt vectors. -/
 noncomputable def fv_twice (x : WV.witt) :
     Path (WV.frobenius (WV.verschiebung (WV.frobenius (WV.verschiebung x))))
       (WV.timesP (WV.timesP x)) :=

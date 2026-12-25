@@ -21,6 +21,7 @@ universe u v
 variable {A : Type u} [TopologicalSpace A] {Step : Type v} [TopologicalSpace Step]
   {S : ContinuousGeometricStepSystem A Step}
 
+/-- A word with its two ends. -/
 structure TotalWord (S : ContinuousGeometricStepSystem A Step) where
   src : A
   tgt : A
@@ -28,12 +29,16 @@ structure TotalWord (S : ContinuousGeometricStepSystem A Step) where
 
 namespace TotalWord
 
+/-- Change the ends of a word along equalities. -/
 noncomputable def castWord {p q : TotalWord S} (hs : q.src = p.src) (ht : q.tgt = p.tgt) :
     Word S.toGeometricStepSystem q.src q.tgt := hs.symm ▸ ht.symm ▸ p.word
 
+/-- Two words are equivalent if they have the same ends and the relations turn one into the other.
+-/
 def equivalent (P : ScopedGeometricRewritePresentation S) (p q : TotalWord S) : Prop :=
   ∃ hs : q.src = p.src, ∃ ht : q.tgt = p.tgt, WordRwEq P (castWord hs ht) q.word
 
+/-- The equivalence of words, as a setoid. -/
 noncomputable def setoid (P : ScopedGeometricRewritePresentation S) : Setoid (TotalWord S) where
   r := equivalent P
   iseqv := by
@@ -96,14 +101,18 @@ theorem toRaw_equivalent (P : ScopedGeometricRewritePresentation S)
   cases ht
   exact ⟨rfl, rfl, WordRwEq.toTrace P h⟩
 
+/-- The type of the observable data of a word: ends, length and geometric path. -/
 abbrev Observation := A × (A × (Nat × C(unitInterval, A)))
 
+/-- The observable data of a word. -/
 noncomputable def observation (w : TotalWord S) : Observation (A := A) :=
   (w.src, (w.tgt, (w.word.length, (GeometricTrace.flatRealize w.word.toTrace).toContinuousMap)))
 
+/-- The topology on words that comes from the observable data. -/
 @[reducible] noncomputable def observableTopology : TopologicalSpace (TotalWord S) :=
   TopologicalSpace.induced observation inferInstance
 
+/-- The topology on words that also sees the letters. -/
 @[reducible] noncomputable def sensitiveTopology : TopologicalSpace (TotalWord S) :=
   TopologicalSpace.induced (fun w : TotalWord S => (w.word.toFlatWord, observation w)) inferInstance
 
@@ -159,6 +168,7 @@ theorem continuous_sensitive_toRaw :
     EqualSlotTopology.canonicalSection, TotalOpenGeometricCompPath.trace,
     Word.toTrace_length, Word.flatWord_toTrace, observation] using h'
 
+/-- Classes of bundled paths are the same as classes of words. -/
 noncomputable def quotientEquiv (P : ScopedGeometricRewritePresentation S) :
     ScopedClass P ≃ Quotient (setoid P) where
   toFun := Quotient.map ofRaw (fun _ _ h => ofRaw_equivalent P h)

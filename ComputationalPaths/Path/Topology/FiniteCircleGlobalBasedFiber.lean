@@ -19,8 +19,10 @@ open scoped ContinuousMap Topology
 open ConcreteCircleWinding
 open ComputationalPaths.Path.GeometricTopology.ScopedGeometricRewrite
 
+/-- Bundled paths of the circle, with traces in one generator. -/
 abbrev CircleGlobalRaw := ScopedRawPath (S := circleStepSystem)
 
+/-- The loop at `0` found by subtracting the start of the path. -/
 noncomputable def normalizedCircleLoop (p : CircleGlobalRaw) :
     _root_.Path (0 : TopologicalCircle) 0 :=
   { toContinuousMap :=
@@ -43,10 +45,12 @@ theorem continuous_normalizedCircleLoop :
     (ContinuousMap.continuous_const'.comp
       (TotalOpenGeometricCompPath.continuous_src circleStepSystem))
 
+/-- Subtract `x` on the circle. -/
 noncomputable def circleShift (x : TopologicalCircle) :
     C(TopologicalCircle, TopologicalCircle) :=
   ⟨fun y => y - x, continuous_id.sub continuous_const⟩
 
+/-- Move a loop at `x` to a loop at `0` by subtracting `x`. -/
 noncomputable def shiftCircleLoop (x : TopologicalCircle)
     (γ : _root_.Path x x) : _root_.Path (0 : TopologicalCircle) 0 :=
   (γ.map (circleShift x).continuous).cast (sub_self x).symm (sub_self x).symm
@@ -63,6 +67,7 @@ theorem normalizedCircleLoop_eq_shift (p : CircleGlobalRaw) :
   ext t
   rfl
 
+/-- The winding number of a bundled path. -/
 noncomputable def circleGlobalRawWinding (p : CircleGlobalRaw) : ℤ :=
   windingPath (normalizedCircleLoop p)
 
@@ -92,6 +97,7 @@ theorem circleGlobalRawWinding_eq_of_scopedEquivalent
   simpa only [circleGlobalRawWinding, normalizedCircleLoop_eq_shift,
     TotalOpenGeometricCompPath.geometricPath, hpcast, hqcast] using hshift
 
+/-- The winding number of a class of bundled paths. -/
 noncomputable def circleGlobalWinding : ScopedClass circleFinitePresentation → ℤ :=
   Quotient.lift circleGlobalRawWinding
     (fun _ _ h => circleGlobalRawWinding_eq_of_scopedEquivalent h)
@@ -109,11 +115,13 @@ theorem normalizedCircleLoop_at_base (p : CircleGlobalRaw)
   simp [normalizedCircleLoop, TotalOpenGeometricCompPath.geometricMap,
     TotalOpenGeometricCompPath.geometricPath, _root_.Path.cast, h]
 
+/-- The classes of bundled paths that start and end at `0`. -/
 abbrev CircleGlobalBasedFiber :=
   {c : ScopedClass circleFinitePresentation //
     scopedSrc circleFinitePresentation c = (0 : TopologicalCircle) ∧
     scopedTgt circleFinitePresentation c = (0 : TopologicalCircle)}
 
+/-- The winding number of a class that starts and ends at `0`. -/
 noncomputable def circleGlobalBasedWinding : CircleGlobalBasedFiber → ℤ :=
   fun c => circleGlobalWinding c.1
 
@@ -160,6 +168,7 @@ theorem circleGlobalBasedWinding_injective :
   exact (standardLoop_homotopic p.geometric).symm.trans
     (by rw [hw]; exact standardLoop_homotopic q.geometric)
 
+/-- The class of the standard loop that winds `z` times. -/
 noncomputable def circleGlobalBasedCanonical (z : ℤ) :
     CircleGlobalBasedFiber :=
   ⟨scopedQuotientMk circleFinitePresentation
@@ -178,6 +187,7 @@ theorem circleGlobalBasedWinding_canonical (z : ℤ) :
       TotalOpenGeometricCompPath.geometricPath, finiteCircleChosenTrace]
   simp [circleGlobalRawWinding, hn, windingPath_standardLoop]
 
+/-- The classes that start and end at `0` are homeomorphic to `ℤ`. -/
 noncomputable def circleGlobalBasedWindingHomeomorph :
     CircleGlobalBasedFiber ≃ₜ ℤ where
   toFun := circleGlobalBasedWinding
@@ -190,6 +200,7 @@ noncomputable def circleGlobalBasedWindingHomeomorph :
   continuous_toFun := continuous_circleGlobalBasedWinding
   continuous_invFun := continuous_of_discreteTopology
 
+/-- The classes that start and end at `0` are homeomorphic to the loop quotient of the circle. -/
 noncomputable def circleGlobalBasedGeometricHomeomorph :
     CircleGlobalBasedFiber ≃ₜ ConcreteCircleWinding.TopologicalLoopQuot :=
   circleGlobalBasedWindingHomeomorph.trans

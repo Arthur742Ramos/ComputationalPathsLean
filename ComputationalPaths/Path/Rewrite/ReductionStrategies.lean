@@ -246,6 +246,7 @@ inductive ARS.Conv {α : Type u} (R : ARS α) : α → α → Type (u + 1) where
 
 namespace ARS.Conv
 
+/-- Concatenate two conversions. -/
 noncomputable def append {α : Type u} {R : ARS α} {a b c : α}
     (h₁ : ARS.Conv R a b) (h₂ : ARS.Conv R b c) : ARS.Conv R a c := by
   induction h₁ with
@@ -253,6 +254,7 @@ noncomputable def append {α : Type u} {R : ARS α} {a b c : α}
   | fwd s _ ih => exact ARS.Conv.fwd s (ih h₂)
   | bwd s _ ih => exact ARS.Conv.bwd s (ih h₂)
 
+/-- Reverse a conversion. -/
 noncomputable def reverse {α : Type u} {R : ARS α} {a b : α}
     (h : ARS.Conv R a b) : ARS.Conv R b a := by
   induction h with
@@ -262,6 +264,7 @@ noncomputable def reverse {α : Type u} {R : ARS α} {a b : α}
 
 end ARS.Conv
 
+/-- A reduction is a conversion. -/
 noncomputable def ARS.multi_to_conv {α : Type u} {R : ARS α} {a b : α}
     (h : ARS.Multi R a b) : ARS.Conv R a b := by
   induction h with
@@ -274,6 +277,7 @@ structure ARS.Joinable {α : Type u} (R : ARS α) (a b : α) where
   left : ARS.Multi R a meet
   right : ARS.Multi R b meet
 
+/-- Joinable elements are convertible. -/
 noncomputable def ARS.joinable_to_conv {α : Type u} {R : ARS α} {a b : α}
     (h : ARS.Joinable R a b) : ARS.Conv R a b :=
   (ARS.multi_to_conv h.left).append (ARS.multi_to_conv h.right).reverse
@@ -315,20 +319,24 @@ theorem stepStar_depth_two {A : Type u} {a b : A} {p q r : Path a b}
 
 /-! ## Concrete reduction witnesses for common patterns -/
 
+/-- `refl` composed with `refl` reduces to `refl`. -/
 noncomputable def reduce_refl_trans_refl {A : Type u} (a : A) :
     StepStar (Path.trans (Path.refl a) (Path.refl a)) (Path.refl a) :=
   StepStar.single (Step.trans_refl_left (Path.refl a))
 
+/-- The inverse of `refl` reduces to `refl`. -/
 noncomputable def reduce_symm_refl {A : Type u} (a : A) :
     StepStar (Path.symm (Path.refl a)) (Path.refl a) :=
   StepStar.single (Step.symm_refl a)
 
+/-- `refl` followed by `p` and its inverse reduces to `refl` in two steps. -/
 noncomputable def reduce_unit_inverse {A : Type u} {a b : A} (p : Path a b) :
     StepStar (Path.trans (Path.refl a) (Path.trans p (Path.symm p))) (Path.refl a) :=
   StepStar.two
     (Step.trans_refl_left (Path.trans p (Path.symm p)))
     (Step.trans_symm p)
 
+/-- A right unit under `symm` reduces away. -/
 noncomputable def reduce_symm_right_unit {A : Type u} {a b : A} (p : Path a b) :
     StepStar (Path.symm (Path.trans p (Path.refl b))) (Path.symm p) :=
   StepStar.single (Step.symm_congr (Step.trans_refl_right p))

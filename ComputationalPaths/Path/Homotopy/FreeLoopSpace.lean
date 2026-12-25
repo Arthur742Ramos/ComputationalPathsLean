@@ -88,6 +88,7 @@ noncomputable def freeLoopFiberSeq (X : Type u) (x0 : X) :
     FiberSeq (LoopSpace X x0) (FreeLoopSpace X) X :=
   canonicalFiberSeq (P := fun x => LoopSpace X x) x0 (Path.refl x0)
 
+/-- The sequence from based loops to free loops to the base is exact. -/
 noncomputable def freeLoopFiberSeq_exact (X : Type u) (x0 : X) :
     IsExactAt (freeLoopFiberSeq X x0) :=
   canonicalFiberSeq_exact (P := fun x => LoopSpace X x) x0 (Path.refl x0)

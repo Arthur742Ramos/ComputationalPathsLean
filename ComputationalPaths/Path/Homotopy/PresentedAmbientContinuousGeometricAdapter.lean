@@ -102,6 +102,7 @@ noncomputable def continuousAmbientTopologicalGroupoidCertificate
     (continuousAmbientStepSystem P h)
 
 /-! Keep a multi-step computational witness in the ambient layer. -/
+/-- Two reflexive computational paths at the length of the trace, composed. -/
 noncomputable def ambientTraceLoopCertificate
     {X : TopCat.{max u v}}
     (h : topologicalRealization P ≃ₕ X)

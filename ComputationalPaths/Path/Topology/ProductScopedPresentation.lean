@@ -29,10 +29,13 @@ variable {X : Type u} [TopologicalSpace X]
   {S : ContinuousGeometricStepSystem X StepX}
   {T : ContinuousGeometricStepSystem Y StepY}
 
+/-- The step system on a product. -/
 noncomputable abbrev ProductSystem (S : ContinuousGeometricStepSystem X StepX)
     (T : ContinuousGeometricStepSystem Y StepY) :=
   productGeometricStepSystem S T
 
+/-- The relations of a product: those of each factor, and the exchange of traces in different
+factors. -/
 inductive ProductRule
     (P : ScopedGeometricRewritePresentation S)
     (Q : ScopedGeometricRewritePresentation T) :
@@ -115,6 +118,7 @@ theorem ProductRule.sound
       exact productInterchange_sound
         (GeometricTrace.realize p) (GeometricTrace.realize q)
 
+/-- The presentation of a product. -/
 noncomputable def productScopedPresentation
     (P : ScopedGeometricRewritePresentation S)
     (Q : ScopedGeometricRewritePresentation T) :
@@ -122,6 +126,7 @@ noncomputable def productScopedPresentation
   rule := ProductRule P Q
   sound_rule := ProductRule.sound
 
+/-- The inclusion of the first factor at the point `y`. -/
 noncomputable def horizontalPresentationMap
     (P : ScopedGeometricRewritePresentation S)
     (Q : ScopedGeometricRewritePresentation T) (y : Y) :
@@ -132,6 +137,7 @@ noncomputable def horizontalPresentationMap
     intro a b p q h
     exact ScopedRwEq.generator (ProductRule.horizontal y h)
 
+/-- The inclusion of the second factor at the point `x`. -/
 noncomputable def verticalPresentationMap
     (P : ScopedGeometricRewritePresentation S)
     (Q : ScopedGeometricRewritePresentation T) (x : X) :

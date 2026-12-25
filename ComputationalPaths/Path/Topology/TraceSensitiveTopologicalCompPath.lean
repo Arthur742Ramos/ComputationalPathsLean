@@ -198,11 +198,13 @@ observable semantic topology. -/
 abbrev TraceSensitiveObservation :=
   FlatWord Step × Observation (A := A)
 
+/-- The letters of the trace, together with the observable coordinates. -/
 noncomputable def traceSensitiveObservation
     (p : TotalOpenGeometricCompPath A Step S) :
     TraceSensitiveObservation (A := A) (Step := Step) :=
   (GeometricTrace.flatWord p.trace, observation S p)
 
+/-- The topology on bundled paths that sees the letters of the trace. -/
 @[instance_reducible]
 noncomputable def traceSensitiveTopologicalSpace :
     TopologicalSpace (TotalOpenGeometricCompPath A Step S) :=
@@ -445,15 +447,18 @@ end TraceSensitiveQuotient
 
 /-! ## Trace-sensitive composable pairs -/
 
+/-- The letters of two traces, together with the observable coordinates of the pair. -/
 abbrev TraceSensitiveComposableObservation :=
   FlatWord Step × (FlatWord Step × TotalComposable.Observation (A := A))
 
+/-- The trace-sensitive coordinates of a composable pair. -/
 noncomputable def traceSensitiveComposableObservation
     (c : TotalComposable A Step S) :
     TraceSensitiveComposableObservation (A := A) (Step := Step) :=
   (GeometricTrace.flatWord c.left.trace,
     (GeometricTrace.flatWord c.right.trace, TotalComposable.observation S c))
 
+/-- The topology on composable pairs that sees the letters of both traces. -/
 @[instance_reducible]
 noncomputable def traceSensitiveComposableTopologicalSpace :
     TopologicalSpace (TotalComposable A Step S) :=
@@ -602,6 +607,7 @@ theorem continuous_traceSensitive_totalTrans :
 
 /-! ## Explicit computational certificates -/
 
+/-- The length of a composite trace is the sum of the lengths. -/
 noncomputable def traceSensitiveTransLengthPath
     (c : TotalComposable A Step S) :
     ComputationalPaths.Path
@@ -610,6 +616,7 @@ noncomputable def traceSensitiveTransLengthPath
         TotalComposable.rightTraceLength S c) :=
   GeometricTrace.traceLengthTransPath c.left.trace c.right.trace
 
+/-- The reflexive path at `n`, composed with itself, is reflexive. -/
 noncomputable def traceSensitiveUnitRewrite (n : Nat) :
     ComputationalPaths.Path.RwEq
       (ComputationalPaths.Path.trans
@@ -620,6 +627,8 @@ noncomputable def traceSensitiveUnitRewrite (n : Nat) :
     (ComputationalPaths.Path.Step.trans_refl_right
       (ComputationalPaths.Path.refl n))
 
+/-- The coordinates, the realization and the operations are continuous for the trace-sensitive
+topology. -/
 structure TraceSensitiveTopologyCertificate where
   full_code_continuous :
     @Continuous (TotalOpenGeometricCompPath A Step S)
@@ -660,6 +669,7 @@ structure TraceSensitiveTopologyCertificate where
         (ComputationalPaths.Path.refl n))
       (ComputationalPaths.Path.refl n)
 
+/-- The proof of `TraceSensitiveTopologyCertificate`. -/
 noncomputable def traceSensitiveTopologyCertificate :
     TraceSensitiveTopologyCertificate S where
   full_code_continuous := continuous_traceSensitiveObservation S

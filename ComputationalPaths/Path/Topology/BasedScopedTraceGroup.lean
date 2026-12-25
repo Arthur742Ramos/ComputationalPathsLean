@@ -25,6 +25,7 @@ variable {A : Type*} [TopologicalSpace A]
   {Step : Type*} [TopologicalSpace Step]
   {S : ContinuousGeometricStepSystem A Step}
 
+/-- Loop traces at `x`, up to the equivalence of a presentation. -/
 noncomputable def traceSetoid
     (P : ScopedGeometricRewritePresentation S) (x : A) :
     Setoid (GeometricTrace S.toGeometricStepSystem x x) where
@@ -38,9 +39,11 @@ noncomputable def traceSetoid
     · intro p q r hpq hqr
       exact ScopedRwEq.trans hpq hqr
 
+/-- The classes of loop traces at `x`. -/
 abbrev Carrier (P : ScopedGeometricRewritePresentation S) (x : A) :=
   Quotient (traceSetoid P x)
 
+/-- The class of a loop trace. -/
 noncomputable def mk (P : ScopedGeometricRewritePresentation S) (x : A)
     (p : GeometricTrace S.toGeometricStepSystem x x) : Carrier P x :=
   Quotient.mk (traceSetoid P x) p

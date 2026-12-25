@@ -266,9 +266,7 @@ structure RuleInfo where
 
 /-- The complete catalog of all 77 Step constructors. -/
 def allRules : List RuleInfo := [
-  -- ═══════════════════════════════════════════════════════════════
   -- GROUP A: GROUPOID (Basic Path Algebra) — Rules 1–8
-  -- ═══════════════════════════════════════════════════════════════
   { number := 1, name := "symm_refl"
   , category := .simplification, group := .groupoid
   , lhsToRhs := "symm(refl a) ▷ refl a"
@@ -323,9 +321,7 @@ def allRules : List RuleInfo := [
                            "context_subst_left_beta", "context_subst_right_beta"]
   },
 
-  -- ═══════════════════════════════════════════════════════════════
   -- GROUP B: PRODUCT TYPES (Prod) — Rules 9–15
-  -- ═══════════════════════════════════════════════════════════════
   { number := 9, name := "map2_subst"
   , category := .distribution, group := .product
   , lhsToRhs := "map2 f p q ▷ trans(mapRight f a₁ q, mapLeft f p b₂)"
@@ -369,9 +365,7 @@ def allRules : List RuleInfo := [
   , criticalPairsWith := []
   },
 
-  -- ═══════════════════════════════════════════════════════════════
   -- GROUP C: SIGMA TYPES (Σ) — Rules 16–19
-  -- ═══════════════════════════════════════════════════════════════
   { number := 16, name := "sigma_fst_beta"
   , category := .simplification, group := .sigma
   , lhsToRhs := "congrArg Sigma.fst (sigmaMk p q) ▷ stepChain(p.toEq)"
@@ -397,9 +391,7 @@ def allRules : List RuleInfo := [
   , criticalPairsWith := ["symm_congr"]
   },
 
-  -- ═══════════════════════════════════════════════════════════════
   -- GROUP D: SUM TYPES — Rules 20–21
-  -- ═══════════════════════════════════════════════════════════════
   { number := 20, name := "sum_rec_inl_beta"
   , category := .simplification, group := .sum
   , lhsToRhs := "congrArg (Sum.rec f g) (congrArg inl p) ▷ congrArg f p"
@@ -413,9 +405,7 @@ def allRules : List RuleInfo := [
   , criticalPairsWith := []
   },
 
-  -- ═══════════════════════════════════════════════════════════════
   -- GROUP E: FUNCTION TYPES (Π) — Rules 22–24
-  -- ═══════════════════════════════════════════════════════════════
   { number := 22, name := "fun_app_beta"
   , category := .simplification, group := .function
   , lhsToRhs := "congrArg (· a) (lamCongr p) ▷ p a"
@@ -435,9 +425,7 @@ def allRules : List RuleInfo := [
   , criticalPairsWith := ["symm_congr", "symm_refl"]
   },
 
-  -- ═══════════════════════════════════════════════════════════════
   -- GROUP F: DEPENDENT APPLICATION — Rule 25
-  -- ═══════════════════════════════════════════════════════════════
   { number := 25, name := "apd_refl"
   , category := .simplification, group := .depApp
   , lhsToRhs := "apd f (refl a) ▷ refl (f a)"
@@ -445,9 +433,7 @@ def allRules : List RuleInfo := [
   , criticalPairsWith := []
   },
 
-  -- ═══════════════════════════════════════════════════════════════
   -- GROUP G: TRANSPORT — Rules 26–32
-  -- ═══════════════════════════════════════════════════════════════
   { number := 26, name := "transport_refl_beta"
   , category := .simplification, group := .transport
   , lhsToRhs := "stepChain(transport_refl ...) ▷ refl x"
@@ -491,9 +477,7 @@ def allRules : List RuleInfo := [
   , criticalPairsWith := []
   },
 
-  -- ═══════════════════════════════════════════════════════════════
   -- GROUP H: CONTEXT RULES — Rules 33–48
-  -- ═══════════════════════════════════════════════════════════════
   { number := 33, name := "context_congr"
   , category := .congruence, group := .context
   , lhsToRhs := "C.map p ▷ C.map q  (given Step p q)"
@@ -596,9 +580,7 @@ def allRules : List RuleInfo := [
   , criticalPairsWith := ["context_subst_right_refl_left"]
   },
 
-  -- ═══════════════════════════════════════════════════════════════
   -- GROUP I: DEPENDENT CONTEXT RULES — Rules 49–60
-  -- ═══════════════════════════════════════════════════════════════
   { number := 49, name := "depContext_congr"
   , category := .congruence, group := .depContext
   , lhsToRhs := "DC.map p ▷ DC.map q  (given Step p q)"
@@ -673,9 +655,7 @@ def allRules : List RuleInfo := [
   , criticalPairsWith := ["depContext_subst_right_refl_left"]
   },
 
-  -- ═══════════════════════════════════════════════════════════════
   -- GROUP J: BI-CONTEXT / DEP-BI-CONTEXT — Rules 61–68
-  -- ═══════════════════════════════════════════════════════════════
   { number := 61, name := "depBiContext_mapLeft_congr"
   , category := .congruence, group := .biContext
   , lhsToRhs := "DBC.mapLeft p b ▷ DBC.mapLeft q b  (given Step p q)"
@@ -725,9 +705,7 @@ def allRules : List RuleInfo := [
   , criticalPairsWith := ["biContext_map2_congr_left"]
   },
 
-  -- ═══════════════════════════════════════════════════════════════
   -- GROUP K: MAP LEFT/RIGHT — Rules 69–72
-  -- ═══════════════════════════════════════════════════════════════
   { number := 69, name := "mapLeft_congr"
   , category := .congruence, group := .mapLR
   , lhsToRhs := "mapLeft f p b ▷ mapLeft f q b  (given Step p q)"
@@ -753,9 +731,7 @@ def allRules : List RuleInfo := [
   , criticalPairsWith := ["mapRight_congr"]
   },
 
-  -- ═══════════════════════════════════════════════════════════════
   -- GROUP L: STRUCTURAL CONGRUENCE AND CANCELLATION — Rules 73–77
-  -- ═══════════════════════════════════════════════════════════════
   { number := 73, name := "symm_congr"
   , category := .congruence, group := .structural
   , lhsToRhs := "symm p ▷ symm q  (given Step p q)"
@@ -838,12 +814,15 @@ theorem totalRules_eq : totalRules = 77 := rfl
 def simplificationRules : List RuleInfo :=
   allRules.filter (·.category == .simplification)
 
+/-- The rules that change the bracketing or order of a path. -/
 def reorientationRules : List RuleInfo :=
   allRules.filter (·.category == .reorientation)
 
+/-- The rules that rewrite inside a larger path. -/
 def congruenceRules : List RuleInfo :=
   allRules.filter (·.category == .congruence)
 
+/-- The rules that move an operation inside another one. -/
 def distributionRules : List RuleInfo :=
   allRules.filter (·.category == .distribution)
 

@@ -40,6 +40,7 @@ inductive Letter : Type
 
 namespace Letter
 
+/-- The inverse letter. -/
 noncomputable def inv : Letter → Letter
   | .pos n => .neg n
   | .neg n => .pos n
@@ -132,11 +133,13 @@ noncomputable def normalizeInnermost : Expr → List Letter
 noncomputable def normalizeOutermost (p : Expr) : List Letter :=
   reduceWord (rawWord p)
 
+/-- The two strategies for normalizing an expression. -/
 inductive ReductionStrategy
   | innermost
   | outermost
   deriving DecidableEq, Repr
 
+/-- Normalize an expression to a word with the given strategy. -/
 noncomputable def normalizeWith : ReductionStrategy → Expr → List Letter
   | .innermost => normalizeInnermost
   | .outermost => normalizeOutermost
@@ -328,6 +331,7 @@ noncomputable def evalWord {A : Type u} {a : A} (ρ : Nat → Path a a) : List L
   | [] => Path.refl a
   | g :: w => Path.trans (letterPath ρ g) (evalWord ρ w)
 
+/-- A letter followed by its inverse cancels, up to rewrite equivalence. -/
 noncomputable def evalWord_cancel_pos_neg {A : Type u} {a : A}
     (ρ : Nat → Path a a) (n : Nat) (w : List Letter) :
     RwEq (evalWord ρ (.pos n :: .neg n :: w)) (evalWord ρ w) := by
@@ -346,6 +350,7 @@ noncomputable def evalWord_cancel_pos_neg {A : Type u} {a : A}
     rweq_cmpA_refl_left (evalWord ρ w)
   simpa [evalWord, letterPath] using rweq_trans hAssoc (rweq_trans hCancel hUnit)
 
+/-- An inverse letter followed by the letter cancels, up to rewrite equivalence. -/
 noncomputable def evalWord_cancel_neg_pos {A : Type u} {a : A}
     (ρ : Nat → Path a a) (n : Nat) (w : List Letter) :
     RwEq (evalWord ρ (.neg n :: .pos n :: w)) (evalWord ρ w) := by

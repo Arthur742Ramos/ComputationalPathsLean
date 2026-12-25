@@ -168,6 +168,7 @@ noncomputable def cauchyRiemann_step (x : Gen) :
       (P.cauchyRiemannPath x) :=
   Path.Step.trans_refl_right (P.cauchyRiemannPath x)
 
+/-- The path `cauchyRiemannPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def cauchyRiemann_rweq (x : Gen) :
     RwEq
       (Path.trans
@@ -185,6 +186,7 @@ noncomputable def asymptoticBoundary_step (x : Gen) :
       (P.asymptoticBoundaryPath x) :=
   Path.Step.trans_refl_right (P.asymptoticBoundaryPath x)
 
+/-- The path `asymptoticBoundaryPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def asymptoticBoundary_rweq (x : Gen) :
     RwEq
       (Path.trans
@@ -202,6 +204,7 @@ noncomputable def energyAction_step (x : Gen) :
       (P.energyActionPath x) :=
   Path.Step.trans_refl_left (P.energyActionPath x)
 
+/-- The reflexive path, composed with `energyActionPath`, reduces to `energyActionPath`. -/
 noncomputable def energyAction_rweq (x : Gen) :
     RwEq
       (Path.trans
@@ -219,6 +222,7 @@ noncomputable def compactification_step (x : Gen) :
       (P.compactificationPath x) :=
   Path.Step.trans_refl_right (P.compactificationPath x)
 
+/-- The path `compactificationPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def compactification_rweq (x : Gen) :
     RwEq
       (Path.trans
@@ -236,6 +240,8 @@ noncomputable def boundaryAfterCompactification_step (x : Gen) :
       (P.boundaryAfterCompactificationPath x) :=
   Path.Step.trans_refl_right (P.boundaryAfterCompactificationPath x)
 
+/-- The path `boundaryAfterCompactificationPath`, composed with the reflexive path, reduces to
+itself. -/
 noncomputable def boundaryAfterCompactification_rweq (x : Gen) :
     RwEq
       (Path.trans
@@ -244,6 +250,7 @@ noncomputable def boundaryAfterCompactification_rweq (x : Gen) :
       (P.boundaryAfterCompactificationPath x) :=
   rweq_of_step (P.boundaryAfterCompactification_step x)
 
+/-- The inverse of `asymptoticBoundaryPath`, composed with it, is trivial. -/
 noncomputable def asymptoticBoundary_cancel_rweq (x : Gen) :
     RwEq
       (Path.trans (Path.symm (P.asymptoticBoundaryPath x)) (P.asymptoticBoundaryPath x))

@@ -38,10 +38,12 @@ abbrev RawPair :=
   {pq : TotalOpenGeometricCompPath A Step S ×
       TotalOpenGeometricCompPath A Step S // pq.1.tgt = pq.2.src}
 
+/-- A composable pair as two bundled paths whose ends match. -/
 def totalComposableToRawPair (c : TotalComposable A Step S) :
     RawPair S :=
   ⟨(⟨c.src, c.mid, c.left⟩, ⟨c.mid, c.tgt, c.right⟩), rfl⟩
 
+/-- Two bundled paths whose ends match, as a composable pair. -/
 noncomputable def rawPairToTotalComposable (p : RawPair S) :
     TotalComposable A Step S := by
   rcases p with ⟨⟨⟨a, b, l⟩, ⟨b', c, r⟩⟩, h⟩
@@ -142,6 +144,7 @@ variable {A : Type u} [TopologicalSpace A]
 
 /-! The final-domain groupoid retains the trace-length composition witness. -/
 
+/-- The length of a composite trace is the sum of the lengths. -/
 noncomputable def scopedGroupoidCompositionTracePath
     (c : ScopedComposableRaw (S := S)) :
     ComputationalPaths.Path
@@ -167,6 +170,7 @@ noncomputable def scopedGroupoidCompositionTracePath
 
 /-! ## Ordinary composable pairs and product composition -/
 
+/-- The two classes of a class of composable pairs. -/
 noncomputable def scopedPairToOrdinary (c : ScopedComposableClass P) :
     ScopedComposablePair P :=
   (scopedPairMap P c).val
@@ -186,6 +190,7 @@ theorem continuous_scopedPairToOrdinary :
   exact continuous_scopedStrongToOrdinary P |>.comp
     (continuous_scopedPairMap P)
 
+/-- Composition on pairs of classes with matching ends. -/
 noncomputable def scopedCompositionOnProduct
     (pq : ScopedComposablePair P) : ScopedClass P :=
   scopedCompositionOnStrong P ⟨pq⟩
@@ -203,6 +208,8 @@ theorem scopedCompositionOnProduct_pairMap
 
 /-! ## The exact ordinary/final topology comparison -/
 
+/-- The map from composable pairs to pairs of classes is a quotient map for the subspace topology.
+It is an assumption, not a result. -/
 structure ProductQuotientCompatibility : Prop where
   pair_map_is_quotient :
     Topology.IsQuotientMap (scopedPairToOrdinary P :
@@ -233,6 +240,8 @@ theorem scopedPairMap_injective :
       (fun z : ScopedStrongComposablePair P => z.val.val.2) h
   exact ⟨Quotient.exact hleft, Quotient.exact hright⟩
 
+/-- A class of composable pairs is the same as a composable pair of classes, with the quotient
+topology. -/
 noncomputable def scopedPairMapEquiv :
     ScopedComposableClass P ≃ ScopedStrongComposablePair P :=
   Equiv.ofBijective (scopedPairMap P)
@@ -246,11 +255,14 @@ theorem scopedPairToOrdinary_injective :
   apply scopedStrongComposablePair_ext P
   exact h
 
+/-- A class of composable pairs is the same as a composable pair of classes, with the subspace
+topology. -/
 noncomputable def scopedPairToOrdinaryEquiv :
     ScopedComposableClass P ≃ ScopedComposablePair P :=
   Equiv.ofBijective (scopedPairToOrdinary P)
     ⟨scopedPairToOrdinary_injective P, scopedPairToOrdinary_surjective P⟩
 
+/-- The inverse of `scopedPairToOrdinary`. -/
 noncomputable def scopedOrdinaryToFinal :
     ScopedComposablePair P → ScopedComposableClass P :=
   (scopedPairToOrdinaryEquiv P).symm
@@ -265,6 +277,7 @@ theorem scopedPairToOrdinary_ordinaryToFinal (pq : ScopedComposablePair P) :
 
 /-! ## The raw ordinary-pair quotient map -/
 
+/-- The pair of classes of a composable pair. -/
 noncomputable def scopedOrdinaryPairMap
     (c : ScopedComposableRaw (S := S)) : ScopedComposablePair P :=
   scopedPairToOrdinary P (scopedComposableMk P c)
@@ -380,6 +393,7 @@ theorem scopedProductCompatibility_iff_final_topology_agreement :
     exact ⟨(Topology.IsInducing.mk htop).isQuotientMap_of_surjective
       (scopedPairToOrdinary_surjective P)⟩
 
+/-- If the pair map is a quotient map, the two topologies on composable pairs agree. -/
 noncomputable def scopedFinalOrdinaryHomeomorph
     (H : ProductQuotientCompatibility P) :
     ScopedComposableClass P ≃ₜ ScopedComposablePair P :=
@@ -479,21 +493,25 @@ theorem scopedProductCompatibility_of_discrete_arrow
 
 /-! ## Canonical strong composable pairs -/
 
+/-- The pair of an identity and `p`. -/
 noncomputable def strongLeftUnitPair (p : ScopedClass P) :
     ScopedStrongComposablePair P :=
   ⟨⟨scopedRefl P (scopedSrc P p), p⟩, by
     exact scopedTgt_refl P (scopedSrc P p)⟩
 
+/-- The pair of `p` and an identity. -/
 noncomputable def strongRightUnitPair (p : ScopedClass P) :
     ScopedStrongComposablePair P :=
   ⟨⟨p, scopedRefl P (scopedTgt P p)⟩, by
     exact (scopedSrc_refl P (scopedTgt P p)).symm⟩
 
+/-- The pair of `p` and its inverse. -/
 noncomputable def strongRightInversePair (p : ScopedClass P) :
     ScopedStrongComposablePair P :=
   ⟨⟨p, scopedSymm P p⟩, by
     exact (scopedSrc_symm P p).symm⟩
 
+/-- The pair of the inverse of `p` and `p`. -/
 noncomputable def strongLeftInversePair (p : ScopedClass P) :
     ScopedStrongComposablePair P :=
   ⟨⟨scopedSymm P p, p⟩, by
@@ -589,6 +607,7 @@ theorem scopedCompositionOnStrong_leftInverse (p : ScopedClass P) :
 
 /-! ## Associativity -/
 
+/-- Three composable bundled paths. -/
 structure ScopedComposableTriple (P : ScopedGeometricRewritePresentation S) where
   src : A
   firstMid : A
@@ -598,26 +617,31 @@ structure ScopedComposableTriple (P : ScopedGeometricRewritePresentation S) wher
   second : OpenGeometricCompPath S.toGeometricStepSystem firstMid secondMid
   third : OpenGeometricCompPath S.toGeometricStepSystem secondMid tgt
 
+/-- The first two paths of a triple. -/
 noncomputable def tripleFirstSecond (t : ScopedComposableTriple P) :
     ScopedComposableRaw (S := S) :=
   ⟨t.src, t.firstMid, t.secondMid, t.first, t.second⟩
 
+/-- The last two paths of a triple. -/
 noncomputable def tripleSecondThird (t : ScopedComposableTriple P) :
     ScopedComposableRaw (S := S) :=
   ⟨t.firstMid, t.secondMid, t.tgt, t.second, t.third⟩
 
+/-- The composite of the first two paths, paired with the third. -/
 noncomputable def tripleLeftRaw (t : ScopedComposableTriple P) :
     ScopedComposableRaw (S := S) :=
   ⟨t.src, t.secondMid, t.tgt,
     openTrans S.toGeometricStepSystem t.first t.second,
     t.third⟩
 
+/-- The first path, paired with the composite of the last two. -/
 noncomputable def tripleRightRaw (t : ScopedComposableTriple P) :
     ScopedComposableRaw (S := S) :=
   ⟨t.src, t.firstMid, t.tgt,
     t.first,
     openTrans S.toGeometricStepSystem t.second t.third⟩
 
+/-- The pair of classes for composition from the left. -/
 noncomputable def tripleLeftPair (t : ScopedComposableTriple P) :
     ScopedStrongComposablePair P :=
   ⟨⟨scopedCompositionOnStrong P
@@ -627,6 +651,7 @@ noncomputable def tripleLeftPair (t : ScopedComposableTriple P) :
         rw [scopedCompositionOnStrong_mk]
         rfl⟩
 
+/-- The pair of classes for composition from the right. -/
 noncomputable def tripleRightPair (t : ScopedComposableTriple P) :
     ScopedStrongComposablePair P :=
   ⟨⟨scopedQuotientMk P ⟨t.src, t.firstMid, t.first⟩,
@@ -673,6 +698,7 @@ theorem scopedCompositionOnStrong_assoc (t : ScopedComposableTriple P) :
 
 /-! ## A complete unconditional groupoid certificate -/
 
+/-- The classes form a topological groupoid when composable pairs have the quotient topology. -/
 structure ScopedFinalTopologicalGroupoidCertificate where
   source_continuous : Continuous (scopedSrc P)
   target_continuous : Continuous (scopedTgt P)

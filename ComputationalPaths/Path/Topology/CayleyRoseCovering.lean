@@ -27,9 +27,11 @@ open CayleyTreeGeometry (G Tree Interior)
 
 noncomputable section
 
+/-- The generating loop of the rose with label `i`. -/
 def primitiveLoop (i : Label) : _root_.Path base base :=
   (RoseReducedWords.system loopA loopB).realize i
 
+/-- The covering map from the Cayley tree to the rose. -/
 def project : Tree → Rose
   | .vertex _ => base
   | .inner _ .a t => leftInclude (circleCover (t : ℝ))
@@ -41,7 +43,9 @@ def project : Tree → Rose
 @[simp] theorem project_inner_b (g : G) (t : Interior) :
     project (.inner g .b t) = rightInclude (circleCover (t : ℝ)) := rfl
 
+/-- The point at time `t` on the generating loop with the given label. -/
 def edgeProjection (r : Label × unitInterval) : Rose := primitiveLoop r.1 r.2
+/-- Forget the vertex at which an edge starts. -/
 def forgetVertex (r : CayleyTreeGeometry.Raw) : Label × unitInterval := (r.1.2, r.2)
 
 theorem project_key (r : CayleyTreeGeometry.Raw) :

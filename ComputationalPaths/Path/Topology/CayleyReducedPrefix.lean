@@ -21,6 +21,7 @@ namespace ComputationalPaths.Path.GeometricTopology.CayleyReducedPrefix
 
 open RoseReducedWords
 
+/-- The free group on two generators. -/
 abbrev G := FreeGroup Label
 
 section GeneralWords

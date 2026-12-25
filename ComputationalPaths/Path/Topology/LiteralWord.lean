@@ -27,10 +27,12 @@ universe u v
 
 variable {A : Type u} [TopologicalSpace A] {Step : Type v}
 
+/-- The start of a signed step. -/
 def signedSrc (S : GeometricStepSystem A Step) : SignedStep Step → A
   | .inl s => S.src s
   | .inr s => S.tgt s
 
+/-- The end of a signed step. -/
 def signedTgt (S : GeometricStepSystem A Step) : SignedStep Step → A
   | .inl s => S.tgt s
   | .inr s => S.src s
@@ -41,12 +43,14 @@ def signedTgt (S : GeometricStepSystem A Step) : SignedStep Step → A
 @[simp] theorem signedTgt_symm (S : GeometricStepSystem A Step) (s : SignedStep Step) :
     signedTgt S (signedStepSymm s) = signedSrc S s := by cases s <;> rfl
 
+/-- The trace of a signed step. -/
 def atomTrace (S : GeometricStepSystem A Step) (s : SignedStep Step) :
     GeometricTrace S (signedSrc S s) (signedTgt S s) :=
   match s with
   | .inl s => .single s
   | .inr s => .symm (.single s)
 
+/-- Lists of signed steps where each step starts where the one before it ends. -/
 inductive Word (S : GeometricStepSystem A Step) : A → A → Type (max u v)
   | nil (a : A) : Word S a a
   | cons (s : SignedStep Step) {b : A} (tail : Word S (signedTgt S s) b) :
@@ -56,17 +60,22 @@ namespace Word
 
 variable {S : GeometricStepSystem A Step}
 
+/-- The word with one letter. -/
 def atom (s : SignedStep Step) : Word S (signedSrc S s) (signedTgt S s) :=
   .cons s (.nil _)
 
+/-- The letters of a word, as a list. -/
 def toList {a b : A} : Word S a b → List (SignedStep Step)
   | .nil _ => []
   | .cons s tail => s :: tail.toList
 
+/-- The number of letters. -/
 @[reducible] def length {a b : A} (w : Word S a b) : Nat := w.toList.length
 
+/-- The letters of a word, as a function of the position. -/
 def letters {a b : A} (w : Word S a b) : Fin w.length → SignedStep Step := w.toList.get
 
+/-- Forget that the letters fit together. -/
 def toFlatWord {a b : A} (w : Word S a b) : FlatWord Step := ⟨w.length, w.letters⟩
 
 @[simp] theorem length_nil (a : A) : (Word.nil (S := S) a).length = 0 := rfl
@@ -74,6 +83,7 @@ def toFlatWord {a b : A} (w : Word S a b) : FlatWord Step := ⟨w.length, w.lett
 @[simp] theorem length_cons (s : SignedStep Step) {b : A} (p : Word S (signedTgt S s) b) :
     (Word.cons s p).length = p.length + 1 := rfl
 
+/-- Concatenate two words. -/
 def append {a b c : A} : Word S a b → Word S b c → Word S a c
   | .nil _, q => q
   | .cons s tail, q => .cons s (tail.append q)
@@ -84,14 +94,17 @@ def reverseAtom (s : SignedStep Step) : Word S (signedTgt S s) (signedSrc S s) :
   | .inl s => atom (.inr s)
   | .inr s => atom (.inl s)
 
+/-- Reverse a word and invert each letter. -/
 def reverse {a b : A} : Word S a b → Word S b a
   | .nil a => .nil a
   | .cons s tail => tail.reverse.append (reverseAtom s)
 
+/-- The trace of a word, bracketed to the right. -/
 def toTrace {a b : A} : Word S a b → GeometricTrace S a b
   | .nil a => .refl a
   | .cons s tail => .trans (atomTrace S s) tail.toTrace
 
+/-- The letters of a trace, in order. -/
 def ofTrace {a b : A} : GeometricTrace S a b → Word S a b
   | .refl a => .nil a
   | .single s => atom (.inl s)

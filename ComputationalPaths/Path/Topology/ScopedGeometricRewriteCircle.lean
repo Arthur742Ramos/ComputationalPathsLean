@@ -41,6 +41,7 @@ attribute [local instance] _root_.Path.Homotopic.setoid
 
 /-! ## Integer standard-loop step system -/
 
+/-- The circle with one generating loop for each integer `n`, which winds `n` times. -/
 noncomputable def circleLoopStepSystem :
     ContinuousGeometricStepSystem TopologicalCircle ℤ where
   src := fun _ => (0 : TopologicalCircle)
@@ -51,15 +52,18 @@ noncomputable def circleLoopStepSystem :
   continuous_realize := by
     exact continuous_of_discreteTopology
 
+/-- Loop traces of the circle. -/
 abbrev CircleTrace :=
   GeometricTrace circleLoopStepSystem.toGeometricStepSystem
     (0 : TopologicalCircle) (0 : TopologicalCircle)
 
+/-- The one-step trace that winds `n` times. -/
 def circleSingle (n : ℤ) : CircleTrace :=
   GeometricTrace.single n
 
 /-! ## Explicit circle rewrite rules -/
 
+/-- The winding number of a trace. -/
 def circleTraceWinding :
     {a b : TopologicalCircle} →
       GeometricTrace circleLoopStepSystem.toGeometricStepSystem a b → ℤ
@@ -78,6 +82,7 @@ theorem circleTraceEndpoints_eq
   | trans p q ihp ihq => exact ihp.trans ihq
   | symm p ih => exact ih.symm
 
+/-- Change the ends of a trace on the circle to `0`. -/
 noncomputable def circleTraceCast
     {a b : TopologicalCircle}
     (ha : a = (0 : TopologicalCircle))
@@ -88,6 +93,8 @@ noncomputable def circleTraceCast
   cases hb
   exact p
 
+/-- The relations: composites, inverses and the trivial loop reduce to a single step with the same
+winding number. -/
 def circleLoopRule
     {a b : TopologicalCircle}
     (p q : GeometricTrace circleLoopStepSystem.toGeometricStepSystem a b) : Prop :=
@@ -161,6 +168,7 @@ theorem circleLoopRule_sound
     rw [windingPath_symm, windingPath_standardLoop] at hstd
     simpa [GeometricTrace.realize, circleLoopStepSystem] using hstd
 
+/-- The presentation of the circle with these relations. -/
 noncomputable def circleLoopPresentation :
     ScopedGeometricRewritePresentation circleLoopStepSystem where
   rule := fun {a b} p q => circleLoopRule p q
@@ -266,31 +274,38 @@ theorem circleTrace_normalizes (p : CircleTrace) :
       (GeometricTrace.single (circleTraceWinding p) : CircleTrace) :=
   circleTrace_normalizes_aux p rfl rfl
 
+/-- A loop of the circle with a trace that is homotopic to it. -/
 abbrev CircleOpenLoop :=
   OpenGeometricCompPath
     circleLoopStepSystem.toGeometricStepSystem
     (0 : TopologicalCircle) (0 : TopologicalCircle)
 
+/-- The standard loop that winds `n` times, with its one-step trace. -/
 noncomputable def circleStandardOpenLoop (n : ℤ) : CircleOpenLoop :=
   { trace := GeometricTrace.single n
     geometric := standardLoop n
     coherent := _root_.Path.Homotopic.refl _ }
 
+/-- A loop as a bundled path. -/
 noncomputable def circleRawLoop (p : CircleOpenLoop) :
     ScopedRawPath (S := circleLoopStepSystem) :=
   ⟨0, 0, p⟩
 
+/-- Two loops are equivalent if their geometric paths are homotopic. -/
 def circleLoopEquivalent (p q : CircleOpenLoop) : Prop :=
   _root_.Path.Homotopic p.geometric q.geometric
 
 /-! ## An effective based normal-form certificate -/
 
+/-- The standard loop with the same winding number. -/
 noncomputable def circleBasedNormalForm (p : CircleOpenLoop) : CircleOpenLoop :=
   circleStandardOpenLoop (circleTraceWinding p.trace)
 
+/-- The winding number of the trace of a loop. -/
 def circleBasedNormalCode (p : CircleOpenLoop) : ℤ :=
   circleTraceWinding p.trace
 
+/-- The standard loop for an integer. -/
 noncomputable def circleBasedNormalRepresentative (n : ℤ) : CircleOpenLoop :=
   circleStandardOpenLoop n
 
@@ -330,6 +345,8 @@ theorem circleBasedNormalForm_eq_of_homotopic
     (_root_.congrArg circleStandardOpenLoop
       (circleBasedNormalCode_eq_of_homotopic h))
 
+/-- The normal form of a loop is its winding number: every loop is related to the standard one, and
+different integers give loops that are not homotopic. -/
 structure CircleBasedNormalFormCertificate where
   normalCode : CircleOpenLoop → ℤ
   representative : ℤ → CircleOpenLoop
@@ -340,6 +357,7 @@ structure CircleBasedNormalFormCertificate where
   semantic_separation : ∀ {p q},
     circleLoopEquivalent p q → normalCode p = normalCode q
 
+/-- The normal forms of loops of the circle. -/
 noncomputable def circleBasedNormalFormCertificate :
     CircleBasedNormalFormCertificate where
   normalCode := circleBasedNormalCode
@@ -349,6 +367,7 @@ noncomputable def circleBasedNormalFormCertificate :
 
 /-! ## The loop quotient seen by the scoped carrier -/
 
+/-- Homotopy of loops, as a setoid. -/
 noncomputable def circleLoopSetoid : Setoid CircleOpenLoop where
   r := circleLoopEquivalent
   iseqv := by
@@ -360,8 +379,10 @@ noncomputable def circleLoopSetoid : Setoid CircleOpenLoop where
     · intro p q r hpq hqr
       exact _root_.Path.Homotopic.trans hpq hqr
 
+/-- The loops of the circle, with their traces, up to homotopy. -/
 abbrev CircleLoopClass := Quotient (circleLoopSetoid)
 
+/-- The class of a loop. -/
 noncomputable def circleLoopClassMk (p : CircleOpenLoop) : CircleLoopClass :=
   Quotient.mk (circleLoopSetoid) p
 
@@ -415,6 +436,7 @@ theorem circleLoopToScoped_respects
     (circleTrace_normalizes p.trace).trans
       (hmiddle.trans (circleTrace_normalizes q.trace).symm)
 
+/-- The class under the presentation of a homotopy class. -/
 noncomputable def circleLoopToScoped :
     CircleLoopClass → ScopedClass circleLoopPresentation :=
   Quotient.lift
@@ -484,6 +506,7 @@ theorem circleLoopToScoped_range_iff (x : ScopedClass circleLoopPresentation) :
 
 /-! ## Winding normal form -/
 
+/-- The winding number of a homotopy class. -/
 noncomputable def circleLoopEncode : CircleLoopClass → ℤ :=
   Quotient.lift
     (fun p => topologicalWinding (Quotient.mk' p.geometric))
@@ -491,6 +514,7 @@ noncomputable def circleLoopEncode : CircleLoopClass → ℤ :=
       intro p q h
       exact _root_.congrArg topologicalWinding (Quotient.sound h))
 
+/-- The class of the standard loop that winds `n` times. -/
 noncomputable def circleLoopDecode (n : ℤ) : CircleLoopClass :=
   circleLoopClassMk (circleStandardOpenLoop n)
 
@@ -506,6 +530,7 @@ theorem circleLoopDecode_encode (x : CircleLoopClass) :
   apply Quotient.sound
   exact standardLoop_homotopic p.geometric
 
+/-- The homotopy classes are in bijection with the integers. -/
 noncomputable def circleLoopEquivInt : CircleLoopClass ≃ Int where
   toFun := circleLoopEncode
   invFun := circleLoopDecode
@@ -521,6 +546,7 @@ theorem continuous_circleLoopEncode :
     ((continuous_quotient_mk').comp
       (continuous_open_geometric circleLoopStepSystem.toGeometricStepSystem))
 
+/-- The homotopy classes are homeomorphic to `ℤ`. -/
 noncomputable def circleLoopHomeomorphInt : CircleLoopClass ≃ₜ ℤ where
   toEquiv := circleLoopEquivInt
   continuous_toFun := continuous_circleLoopEncode
@@ -535,12 +561,15 @@ theorem circleScoped_nontrivial :
   have hencode := _root_.congrArg circleLoopEncode hdecode
   simp at hencode
 
+/-- The presentation keeps winding numbers `0` and `1` apart, and the classes are in bijection with
+the integers. -/
 structure CircleScopedNondegeneracyCertificate where
   distinct_zero_one :
     circleLoopToScoped (circleLoopDecode 0) ≠
       circleLoopToScoped (circleLoopDecode 1)
   loop_carrier_equiv_int : CircleLoopClass ≃ Int
 
+/-- The proof of `CircleScopedNondegeneracyCertificate`. -/
 noncomputable def circleScopedNondegeneracyCertificate :
     CircleScopedNondegeneracyCertificate where
   distinct_zero_one := circleScoped_nontrivial
@@ -548,12 +577,14 @@ noncomputable def circleScopedNondegeneracyCertificate :
 
 /-! ## Explicit nontrivial path certificates -/
 
+/-- The standard trace has length one. -/
 noncomputable def circleStandardTraceLengthPath (n : ℤ) :
     ComputationalPaths.Path
       (GeometricTrace.traceLength (circleStandardOpenLoop n).trace) 1 := by
   change ComputationalPaths.Path 1 1
   exact ComputationalPaths.Path.refl 1
 
+/-- The reflexive path at `0`, composed with itself, is reflexive. -/
 noncomputable def circleUnitTraceRewrite :
     ComputationalPaths.Path.RwEq
       (ComputationalPaths.Path.trans

@@ -190,6 +190,8 @@ theorem continuous_universalComposition_of_semilocallySimplyConnected
   continuous_universalComposition_of_open_path_projection
     (universalPathClassProjection_isOpenMap_of_semilocallySimplyConnected hsemi)
 
+/-- For a locally path-connected and semilocally simply connected space, the loop quotient is
+homeomorphic to the classes that start and end at `x`. -/
 noncomputable def universalBasedFiberHomeomorph_of_semilocallySimplyConnected
     {A : Type*} [TopologicalSpace A] [LocallyPathConnectedSpace A]
     (hsemi : QuotientFundamentalGroup.SemilocallySimplyConnected A) (x : A) :

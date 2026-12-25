@@ -59,6 +59,7 @@ structure Boundary (G : GlobularSet.{u}) (n : Nat) where
   right : G.Cell n
   parallel : Parallel G n left right
 
+/-- The boundary of a cell of positive dimension. -/
 def boundary (G : GlobularSet.{u}) {n : Nat} (c : G.Cell (n + 1)) : G.Boundary n :=
   ⟨G.source c, G.target c, by
     cases n with
@@ -70,6 +71,7 @@ is no assumed filler for an arbitrary parallel pair. -/
 def CellOver (G : GlobularSet.{u}) {n : Nat} (b : G.Boundary n) :=
   { c : G.Cell (n + 1) // G.source c = b.left ∧ G.target c = b.right }
 
+/-- A cell as a cell over its own boundary. -/
 def overBoundary (G : GlobularSet.{u}) {n : Nat} (c : G.Cell (n + 1)) :
     G.CellOver (G.boundary c) := ⟨c, rfl, rfl⟩
 
@@ -79,8 +81,10 @@ structure Map (G : GlobularSet.{u}) (H : GlobularSet.{v}) where
   source_app : {n : Nat} → (c : G.Cell (n + 1)) → H.source (app c) = app (G.source c)
   target_app : {n : Nat} → (c : G.Cell (n + 1)) → H.target (app c) = app (G.target c)
 
+/-- The identity map of a globular set. -/
 def Map.id (G : GlobularSet.{u}) : Map G G := ⟨fun c => c, fun _ => rfl, fun _ => rfl⟩
 
+/-- The composite of two globular maps. -/
 def Map.comp {G : GlobularSet.{u}} {H : GlobularSet.{v}} {K : GlobularSet.{w}}
     (g : Map H K) (f : Map G H) : Map G K where
   app c := g.app (f.app c)
@@ -120,12 +124,14 @@ def pullback {G H K : GlobularSet.{u}} (f : Map G K) (g : Map H K) : GlobularSet
   source_source p := Subtype.ext (Prod.ext (G.source_source p.val.1) (H.source_source p.val.2))
   target_source p := Subtype.ext (Prod.ext (G.target_source p.val.1) (H.target_source p.val.2))
 
+/-- The first projection of a pullback. -/
 def pullbackFst {G H K : GlobularSet.{u}} (f : Map G K) (g : Map H K) :
     Map (pullback f g) G where
   app p := p.val.1
   source_app _ := rfl
   target_app _ := rfl
 
+/-- The second projection of a pullback. -/
 def pullbackSnd {G H K : GlobularSet.{u}} (f : Map G K) (g : Map H K) :
     Map (pullback f g) H where
   app p := p.val.2
@@ -195,11 +201,13 @@ def shift (G : GlobularSet.{u}) : GlobularSet.{u} where
   source_source := G.source_source
   target_source := G.target_source
 
+/-- A globular map restricted to cells of positive dimension. -/
 def Map.shift {G : GlobularSet.{u}} {H : GlobularSet.{v}} (f : Map G H) : Map G.shift H.shift where
   app := f.app
   source_app := f.source_app
   target_app := f.target_app
 
+/-- The globular set with the same cells in every dimension, each with itself as boundary. -/
 def constant (X : Type u) : GlobularSet.{u} where
   Cell _ := X
   source := id
@@ -249,6 +257,7 @@ theorem Map.targetIter {G : GlobularSet.{u}} {H : GlobularSet.{v}} (f : Map G H)
   | succ k ih =>
     exact (_root_.congrArg (H.targetIter k) (f.target_app c)).trans (ih (G.target c))
 
+/-- The boundary with its two sides swapped. -/
 def Boundary.reverse {G : GlobularSet.{u}} {n : Nat} (b : G.Boundary n) : G.Boundary n :=
   ⟨b.right, b.left, b.parallel.symm⟩
 
@@ -271,6 +280,7 @@ structure Identities (G : GlobularSet.{u}) where
   source_identity : {n : Nat} → (c : G.Cell n) → G.source (identity c) = c
   target_identity : {n : Nat} → (c : G.Cell n) → G.target (identity c) = c
 
+/-- The identity on a cell, as a cell over the boundary from that cell to itself. -/
 def Identities.overDiagonal {G : GlobularSet.{u}} (I : Identities G)
     {n : Nat} (c : G.Cell n) : G.CellOver ⟨c, c, Parallel.refl G c⟩ :=
   ⟨I.identity c, I.source_identity c, I.target_identity c⟩
@@ -285,6 +295,7 @@ structure LiftingProblem {G : GlobularSet.{u}} {H : GlobularSet.{v}}
   source_arity : f.app boundary.left = H.source arity
   target_arity : f.app boundary.right = H.target arity
 
+/-- A solution of a lifting problem: a cell with the given boundary and the given arity. -/
 structure Lift {G : GlobularSet.{u}} {H : GlobularSet.{v}} {f : Map G H}
     {n : Nat} (p : LiftingProblem f n) where
   cell : G.Cell (n + 1)
@@ -298,6 +309,7 @@ needs lawful substitution, and its arity map is a particular such map. -/
 structure Contraction {G : GlobularSet.{u}} {H : GlobularSet.{v}} (f : Map G H) where
   lift : {n : Nat} → (p : LiftingProblem f n) → Lift p
 
+/-- The identity map has chosen lifts. -/
 def Contraction.identity (G : GlobularSet.{u}) : Contraction (Map.id G) where
   lift p := ⟨p.arity, p.source_arity.symm, p.target_arity.symm, rfl⟩
 
@@ -318,10 +330,12 @@ def Contraction.comp {G : GlobularSet.{u}} {H : GlobularSet.{v}} {K : GlobularSe
     exact ⟨x.cell, x.source_cell, x.target_cell,
       (_root_.congrArg g.app x.arity_cell).trans y.arity_cell⟩
 
+/-- The object where a cell starts, found by taking sources repeatedly. -/
 def sourceZero (G : GlobularSet.{u}) : {n : Nat} → G.Cell n → G.Cell 0
   | 0, c => c
   | _n + 1, c => sourceZero G (G.source c)
 
+/-- The object where a cell ends, found by taking targets repeatedly. -/
 def targetZero (G : GlobularSet.{u}) : {n : Nat} → G.Cell n → G.Cell 0
   | 0, c => c
   | _n + 1, c => targetZero G (G.target c)
@@ -467,6 +481,7 @@ def sourceZeroMap (G : GlobularSet.{u}) : Map G.shift (constant (G.Cell 0)) wher
   source_app _ := rfl
   target_app c := G.sourceZero_globular c
 
+/-- The map that sends each cell of positive dimension to the object where it ends. -/
 def targetZeroMap (G : GlobularSet.{u}) : Map G.shift (constant (G.Cell 0)) where
   app := G.targetZero
   source_app c := (G.targetZero_globular c).symm
@@ -480,9 +495,13 @@ abbrev PathOne (A : Type u) := Σ a b : A, Path a b
 /-- Raw two-cells, including the full `RwEq` derivation syntax. -/
 abbrev PathTwo (A : Type u) := Σ (a b : A) (p q : Path a b), RwEq p q
 
+/-- The start of a bundled path. -/
 def sourceOne {A : Type u} (p : PathOne A) : A := p.1
+/-- The end of a bundled path. -/
 def targetOne {A : Type u} (p : PathOne A) : A := p.2.1
+/-- The source path of a bundled rewrite equivalence. -/
 def sourceTwo {A : Type u} (d : PathTwo A) : PathOne A := ⟨d.1, d.2.1, d.2.2.1⟩
+/-- The target path of a bundled rewrite equivalence. -/
 def targetTwo {A : Type u} (d : PathTwo A) : PathOne A := ⟨d.1, d.2.1, d.2.2.2.1⟩
 
 theorem path_source_source {A : Type u} (d : PathTwo A) :

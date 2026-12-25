@@ -385,6 +385,7 @@ fundamental group is Z/2.  That group is `rp2PiOne`, defined by its presentation
 loop quotient of this type. -/
 abbrev RealProjective2 : Type u := PUnit'
 
+/-- The base point of the projective plane. -/
 @[simp] abbrev realProjective2Base : RealProjective2 := PUnit'.unit
 
 /-! ## Real Projective n-Space Data -/

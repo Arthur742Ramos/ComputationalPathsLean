@@ -542,6 +542,7 @@ variable {f g h : A → B}
 @[simp] noncomputable def lamCongr (p : ∀ x : A, Path (f x) (g x)) : Path f g :=
   Path.mk [] (funext fun x => (p x).proof)
 
+/-- Evaluate a path between functions at a point. -/
 @[simp] noncomputable def app (p : Path f g) (a : A) : Path (f a) (g a) :=
   congrArg (fun h => h a) p
 

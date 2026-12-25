@@ -22,9 +22,7 @@ open ComputationalPaths.Path
 
 universe u
 
--- ============================================================
--- §1. Simplicial Sets
--- ============================================================
+/-! ## Simplicial Sets -/
 
 /-- A simplicial set: cells, faces and degeneracies with the simplicial identities. -/
 structure SSet where
@@ -87,9 +85,7 @@ noncomputable def HornCompatibilityCert.boundaryPath
     : Path (X.face i (faces j.succ hj)) (X.face j (faces i.castSucc hi)) :=
   Path.trans (Path.symm cert.leftTrace) cert.rightTrace
 
--- ============================================================
--- §2. Horns and Quasi-Categories
--- ============================================================
+/-! ## Horns and Quasi-Categories -/
 
 /-- Compatibility data for all pairs of faces.  The faces of a horn in dimension 1 are single
 points, with nothing to compare. -/
@@ -169,9 +165,7 @@ identities. -/
 def QuasiCategory.IsInvertible (Q : QuasiCategory.{u}) (f : Q.obj 1) : Prop :=
   ∃ e : Q.toQCat.Equiv, e.forward = f
 
--- ============================================================
--- §3. Functors Between Quasi-Categories
--- ============================================================
+/-! ## Functors Between Quasi-Categories -/
 
 /-- A simplicial map (functor between quasi-categories) -/
 structure QFunctor (C D : QuasiCategory.{u}) where
@@ -192,9 +186,7 @@ def QFunctor.comp {C D E : QuasiCategory.{u}} (G : QFunctor D E) (F : QFunctor C
   map_face := fun i σ => by rw [F.map_face, G.map_face]
   map_degen := fun i σ => by rw [F.map_degen, G.map_degen]
 
--- ============================================================
--- §4. Zero Objects, Fibre and Cofibre Sequences
--- ============================================================
+/-! ## Zero Objects, Fibre and Cofibre Sequences -/
 
 /-- A zero object: a vertex that is terminal and initial (Lurie, *Higher Algebra*, Definition
 1.1.1.1).  A vertex `z` is terminal if every boundary of a simplex with last vertex `z` has a
@@ -352,9 +344,7 @@ noncomputable def pointFiberSeq : FiberSeq pointQuasiCategory.{u} where
   corner := rfl
   isPullback := InfinityCategoryPaths.isPullback_discrete_unit _
 
--- ============================================================
--- §5. Localization
--- ============================================================
+/-! ## Localization -/
 
 /-- A class of edges to invert -/
 structure EdgeClass (Q : QuasiCategory.{u}) where

@@ -28,11 +28,14 @@ open RoseReducedWords
 
 noncomputable section
 
+/-- The free group on two generators. -/
 abbrev G := FreeGroup Label
 instance : TopologicalSpace G := ⊥
 instance : DiscreteTopology G := discreteTopology_bot G
 
+/-- The positions strictly inside an edge. -/
 abbrev Interior := Set.Ioo (0 : ℝ) 1
+/-- A vertex, an edge label and a position on that edge, before the ends are identified. -/
 abbrev Raw := (G × Label) × unitInterval
 
 /-- Every endpoint is a vertex; each open edge retains its coordinates. -/
@@ -40,6 +43,7 @@ inductive Tree
   | vertex : G → Tree
   | inner : G → Label → Interior → Tree
 
+/-- The point of the tree for a raw position. The ends of an edge go to vertices. -/
 def key (r : Raw) : Tree :=
   if h₀ : (r.2 : ℝ) = 0 then .vertex r.1.1
   else if h₁ : (r.2 : ℝ) = 1 then .vertex (r.1.1 * FreeGroup.of r.1.2)
@@ -78,6 +82,7 @@ def edge (g : G) (i : Label) :
   source' := key_zero g i
   target' := key_one g i
 
+/-- The free group acts on the tree by left multiplication. -/
 def translate (h : G) : Tree → Tree
   | .vertex g => .vertex (h * g)
   | .inner g i t => .inner (h * g) i t
@@ -167,6 +172,7 @@ theorem distanceFrom_triangle (v w : G) (z : Tree) :
       simp only [distanceFrom]
       nlinarith [hw₀, hw₁]
 
+/-- The points at distance less than `1 / 3` from a vertex. -/
 def vertexNeighborhood (v : G) : Set Tree := {z | distanceFrom v z < 1 / 3}
 
 theorem isOpen_vertexNeighborhood (v : G) : IsOpen (vertexNeighborhood v) :=

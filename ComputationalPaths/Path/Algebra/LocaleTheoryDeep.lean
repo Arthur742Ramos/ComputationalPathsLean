@@ -30,9 +30,7 @@ universe u
 open ComputationalPaths
 open ComputationalPaths.Path
 
--- ============================================================
--- §1  FRAME STRUCTURE
--- ============================================================
+/-! ## Frame structure -/
 
 /-- A frame: a bounded lattice with all suprema indexed by types in `Type u`, in
 which binary meet distributes over them. -/
@@ -127,9 +125,7 @@ noncomputable def sup_punit (a : F) : Path (fr.sup (fun _ : PUnit.{u + 1} => a))
     (fr.sup_least (fun _ : PUnit.{u + 1} => a) a (fun _ => fr.meet_idem a)).toEq
     (fr.sup_upper (fun _ : PUnit.{u + 1} => a) PUnit.unit).toEq)
 
--- ============================================================
--- §2  FRAME HOMOMORPHISMS
--- ============================================================
+/-! ## Frame homomorphisms -/
 
 /-- A frame homomorphism preserves finite meets and arbitrary suprema. -/
 structure FrameHom (F G : Type u) (frF : Frame F) (frG : Frame G) where
@@ -179,9 +175,7 @@ noncomputable def frameHom_pres_join (h : FrameHom F G fr frG) (a b : F) :
       (Path.trans (Path.stepChain (_root_.congrArg frG.sup e))
         (Path.symm (join_eq_sup frG (h.fn a) (h.fn b)))))
 
--- ============================================================
--- §3  NUCLEI
--- ============================================================
+/-! ## Nuclei -/
 
 /-- A nucleus on a frame: an inflationary, idempotent, meet-preserving map. -/
 structure Nucleus (F : Type u) (fr : Frame F) where
@@ -248,9 +242,7 @@ theorem not_nucleus_meet (a : F) (ha : a ≠ fr.top) :
   rw [h, (fr.meet_top a).toEq, (fr.meet_comm fr.top a).toEq, (fr.meet_top a).toEq] at h1
   exact ha h1
 
--- ============================================================
--- §4  POINTS AND SPATIAL LOCALES
--- ============================================================
+/-! ## Points and spatial locales -/
 
 /-- A point of a locale: a frame homomorphism to the two-element frame. -/
 structure LocalePoint (F : Type u) (fr : Frame F) where
@@ -267,9 +259,7 @@ structure SpatialLocale (F : Type u) (fr : Frame F) where
            ((p : points) → Path ((eval p).pt a) ((eval p).pt b)) →
            Path a b
 
--- ============================================================
--- §5  REGULAR AND BOOLEAN FRAMES
--- ============================================================
+/-! ## Regular and boolean frames -/
 
 /-- The "well-inside" relation. -/
 structure WellInside (F : Type u) (fr : Frame F) (a b : F) where
@@ -304,9 +294,7 @@ noncomputable def boolean_regular (bf : BooleanFrame F fr) : RegularLocale F fr 
   reg_well := fun a _ => boolean_wellInside fr bf a
   reg_join := fun a => sup_punit fr a
 
--- ============================================================
--- §6  EXAMPLE: PREDICATES ON A TYPE
--- ============================================================
+/-! ## Example: predicates on a type -/
 
 /-- The frame of predicates on a type, with `∃` as supremum. -/
 noncomputable def predFrame (α : Type u) : Frame (α → Prop) where

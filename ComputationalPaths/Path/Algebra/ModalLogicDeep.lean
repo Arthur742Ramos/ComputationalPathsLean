@@ -22,9 +22,7 @@ namespace ModalLogicDeep
 
 open ComputationalPaths
 
--- ============================================================
--- Modal Formulas
--- ============================================================
+/-! ## Modal Formulas -/
 
 /-- Atomic propositions indexed by natural numbers -/
 inductive Atom where
@@ -53,9 +51,7 @@ noncomputable def biimp (p q : MFormula) : MFormula := conj (impl p q) (impl q p
 
 end MFormula
 
--- ============================================================
--- Kripke Frames
--- ============================================================
+/-! ## Kripke Frames -/
 
 /-- A Kripke frame is a type of worlds with an accessibility relation -/
 structure KripkeFrame where
@@ -82,9 +78,7 @@ noncomputable def KripkeFrame.isEuclidean (F : KripkeFrame) : Prop :=
 noncomputable def KripkeFrame.isSerial (F : KripkeFrame) : Prop :=
   ∀ w : F.World, ∃ v : F.World, F.acc w v
 
--- ============================================================
--- Kripke Models and Satisfaction
--- ============================================================
+/-! ## Kripke Models and Satisfaction -/
 
 /-- A Kripke model adds a valuation to a frame -/
 structure KripkeModel where
@@ -112,9 +106,7 @@ noncomputable def KripkeFrame.valid (F : KripkeFrame) (phi : MFormula) : Prop :=
     let M : KripkeModel := ⟨F, val⟩
     ∀ w, M.satisfies w phi
 
--- ============================================================
--- Frame Properties
--- ============================================================
+/-! ## Frame Properties -/
 
 /-- Euclidean + reflexive implies symmetric -/
 theorem euclidean_reflexive_symmetric (F : KripkeFrame)
@@ -141,9 +133,7 @@ theorem s5_euclidean (F : S5Frame) : F.toKripkeFrame.isEuclidean := by
   intro w v u hwv hwu
   exact F.trans_prop v w u (F.sym_prop w v hwv) hwu
 
--- ============================================================
--- Normal Modal Logic Axioms
--- ============================================================
+/-! ## Normal Modal Logic Axioms -/
 
 /-- K axiom holds in all models -/
 theorem axiomK_valid (M : KripkeModel) (p q : MFormula) :
@@ -193,9 +183,7 @@ theorem axiomD_holds (F : KripkeFrame) (hd : F.isSerial)
   obtain ⟨v, hwv⟩ := hd w
   exact ⟨v, hwv, hbox v hwv⟩
 
--- ============================================================
--- Dual and Distribution Properties
--- ============================================================
+/-! ## Dual and Distribution Properties -/
 
 /-- Box implies not-Diamond-not -/
 theorem box_implies_not_dia_not (M : KripkeModel) (p : MFormula) (w : M.frame.World) :
@@ -235,9 +223,7 @@ theorem diamond_disj_dist (M : KripkeModel) (p q : MFormula) (w : M.frame.World)
     | Or.inl ⟨v, hwv, hp⟩ => exact ⟨v, hwv, Or.inl hp⟩
     | Or.inr ⟨v, hwv, hq⟩ => exact ⟨v, hwv, Or.inr hq⟩
 
--- ============================================================
--- Bisimulation
--- ============================================================
+/-! ## Bisimulation -/
 
 /-- Bisimulation between two Kripke models -/
 structure Bisimulation (M1 M2 : KripkeModel) where
@@ -305,9 +291,7 @@ noncomputable def bisim_satisfaction_path {M1 M2 : KripkeModel} (B : Bisimulatio
     Path (M1.satisfies w1 phi) (M2.satisfies w2 phi) :=
   Path.stepChain (propext (bisim_preserves_satisfaction M1 M2 B phi w1 w2 hr))
 
--- ============================================================
--- Bounded Morphisms
--- ============================================================
+/-! ## Bounded Morphisms -/
 
 /-- A bounded morphism between frames -/
 structure BoundedMorphism (F1 F2 : KripkeFrame) where
@@ -346,9 +330,7 @@ theorem boundedMorphism_preserves_satisfaction {M1 M2 : KripkeModel}
     M1.satisfies w phi ↔ M2.satisfies (f.map w) phi :=
   bisim_preserves_satisfaction M1 M2 (Bisimulation.ofBoundedMorphism f hval) phi w _ rfl
 
--- ============================================================
--- Generated Subframes
--- ============================================================
+/-! ## Generated Subframes -/
 
 /-- Generated subframe: closed under accessibility -/
 structure GenSubframe (F : KripkeFrame) where
@@ -400,9 +382,7 @@ theorem genSubmodel_preserves_satisfaction (M : KripkeModel) (G : GenSubframe M.
   boundedMorphism_preserves_satisfaction (M1 := genSubmodel M G) (M2 := M)
     (genInclusion M.frame G) (fun _ _ => Iff.rfl) phi w
 
--- ============================================================
--- Epistemic Logic
--- ============================================================
+/-! ## Epistemic Logic -/
 
 /-- Multi-agent epistemic formulas -/
 inductive EFormula (Agent : Type) where
@@ -479,9 +459,7 @@ theorem cknow_cknow {Agent : Type} (M : EModel Agent) (agents : List Agent)
   intro h v hwv u hvu
   exact h u (hwv.trans hvu)
 
--- ============================================================
--- Canonical Frame
--- ============================================================
+/-! ## Canonical Frame -/
 
 /-- A maximal consistent set of formulas that contains the logic. -/
 structure MCS (logic : MFormula → Prop) where
@@ -522,9 +500,7 @@ theorem canonical_transitive (logic : MFormula → Prop)
   intro w v u hwv hvu p hbox
   exact hvu p (hwv (MFormula.box p) (w.closed_mp _ _ (w.contains _ (h4 p)) hbox))
 
--- ============================================================
--- Necessitation and Monotonicity
--- ============================================================
+/-! ## Necessitation and Monotonicity -/
 
 /-- Necessitation: if phi is valid, Box phi is valid -/
 theorem necessitation (M : KripkeModel) (phi : MFormula)

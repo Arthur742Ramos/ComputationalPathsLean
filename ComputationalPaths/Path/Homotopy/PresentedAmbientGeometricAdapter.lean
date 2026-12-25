@@ -235,6 +235,7 @@ structure Certificate
   fundamentalGroupoidEquivalence :
     Object P ≌ FundamentalGroupoid X
 
+/-- The proof of `Certificate`. -/
 noncomputable def certificate
     {X : TopCat.{max u v}}
     (h : topologicalRealization P ≃ₕ X) : Certificate P h where

@@ -24,6 +24,8 @@ open scoped unitInterval
 
 noncomputable section
 
+/-- The position at time `τ` of the point `t` on the edge from `g` with label `i`. The point moves
+to the root along the tree. -/
 def edgeFormula (g : G) (i : Label) (τ : unitInterval) (t : ℝ) : Tree :=
   if FreeGroup.norm g < FreeGroup.norm (g * FreeGroup.of i) then
     (rootPath (g * FreeGroup.of i)).extend
@@ -72,6 +74,7 @@ theorem edgeFormula_one (g : G) (i : Label) (τ : unitInterval) :
       ring
     rw [he, inward_prefix g i hi]
 
+/-- The position of each point of the tree at time `τ`. -/
 def contract (τ : unitInterval) : Tree → Tree
   | .vertex g => rootPath g (unitInterval.symm τ)
   | .inner g i t => edgeFormula g i τ (t : ℝ)
@@ -131,6 +134,7 @@ theorem contract_one (z : Tree) : contract 1 z = Tree.vertex 1 := by
 theorem contract_root (τ : unitInterval) : contract τ (Tree.vertex 1) = Tree.vertex 1 := by
   exact rootPath_one _
 
+/-- The contraction of the tree to its root, as a homotopy. -/
 def homotopy : (ContinuousMap.id Tree).Homotopy
     (ContinuousMap.const Tree (Tree.vertex 1)) where
   toFun p := contract p.1 p.2

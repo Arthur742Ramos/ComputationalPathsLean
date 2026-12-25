@@ -100,12 +100,14 @@ structure HTPShMor {C : HTCat.{u, v}} (F G : HTPSh C) where
 
 /-! ## Presheaf identity morphism -/
 
+/-- The identity morphism of a presheaf. -/
 noncomputable def presheaf_id_mor (F : HTPSh C) : HTPShMor F F where
   comp_at := fun _ s => s
   nat := fun _ _ => Path.refl _
 
 /-! ## Presheaf morphism composition -/
 
+/-- The composite of two morphisms of presheaves. -/
 noncomputable def presheaf_comp_mor {F G H : HTPSh C}
     (α : HTPShMor F G) (β : HTPShMor G H) : HTPShMor F H where
   comp_at := fun A s => β.comp_at A (α.comp_at A s)
@@ -140,6 +142,7 @@ structure HTSieve (C : HTCat.{u, v}) (c : C.Obj) where
   closed : {d e : C.Obj} → (f : C.Hom d c) → (g : C.Hom e d) →
     mem f → mem (C.comp g f)
 
+/-- The maximal sieve: all morphisms into an object. -/
 noncomputable def maxSieve (C : HTCat.{u, v}) (c : C.Obj) : HTSieve C c where
   mem := fun _ => True
   closed := fun _ _ _ => True.intro
@@ -259,6 +262,7 @@ structure HTSheaf (C : HTCat.{u, v}) (J : HTGTop C) where
 
 /-! ## Amalgamation restricts correctly -/
 
+/-- The glued section restricts to the given sections. -/
 noncomputable def amalg_restricts {J : HTGTop C} {F : HTPSh C}
     {c : C.Obj} {S : HTSieve C c}
     (sc : HTSheafCond J F) (hS : J.cov c S) (m : HTMatch F S)
@@ -276,6 +280,8 @@ theorem sheaf_unique {J : HTGTop C} {F : HTPSh C}
 
 /-! ## Amalgamation restriction via congrArg -/
 
+/-- The restriction of the glued section along `f` and then `g` is the restriction of the given
+section along `g`. -/
 noncomputable def amalg_restrict_congr {J : HTGTop C} {F : HTPSh C}
     {c : C.Obj} {S : HTSieve C c}
     (sc : HTSheafCond J F) (hS : J.cov c S) (m : HTMatch F S)
@@ -399,6 +405,7 @@ noncomputable def expAdj (A : Type) : HTAdj (prodFun A) (expFun A) where
 
 /-! ## Functor composition preserves identity via trans -/
 
+/-- A composite of two functors respects identities. -/
 noncomputable def fun_comp_id {C D E : HTCat.{u, v}}
     (F : HTFun C D) (G : HTFun D E) (A : C.Obj) :
     Path (G.map (F.map (C.id A))) (E.id (G.obj (F.obj A))) :=
@@ -406,6 +413,7 @@ noncomputable def fun_comp_id {C D E : HTCat.{u, v}}
 
 /-! ## Functor composition preserves composition via trans -/
 
+/-- A composite of two functors respects composition. -/
 noncomputable def fun_comp_comp {C D E : HTCat.{u, v}}
     (F : HTFun C D) (G : HTFun D E)
     {A B K : C.Obj} (f : C.Hom A B) (g : C.Hom B K) :
@@ -426,6 +434,7 @@ structure HTDescent {C : HTCat.{u, v}} {J : HTGTop C}
 
 /-! ## Descent datum to matching family -/
 
+/-- A descent datum is a matching family. -/
 noncomputable def descent_to_match {J : HTGTop C} {c : C.Obj}
     {S : HTSieve C c} {F : HTPSh C}
     (dd : HTDescent (C := C) (J := J) (S := S) F) : HTMatch F S where
@@ -434,6 +443,7 @@ noncomputable def descent_to_match {J : HTGTop C} {c : C.Obj}
 
 /-! ## Sheaf descent yields global section -/
 
+/-- The section of a sheaf that a descent datum defines. -/
 noncomputable def sheaf_descent {J : HTGTop C} {c : C.Obj}
     {S : HTSieve C c} {F : HTPSh C}
     (sc : HTSheafCond J F) (hS : J.cov c S)
@@ -442,6 +452,7 @@ noncomputable def sheaf_descent {J : HTGTop C} {c : C.Obj}
 
 /-! ## Descended section restricts to local data -/
 
+/-- The glued section restricts to the sections of the descent datum. -/
 noncomputable def descended_restricts {J : HTGTop C} {c : C.Obj}
     {S : HTSieve C c} {F : HTPSh C}
     (sc : HTSheafCond J F) (hS : J.cov c S)
@@ -461,12 +472,14 @@ noncomputable def yoneda (C : HTCat.{u, v}) (c : C.Obj) : HTPSh C where
 
 /-! ## Yoneda forward map -/
 
+/-- The section that a morphism from a representable presheaf defines. -/
 noncomputable def yoneda_fwd {c : C.Obj} {F : HTPSh C}
     (α : HTPShMor (yoneda C c) F) : F.sec c :=
   α.comp_at c (C.id c)
 
 /-! ## Yoneda backward map -/
 
+/-- The morphism from a representable presheaf that a section defines. -/
 noncomputable def yoneda_bwd {c : C.Obj} {F : HTPSh C}
     (s : F.sec c) : HTPShMor (yoneda C c) F where
   comp_at := fun _ f => F.res f s
@@ -474,6 +487,7 @@ noncomputable def yoneda_bwd {c : C.Obj} {F : HTPSh C}
 
 /-! ## Yoneda roundtrip -/
 
+/-- The section of the morphism that `s` defines is `s`. -/
 noncomputable def yoneda_roundtrip {c : C.Obj} {F : HTPSh C} (s : F.sec c) :
     Path (yoneda_fwd (yoneda_bwd s)) s :=
   F.res_id c s
@@ -562,6 +576,7 @@ theorem no_top_of_nonempty :
 
 /-! ## Natural transformation vertical composition -/
 
+/-- The vertical composite of two natural transformations. -/
 noncomputable def nat_vcomp {C D : HTCat.{u, v}} {F G H : HTFun C D}
     (α : HTNat F G) (β : HTNat G H) : HTNat F H where
   app := fun A => D.comp (α.app A) (β.app A)
@@ -578,6 +593,7 @@ noncomputable def nat_vcomp {C D : HTCat.{u, v}} {F G H : HTFun C D}
 
 /-! ## Identity natural transformation -/
 
+/-- The identity natural transformation. -/
 noncomputable def nat_id {C D : HTCat.{u, v}} (F : HTFun C D) : HTNat F F where
   app := fun A => D.id (F.obj A)
   natural := fun f =>
@@ -738,12 +754,14 @@ theorem constBoolPsh_plus_unit (pc : HTPlusConstr surjTop constBoolPsh) :
   obtain ⟨_, hR, h⟩ := (pc.eta_eq_iff (c := Unit) true false).1 h
   exact Bool.noConfusion (h (d := Unit) _ (surjTop_point hR ()))
 
+/-- Restriction along an identity does nothing in the plus construction. -/
 noncomputable def plus_id {J : HTGTop C} {F : HTPSh C}
     (pc : HTPlusConstr J F) (A : C.Obj) (s : pc.sec' A) :
     Path (pc.res' (C.id A) s) s := pc.res'_id A s
 
 /-! ## Plus composition -/
 
+/-- Restriction along a composite is restriction in two steps in the plus construction. -/
 noncomputable def plus_comp {J : HTGTop C} {F : HTPSh C}
     (pc : HTPlusConstr J F) {A B E : C.Obj}
     (f : C.Hom A B) (g : C.Hom B E) (s : pc.sec' E) :
@@ -752,6 +770,7 @@ noncomputable def plus_comp {J : HTGTop C} {F : HTPSh C}
 
 /-! ## Presheaf restriction coherence -/
 
+/-- Restriction along a composite is restriction in two steps. -/
 noncomputable def psh_res_coh (F : HTPSh C) {A B E : C.Obj}
     (f : C.Hom A B) (g : C.Hom B E) (s : F.sec E) :
     Path (F.res (C.comp f g) s) (F.res f (F.res g s)) :=
@@ -759,6 +778,7 @@ noncomputable def psh_res_coh (F : HTPSh C) {A B E : C.Obj}
 
 /-! ## Symmetry of presheaf restriction -/
 
+/-- Restriction in two steps is restriction along the composite. -/
 noncomputable def psh_res_symm (F : HTPSh C) {A B E : C.Obj}
     (f : C.Hom A B) (g : C.Hom B E) (s : F.sec E) :
     Path (F.res f (F.res g s)) (F.res (C.comp f g) s) :=
@@ -766,6 +786,7 @@ noncomputable def psh_res_symm (F : HTPSh C) {A B E : C.Obj}
 
 /-! ## Functor map respects path -/
 
+/-- A functor maps paths of morphisms to paths of morphisms. -/
 noncomputable def fun_map_path {C D : HTCat.{u, v}} (F : HTFun C D)
     {A B : C.Obj} {f g : C.Hom A B} (p : Path f g) :
     Path (F.map f) (F.map g) :=
@@ -778,6 +799,7 @@ theorem nat_id_comp {C D : HTCat.{u, v}} (F : HTFun C D) (A : C.Obj) :
 
 /-! ## Descent restriction coherence via congrArg -/
 
+/-- The restriction of the glued section in two steps. -/
 noncomputable def descent_restrict_coh {J : HTGTop C}
     {c : C.Obj} {S : HTSieve C c} {F : HTPSh C}
     (sc : HTSheafCond J F) (hS : J.cov c S)
@@ -789,11 +811,13 @@ noncomputable def descent_restrict_coh {J : HTGTop C}
 
 /-! ## Presheaf restriction identity -/
 
+/-- Restriction along an identity does nothing. -/
 noncomputable def psh_res_id (F : HTPSh C) (A : C.Obj) (s : F.sec A) :
     Path (F.res (C.id A) s) s := F.res_id A s
 
 /-! ## Adjunction left triangle -/
 
+/-- The left triangle identity of an adjunction. -/
 noncomputable def adj_tri_L {C D : HTCat.{u, v}} {L : HTFun C D} {R : HTFun D C}
     (adj : HTAdj L R) (A : C.Obj) :
     Path (D.comp (L.map (adj.unit A)) (adj.counit (L.obj A)))
@@ -801,6 +825,7 @@ noncomputable def adj_tri_L {C D : HTCat.{u, v}} {L : HTFun C D} {R : HTFun D C}
 
 /-! ## Adjunction right triangle -/
 
+/-- The right triangle identity of an adjunction. -/
 noncomputable def adj_tri_R {C D : HTCat.{u, v}} {L : HTFun C D} {R : HTFun D C}
     (adj : HTAdj L R) (B : D.Obj) :
     Path (C.comp (adj.unit (R.obj B)) (R.map (adj.counit B)))
@@ -808,6 +833,7 @@ noncomputable def adj_tri_R {C D : HTCat.{u, v}} {L : HTFun C D} {R : HTFun D C}
 
 /-! ## Functor identity via map_id and congrArg -/
 
+/-- The image of a morphism, composed with an identity, is the image. -/
 noncomputable def fun_id_congr {C D : HTCat.{u, v}} (F : HTFun C D)
     {A B : C.Obj} (f : C.Hom A B) :
     Path (D.comp (F.map f) (D.id (F.obj B)))

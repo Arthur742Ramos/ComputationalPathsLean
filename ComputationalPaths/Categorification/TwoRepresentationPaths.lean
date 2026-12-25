@@ -90,6 +90,7 @@ noncomputable def comp_step {X Y Z : Obj} (p : Path X Y) (q : Path Y Z) :
       (T.comp2Cell p q) :=
   Path.Step.trans_refl_left (T.comp2Cell p q)
 
+/-- The reflexive path, composed with `comp2Cell`, reduces to `comp2Cell`. -/
 noncomputable def comp_rweq {X Y Z : Obj} (p : Path X Y) (q : Path Y Z) :
     RwEq
       (Path.trans
@@ -107,6 +108,7 @@ noncomputable def whisker_step {X Y : Obj} (p : Path X Y) :
       (T.whisker2Cell p) :=
   Path.Step.trans_refl_right (T.whisker2Cell p)
 
+/-- The path `whisker2Cell`, composed with the reflexive path, reduces to itself. -/
 noncomputable def whisker_rweq {X Y : Obj} (p : Path X Y) :
     RwEq
       (Path.trans
@@ -124,6 +126,7 @@ noncomputable def mate_step {X Y : Obj} (p : Path X Y) :
       (T.mate2Cell p) :=
   Path.Step.trans_refl_right (T.mate2Cell p)
 
+/-- The path `mate2Cell`, composed with the reflexive path, reduces to itself. -/
 noncomputable def mate_rweq {X Y : Obj} (p : Path X Y) :
     RwEq
       (Path.trans
@@ -138,6 +141,7 @@ noncomputable def doubleMatePath {X Y : Obj} (p : Path X Y) :
       (T.actMor p) :=
   Path.stepChain (Path.symm_symm (T.actMor p))
 
+/-- The inverse of `doubleMatePath`, composed with it, is trivial. -/
 noncomputable def doubleMate_cancel_rweq {X Y : Obj} (p : Path X Y) :
     RwEq
       (Path.trans
@@ -381,6 +385,7 @@ noncomputable def crossingAction_step (X Y : Obj) :
       (B.crossingActionPath X Y) :=
   Path.Step.trans_refl_right (B.crossingActionPath X Y)
 
+/-- The path `crossingActionPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def crossingAction_rweq (X Y : Obj) :
     RwEq
       (Path.trans
@@ -389,12 +394,14 @@ noncomputable def crossingAction_rweq (X Y : Obj) :
       (B.crossingActionPath X Y) :=
   rweq_of_step (B.crossingAction_step X Y)
 
+/-- The inverse of `eActionPath`, composed with it, is trivial. -/
 noncomputable def eAction_cancel_rweq (X : Obj) :
     RwEq
       (Path.trans (Path.symm (B.eActionPath X)) (B.eActionPath X))
       (Path.refl (Q.e1 (T.actObj X))) :=
   rweq_cmpA_inv_left (B.eActionPath X)
 
+/-- The inverse of `fActionPath`, composed with it, is trivial. -/
 noncomputable def fAction_cancel_rweq (X : Obj) :
     RwEq
       (Path.trans (Path.symm (B.fActionPath X)) (B.fActionPath X))

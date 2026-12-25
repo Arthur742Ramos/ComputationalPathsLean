@@ -33,12 +33,15 @@ namespace Word
   apply GeometricTrace.flatRealize_eq_of_flatWord
   rw [flatWord_toTrace, toFlatWord_ofTrace]
 
+/-- The length of a word and its geometric path. -/
 noncomputable def coordinates {a b : A} (w : Word S a b) :=
   (w.length, GeometricTrace.flatRealize w.toTrace)
 
+/-- The topology on words that comes from the length and the geometric path. -/
 @[reducible] noncomputable def observableTopology (a b : A) :
     TopologicalSpace (Word S a b) := TopologicalSpace.induced coordinates inferInstance
 
+/-- The topology on words that also sees the letters. -/
 @[reducible] noncomputable def sensitiveTopology [TopologicalSpace Step] (a b : A) :
     TopologicalSpace (Word S a b) :=
   TopologicalSpace.induced (fun w : Word S a b => (w.toFlatWord, coordinates w)) inferInstance

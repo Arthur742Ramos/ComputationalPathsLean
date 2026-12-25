@@ -22,28 +22,34 @@ namespace ComputationalPaths.SeparationLogicDeep
 
 open ComputationalPaths
 
--- =====================================================================
--- Section 1: Heaps
--- =====================================================================
+/-! ## Heaps -/
 
+/-- Memory locations. -/
 abbrev Loc := Nat
+/-- The values that a location can hold. -/
 abbrev Val := Nat
 
+/-- A heap: a partial function from locations to values. -/
 def Heap : Type := Loc → Option Val
 
 namespace Heap
 
+/-- The heap with no allocated location. -/
 def empty : Heap := fun _ => none
 
+/-- The heap with one allocated location. -/
 def singleton (l : Loc) (v : Val) : Heap := fun k => if k = l then some v else none
 
+/-- Two heaps are disjoint if no location is allocated in both. -/
 def disjoint (h1 h2 : Heap) : Prop := ∀ l, h1 l = none ∨ h2 l = none
 
 /-- Union of heaps; on a common location the left heap wins. -/
 def union (h1 h2 : Heap) : Heap := fun l => (h1 l).or (h2 l)
 
+/-- Write a value at a location. -/
 def write (h : Heap) (l : Loc) (v : Val) : Heap := fun k => if k = l then some v else h k
 
+/-- Free a location. -/
 def free (h : Heap) (l : Loc) : Heap := fun k => if k = l then none else h k
 
 end Heap
@@ -99,14 +105,15 @@ def unionAssocPath (h1 h2 h3 : Heap) :
 
 end Heap
 
--- =====================================================================
--- Section 2: Assertions
--- =====================================================================
+/-! ## Assertions -/
 
+/-- Assertions: predicates on heaps. -/
 def Assertion := Heap → Prop
 
+/-- The heap is empty. -/
 def emp : Assertion := fun h => h = Heap.empty
 
+/-- The heap has exactly the location `l`, with value `v`. -/
 def pointsTo (l : Loc) (v : Val) : Assertion := fun h => h = Heap.singleton l v
 
 notation:70 l " ↦sl " v => pointsTo l v
@@ -123,17 +130,20 @@ def wand (P Q : Assertion) : Assertion :=
 
 notation:50 P " -⋆ " Q => wand P Q
 
+/-- One assertion entails another. -/
 def aEntails (P Q : Assertion) : Prop := ∀ h : Heap, P h → Q h
 
+/-- An assertion that does not depend on the heap. -/
 def pureSL (p : Prop) : Assertion := fun _ => p
+/-- Conjunction of assertions. -/
 def aAnd (P Q : Assertion) : Assertion := fun h => P h ∧ Q h
+/-- Disjunction of assertions. -/
 def aOr (P Q : Assertion) : Assertion := fun h => P h ∨ Q h
 
+/-- Existential quantification over assertions. -/
 def aExists {A : Type} (F : A → Assertion) : Assertion := fun h => ∃ a : A, F a h
 
--- =====================================================================
--- Section 3: Laws of the separating conjunction
--- =====================================================================
+/-! ## Laws of the separating conjunction -/
 
 theorem emp_star_left_fwd (P : Assertion) (h : Heap) : (emp ⋆ P) h → P h := by
   rintro ⟨h1, h2, _, heq, rfl, hp⟩
@@ -188,26 +198,30 @@ theorem wand_mono {P P' Q Q' : Assertion} (eP : aEntails P' P) (eQ : aEntails Q 
     aEntails (P -⋆ Q) (P' -⋆ Q') :=
   fun _ hw h' hd hp' => eQ _ (hw h' hd (eP h' hp'))
 
--- =====================================================================
--- Section 4: Commands
--- =====================================================================
+/-! ## Commands -/
 
+/-- A command: a function on heaps. -/
 structure Cmd where
   run : Heap → Heap
 
 namespace Cmd
 
+/-- Run one command after another. -/
 def seq (c1 c2 : Cmd) : Cmd := ⟨fun h => c2.run (c1.run h)⟩
 
+/-- The command that does nothing. -/
 def skip : Cmd := ⟨id⟩
 
 /-- Allocation at a given location. It does not check that the location is free. -/
 def alloc (l : Loc) (v : Val) : Cmd := ⟨fun h => h.write l v⟩
 
+/-- The command that writes a value at a location. -/
 def doWrite (l : Loc) (v : Val) : Cmd := ⟨fun h => h.write l v⟩
 
+/-- The command that frees a location. -/
 def doFree (l : Loc) : Cmd := ⟨fun h => h.free l⟩
 
+/-- The command that branches on a test of the heap. -/
 def ite' (cond : Heap → Bool) (c1 c2 : Cmd) : Cmd :=
   ⟨fun h => if cond h then c1.run h else c2.run h⟩
 
@@ -228,10 +242,9 @@ def freeAllocPath (l : Loc) (v : Val) (h : Heap) :
     Path ((Cmd.seq (Cmd.alloc l v) (Cmd.doFree l)).run h) ((Cmd.doFree l).run h) :=
   Path.mk [] (free_alloc l v h)
 
--- =====================================================================
--- Section 5: Hoare triples
--- =====================================================================
+/-! ## Hoare triples -/
 
+/-- If `P` holds before the command, then `Q` holds after it. -/
 def HoareTriple (P : Assertion) (c : Cmd) (Q : Assertion) : Prop :=
   ∀ h, P h → Q (c.run h)
 
@@ -297,10 +310,9 @@ theorem hoare_while {P : Assertion} {cond : Heap → Bool} {body : Cmd} (n : Nat
     next hc => exact hb _ ⟨ih, hc⟩
     next => exact ih
 
--- =====================================================================
--- Section 6: Weakest preconditions
--- =====================================================================
+/-! ## Weakest preconditions -/
 
+/-- The weakest precondition of an assertion for a command. -/
 def cmdWP (c : Cmd) (Q : Assertion) : Assertion := fun h => Q (c.run h)
 
 theorem wp_is_weakest (c : Cmd) (P Q : Assertion)
@@ -310,9 +322,7 @@ theorem wp_is_weakest (c : Cmd) (P Q : Assertion)
 theorem wp_triple (c : Cmd) (Q : Assertion) : HoareTriple (cmdWP c Q) c Q :=
   fun _ hwp => hwp
 
--- =====================================================================
--- Section 7: The frame rule
--- =====================================================================
+/-! ## The frame rule -/
 
 /-- `c` is local for `P`: on a heap satisfying `P`, extended by a disjoint heap,
 `c` acts on the first part and leaves the rest alone. -/

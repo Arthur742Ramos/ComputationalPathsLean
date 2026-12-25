@@ -31,7 +31,7 @@ root reaches.
 
 | Change | Check |
 |---|---|
-| Any Lean file | `lake build`, `python3 scripts/check_invariants.py`, `git diff --check` |
+| Any Lean file | `lake build`, `python3 scripts/check_invariants.py`, `python3 scripts/check_docstrings.py`, `git diff --check` |
 | New, moved or deleted module | `python3 scripts/check_library_coverage.py` |
 | `Path/OmegaGroupoid/` | `lake env lean scripts/FullOmegaAudit.lean` and `lake env lean scripts/AssocHigherAudit.lean`, after building the modules they import |
 | `Challenge.lean`, `Solution.lean`, `comparator.json` or the Palomar modules | `scripts/check-palomar-associativity.sh` |

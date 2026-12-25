@@ -39,6 +39,7 @@ variable {A : Type u} [TopologicalSpace A]
 
 /-! The quotient carrier retains an explicit computational witness. -/
 
+/-- The reflexive path at the length of a trace, composed with itself, is reflexive. -/
 noncomputable def scopedQuotientUnitRewrite
     (p : ScopedRawPath (S := S)) :
     ComputationalPaths.Path.RwEq
@@ -75,6 +76,7 @@ theorem continuous_scopedQuotientMk :
     Continuous (scopedQuotientMk P : ScopedRawPath (S := S) → ScopedClass P) :=
   continuous_coinduced_rng
 
+/-- The start of a class. -/
 noncomputable def scopedSrc : ScopedClass P → A :=
   Quot.lift (fun p : ScopedRawPath (S := S) => p.src)
     (by
@@ -82,6 +84,7 @@ noncomputable def scopedSrc : ScopedClass P → A :=
       change scopedEquivalent P p q at h
       exact (Classical.choose h).symm)
 
+/-- The end of a class. -/
 noncomputable def scopedTgt : ScopedClass P → A :=
   Quot.lift (fun p : ScopedRawPath (S := S) => p.tgt)
     (by
@@ -105,6 +108,7 @@ theorem continuous_scopedTgt : Continuous (scopedTgt P) := by
   apply (scopedQuotientMk_isQuotient P).continuous_iff.2
   exact TotalOpenGeometricCompPath.continuous_tgt S
 
+/-- The class of the reflexive path at `a`. -/
 noncomputable def scopedRefl (a : A) : ScopedClass P :=
   scopedQuotientMk P (TotalOpenGeometricCompPath.totalRefl S a)
 
@@ -133,9 +137,11 @@ theorem scopedEquivalent_symm
   cases ht
   exact ⟨rfl, rfl, ScopedRwEq.symm_congr h⟩
 
+/-- The first path of a composable pair. -/
 def leftRaw (c : TotalComposable A Step S) : ScopedRawPath (S := S) :=
   ⟨c.src, c.mid, c.left⟩
 
+/-- The second path of a composable pair. -/
 def rightRaw (c : TotalComposable A Step S) : ScopedRawPath (S := S) :=
   ⟨c.mid, c.tgt, c.right⟩
 
@@ -156,6 +162,7 @@ theorem scopedEquivalent_totalTrans
   cases hrt
   exact ⟨rfl, rfl, ScopedRwEq.trans_congr hl hr⟩
 
+/-- The inverse of a class. -/
 noncomputable def scopedSymm (p : ScopedClass P) : ScopedClass P :=
   Quot.lift
     (fun p : ScopedRawPath (S := S) =>
@@ -179,17 +186,21 @@ theorem continuous_scopedSymm : Continuous (scopedSymm P : ScopedClass P →
 
 /-! ## Explicit composable quotient -/
 
+/-- Two classes where the first ends at the start of the second. -/
 abbrev ScopedComposablePair :=
   {pq : ScopedClass P × ScopedClass P //
     scopedTgt P pq.1 = scopedSrc P pq.2}
 
+/-- Two bundled paths where the first ends at the start of the second. -/
 abbrev ScopedComposableRaw := TotalComposable A Step S
 
+/-- Two composable pairs are equivalent if both components are. -/
 def scopedComposableEquivalent
     (c d : ScopedComposableRaw (S := S)) : Prop :=
   scopedEquivalent P (leftRaw c) (leftRaw d) ∧
     scopedEquivalent P (rightRaw c) (rightRaw d)
 
+/-- The equivalence of composable pairs, as a setoid. -/
 noncomputable def scopedComposableSetoid : Setoid (ScopedComposableRaw (S := S)) where
   r := scopedComposableEquivalent P
   iseqv := by
@@ -204,9 +215,11 @@ noncomputable def scopedComposableSetoid : Setoid (ScopedComposableRaw (S := S))
       exact ⟨(scopedSetoid P).iseqv.trans h₁.1 h₂.1,
         (scopedSetoid P).iseqv.trans h₁.2 h₂.2⟩
 
+/-- The classes of composable pairs. -/
 abbrev ScopedComposableClass : Type _ :=
   Quotient (scopedComposableSetoid P)
 
+/-- The class of a composable pair. -/
 noncomputable def scopedComposableMk (c : ScopedComposableRaw (S := S)) :
     ScopedComposableClass P :=
   Quotient.mk (scopedComposableSetoid P) c
@@ -235,9 +248,11 @@ theorem continuous_scopedComposableMk :
 
 /-! ## Final and ordinary composable domains -/
 
+/-- Composable pairs of classes, with the quotient topology instead of the subspace topology. -/
 structure ScopedStrongComposablePair where
   val : ScopedComposablePair P
 
+/-- The two classes of a class of composable pairs. -/
 noncomputable def scopedPairMap (c : ScopedComposableClass P) :
     ScopedStrongComposablePair P :=
   Quot.lift
@@ -285,6 +300,7 @@ theorem scopedPairMap_surjective :
   refine ⟨scopedComposableMk P c, ?_⟩
   rfl
 
+/-- The composite of a class of composable pairs. -/
 noncomputable def scopedCompositionFromComposable
     (c : ScopedComposableClass P) : ScopedClass P :=
   Quot.lift
@@ -323,6 +339,7 @@ theorem continuous_scopedPairMap :
       ScopedComposableClass P → ScopedStrongComposablePair P) :=
   continuous_coinduced_rng
 
+/-- The identity map from the quotient topology to the subspace topology. -/
 noncomputable def scopedStrongToOrdinary :
     ScopedStrongComposablePair P → ScopedComposablePair P :=
   fun p => p.val
@@ -349,6 +366,7 @@ theorem continuous_scopedStrongToOrdinary :
           (TotalOpenGeometricCompPath.continuous_rightTotal S))
   exact (hleft.prodMk hright).subtype_mk (by intro c; rfl)
 
+/-- Composition on composable pairs of classes, with the quotient topology. -/
 noncomputable def scopedCompositionOnStrong
     (c : ScopedStrongComposablePair P) : ScopedClass P :=
   scopedCompositionFromComposable P

@@ -60,6 +60,7 @@ namespace PreFunctor
 
 variable {A B : Type u} {f : A -> B}
 
+/-- The identity path of a functor cancels with its inverse. -/
 noncomputable def map_refl_cancel_rweq (F : PreFunctor A B f) (a : A) :
     RwEq
       (Path.trans (Path.symm (F.map_refl a)) (F.map_refl a))
@@ -69,6 +70,7 @@ noncomputable def map_refl_cancel_rweq (F : PreFunctor A B f) (a : A) :
       (A := FundamentalGroupoid.Hom B (f a) (f a))
       (p := F.map_refl a))
 
+/-- The composition path of a functor cancels with its inverse. -/
 noncomputable def map_trans_cancel_rweq (F : PreFunctor A B f)
     {a b c : A} (p : Path a b) (q : Path b c) :
     RwEq

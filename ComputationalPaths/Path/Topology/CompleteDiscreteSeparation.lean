@@ -37,6 +37,7 @@ structure Label where
 instance : TopologicalSpace (Label A) := ⊥
 instance : DiscreteTopology (Label A) := discreteTopology_bot (Label A)
 
+/-- The generating paths are all paths of `A`, with the discrete topology on their labels. -/
 noncomputable def system : ContinuousGeometricStepSystem A (Label A) where
   src s := s.path 0
   tgt s := s.path 1
@@ -79,15 +80,19 @@ theorem complete :
   exact ⟨rfl, rfl, ScopedRwEq.generator
     (p_path.coherent.symm.trans (hg.trans q_path.coherent))⟩
 
+/-- Traces built from these paths. -/
 abbrev Trace (a b : A) := GeometricTrace (system A).toGeometricStepSystem a b
+/-- Loop traces at `x`, up to the presentation. -/
 abbrev TraceClass (x : A) := Quotient (traceSetoid (presentation A) x x)
 
+/-- The quotient topology that comes from the observable topology on traces. -/
 @[reducible] noncomputable def observableTopology (x : A) :
     TopologicalSpace (TraceClass A x) :=
   TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
     (traceSetoid (presentation A) x x)
     (EqualSlotTopology.traceObservableTopology (S := (system A).toGeometricStepSystem) x x)
 
+/-- The quotient topology that comes from the trace-sensitive topology on traces. -/
 @[reducible] noncomputable def sensitiveTopology (x : A) :
     TopologicalSpace (TraceClass A x) :=
   TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
@@ -140,10 +145,12 @@ theorem continuous_sectionTrace {a b : A} :
   simpa only [sectionTrace_length, sectionTrace_flat, id_eq] using
     (continuous_const.prodMk (continuous_id : Continuous (id : _root_.Path a b → _root_.Path a b)))
 
+/-- The homotopy class of a class of traces. -/
 noncomputable def toLoopQuot (x : A) : TraceClass A x → QuotientFundamentalGroup.LoopQuot A x :=
   Quotient.lift (fun p => Quotient.mk' (GeometricTrace.flatRealize p))
     (fun _ _ h => Quotient.sound (EqualSlotTopology.scoped_sound h))
 
+/-- The class of a one-step trace along a given loop. -/
 noncomputable def fromLoopQuot (x : A) : QuotientFundamentalGroup.LoopQuot A x → TraceClass A x :=
   Quotient.lift (fun γ => Quotient.mk (traceSetoid (presentation A) x x) (sectionTrace A γ))
     (by
@@ -170,6 +177,7 @@ theorem continuous_fromLoopQuot (x : A) :
   apply Continuous.quotient_lift
   exact continuous_coinduced_rng.comp (continuous_sectionTrace A)
 
+/-- With the observable topology, the trace classes are homeomorphic to the loop quotient. -/
 noncomputable def observableHomeomorph (x : A) :
     @Homeomorph (TraceClass A x) (QuotientFundamentalGroup.LoopQuot A x)
       (observableTopology A x) inferInstance := by
@@ -249,6 +257,7 @@ theorem not_homeomorphic (x : A)
       inferInstance (observableTopology A x) (sensitiveTopology A x) g f hf hg
   exact h (DiscreteTopology.of_continuous_injective hc (f.injective.comp g.injective))
 
+/-- Loop traces with a chosen coherent geometric path, up to the presentation. -/
 abbrev CoherentClass (x : A) := Quotient (coherentSetoid (presentation A) x x)
 
 /-- Matching coherent representatives can be eliminated before making the

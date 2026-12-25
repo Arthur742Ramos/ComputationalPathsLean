@@ -123,31 +123,33 @@ inductive DPath : DExpr → DExpr → Type where
 
 /-! ## 4. Basic Combinators -/
 
+/-- The composite of two derivation paths. -/
 noncomputable def DPath.concat (p : DPath a b) (q : DPath b c) : DPath a c := .trans p q
 
+/-- The number of steps of a derivation path. -/
 noncomputable def DPath.length : DPath a b → Nat
   | .refl _    => 0
   | .step _    => 1
   | .trans p q => p.length + q.length
   | .symm p    => p.length
 
--- Refl has length 0
+/-- Refl has length 0. -/
 theorem dpath_refl_length (a : DExpr) : (DPath.refl a).length = 0 := rfl
 
--- Step has length 1
+/-- Step has length 1. -/
 theorem dpath_step_length (s : DStep a b) : (DPath.step s).length = 1 := rfl
 
--- Symm preserves length
+/-- Symm preserves length. -/
 theorem dpath_symm_length (p : DPath a b) :
     (DPath.symm p).length = p.length := rfl
 
--- Trans adds lengths
+/-- Trans adds lengths. -/
 theorem dpath_trans_length (p : DPath a b) (q : DPath b c) :
     (DPath.trans p q).length = p.length + q.length := rfl
 
 /-! ## 5. Congruence Lifts -/
 
--- Lift path through add-left
+/-- A path inside the first summand. -/
 noncomputable def DPath.congr_add_left (p : DPath a b) (c : DExpr) : DPath (.add a c) (.add b c) :=
   match p with
   | .refl _    => .refl _
@@ -155,7 +157,7 @@ noncomputable def DPath.congr_add_left (p : DPath a b) (c : DExpr) : DPath (.add
   | .trans p q => .trans (p.congr_add_left c) (q.congr_add_left c)
   | .symm p    => .symm (p.congr_add_left c)
 
--- Lift path through add-right
+/-- A path inside the second summand. -/
 noncomputable def DPath.congr_add_right (c : DExpr) (p : DPath a b) : DPath (.add c a) (.add c b) :=
   match p with
   | .refl _    => .refl _
@@ -163,7 +165,7 @@ noncomputable def DPath.congr_add_right (c : DExpr) (p : DPath a b) : DPath (.ad
   | .trans p q => .trans (p.congr_add_right c) (q.congr_add_right c)
   | .symm p    => .symm (p.congr_add_right c)
 
--- Lift path through mul-left
+/-- A path inside the first factor. -/
 noncomputable def DPath.congr_mul_left (p : DPath a b) (c : DExpr) : DPath (.mul a c) (.mul b c) :=
   match p with
   | .refl _    => .refl _
@@ -171,7 +173,7 @@ noncomputable def DPath.congr_mul_left (p : DPath a b) (c : DExpr) : DPath (.mul
   | .trans p q => .trans (p.congr_mul_left c) (q.congr_mul_left c)
   | .symm p    => .symm (p.congr_mul_left c)
 
--- Lift path through mul-right
+/-- A path inside the second factor. -/
 noncomputable def DPath.congr_mul_right (c : DExpr) (p : DPath a b) : DPath (.mul c a) (.mul c b) :=
   match p with
   | .refl _    => .refl _
@@ -179,7 +181,7 @@ noncomputable def DPath.congr_mul_right (c : DExpr) (p : DPath a b) : DPath (.mu
   | .trans p q => .trans (p.congr_mul_right c) (q.congr_mul_right c)
   | .symm p    => .symm (p.congr_mul_right c)
 
--- Lift path through negation
+/-- A path inside a negation. -/
 noncomputable def DPath.congr_neg (p : DPath a b) : DPath (.neg a) (.neg b) :=
   match p with
   | .refl _    => .refl _
@@ -187,7 +189,7 @@ noncomputable def DPath.congr_neg (p : DPath a b) : DPath (.neg a) (.neg b) :=
   | .trans p q => .trans p.congr_neg q.congr_neg
   | .symm p    => .symm p.congr_neg
 
--- Lift path through a morphism
+/-- A path inside a morphism. -/
 noncomputable def DPath.congr_hom (k : Nat) (p : DPath a b) : DPath (.hom k a) (.hom k b) :=
   match p with
   | .refl _    => .refl _
@@ -195,7 +197,7 @@ noncomputable def DPath.congr_hom (k : Nat) (p : DPath a b) : DPath (.hom k a) (
   | .trans p q => .trans (p.congr_hom k) (q.congr_hom k)
   | .symm p    => .symm (p.congr_hom k)
 
--- Lift path through differential
+/-- A path inside a differential. -/
 noncomputable def DPath.congr_diff (p : DPath a b) : DPath (.diff a) (.diff b) :=
   match p with
   | .refl _    => .refl _
@@ -203,7 +205,7 @@ noncomputable def DPath.congr_diff (p : DPath a b) : DPath (.diff a) (.diff b) :
   | .trans p q => .trans p.congr_diff q.congr_diff
   | .symm p    => .symm p.congr_diff
 
--- Lift path through face map
+/-- A path inside a face map. -/
 noncomputable def DPath.congr_face (n i : Nat) (p : DPath a b) : DPath (.face n i a) (.face n i b) :=
   match p with
   | .refl _    => .refl _
@@ -211,7 +213,7 @@ noncomputable def DPath.congr_face (n i : Nat) (p : DPath a b) : DPath (.face n 
   | .trans p q => .trans (p.congr_face n i) (q.congr_face n i)
   | .symm p    => .symm (p.congr_face n i)
 
--- Lift path through degeneracy
+/-- A path inside a degeneracy. -/
 noncomputable def DPath.congr_degen (n i : Nat) (p : DPath a b) :
     DPath (.degen n i a) (.degen n i b) :=
   match p with
@@ -222,55 +224,55 @@ noncomputable def DPath.congr_degen (n i : Nat) (p : DPath a b) :
 
 /-! ## 6. Morphism Paths -/
 
--- Identity morphism
+/-- The morphism with index 0 is the identity. -/
 noncomputable def hom_id_path (a : DExpr) : DPath (.hom 0 a) a :=
   .step (.hom_id a)
 
--- Morphism preserves zero
+/-- A morphism preserves zero. -/
 noncomputable def hom_zero_path (k n : Nat) : DPath (.hom k (.zero n)) (.zero n) :=
   .step (.hom_zero k n)
 
--- Morphism distributes over addition
+/-- A morphism distributes over addition. -/
 noncomputable def hom_add_path (k : Nat) (a b : DExpr) :
     DPath (.hom k (.add a b)) (.add (.hom k a) (.hom k b)) :=
   .step (.hom_add k a b)
 
--- Morphism composition
+/-- A composite of two morphisms has the sum of the indices. -/
 noncomputable def hom_comp_path (j k : Nat) (a : DExpr) :
     DPath (.hom j (.hom k a)) (.hom (j + k) a) :=
   .step (.hom_comp j k a)
 
--- Left identity for morphism composition
+/-- Left identity for morphism composition. -/
 noncomputable def hom_comp_id_left (k : Nat) (a : DExpr) :
     DPath (.hom 0 (.hom k a)) (.hom k a) :=
   .step (.hom_id (.hom k a))
 
--- Functoriality: hom k preserves zero in two steps
+/-- Functoriality: hom k preserves zero in two steps. -/
 noncomputable def hom_zero_two_step (j k n : Nat) :
     DPath (.hom j (.hom k (.zero n))) (.zero n) :=
   .trans (.congr_hom j (hom_zero_path k n)) (hom_zero_path j n)
 
 /-! ## 7. Paths with the differential -/
 
--- d(0) = 0
+/-- The differential of zero is zero. -/
 noncomputable def diff_zero_path (n : Nat) : DPath (.diff (.zero n)) (.zero 0) :=
   .step (.diff_zero n)
 
--- d² = 0
+/-- The square of the differential is zero. -/
 noncomputable def diff_sq_path (a : DExpr) : DPath (.diff (.diff a)) (.zero 0) :=
   .step (.diff_diff a)
 
--- d distributes over addition
+/-- The differential distributes over addition. -/
 noncomputable def diff_add_path (a b : DExpr) :
     DPath (.diff (.add a b)) (.add (.diff a) (.diff b)) :=
   .step (.diff_add a b)
 
--- Chain map compatibility: d ∘ f = f ∘ d
+/-- Chain map compatibility: d ∘ f = f ∘ d. -/
 noncomputable def chain_map_path (k : Nat) (a : DExpr) :
     DPath (.diff (.hom k a)) (.hom k (.diff a)) :=
   .step (.diff_hom k a)
 
--- Chain map on sum, then differential
+/-- The differential of the image of a sum. -/
 noncomputable def chain_map_add (k : Nat) (a b : DExpr) :
     DPath (.diff (.hom k (.add a b)))
           (.add (.hom k (.diff a)) (.hom k (.diff b))) :=
@@ -278,12 +280,12 @@ noncomputable def chain_map_add (k : Nat) (a b : DExpr) :
     (.trans (.congr_hom k (.step (.diff_add a b)))
             (.step (.hom_add k (.diff a) (.diff b))))
 
--- d² on a sum is zero
+/-- The square of the differential is zero on a sum. -/
 noncomputable def diff_sq_add (a b : DExpr) :
     DPath (.diff (.diff (.add a b))) (.zero 0) :=
   .step (.diff_diff (.add a b))
 
--- Composite chain maps commute with d
+/-- A composite of two morphisms commutes with the differential. -/
 noncomputable def chain_comp_diff (j k : Nat) (a : DExpr) :
     DPath (.diff (.hom j (.hom k a))) (.hom j (.hom k (.diff a))) :=
   .trans (.step (.diff_hom j (.hom k a)))
@@ -291,23 +293,23 @@ noncomputable def chain_comp_diff (j k : Nat) (a : DExpr) :
 
 /-! ## 8. Face / Degeneracy Paths -/
 
--- Face commutes with morphism
+/-- A face map commutes with a morphism. -/
 noncomputable def face_hom_path (n i k : Nat) (a : DExpr) :
     DPath (.hom k (.face n i a)) (.face n i (.hom k a)) :=
   .step (.face_hom n i k a)
 
--- Degeneracy commutes with morphism
+/-- A degeneracy commutes with a morphism. -/
 noncomputable def degen_hom_path (n i k : Nat) (a : DExpr) :
     DPath (.hom k (.degen n i a)) (.degen n i (.hom k a)) :=
   .step (.degen_hom n i k a)
 
--- Face then hom then back (round trip)
+/-- Face then hom then back (round trip). -/
 noncomputable def face_hom_roundtrip (n i : Nat) (a : DExpr) :
     DPath (.hom 0 (.face n i a)) (.face n i a) :=
   .trans (.step (.face_hom n i 0 a))
          (.congr_face n i (hom_id_path a))
 
--- Degeneracy then hom then back (round trip), rewriting under the degeneracy
+/-- Degeneracy then hom then back (round trip), rewriting under the degeneracy. -/
 noncomputable def degen_hom_roundtrip (n i : Nat) (a : DExpr) :
     DPath (.hom 0 (.degen n i a)) (.degen n i a) :=
   .trans (.step (.degen_hom n i 0 a))
@@ -315,12 +317,12 @@ noncomputable def degen_hom_roundtrip (n i : Nat) (a : DExpr) :
 
 /-! ## 9. Distributivity and Algebra -/
 
--- Full distributivity path
+/-- Multiplication distributes over addition. -/
 noncomputable def distrib_path (a b c : DExpr) :
     DPath (.mul a (.add b c)) (.add (.mul a b) (.mul a c)) :=
   .step (.distrib a b c)
 
--- Morphism commutes with distributivity
+/-- Morphism commutes with distributivity. -/
 noncomputable def hom_distrib (k : Nat) (a b c : DExpr) :
     DPath (.hom k (.mul a (.add b c)))
           (.add (.mul (.hom k a) (.hom k b)) (.mul (.hom k a) (.hom k c))) :=
@@ -328,7 +330,7 @@ noncomputable def hom_distrib (k : Nat) (a b c : DExpr) :
     (.trans ((hom_add_path k b c).congr_mul_right (.hom k a))
             (.step (.distrib (.hom k a) (.hom k b) (.hom k c))))
 
--- Morphism preserves neg-cancel: hom k (a + (-a)) ~~> 0
+/-- Morphism preserves neg-cancel: hom k (a + (-a)) ~~> 0. -/
 noncomputable def hom_neg_chain (k : Nat) (a : DExpr) :
     DPath (.hom k (.add a (.neg a))) (.zero 0) :=
   .trans (.congr_hom k (.step (.add_neg a)))
@@ -451,57 +453,57 @@ theorem valuePostnikov_elem (n k i j : Nat) (hk : k ≤ n) :
 
 /-! ## 11. Lengths of composites (bookkeeping only) -/
 
--- Refl-trans preserves length
+/-- Refl-trans preserves length. -/
 theorem dpath_refl_trans_length (p : DPath a b) :
     (DPath.trans (.refl a) p).length = p.length := by
   simp [DPath.length]
 
--- Trans-refl preserves length
+/-- Trans-refl preserves length. -/
 theorem dpath_trans_refl_length (p : DPath a b) :
     (DPath.trans p (.refl b)).length = p.length := by
   simp [DPath.length]
 
--- Concat associativity on length
+/-- Concat associativity on length. -/
 theorem dpath_concat_assoc_length (p : DPath a b) (q : DPath b c) (r : DPath c d) :
     (DPath.concat (DPath.concat p q) r).length =
     (DPath.concat p (DPath.concat q r)).length := by
   simp [DPath.concat, DPath.length, Nat.add_assoc]
 
--- Symm-symm preserves length
+/-- Symm-symm preserves length. -/
 theorem dpath_symm_symm_length (p : DPath a b) :
     (DPath.symm (.symm p)).length = p.length := rfl
 
 /-! ## 12. Extended Composite Paths -/
 
--- Chain map composition: f;g commutes with d, two-step
+/-- Chain map composition: f;g commutes with d, two-step. -/
 noncomputable def chain_comp_two (j k : Nat) (a : DExpr) :
     DPath (.diff (.hom j (.hom k a)))
           (.hom (j + k) (.diff a)) :=
   .trans (chain_comp_diff j k a) (.step (.hom_comp j k (.diff a)))
 
--- Morphism on differential of sum
+/-- The image of the differential of a sum. -/
 noncomputable def hom_diff_add (k : Nat) (a b : DExpr) :
     DPath (.hom k (.diff (.add a b)))
           (.add (.hom k (.diff a)) (.hom k (.diff b))) :=
   .trans (.congr_hom k (diff_add_path a b))
          (.step (.hom_add k (.diff a) (.diff b)))
 
--- d(f(0)) = 0 chain
+/-- The differential of the image of zero is zero. -/
 noncomputable def diff_hom_zero (k n : Nat) :
     DPath (.diff (.hom k (.zero n))) (.zero 0) :=
   .trans (.congr_diff (hom_zero_path k n)) (.step (.diff_zero n))
 
--- Neg-neg through hom
+/-- Two negations cancel inside a morphism. -/
 noncomputable def hom_neg_neg (k : Nat) (a : DExpr) :
     DPath (.hom k (.neg (.neg a))) (.hom k a) :=
   .congr_hom k (.step (.neg_neg a))
 
--- Face map on zero (composite)
+/-- A face map applied to the image of zero. -/
 noncomputable def face_zero (n i k : Nat) :
     DPath (.face n i (.hom k (.zero n))) (.face n i (.zero n)) :=
   .congr_face n i (hom_zero_path k n)
 
--- Morphism composition on sum
+/-- A composite of two morphisms on a sum. -/
 noncomputable def hom_comp_add (j k : Nat) (a b : DExpr) :
     DPath (.hom j (.hom k (.add a b)))
           (.add (.hom (j + k) a) (.hom (j + k) b)) :=
@@ -515,12 +517,12 @@ noncomputable def hom_comp_add (j k : Nat) (a b : DExpr) :
     DPath.congr_add_right (.hom (j + k) a) (.step (.hom_comp j k b))
   .trans p1 (.trans p2 (.trans p3 p4))
 
--- d² on hom
+/-- The square of the differential is zero on an image. -/
 noncomputable def diff_sq_hom (k : Nat) (a : DExpr) :
     DPath (.diff (.diff (.hom k a))) (.zero 0) :=
   .step (.diff_diff (.hom k a))
 
--- Zero add zero is zero
+/-- Zero plus zero is zero. -/
 noncomputable def zero_add_zero (n : Nat) :
     DPath (.add (.zero n) (.zero n)) (.zero n) :=
   .step (.zero_add n (.zero n))

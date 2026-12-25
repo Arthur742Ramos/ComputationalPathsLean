@@ -27,7 +27,9 @@ namespace ComputationalPaths.Path.GeometricTopology.RedundantGeneratorObservable
 
 open scoped Topology
 
+/-- The two original generators. -/
 inductive OldLabel | e | f deriving DecidableEq
+/-- The original generators and a new one, `a`. -/
 inductive NewLabel | e | f | a deriving DecidableEq
 instance : TopologicalSpace OldLabel := ⊥
 instance : DiscreteTopology OldLabel := discreteTopology_bot _
@@ -36,6 +38,7 @@ instance : DiscreteTopology NewLabel := discreteTopology_bot _
 
 variable {X : Type*} [TopologicalSpace X] {x : X}
 
+/-- Two loops at `x`: `e` runs along `α` once and `f` twice. -/
 noncomputable def oldSystem (α : _root_.Path x x) :
     ContinuousGeometricStepSystem X OldLabel where
   src := fun _ => x
@@ -45,6 +48,7 @@ noncomputable def oldSystem (α : _root_.Path x x) :
   continuous_tgt := continuous_const
   continuous_realize := continuous_of_discreteTopology
 
+/-- The loops `e` and `f`, and a third one, `a`, that also runs along `α` twice. -/
 noncomputable def newSystem (α : _root_.Path x x) :
     ContinuousGeometricStepSystem X NewLabel where
   src := fun _ => x
@@ -54,16 +58,19 @@ noncomputable def newSystem (α : _root_.Path x x) :
   continuous_tgt := continuous_const
   continuous_realize := continuous_of_discreteTopology
 
+/-- The presentation with the original generators and no relations. -/
 noncomputable def oldPresentation (α : _root_.Path x x) :
     ScopedGeometricRewritePresentation (oldSystem α) where
   rule := fun {_ _} _ _ => False
   sound_rule := by intro _ _ _ _ h; exact False.elim h
 
+/-- The relation that spells out the new generator in the original ones. -/
 inductive Abbreviation (α : _root_.Path x x) : {a b : X} →
     GeometricTrace (newSystem α).toGeometricStepSystem a b →
     GeometricTrace (newSystem α).toGeometricStepSystem a b → Prop
   | define : Abbreviation α (.single .a) (.trans (.single .e) (.single .e))
 
+/-- The presentation with the new generator and its relation. -/
 noncomputable def newPresentation (α : _root_.Path x x) :
     ScopedGeometricRewritePresentation (newSystem α) where
   rule := Abbreviation α
@@ -72,11 +79,13 @@ noncomputable def newPresentation (α : _root_.Path x x) :
     cases h
     exact _root_.Path.Homotopic.refl _
 
+/-- Read a word in the original generators as a word in the new ones. -/
 noncomputable def includeOld (α : _root_.Path x x) :
     ScopedWordInterpretation (oldPresentation α) (newPresentation α) where
   substitution.step | .e => .single .e | .f => .single .f
   named_rule := by intro _ _ _ _ h; exact False.elim h
 
+/-- Replace the new generator by its spelling. -/
 noncomputable def eliminateNew (α : _root_.Path x x) :
     ScopedWordInterpretation (newPresentation α) (oldPresentation α) where
   substitution.step
@@ -117,10 +126,12 @@ theorem old_parity_invariant (α : _root_.Path x x) {a b : X}
   | symm_refl a => rfl
   | symm_comp p q => simp [GeometricTrace.traceLength, Nat.add_comm]
 
+/-- The parity of a class of traces in the original generators. -/
 noncomputable def oldParity (α : _root_.Path x x) (a b : X) :
     Quotient (CoherentRepresentativeElimination.traceSetoid (oldPresentation α) a b) → ℕ :=
   Quotient.lift (fun p => p.traceLength % 2) (fun _ _ h => old_parity_invariant α h)
 
+/-- The observable quotient topology for the original generators. -/
 @[reducible] noncomputable def oldQuotientTopology (α : _root_.Path x x) (a b : X) :
     TopologicalSpace (Quotient
       (CoherentRepresentativeElimination.traceSetoid (oldPresentation α) a b)) :=
@@ -144,6 +155,7 @@ theorem old_parity_values (α : _root_.Path x x) :
     oldParity α x x (Quotient.mk _ (.trans (.single .e) (.single .e))) = 0 :=
   ⟨rfl, show (1 + 1 : ℕ) % 2 = 0 from rfl⟩
 
+/-- The exponent sum of `f` in a trace. The new generator counts as zero. -/
 def countF (α : _root_.Path x x) : {a b : X} →
     GeometricTrace (newSystem α).toGeometricStepSystem a b → ℤ
   | _, _, .refl _ => 0
@@ -172,6 +184,7 @@ theorem countF_invariant (α : _root_.Path x x) {a b : X}
   | symm_refl a => simp [countF]
   | symm_comp p q => simp [countF]
 
+/-- The observable quotient topology for the new generators. -/
 @[reducible] noncomputable def newQuotientTopology (α : _root_.Path x x) (a b : X) :
     TopologicalSpace (Quotient
       (CoherentRepresentativeElimination.traceSetoid (newPresentation α) a b)) :=

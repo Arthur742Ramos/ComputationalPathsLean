@@ -96,6 +96,7 @@ noncomputable def continuousPresentedTopologicalGroupoidCertificate :
     (continuousPresentedStepSystem P)
 
 /-! Keep an explicit multi-step computational witness in the presented layer. -/
+/-- Two reflexive computational paths at the length of the trace, composed. -/
 noncomputable def presentedTraceLoopCertificate (p : RawPath G x y) :
     ComputationalPaths.Path
       (GeometricTrace.traceLength (rawPathToTotal P p).trace)

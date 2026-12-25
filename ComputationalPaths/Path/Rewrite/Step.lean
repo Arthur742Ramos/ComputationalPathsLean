@@ -1261,6 +1261,7 @@ noncomputable section
 
 noncomputable section
 
+/-- A common reduct for the overlap of `trans_assoc` and `trans_refl_left`. -/
 def critical_pair_trans_assoc_trans_refl_left_joinable
     {A : Type u} {a b c : A} (p : Path a b) (r : Path b c) :
     Step.Joinable
@@ -1270,6 +1271,7 @@ def critical_pair_trans_assoc_trans_refl_left_joinable
   · exact StepStar.single (Step.trans_refl_left (Path.trans p r))
   · exact StepStar.refl (Path.trans p r)
 
+/-- A common reduct for the overlap of `trans_assoc` and `trans_refl_right`. -/
 def critical_pair_trans_assoc_trans_refl_right_joinable
     {A : Type u} {a b c : A} (p : Path a b) (r : Path b c) :
     Step.Joinable
@@ -1280,6 +1282,7 @@ def critical_pair_trans_assoc_trans_refl_right_joinable
       (Step.trans_congr_right p (Step.trans_refl_left r))
   · exact StepStar.refl (Path.trans p r)
 
+/-- A common reduct for the overlap of `trans_assoc` and `trans_symm`. -/
 def critical_pair_trans_assoc_trans_symm_joinable
     {A : Type u} {a b c : A} (p : Path a b) (q : Path a c) :
     Step.Joinable
@@ -1289,6 +1292,7 @@ def critical_pair_trans_assoc_trans_symm_joinable
   · exact StepStar.single (Step.trans_cancel_left p q)
   · exact StepStar.single (Step.trans_refl_left q)
 
+/-- A common reduct for the overlap of `trans_assoc` and `symm_trans`. -/
 def critical_pair_trans_assoc_symm_trans_joinable
     {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :
     Step.Joinable
@@ -1298,6 +1302,7 @@ def critical_pair_trans_assoc_symm_trans_joinable
   · exact StepStar.single (Step.trans_cancel_right p q)
   · exact StepStar.single (Step.trans_refl_left q)
 
+/-- A common reduct for the overlap of `trans_assoc` with itself. -/
 def critical_pair_trans_assoc_trans_assoc_joinable
     {A : Type u} {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
@@ -1310,6 +1315,7 @@ def critical_pair_trans_assoc_trans_assoc_joinable
       (Step.trans_congr_right p (Step.trans_assoc q r s))
   · exact StepStar.single (Step.trans_assoc p q (Path.trans r s))
 
+/-- A common reduct for the overlap of `symm_congr` and `symm_symm`. -/
 def critical_pair_symm_congr_symm_symm_joinable
     {A : Type u} {a b : A} {p p' : Path a b}
     (hp : Step p p') :
@@ -1320,6 +1326,8 @@ def critical_pair_symm_congr_symm_symm_joinable
   · exact StepStar.single (Step.symm_symm p')
   · exact StepStar.single hp
 
+/-- A common reduct for the overlap of `symm_congr` and `symm_trans_congr`, for a step in the first
+factor. -/
 def critical_pair_symm_congr_symm_trans_congr_left_joinable
     {A : Type u} {a b c : A}
     {p p' : Path a b} {q : Path b c}
@@ -1332,6 +1340,8 @@ def critical_pair_symm_congr_symm_trans_congr_left_joinable
   · exact StepStar.single
       (Step.trans_congr_right (Path.symm q) (Step.symm_congr hp))
 
+/-- A common reduct for the overlap of `symm_congr` and `symm_trans_congr`, for a step in the second
+factor. -/
 def critical_pair_symm_congr_symm_trans_congr_right_joinable
     {A : Type u} {a b c : A}
     {p : Path a b} {q q' : Path b c}
@@ -1344,6 +1354,7 @@ def critical_pair_symm_congr_symm_trans_congr_right_joinable
   · exact StepStar.single
       (Step.trans_congr_left (Path.symm p) (Step.symm_congr hq))
 
+/-- A common reduct for the overlap of `trans_congr_left` and `trans_congr_right`. -/
 def critical_pair_trans_congr_left_right_joinable
     {A : Type u} {a b c : A}
     {p p' : Path a b} {q q' : Path b c}
@@ -1355,6 +1366,7 @@ def critical_pair_trans_congr_left_right_joinable
   · exact StepStar.single (Step.trans_congr_right p' hq)
   · exact StepStar.single (Step.trans_congr_left q' hp)
 
+/-- A common reduct for the overlap of `trans_congr_left` and `trans_assoc`. -/
 def critical_pair_trans_congr_left_trans_assoc_joinable
     {A : Type u} {a b c d : A}
     {p p' : Path a b} {q : Path b c} {r : Path c d}
@@ -1366,6 +1378,7 @@ def critical_pair_trans_congr_left_trans_assoc_joinable
   · exact StepStar.single (Step.trans_assoc p' q r)
   · exact StepStar.single (Step.trans_congr_left (Path.trans q r) hp)
 
+/-- A common reduct for the overlap of `trans_congr_right` and `trans_assoc`. -/
 def critical_pair_trans_congr_right_trans_assoc_joinable
     {A : Type u} {a b c d : A}
     {p : Path a b} {q q' : Path b c} {r : Path c d}
@@ -1378,6 +1391,8 @@ def critical_pair_trans_congr_right_trans_assoc_joinable
   · exact StepStar.single
       (Step.trans_congr_right p (Step.trans_congr_left r hq))
 
+/-- A common reduct for the overlap of `trans_assoc` and `trans_refl_right`, with the unit as last
+factor. -/
 def critical_pair_trans_assoc_trans_refl_inner_right_joinable
     {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :
     Step.Joinable
@@ -1388,6 +1403,7 @@ def critical_pair_trans_assoc_trans_refl_inner_right_joinable
       (Step.trans_congr_right p (Step.trans_refl_right q))
   · exact StepStar.refl (Path.trans p q)
 
+/-- A common reduct for the overlap of `symm_symm` and `symm_refl`. -/
 def critical_pair_symm_symm_symm_refl_joinable
     {A : Type u} (a : A) :
     Step.Joinable (Path.refl a) (Path.symm (Path.refl a)) := by
@@ -1395,6 +1411,7 @@ def critical_pair_symm_symm_symm_refl_joinable
   · exact StepStar.refl (Path.refl a)
   · exact StepStar.single (Step.symm_refl a)
 
+/-- A common reduct for the overlap of `symm_symm` and `symm_trans_congr`. -/
 def critical_pair_symm_symm_symm_trans_congr_joinable
     {A : Type u} {a b c : A}
     (p : Path a b) (q : Path b c) :
@@ -1410,6 +1427,7 @@ def critical_pair_symm_symm_symm_trans_congr_joinable
           (Step.symm_symm p)))
       (Step.trans_congr_right p (Step.symm_symm q))
 
+/-- A common reduct for the overlap of `symm_trans_congr` and `trans_refl_left`. -/
 def critical_pair_symm_trans_congr_trans_refl_left_joinable
     {A : Type u} {a b : A} (p : Path a b) :
     Step.Joinable
@@ -1421,6 +1439,7 @@ def critical_pair_symm_trans_congr_trans_refl_left_joinable
       (Step.trans_congr_right (Path.symm p) (Step.symm_refl a))
       (Step.trans_refl_right (Path.symm p))
 
+/-- A common reduct for the overlap of `symm_trans_congr` and `trans_refl_right`. -/
 def critical_pair_symm_trans_congr_trans_refl_right_joinable
     {A : Type u} {a b : A} (p : Path a b) :
     Step.Joinable
@@ -1432,6 +1451,8 @@ def critical_pair_symm_trans_congr_trans_refl_right_joinable
       (Step.trans_congr_left (Path.symm p) (Step.symm_refl b))
       (Step.trans_refl_left (Path.symm p))
 
+/-- A common reduct for the overlap of `trans_cancel_left` and `trans_refl_left`, inside the
+cancelled pair. -/
 def critical_pair_trans_cancel_left_trans_refl_left_inner_joinable
     {A : Type u} {a c : A} (q : Path a c) :
     Step.Joinable
@@ -1443,6 +1464,7 @@ def critical_pair_trans_cancel_left_trans_refl_left_inner_joinable
       (Step.trans_congr_left q (Step.symm_refl a))
       (Step.trans_refl_left q)
 
+/-- A common reduct for the overlap of `trans_cancel_right` and `symm_refl`. -/
 def critical_pair_trans_cancel_right_symm_refl_joinable
     {A : Type u} {a c : A} (q : Path a c) :
     Step.Joinable
@@ -1454,6 +1476,7 @@ def critical_pair_trans_cancel_right_symm_refl_joinable
       (StepStar.single (Step.trans_refl_left (Path.trans (Path.refl a) q)))
       (Step.trans_refl_left q)
 
+/-- A common reduct for the overlap of `trans_assoc` and `trans_cancel_left`. -/
 def critical_pair_trans_assoc_trans_cancel_left_joinable
     {A : Type u} {a b c d : A}
     (p : Path a b) (q : Path a c) (r : Path c d) :
@@ -1467,6 +1490,7 @@ def critical_pair_trans_assoc_trans_cancel_left_joinable
         (Step.trans_congr_right p (Step.trans_assoc (Path.symm p) q r)))
       (Step.trans_cancel_left p (Path.trans q r))
 
+/-- A common reduct for the overlap of `trans_assoc` and `trans_cancel_right`. -/
 def critical_pair_trans_assoc_trans_cancel_right_joinable
     {A : Type u} {a b c d : A}
     (p : Path a b) (q : Path b c) (r : Path c d) :
@@ -1480,6 +1504,7 @@ def critical_pair_trans_assoc_trans_cancel_right_joinable
         (Step.trans_congr_right (Path.symm p) (Step.trans_assoc p q r)))
       (Step.trans_cancel_right p (Path.trans q r))
 
+/-- A common reduct for the overlap of `symm_trans_congr` and `symm_symm`, in the first factor. -/
 def critical_pair_symm_trans_congr_symm_symm_left_joinable
     {A : Type u} {a b c : A}
     (p : Path a b) (q : Path b c) :
@@ -1491,6 +1516,7 @@ def critical_pair_symm_trans_congr_symm_symm_left_joinable
   · exact StepStar.single
       (Step.trans_congr_right (Path.symm q) (Step.symm_symm (Path.symm p)))
 
+/-- A common reduct for the overlap of `symm_trans_congr` and `symm_symm`, in the second factor. -/
 def critical_pair_symm_trans_congr_symm_symm_right_joinable
     {A : Type u} {a b c : A}
     (p : Path a b) (q : Path b c) :
@@ -1502,6 +1528,7 @@ def critical_pair_symm_trans_congr_symm_symm_right_joinable
   · exact StepStar.single
       (Step.trans_congr_left (Path.symm p) (Step.symm_symm (Path.symm q)))
 
+/-- A common reduct for the overlap of `trans_cancel_left` and `trans_refl_right`. -/
 def critical_pair_trans_cancel_left_trans_refl_right_joinable
     {A : Type u} {a b c : A}
     (p : Path a b) (q : Path a c) :
@@ -1512,6 +1539,7 @@ def critical_pair_trans_cancel_left_trans_refl_right_joinable
   · exact StepStar.single (Step.trans_refl_right q)
   · exact StepStar.single (Step.trans_cancel_left p q)
 
+/-- A common reduct for the overlap of `trans_cancel_right` and `trans_refl_right`. -/
 def critical_pair_trans_cancel_right_trans_refl_right_joinable
     {A : Type u} {a b c : A}
     (p : Path a b) (q : Path b c) :
@@ -1522,6 +1550,7 @@ def critical_pair_trans_cancel_right_trans_refl_right_joinable
   · exact StepStar.single (Step.trans_refl_right q)
   · exact StepStar.single (Step.trans_cancel_right p q)
 
+/-- A common reduct for the overlap of `trans_cancel_left` and `trans_refl_left`. -/
 def critical_pair_trans_cancel_left_trans_refl_left_joinable
     {A : Type u} {a b c : A}
     (p : Path a b) (q : Path a c) :
@@ -1532,6 +1561,7 @@ def critical_pair_trans_cancel_left_trans_refl_left_joinable
   · exact StepStar.single (Step.trans_refl_left q)
   · exact StepStar.single (Step.trans_cancel_left p q)
 
+/-- A common reduct for the overlap of `trans_cancel_right` and `trans_refl_left`. -/
 def critical_pair_trans_cancel_right_trans_refl_left_joinable
     {A : Type u} {a b c : A}
     (p : Path a b) (q : Path b c) :
@@ -1542,6 +1572,7 @@ def critical_pair_trans_cancel_right_trans_refl_left_joinable
   · exact StepStar.single (Step.trans_refl_left q)
   · exact StepStar.single (Step.trans_cancel_right p q)
 
+/-- A common reduct for the overlap of `trans_refl_left` and `trans_assoc`. -/
 def critical_pair_trans_refl_left_trans_assoc_joinable
     {A : Type u} {a b c : A} (p : Path a b) (r : Path b c) :
     Step.Joinable
@@ -1550,6 +1581,7 @@ def critical_pair_trans_refl_left_trans_assoc_joinable
   exact Step.Joinable.symm
     (critical_pair_trans_assoc_trans_refl_left_joinable p r)
 
+/-- A common reduct for the overlap of `trans_refl_right` and `trans_assoc`. -/
 def critical_pair_trans_refl_right_trans_assoc_joinable
     {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :
     Step.Joinable
@@ -1558,6 +1590,7 @@ def critical_pair_trans_refl_right_trans_assoc_joinable
   exact Step.Joinable.symm
     (critical_pair_trans_assoc_trans_refl_inner_right_joinable p q)
 
+/-- A common reduct for the overlap of `trans_symm` and `trans_assoc`. -/
 def critical_pair_trans_symm_trans_assoc_joinable
     {A : Type u} {a b c : A} (p : Path a b) (q : Path a c) :
     Step.Joinable
@@ -1566,6 +1599,7 @@ def critical_pair_trans_symm_trans_assoc_joinable
   exact Step.Joinable.symm
     (critical_pair_trans_assoc_trans_symm_joinable p q)
 
+/-- A common reduct for the overlap of `symm_trans` and `trans_assoc`. -/
 def critical_pair_symm_trans_trans_assoc_joinable
     {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :
     Step.Joinable
@@ -1574,6 +1608,7 @@ def critical_pair_symm_trans_trans_assoc_joinable
   exact Step.Joinable.symm
     (critical_pair_trans_assoc_symm_trans_joinable p q)
 
+/-- A common reduct for the overlap of `symm_congr` and `trans_assoc`. -/
 def critical_pair_symm_congr_trans_assoc_joinable
     {A : Type u} {a b c d : A}
     (p : Path a b) (q : Path b c) (r : Path c d) :
@@ -1589,6 +1624,7 @@ def critical_pair_symm_congr_trans_assoc_joinable
         (Step.trans_congr_left (Path.symm p) (Step.symm_trans_congr q r)))
       (Step.trans_assoc (Path.symm r) (Path.symm q) (Path.symm p))
 
+/-- A common reduct for the overlap of `symm_congr` and `trans_symm`. -/
 def critical_pair_symm_congr_trans_symm_joinable
     {A : Type u} {a b : A}
     (p : Path a b) :
@@ -1601,6 +1637,7 @@ def critical_pair_symm_congr_trans_symm_joinable
       (Step.trans_congr_left (Path.symm p) (Step.symm_symm p))
       (Step.trans_symm p)
 
+/-- A common reduct for the overlap of `symm_congr` and `symm_trans`. -/
 def critical_pair_symm_congr_symm_trans_joinable
     {A : Type u} {a b : A}
     (p : Path a b) :

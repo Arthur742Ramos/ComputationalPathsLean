@@ -109,6 +109,7 @@ lake build ComputationalPaths.Path.Module    # while working
 lake build                                   # everything, before a PR
 python3 scripts/check_invariants.py          # sorry, admit, axiom
 python3 scripts/check_library_coverage.py    # every module is reachable
+python3 scripts/check_docstrings.py          # every public definition has one
 python3 scripts/check_docs.py                # files and names in the documentation
 git diff --check
 ```

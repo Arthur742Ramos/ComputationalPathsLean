@@ -256,6 +256,7 @@ noncomputable def differentialSquare_step (x : Gen) :
       (F.differentialSquarePath x) :=
   Path.Step.trans_refl_right (F.differentialSquarePath x)
 
+/-- The path `differentialSquarePath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def differentialSquare_rweq (x : Gen) :
     RwEq
       (Path.trans (F.differentialSquarePath x) (Path.refl F.zero))
@@ -269,6 +270,7 @@ noncomputable def continuationChain_step (x : Gen) :
       (F.continuationChainPath x) :=
   Path.Step.trans_refl_right (F.continuationChainPath x)
 
+/-- The path `continuationChainPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def continuationChain_rweq (x : Gen) :
     RwEq
       (Path.trans (F.continuationChainPath x) (Path.refl (F.differential (F.continuation x))))
@@ -282,6 +284,7 @@ noncomputable def pssChain_step (x : F.Morse) :
       (F.pssChainPath x) :=
   Path.Step.trans_refl_right (F.pssChainPath x)
 
+/-- The path `pssChainPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def pssChain_rweq (x : F.Morse) :
     RwEq
       (Path.trans (F.pssChainPath x) (Path.refl (F.differential (F.pss x))))
@@ -295,6 +298,7 @@ noncomputable def continuationToPSS_step (x : F.Morse) :
       (F.continuationToPSSPath x) :=
   Path.Step.trans_refl_right (F.continuationToPSSPath x)
 
+/-- The path `continuationToPSSPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def continuationToPSS_rweq (x : F.Morse) :
     RwEq
       (Path.trans (F.continuationToPSSPath x) (Path.refl (F.differential (F.continuation (F.pss x)))))
@@ -309,6 +313,7 @@ noncomputable def continuationPSS_step (x : F.Morse) :
       (F.continuationPSSPath x) :=
   Path.Step.trans_refl_right (F.continuationPSSPath x)
 
+/-- The path `continuationPSSPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def continuationPSS_rweq (x : F.Morse) :
     RwEq
       (Path.trans (F.continuationPSSPath x) (Path.refl
@@ -323,12 +328,14 @@ noncomputable def filtration_step (x : Gen) :
       (F.filtrationPath x) :=
   Path.Step.trans_refl_left (F.filtrationPath x)
 
+/-- The reflexive path, composed with `filtrationPath`, reduces to `filtrationPath`. -/
 noncomputable def filtration_rweq (x : Gen) :
     RwEq
       (Path.trans (Path.refl (max (F.actionLevel (F.continuation x)) (F.actionLevel x))) (F.filtrationPath x))
       (F.filtrationPath x) :=
   rweq_of_step (F.filtration_step x)
 
+/-- The inverse of `continuationPSSPath`, composed with it, is trivial. -/
 noncomputable def continuationPSS_cancel_rweq (x : F.Morse) :
     RwEq
       (Path.trans (Path.symm (F.continuationPSSPath x)) (F.continuationPSSPath x))
@@ -336,6 +343,7 @@ noncomputable def continuationPSS_cancel_rweq (x : F.Morse) :
         (F.pss x + F.differential (F.pssHomotopy x) + F.pssHomotopy (F.morseDifferential x))) :=
   rweq_cmpA_inv_left (F.continuationPSSPath x)
 
+/-- The inverse of `continuationToPSSPath`, composed with it, is trivial. -/
 noncomputable def continuationToPSS_cancel_rweq (x : F.Morse) :
     RwEq
       (Path.trans (Path.symm (F.continuationToPSSPath x)) (F.continuationToPSSPath x))

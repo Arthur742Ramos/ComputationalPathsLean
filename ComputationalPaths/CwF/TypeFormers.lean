@@ -29,11 +29,15 @@ universe u
 
 /-! ## Boolean type former -/
 
+/-- The type of booleans. -/
 noncomputable def BoolTy (Γ : Ctx) : Ty Γ := fun _ => Bool
 
+/-- The term `true`. -/
 noncomputable def trueTm (Γ : Ctx) : Tm Γ (BoolTy Γ) := fun _ => true
+/-- The term `false`. -/
 noncomputable def falseTm (Γ : Ctx) : Tm Γ (BoolTy Γ) := fun _ => false
 
+/-- The eliminator of the booleans, for a type that does not depend on the boolean. -/
 noncomputable def boolElim {Γ : Ctx} {C : Ty Γ}
     (ct : Tm Γ C) (cf : Tm Γ C) (b : Tm Γ (BoolTy Γ)) : Tm Γ C :=
   fun γ => match b γ with | true => ct γ | false => cf γ
@@ -63,10 +67,13 @@ theorem boolElim_subst {Γ Δ : Ctx} {C : Ty Γ} (ct cf : Tm Γ C) (b : Tm Γ (B
 
 /-! ## Natural number type former -/
 
+/-- The type of natural numbers. -/
 noncomputable def NatTy (Γ : Ctx) : Ty Γ := fun _ => Nat
 
+/-- The term zero. -/
 noncomputable def zeroTm (Γ : Ctx) : Tm Γ (NatTy Γ) := fun _ => Nat.zero
 
+/-- The successor of a term. -/
 noncomputable def succTm {Γ : Ctx} (n : Tm Γ (NatTy Γ)) : Tm Γ (NatTy Γ) :=
   fun γ => Nat.succ (n γ)
 
@@ -232,17 +239,21 @@ theorem jTm_refl {Γ : Ctx} {A : Ty Γ} (a : Tm Γ A)
 
 /-! ## Product type former in CwF -/
 
+/-- The product of two types. -/
 noncomputable def ProdTy {Γ : Ctx} (A B : Ty Γ) : Ty Γ :=
   fun γ => A γ × B γ
 
+/-- The pair of two terms. -/
 noncomputable def pairTm {Γ : Ctx} {A B : Ty Γ}
     (a : Tm Γ A) (b : Tm Γ B) : Tm Γ (ProdTy A B) :=
   fun γ => (a γ, b γ)
 
+/-- The first component of a pair. -/
 noncomputable def fstTm {Γ : Ctx} {A B : Ty Γ}
     (t : Tm Γ (ProdTy A B)) : Tm Γ A :=
   fun γ => (t γ).1
 
+/-- The second component of a pair. -/
 noncomputable def sndTm {Γ : Ctx} {A B : Ty Γ}
     (t : Tm Γ (ProdTy A B)) : Tm Γ B :=
   fun γ => (t γ).2

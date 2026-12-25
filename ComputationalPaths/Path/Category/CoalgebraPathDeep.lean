@@ -23,9 +23,7 @@ open Path
 
 universe u
 
--- ========================================================================
--- Section 1: Coalgebras of a functor
--- ========================================================================
+/-! ## Coalgebras of a functor -/
 
 /-- The action of a type constructor on functions, with the functor laws. -/
 structure EndoFunctor (F : Type u → Type u) where
@@ -67,9 +65,7 @@ noncomputable def coalg_comp {A B C : FCoalgebra F}
   commutes a := by
     rw [(Φ.map_comp f.morphism g.morphism (A.struct a)).toEq, f.commutes, g.commutes]
 
--- ========================================================================
--- Section 2: Final coalgebras and Lambek's lemma
--- ========================================================================
+/-! ## Final coalgebras and Lambek's lemma -/
 
 /-- Fixed point witness: `F X ≅ X`. -/
 structure CoalgFixedPoint (F : Type u → Type u) where
@@ -112,9 +108,7 @@ noncomputable def lambek (FC : FinalCoalgebra Φ) : CoalgFixedPoint F :=
         show (fun a => back.morphism (FC.struct a)) = (fun a => a) from funext left]
       exact (Φ.map_id fx).toEq }
 
--- ========================================================================
--- Section 3: Streams are the final coalgebra of `X ↦ A × X`
--- ========================================================================
+/-! ## Streams are the final coalgebra of `X ↦ A × X` -/
 
 /-- An infinite stream, given by its entries -/
 structure StreamState (A : Type u) where
@@ -204,9 +198,7 @@ noncomputable def stream_coinduction {A : Type u} (R : StreamBisimulation A)
       | succ n ih => exact fun s t h => ih s.next t.next (R.next s t h)
     exact _root_.congrArg StreamState.mk (funext fun n => key n s t h)
 
--- ========================================================================
--- Section 4: Comonads
--- ========================================================================
+/-! ## Comonads -/
 
 /-- A comonad: a functor with a natural counit and comultiplication. -/
 structure Comonad (W : Type u → Type u) extends EndoFunctor W where
@@ -246,9 +238,7 @@ noncomputable def comonad_extend_extend (CM : Comonad W) {A B C : Type u}
           (Path.symm (CM.map_comp CM.comult (CM.map f) (CM.comult wa))))
         (Path.symm (CM.map_comp (comonad_extend CM f) g (CM.comult wa)))))
 
--- ========================================================================
--- Section 5: Comonad coalgebras
--- ========================================================================
+/-! ## Comonad coalgebras -/
 
 /-- A coalgebra over a comonad. -/
 structure ComonadCoalgebra (CM : Comonad W) where
@@ -288,9 +278,7 @@ noncomputable def cofreeCoalgebra (CM : Comonad W) (A : Type u) :
   counit_law := CM.counit_right
   comult_law := CM.coassoc
 
--- ========================================================================
--- Section 6: Example, streams with head and all tails
--- ========================================================================
+/-! ## Example, streams with head and all tails -/
 
 /-- The stream without its first `n` entries. -/
 def StreamState.drop {A : Type u} (n : Nat) (s : StreamState A) : StreamState A :=

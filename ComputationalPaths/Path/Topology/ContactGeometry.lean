@@ -174,16 +174,19 @@ noncomputable def affineContact : ContactForm affine where
     rw [Int.mul_neg] at h'
     omega
 
+/-- The Reeb vector of the standard contact form. -/
 noncomputable def contactSpaceReeb : ReebVector contactSpace where
   vec := (0, 0, 1)
   normalized := Path.refl _
   annihilates v := show -(0 * v.2.1 - 0 * v.1) = 0 by simp
 
+/-- The Reeb vector of the form for the sphere. -/
 noncomputable def sphereReeb : ReebVector sphereForm where
   vec := (1, 0, 0)
   normalized := Path.refl _
   annihilates v := show -(0 * v.2.2 - 0 * v.2.1) = 0 by simp
 
+/-- The Reeb vector of the affine contact form. -/
 noncomputable def affineReeb : ReebVector affineContact where
   vec := (0, 0, 1)
   normalized := Path.stepChain (show (0 : Int) + 1 = 1 by decide)

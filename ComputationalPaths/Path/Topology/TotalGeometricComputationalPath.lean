@@ -49,6 +49,7 @@ variable {A : Type u} [TopologicalSpace A]
   {Step : Type v} [TopologicalSpace Step]
   (S : ContinuousGeometricStepSystem A Step)
 
+/-- The paths of a step system between two fixed points. -/
 abbrev BasePath := OpenGeometricCompPath S.toGeometricStepSystem
 
 /-- The finite computational trace carried by a total path. -/
@@ -73,6 +74,7 @@ def geometricMap (p : TotalOpenGeometricCompPath A Step S) : C(unitInterval, A) 
 abbrev Observation :=
   A × (A × (Nat × (C(unitInterval, A) × C(unitInterval, A))))
 
+/-- The observable coordinates of a bundled path: ends, trace length and the two maps. -/
 noncomputable def observation (p : TotalOpenGeometricCompPath A Step S) : Observation (A := A) :=
   (p.src, (p.tgt, (GeometricTrace.traceLength p.trace,
     (p.traceMap S, p.geometricMap S))))
@@ -164,6 +166,7 @@ theorem continuous_fiberInclusion {a b : A} :
 
 /-! ## A direct computational certificate in the total carrier -/
 
+/-- Two reflexive computational paths at the length of the trace, composed. -/
 noncomputable def totalPathLoopCertificate
     (p : TotalOpenGeometricCompPath A Step S) :
     ComputationalPaths.Path (GeometricTrace.traceLength p.trace)

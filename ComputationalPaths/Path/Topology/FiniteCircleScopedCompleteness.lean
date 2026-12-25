@@ -33,6 +33,7 @@ theorem circleTraceEndpoints_eq
   | trans p q ihp ihq => exact ihp.trans ihq
   | symm p ih => exact ih.symm
 
+/-- Change the ends of a trace on the circle to `0`. -/
 noncomputable def circleTraceCast
     {a b : TopologicalCircle}
     (ha : a = (0 : TopologicalCircle))
@@ -43,9 +44,11 @@ noncomputable def circleTraceCast
   cases hb
   exact p
 
+/-- The group of traces on one generator, up to the groupoid laws. -/
 abbrev CircleScopedGroup :=
   BasedScopedTraceGroup.Carrier circleFinitePresentation (0 : TopologicalCircle)
 
+/-- The class of the generator. -/
 noncomputable def circleGeneratorClass : CircleScopedGroup :=
   BasedScopedTraceGroup.mk circleFinitePresentation 0
     (.single CircleGenerator.a)
@@ -167,13 +170,16 @@ theorem circleFinite_basedComplete
   exact circleFinite_trace_complete p.trace q.trace
     (p.coherent.symm.trans (h.trans q.coherent))
 
+/-- The homeomorphism of `finiteCircleTraceHomeomorph_of_complete`, now without its assumption. -/
 noncomputable def circleFiniteTraceHomeomorph :=
   finiteCircleTraceHomeomorph_of_complete circleFinitePresentation
     circleFinite_basedComplete
 
+/-- The loops with traces in one generator, up to the groupoid laws on traces. -/
 abbrev CircleFiniteBasedQuotient :=
   Quotient (finiteCircleBasedSetoid circleFinitePresentation)
 
+/-- The winding number of a class. -/
 noncomputable def circleFiniteWinding : CircleFiniteBasedQuotient → ℤ :=
   Quotient.lift (fun p : FiniteCircleOpenLoop => windingPath p.geometric)
     (by
@@ -182,6 +188,7 @@ noncomputable def circleFiniteWinding : CircleFiniteBasedQuotient → ℤ :=
       exact p.coherent.trans ((ScopedRwEq.sound circleFinitePresentation h).trans
         q.coherent.symm))
 
+/-- The class of the standard loop that winds `z` times. -/
 noncomputable def circleFiniteWindingInverse (z : ℤ) :
     CircleFiniteBasedQuotient :=
   Quotient.mk (finiteCircleBasedSetoid circleFinitePresentation)
@@ -202,6 +209,7 @@ theorem circleFiniteWinding_right_inv (z : ℤ) :
   simp [circleFiniteWinding, circleFiniteWindingInverse,
     finiteCircleChosenTrace, windingPath_standardLoop]
 
+/-- The classes are homeomorphic to `ℤ`. -/
 noncomputable def circleFiniteWindingHomeomorph :
     @Homeomorph CircleFiniteBasedQuotient ℤ
       (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
@@ -217,6 +225,7 @@ noncomputable def circleFiniteWindingHomeomorph :
       (continuous_open_geometric circleStepSystem.toGeometricStepSystem)
   continuous_invFun := continuous_of_discreteTopology
 
+/-- The classes are homeomorphic to the loop quotient of the circle. -/
 noncomputable def circleFiniteGeometricHomeomorph :
     @Homeomorph CircleFiniteBasedQuotient
       ConcreteCircleWinding.TopologicalLoopQuot

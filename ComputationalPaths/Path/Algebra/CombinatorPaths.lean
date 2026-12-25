@@ -127,7 +127,9 @@ theorem B_reduces (f g x : CL) : Reduces (((B ⬝ f) ⬝ g) ⬝ x) (f ⬝ (g ⬝
 
 /-! ## Church booleans -/
 
+/-- The Church boolean `true`, which is `K`. -/
 noncomputable def churchTrue : CL := CL.K
+/-- The Church boolean `false`, which is `K I`. -/
 noncomputable def churchFalse : CL := CL.K ⬝ CL.I
 
 /-- True x y → x. -/
@@ -151,11 +153,14 @@ noncomputable def churchNum : Nat → CL
   | 0 => CL.K ⬝ CL.I
   | n + 1 => (CL.S ⬝ B) ⬝ (churchNum n)
 
+/-- The numeral of `0` is `K I`. -/
 noncomputable def church_zero_path : Path (churchNum 0) (CL.K ⬝ CL.I) := Path.refl _
+/-- The numeral of `1` is `S B (K I)`. -/
 noncomputable def church_one_path : Path (churchNum 1) ((CL.S ⬝ B) ⬝ (CL.K ⬝ CL.I)) := Path.refl _
 
 theorem church_zero_neq_one : churchNum 0 ≠ churchNum 1 := by simp [churchNum]
 
+/-- The numeral of `n + 1` is `S B` applied to the numeral of `n`. -/
 noncomputable def church_succ_path (n : Nat) :
     Path (churchNum (n + 1)) ((CL.S ⬝ B) ⬝ churchNum n) := Path.refl _
 

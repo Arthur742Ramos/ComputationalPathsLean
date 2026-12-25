@@ -39,6 +39,7 @@ variable {A : Type u} [TopologicalSpace A]
 
 /-! The comparison keeps the explicit reassociation witness on traces. -/
 
+/-- Rebracketing a trace keeps its length. -/
 noncomputable def comparisonTraceReassociationPath
     {a b c d : A}
     (p : GeometricTrace S.toGeometricStepSystem a b)
@@ -82,6 +83,7 @@ theorem scopedEquivalent_geometric
 
 /-! ## The realization comparison -/
 
+/-- Send a class under the presentation to its homotopy class. -/
 noncomputable def toGeometricClass : ScopedClass P →
     TotalHomotopyClass S :=
   Quotient.lift
@@ -102,12 +104,15 @@ theorem continuous_toGeometricClass :
 
 /-! ## Exact completeness criterion -/
 
+/-- The presentation relates any two bundled paths with the same ends and homotopic geometric paths.
+-/
 def GeometricCompleteness : Prop :=
   ∀ {p q : ScopedRawPath (S := S)},
     totalEquivalent S p q → scopedEquivalent P p q
 
 /-! ## Effective normal-form certificates -/
 
+/-- Normal forms for a presentation that depend only on the homotopy class. -/
 structure ScopedGeometricNormalFormCertificate where
   NF : Type w
   representative : NF → ScopedRawPath (S := S)
@@ -165,6 +170,7 @@ theorem toGeometricClass_injective_iff_geometricCompleteness :
   · exact geometricCompleteness_of_toGeometricClass_injective P
   · exact toGeometricClass_injective_of_complete P
 
+/-- Send a homotopy class to its class under a complete presentation. -/
 noncomputable def fromGeometricClass
     (H : GeometricCompleteness P) :
     TotalHomotopyClass S → ScopedClass P :=
@@ -201,6 +207,7 @@ theorem toGeometricClass_fromGeometricClass
   intro p
   rfl
 
+/-- For a complete presentation the two spaces of classes are homeomorphic. -/
 noncomputable def comparisonHomeomorph_of_complete
     (H : GeometricCompleteness P) :
     ScopedClass P ≃ₜ TotalHomotopyClass S where
@@ -212,6 +219,8 @@ noncomputable def comparisonHomeomorph_of_complete
   continuous_toFun := continuous_toGeometricClass P
   continuous_invFun := continuous_fromGeometricClass P H
 
+/-- The comparison map is continuous and surjective, and it is injective exactly when the
+presentation is complete. -/
 structure ComparisonCompletenessCertificate where
   arrow_continuous : Continuous (toGeometricClass P)
   arrow_surjective : Function.Surjective (toGeometricClass P)
@@ -220,6 +229,7 @@ structure ComparisonCompletenessCertificate where
   complete_homeomorph : ∀ (_ : GeometricCompleteness P),
     ScopedClass P ≃ₜ TotalHomotopyClass S
 
+/-- The proof of `ComparisonCompletenessCertificate`. -/
 noncomputable def comparisonCompletenessCertificate :
     ComparisonCompletenessCertificate P where
   arrow_continuous := continuous_toGeometricClass P
@@ -241,6 +251,7 @@ theorem scopedComposableEquivalent_geometric
   · have hright := scopedEquivalent_geometric P h.2
     exact hright
 
+/-- The comparison map on classes of composable pairs. -/
 noncomputable def toGeometricComposableClass :
     ScopedComposableClass P →
       TotalOpenGeometricCompPath.ComposableHomotopyClass S :=
@@ -302,6 +313,7 @@ theorem toGeometricClass_composition (c : ScopedComposableClass P) :
 
 /-! ## The comparison on the final composable domain -/
 
+/-- The comparison map on pairs of classes that can be composed. -/
 noncomputable def toGeometricStrongPair
     (c : ScopedStrongComposablePair P) :
     TotalOpenGeometricCompPath.StrongComposablePair S :=
@@ -353,6 +365,8 @@ theorem toGeometricClass_composition_on_strong
   exact (TotalOpenGeometricCompPath.quotientTransOnStrongPair_strongPairMap
     S (toGeometricComposableClass P d)).symm
 
+/-- The comparison map is a functor: it is continuous and respects ends, identities, inverses and
+composition. -/
 structure ComparisonFunctorCertificate where
   arrow_continuous : Continuous (toGeometricClass P)
   composable_continuous : Continuous (toGeometricComposableClass P)
@@ -393,6 +407,7 @@ theorem comparisonFunctorCertificate :
 
 /-! ## Universal presentation -/
 
+/-- The presentation that relates traces with homotopic realizations. -/
 noncomputable def universalPresentation :
     ScopedGeometricRewritePresentation (continuousPathStepSystem A) where
   rule := fun {a b} p q =>
@@ -455,6 +470,7 @@ theorem universalScopedEquivalent_iff_totalEquivalent
 
 /-! ## Universal homeomorphism -/
 
+/-- Send a homotopy class to its class under the universal presentation. -/
 noncomputable def universalFromGeometricClass :
     TotalHomotopyClass (continuousPathStepSystem A) →
       ScopedClass (universalPresentation (A := A)) :=
@@ -498,6 +514,7 @@ theorem universal_from_to
   intro p
   rfl
 
+/-- For the universal presentation the two spaces of classes are homeomorphic. -/
 noncomputable def universalHomeomorph :
     ScopedClass (universalPresentation (A := A)) ≃ₜ
       TotalHomotopyClass (continuousPathStepSystem A) where

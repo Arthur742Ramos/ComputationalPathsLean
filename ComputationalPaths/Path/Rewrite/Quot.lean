@@ -244,6 +244,7 @@ theorem toEq {a b : A} : PathRwQuot A a b → a = b :=
     toEq (A := A) (cmpA (A := A) (invA x) x) = rfl := by
   simp
 
+/-- The one-step path that represents a class. -/
 @[simp] noncomputable def normalPath {a b : A} (x : PathRwQuot A a b) : Path a b :=
   Path.stepChain (A := A) (a := a) (b := b) (toEq x)
 
@@ -257,6 +258,7 @@ theorem toEq {a b : A} : PathRwQuot A a b → a = b :=
     normalPath (A := A) (x := Quot.mk _ p) =
       normalize (A := A) (a := a) (b := b) p := rfl
 
+/-- `normalPath x`, packaged with the proof that it is normal. -/
 @[simp] noncomputable def normalForm {a b : A}
     (x : PathRwQuot A a b) : NormalForm A a b :=
   { path := normalPath (A := A) (x := x)
@@ -833,6 +835,7 @@ variable (K : DepBiContext A B C)
         (PathRwQuot.normalPath (A := A) (x := x))
         (PathRwQuot.normalPath (A := B) (x := y))).toEq := rfl
 
+/-- A binary dependent context preserves rewrite equivalence in its first argument. -/
 noncomputable def map2_rweq_left
     {a₁ a₂ : A} {b₁ b₂ : B}
     {p q : Path a₁ a₂} (r : Path b₁ b₂) (h : RwEq p q) :
@@ -847,6 +850,7 @@ noncomputable def map2_rweq_left
   | symm _ ih => exact RwEq.symm ih
   | trans _ _ ih₁ ih₂ => exact RwEq.trans ih₁ ih₂
 
+/-- A binary dependent context preserves rewrite equivalence in its second argument. -/
 noncomputable def map2_rweq_right
     {a₁ a₂ : A} {b₁ b₂ : B}
     (p : Path a₁ a₂) {q r : Path b₁ b₂} (h : RwEq q r) :

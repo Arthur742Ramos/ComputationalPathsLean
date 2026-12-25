@@ -31,6 +31,7 @@ namespace FiniteCircleTorusPresentation
 
 /-! ## Finite circle alphabet -/
 
+/-- The generator of the circle. -/
 inductive CircleGenerator
   | a
 deriving DecidableEq
@@ -41,6 +42,7 @@ noncomputable instance circleGeneratorTopologicalSpace :
 noncomputable instance circleGeneratorDiscreteTopology :
     DiscreteTopology CircleGenerator := discreteTopology_bot CircleGenerator
 
+/-- The circle with one generating loop, which winds once. -/
 noncomputable def circleStepSystem :
     ContinuousGeometricStepSystem TopologicalCircle CircleGenerator where
   src := fun _ => (0 : TopologicalCircle)
@@ -51,10 +53,12 @@ noncomputable def circleStepSystem :
   continuous_realize := by
     exact continuous_of_discreteTopology
 
+/-- Loop traces of the circle in one generator. -/
 abbrev CircleTrace :=
   GeometricTrace circleStepSystem.toGeometricStepSystem
     (0 : TopologicalCircle) (0 : TopologicalCircle)
 
+/-- The exponent sum of a trace. -/
 def circleExponent :
     {a b : TopologicalCircle} →
       GeometricTrace circleStepSystem.toGeometricStepSystem a b → Int
@@ -63,10 +67,12 @@ def circleExponent :
   | _, _, .trans p q => circleExponent p + circleExponent q
   | _, _, .symm p => -circleExponent p
 
+/-- The `n`-fold power of the generator. -/
 def circlePower : Nat → CircleTrace
   | 0 => .refl 0
   | n + 1 => .trans (circlePower n) (.single CircleGenerator.a)
 
+/-- The trace that represents an integer. -/
 def circleCanonical : Int → CircleTrace
   | Int.ofNat n => circlePower n
   | Int.negSucc n => .symm (circlePower (n + 1))
@@ -91,12 +97,14 @@ def circleCanonical : Int → CircleTrace
       rw [circleExponent_power]
       rfl
 
+/-- The exponent and the traces that represent integers, as data for a completion. -/
 noncomputable def circleCompletion :
     ScopedCompletion.Data CircleTrace Int where
   encode := circleExponent
   decode := circleCanonical
   encode_decode := circleExponent_canonical
 
+/-- The presentation of the circle: one generator and no relations. -/
 noncomputable def circleFinitePresentation :
     ScopedGeometricRewritePresentation circleStepSystem where
   rule := fun {_} {_} _ _ => False
@@ -104,6 +112,7 @@ noncomputable def circleFinitePresentation :
     intro _ _ _ _ h
     exact False.elim h
 
+/-- The traces, identified by exponent, are in bijection with `ℤ`. -/
 noncomputable def circleCompletionEquivInt :
     SimpleEquiv (ScopedCompletion.Quotient circleCompletion) Int :=
   ScopedCompletion.equivNormal circleCompletion
@@ -115,6 +124,7 @@ theorem circleCompletion_normalizes (p : CircleTrace) :
 
 /-! ## Finite torus alphabet -/
 
+/-- The two generators of the torus. -/
 inductive TorusGenerator
   | a
   | b
@@ -126,9 +136,12 @@ noncomputable instance torusGeneratorTopologicalSpace :
 noncomputable instance torusGeneratorDiscreteTopology :
     DiscreteTopology TorusGenerator := discreteTopology_bot TorusGenerator
 
+/-- The torus. -/
 abbrev TorusCarrier := TopologicalTorus.Carrier
+/-- The base point of the torus. -/
 noncomputable abbrev torusBase : TorusCarrier := TopologicalTorus.base
 
+/-- The torus with two generating loops, one for each coordinate. -/
 noncomputable def torusStepSystem :
     ContinuousGeometricStepSystem TorusCarrier TorusGenerator where
   src := fun _ => torusBase
@@ -144,15 +157,19 @@ noncomputable def torusStepSystem :
   continuous_realize := by
     exact continuous_of_discreteTopology
 
+/-- Loop traces of the torus in two generators. -/
 abbrev TorusTrace :=
   GeometricTrace torusStepSystem.toGeometricStepSystem torusBase torusBase
 
+/-- Addition of pairs of integers. -/
 def torusCodeAdd (x y : Int × Int) : Int × Int :=
   (x.1 + y.1, x.2 + y.2)
 
+/-- Negation of pairs of integers. -/
 def torusCodeNeg (x : Int × Int) : Int × Int :=
   (-x.1, -x.2)
 
+/-- The exponent sums of a trace. -/
 def torusCode :
     {a b : TorusCarrier} →
       GeometricTrace torusStepSystem.toGeometricStepSystem a b → Int × Int
@@ -162,14 +179,17 @@ def torusCode :
   | _, _, .trans p q => torusCodeAdd (torusCode p) (torusCode q)
   | _, _, .symm p => torusCodeNeg (torusCode p)
 
+/-- The `n`-fold power of a generator. -/
 noncomputable def torusPower (g : TorusGenerator) : Nat → TorusTrace
   | 0 => .refl torusBase
   | n + 1 => .trans (torusPower g n) (.single g)
 
+/-- The integer power of a generator. -/
 noncomputable def torusZPower (g : TorusGenerator) : Int → TorusTrace
   | Int.ofNat n => torusPower g n
   | Int.negSucc n => .symm (torusPower g (n + 1))
 
+/-- The trace that represents a pair: powers of `a`, then powers of `b`. -/
 noncomputable def torusCanonical (z : Int × Int) : TorusTrace :=
   .trans (torusZPower TorusGenerator.a z.1)
     (torusZPower TorusGenerator.b z.2)
@@ -233,12 +253,14 @@ noncomputable def torusCanonical (z : Int × Int) : TorusTrace :=
         torusCode_zpower_b]
       simp
 
+/-- The exponents and the traces that represent pairs, as data for a completion. -/
 noncomputable def torusCompletion :
     ScopedCompletion.Data TorusTrace (Int × Int) where
   encode := torusCode
   decode := torusCanonical
   encode_decode := torusCode_canonical
 
+/-- The traces, identified by exponents, are in bijection with `ℤ × ℤ`. -/
 noncomputable def torusCompletionEquivIntProd :
     SimpleEquiv (ScopedCompletion.Quotient torusCompletion) (Int × Int) :=
   ScopedCompletion.equivNormal torusCompletion
@@ -250,8 +272,10 @@ theorem torusCompletion_normalizes (p : TorusTrace) :
 
 /-! ## The finite commuting square is geometrically sound -/
 
+/-- The generator `a` as a trace. -/
 noncomputable def torusA : TorusTrace := .single TorusGenerator.a
 
+/-- The generator `b` as a trace. -/
 noncomputable def torusB : TorusTrace := .single TorusGenerator.b
 
 theorem torusFiniteCommutingSquare :
@@ -279,6 +303,7 @@ theorem torusFiniteCommutingSquare :
   have hcomm := hAB.symm.trans hBA'
   exact hcomm
 
+/-- The relation of the torus: `a b` and `b a` are related. -/
 def torusCommutationRule
     {a b : TorusCarrier}
     (p q : GeometricTrace torusStepSystem.toGeometricStepSystem a b) : Prop :=
@@ -288,6 +313,7 @@ def torusCommutationRule
     (by cases ha; cases hb; exact q : TorusTrace) =
         .trans torusB torusA
 
+/-- The presentation of the torus: two generators that commute. -/
 noncomputable def torusFinitePresentation :
     ScopedGeometricRewritePresentation torusStepSystem where
   rule := fun {a b} p q => torusCommutationRule p q

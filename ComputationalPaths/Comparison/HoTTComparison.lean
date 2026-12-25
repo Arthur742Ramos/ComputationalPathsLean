@@ -38,8 +38,10 @@ universe u v
 
 /-! ## (1) HoTT identity type interface (axiomatic style) -/
 
+/-- The identity type of the comparison: Lean's equality. -/
 abbrev HoTTId {A : Type u} (a b : A) : Prop := a = b
 
+/-- The J-eliminator for equality. -/
 noncomputable def hottJ {A : Type u} {a : A}
     (C : (b : A) → HoTTId a b → Sort v)
     (crefl : C a rfl) {b : A} (p : HoTTId a b) : C b p := by
@@ -50,6 +52,7 @@ noncomputable def hottJ {A : Type u} {a : A}
     (C : (b : A) → HoTTId a b → Sort v) (crefl : C a rfl) :
     hottJ C crefl rfl = crefl := rfl
 
+/-- Transport along an equality. -/
 noncomputable def hottTransport {A : Type u} (B : A → Sort v) {a b : A}
     (p : HoTTId a b) (x : B a) : B b :=
   Eq.recOn p x
@@ -66,24 +69,31 @@ theorem hottApd {A : Type u} {B : A → Sort v}
 
 /-! ## (2) ComputationalPaths interface: Path.trans / Path.symm / Step / RwEq -/
 
+/-- The identity type of computational paths. -/
 abbrev CompPathId {A : Type u} (a b : A) : Type u := Path a b
+/-- One rewrite step between two paths. -/
 abbrev CompPathStep {A : Type u} {a b : A} (p q : Path a b) : Type (u + 1) :=
   ComputationalPaths.Path.Step p q
 
+/-- Rewrite equivalence of two paths. -/
 abbrev CompPathRwEq {A : Type u} {a b : A} (p q : Path a b) : Type (u + 1) := RwEq p q
 
+/-- Composition of paths. -/
 @[simp] noncomputable def compPathTrans {A : Type u} {a b c : A}
     (p : Path a b) (q : Path b c) : Path a c :=
   Path.trans p q
 
+/-- The inverse of a path. -/
 @[simp] noncomputable def compPathSymm {A : Type u} {a b : A}
     (p : Path a b) : Path b a :=
   Path.symm p
 
+/-- The list of steps of a path. -/
 @[simp] noncomputable def compPathTrace {A : Type u} {a b : A}
     (p : Path a b) : List (ComputationalPaths.Step A) :=
   p.steps
 
+/-- Composition of paths is associative up to `RwEq`. -/
 noncomputable def compPathAssocRwEq {A : Type u} {a b c d : A}
     (p : Path a b) (q : Path b c) (r : Path c d) :
     CompPathRwEq (compPathTrans (compPathTrans p q) r)
@@ -92,6 +102,7 @@ noncomputable def compPathAssocRwEq {A : Type u} {a b c d : A}
 
 /-! ## (3) Every HoTT identity gives a CompPath -/
 
+/-- The path of an equality, with an empty trace. -/
 @[simp] noncomputable def compPathOfHoTTId {A : Type u} {a b : A}
     (p : HoTTId a b) : Path a b :=
   Path.mk [] p
@@ -104,6 +115,7 @@ noncomputable def compPathAssocRwEq {A : Type u} {a b c d : A}
     (p : HoTTId a b) :
     (compPathOfHoTTId p).toEq = p := rfl
 
+/-- The path of an equality, composed with the reflexive path, reduces to itself. -/
 noncomputable def compPathOfHoTTId_right_unit_rw
     {A : Type u} {a b : A} (p : HoTTId a b) :
     RwEq (Path.trans (compPathOfHoTTId p) (Path.refl b))
@@ -112,6 +124,7 @@ noncomputable def compPathOfHoTTId_right_unit_rw
 
 /-! ## (4) What ComputationalPaths has beyond HoTT's primitive identity interface -/
 
+/-- The loop at `a` with one step in its trace. -/
 noncomputable def tracedLoop {A : Type u} (a : A) : Path a a :=
   Path.stepChain (rfl : a = a)
 
@@ -119,6 +132,7 @@ theorem tracedLoop_has_explicit_step {A : Type u} (a : A) :
     (compPathTrace (tracedLoop a)).length = 1 := by
   simp [compPathTrace, tracedLoop, Path.stepChain]
 
+/-- Equality of normal forms can be decided. The normal form of a path depends only on its ends. -/
 noncomputable def decidablePathEqViaNormalForms {A : Type u} {a b : A}
     (p q : Path a b) :
     Decidable
@@ -126,10 +140,12 @@ noncomputable def decidablePathEqViaNormalForms {A : Type u} {a b : A}
         Path.normalize (A := A) (a := a) (b := b) q) :=
   ComputationalPaths.Path.Rewrite.normalize_decidable (A := A) (a := a) (b := b) p q
 
+/-- `RwEq` can be decided: any two paths with the same ends are related. -/
 noncomputable def decidableRwEqViaNormalization {A : Type u} {a b : A}
     (p q : Path a b) : Decidable (RwEqProp p q) :=
   ComputationalPaths.Path.Rewrite.rweq_decidable (A := A) (a := a) (b := b) p q
 
+/-- Associativity of composition, as a rewrite. -/
 noncomputable def rewritingTheoryAssocWitness {A : Type u} {a b c d : A}
     (p : Path a b) (q : Path b c) (r : Path c d) :
     RwEq (Path.trans (Path.trans p q) r)
@@ -138,6 +154,8 @@ noncomputable def rewritingTheoryAssocWitness {A : Type u} {a b c d : A}
 
 /-! ## (5) What the rewrite infrastructure provides -/
 
+/-- The three features that this file compares: explicit traces, decidable equality of normal forms,
+and associativity as a rewrite. -/
 structure CompPathsStrengths (A : Type u) where
   explicitTrace : {a b : A} → Path a b → List (ComputationalPaths.Step A)
   decidableNormalFormEq : {a b : A} → (p q : Path a b) →
@@ -149,6 +167,7 @@ structure CompPathsStrengths (A : Type u) where
       RwEq (Path.trans (Path.trans p q) r)
         (Path.trans p (Path.trans q r))
 
+/-- The three features for a type `A`. -/
 noncomputable def compPathsStrengths (A : Type u) : CompPathsStrengths A where
   explicitTrace := fun p => p.steps
   decidableNormalFormEq := fun p q => decidablePathEqViaNormalForms (A := A) p q
@@ -168,13 +187,16 @@ with the same endpoints.  So it is a proposition, equivalent to `a = b`, and doe
 carry the information that the 1-truncation of a type carries in HoTT.
 -/
 
+/-- Derivations between two paths. -/
 abbrev Derivation2 {A : Type u} {a b : A} (p q : Path a b) : Type (u+2) :=
   OmegaGroupoid.Derivation₂ p q
 
+/-- Derivations between two derivations. -/
 abbrev Derivation3 {A : Type u} {a b : A} {p q : Path a b}
     (d₁ d₂ : OmegaGroupoid.Derivation₂ p q) : Type (u+2) :=
   OmegaGroupoid.Derivation₃ d₁ d₂
 
+/-- The class of a path. -/
 @[simp] noncomputable def toPathRwQuot {A : Type u} {a b : A}
     (p : Path a b) : PathRwQuot A a b :=
   Quot.mk _ p

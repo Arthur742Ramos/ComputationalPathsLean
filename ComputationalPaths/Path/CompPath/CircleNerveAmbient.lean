@@ -46,12 +46,15 @@ open CircleAmbientRealization
 open Presented
 open TopologicalNerve
 
+/-- The objects of the groupoid presented by the circle. -/
 abbrev CircleObject :=
   Presented.Realization.Object CirclePresented.presentation
 
+/-- The nerve of the groupoid presented by the circle. -/
 noncomputable abbrev CircleNerve : SSet :=
   CategoryTheory.nerve CircleObject
 
+/-- The geometric realization of the nerve. -/
 noncomputable abbrev CircleNerveRealization : TopCat :=
   Presented.Realization.topologicalRealization CirclePresented.presentation
 
@@ -229,6 +232,7 @@ theorem circleSimplex_naturality {m n : SimplexCategory}
     _ = circleCover (affineHeight σ (SimplexCategory.toTopMap f p)) := by
       exact _root_.congrArg circleCover h
 
+/-- The maps from the simplices of the nerve to the topological circle, natural in the simplex. -/
 noncomputable def circleSimplexFamily :
     SimplexFamily CircleNerve (TopCat.of TopologicalCircle) where
   app n σ :=
@@ -424,6 +428,7 @@ noncomputable def circleRoundtripPath (x : CircleNerveRealization) :
   let second := circleSimplexVertexPath rep.simplex rep.point x rep.realize_eq
   exact first.trans second
 
+/-- `edgeParameter` in the lowest universe. -/
 noncomputable def edgeParameter0 (t : unitInterval) :
     SimplexCategory.toTop.{0}.obj ⦋1⦌ :=
   edgeParameter t
@@ -540,15 +545,19 @@ noncomputable def circleGeneratorWindingCoherence :
 
 open CirclePresented CircleTopologicalRealization CircleAmbientRealization Presented TopologicalNerve
 
+/-- The identity arrow from the base object to the first object of a simplex. -/
 noncomputable def circleBridge {n : ℕ} (σ : ComposableArrows CircleObject n) :
     circleBaseObject ⟶ σ.left :=
   eqToHom (circleObject_eq_base σ.left).symm
 
+/-- The join of a simplex with the edge of the generator: the generator, then the bridge to `σ`,
+then `σ`. -/
 noncomputable def joinedSimplex {n : ℕ} (σ : ComposableArrows CircleObject n) :
     ComposableArrows CircleObject (n + 2) := by
   simpa [Nat.add_assoc] using
     ((σ.precomp (circleBridge σ)).precomp circleGenerator)
 
+/-- The inclusion of `⦋n⦌` in `⦋n + 2⦌` as the last `n + 1` vertices. -/
 def backJoinMap (n : ℕ) : SimplexCategory.Hom ⦋n⦌ ⦋n + 2⦌ :=
   SimplexCategory.Hom.mk
     { toFun := fun i => ⟨i.1 + 2, by
@@ -558,6 +567,7 @@ def backJoinMap (n : ℕ) : SimplexCategory.Hom ⦋n⦌ ⦋n + 2⦌ :=
         intro i j hij
         exact Fin.mk_le_mk.mpr (Nat.add_le_add_right hij 2) }
 
+/-- The inclusion of `⦋1⦌` in `⦋n + 2⦌` as the first two vertices. -/
 def frontJoinMap (n : ℕ) : SimplexCategory.Hom ⦋1⦌ ⦋n + 2⦌ :=
   SimplexCategory.Hom.mk
     { toFun := fun i => ⟨i.1, by
@@ -629,6 +639,8 @@ theorem joinedSimplex_front_map {n : ℕ} (σ : ComposableArrows CircleObject n)
         (0 : Fin (n + 3)) (1 : Fin (n + 3)) (Fin.zero_le _) = _
     simp [circleBridge, frontJoinMap]
 
+/-- The point of the join of an `n`-simplex and an edge that lies at time `t` between `p` and `q`.
+-/
 noncomputable def joinTopPoint {n : ℕ}
     (t : unitInterval)
     (p : SimplexCategory.toTopObj ⦋n⦌)
@@ -676,6 +688,7 @@ noncomputable def joinTopPoint {n : ℕ}
               unitInterval.toNNReal (unitInterval.symm t) := by rw [hq]; simp
         _ = 1 := ht)
 
+/-- `joinTopPoint` for the lifted simplices. -/
 noncomputable def joinParameter {n : ℕ}
     (t : unitInterval)
     (p : SimplexCategory.toTop.{0}.obj ⦋n⦌)
@@ -868,6 +881,7 @@ theorem joinParameter_one {n : ℕ}
 
 open CirclePresented CircleTopologicalRealization CircleAmbientRealization Presented TopologicalNerve
 
+/-- The arrow of the presented circle with winding number `z`. -/
 noncomputable def circleDecodeArrow (z : ℤ) :
     circleBaseObject ⟶ circleBaseObject :=
   CirclePresented.decode z
@@ -898,6 +912,8 @@ theorem circleArrow_eq_of_winding {X Y : CircleObject}
       _root_.congrArg CirclePresented.piOneEquivInt.invFun hencode
     _ = g := CirclePresented.piOneEquivInt.left_inv g
 
+/-- The arrow with winding number `-(z + 1)` from the base object to the first object of a simplex.
+-/
 noncomputable def circleBridgeInt {n : ℕ}
     (z : ℤ) (σ : ComposableArrows CircleObject n) :
     circleBaseObject ⟶ σ.left :=
@@ -917,6 +933,8 @@ theorem arrowWinding_circleBridgeInt {n : ℕ}
     arrowWinding_circleDecodeArrow, arrowWinding_eqToHom_base]
   simp
 
+/-- The join of a simplex with the edge of the generator, with the bridge of winding number `-(z +
+1)`. -/
 noncomputable def joinedSimplexAt {n : ℕ} (z : ℤ)
     (σ : ComposableArrows CircleObject n) :
     ComposableArrows CircleObject (n + 2) := by
@@ -963,6 +981,7 @@ theorem joinedSimplexAt_front_map {n : ℕ} (z : ℤ)
 
 open CirclePresented CircleTopologicalRealization CircleAmbientRealization Presented TopologicalNerve
 
+/-- The inclusion of `⦋n + 1⦌` in `⦋n + 2⦌` that leaves out the first vertex. -/
 def boundaryZeroMap (n : ℕ) : SimplexCategory.Hom ⦋n + 1⦌ ⦋n + 2⦌ :=
   SimplexCategory.Hom.mk
     { toFun := fun i => ⟨i.1 + 1, by
@@ -974,6 +993,7 @@ def boundaryZeroMap (n : ℕ) : SimplexCategory.Hom ⦋n + 1⦌ ⦋n + 2⦌ :=
         intro i j hij
         exact Fin.mk_le_mk.mpr (Nat.add_le_add_right hij 1) }
 
+/-- The inclusion of `⦋n + 1⦌` in `⦋n + 2⦌` that leaves out the second vertex. -/
 def boundaryOneMap (n : ℕ) : SimplexCategory.Hom ⦋n + 1⦌ ⦋n + 2⦌ :=
   SimplexCategory.Hom.mk
     { toFun := fun i => if hi : i.1 = 0 then ⟨0, by
@@ -1103,6 +1123,8 @@ theorem joinedSimplex_boundary {n : ℕ} (z : ℤ)
 
 open CirclePresented CircleTopologicalRealization CircleAmbientRealization Presented TopologicalNerve
 
+/-- The local homotopy on a simplex, through its join with the edge of the generator, for points of
+height between `z` and `z + 1`. -/
 noncomputable def circleLocalJoin {n : ℕ} (z : ℤ)
     (σ : ComposableArrows CircleObject n) :
     C(unitInterval × SimplexCategory.toTop.{0}.obj ⦋n⦌,
@@ -1200,6 +1222,8 @@ theorem circleLocalJoin_one {n : ℕ} (z : ℤ)
   rw [hback] at hn
   exact hn
 
+/-- The point of the join of a vertex and an `n`-simplex that lies at time `t` between `p` and the
+vertex. -/
 noncomputable def boundaryParameter {n : ℕ}
     (t : unitInterval)
     (p : SimplexCategory.toTop.{0}.obj ⦋n⦌) :
@@ -1612,6 +1636,8 @@ theorem circleLocalJoin_seam {n : ℕ} (z : ℤ)
   rw [← hseam] at h1
   exact h0.trans h1.symm
 
+/-- The homotopy on a simplex: at each point, `circleLocalJoin` for the integer part of the height.
+-/
 noncomputable def circleHomotopyValue {n : ℕ}
     (σ : ComposableArrows CircleObject n)
     (tp : unitInterval × SimplexCategory.toTop.{0}.obj ⦋n⦌) :
@@ -1690,6 +1716,7 @@ theorem continuous_circleHomotopyValue {n : ℕ}
       simp [circleHomotopyValue, r, s, fz, fm, hfloor, hyz]
   exact (continuousAt_congr heq).2 (hpiece.continuousAt)
 
+/-- The path that a point of a simplex follows under the homotopy. -/
 noncomputable def circleHomotopyPath {n : ℕ}
     (σ : ComposableArrows CircleObject n)
     (p : SimplexCategory.toTop.{0}.obj ⦋n⦌) :
@@ -1707,6 +1734,7 @@ theorem circleHomotopyPath_apply {n : ℕ}
       circleLocalJoin (Int.floor (affineHeight σ p.down)) σ (t, p) :=
   rfl
 
+/-- The extension of `f` to the joins with an edge, which fixes the first two vertices. -/
 def joinedWhiskerMap {m n : SimplexCategory} (f : m ⟶ n) :
     SimplexCategory.Hom ⦋m.len + 2⦌ ⦋n.len + 2⦌ :=
   SimplexCategory.Hom.mk
@@ -2241,6 +2269,8 @@ theorem circleLocalJoin_one' {n : SimplexCategory} (z : ℤ)
   | _ n =>
       exact circleLocalJoin_one z σ h
 
+/-- The homotopies on the simplices of the nerve, as a cocone with the path space of the realization
+as its point. -/
 noncomputable def circleHomotopyCocone :
     Cocone
       (CostructuredArrow.proj SSet.stdSimplex CircleNerve ⋙
@@ -2303,6 +2333,7 @@ theorem periodicGenerator_floor (r : ℝ) :
   simpa [circleCover, generatorLine, z] using
     (circleAmbientToNerve_coe hmem)
 
+/-- The homotopy on the realization, as a map to its path space. -/
 noncomputable def circleAmbientHomotopyCurried :
     CircleNerveRealization ⟶ TopCat.of
       C(unitInterval, CircleNerveRealization) :=
@@ -2322,6 +2353,8 @@ theorem circleAmbientHomotopyCurried_realizeSimplex
   rw [realizeSimplex, realizeSimplexHom, hj]
   exact hp
 
+/-- The homotopy from the composite `circleAmbientToNerve ∘ circleNerveToAmbient` to the identity.
+-/
 noncomputable def circleAmbientClassifyingSpaceHomotopy :
     (circleAmbientToNerve.comp circleNerveToAmbient).Homotopy
       (ContinuousMap.id CircleNerveRealization) where
@@ -2427,13 +2460,13 @@ noncomputable def circleAmbientClassifyingSpaceHomotopy :
           rep.simplex (1, rep.point)
       _ = x := rep.realize_eq
 
-/- The realization-side classifying-space step is now proved by the
+/-- The realization-side classifying-space step is now proved by the
    descended simplexwise homotopy above. -/
 theorem circleAmbientClassifyingSpaceStep :
     CircleAmbientClassifyingSpaceStep :=
   ⟨circleAmbientClassifyingSpaceHomotopy⟩
 
-/- The unconditional ambient homotopy equivalence for the presented circle. -/
+/-- The unconditional ambient homotopy equivalence for the presented circle. -/
 noncomputable def circleAmbientHomotopyEquiv :
     CircleNerveRealization ≃ₕ TopologicalCircle where
   toFun := circleNerveToAmbient
@@ -2441,6 +2474,7 @@ noncomputable def circleAmbientHomotopyEquiv :
   left_inv := circleAmbientClassifyingSpaceStep
   right_inv := circleNerveToAmbient_right_homotopy
 
+/-- The geometric realization of the presented circle is homotopy equivalent to the circle. -/
 noncomputable def circlePresented_topologicalRealization_homotopyEquiv :
     CircleNerveRealization.{0} ≃ₕ TopologicalCircle :=
   circleAmbientHomotopyEquiv

@@ -26,9 +26,7 @@ namespace DomainTheoryDeep
 
 universe u v w
 
--- ============================================================
--- SECTION 1: Partial Orders and CPOs
--- ============================================================
+/-! ## Partial Orders and CPOs -/
 
 /-- A partial order witness as a computational path -/
 structure LePath (A : Type u) where
@@ -67,9 +65,7 @@ structure CPO (A : Type u) where
   bottom : HasBot A ord
   dirSup : ∀ d : Directed A ord, Supremum A ord d
 
--- ============================================================
--- SECTION 2: Monotone and Scott-Continuous Functions
--- ============================================================
+/-! ## Monotone and Scott-Continuous Functions -/
 
 /-- A monotone function between CPOs -/
 structure MonoFun {A : Type u} {B : Type v} (cA : CPO A) (cB : CPO B) (f : A → B) : Prop where
@@ -91,9 +87,7 @@ structure ScottCont {A : Type u} {B : Type v} (cA : CPO A) (cB : CPO B) (f : A �
   preserve_sup : ∀ (d : Directed A cA.ord),
     Path (f (cA.dirSup d).sup) (cB.dirSup (imageDirected cA cB f mono d)).sup
 
--- ============================================================
--- SECTION 3: Uniqueness of bottom and suprema
--- ============================================================
+/-! ## Uniqueness of bottom and suprema -/
 
 /-- Bottom is unique up to path -/
 noncomputable def bot_unique {A : Type u} (cpo : CPO A) (b1 b2 : A)
@@ -111,9 +105,7 @@ noncomputable def sup_unique {A : Type u} (cpo : CPO A) (d : Directed A cpo.ord)
     Path s1 s2 :=
   cpo.ord.antisym s1 s2 (h1_least s2 h2_upper) (h2_least s1 h1_upper)
 
--- ============================================================
--- SECTION 4: Ascending Chains and Kleene Fixed Point
--- ============================================================
+/-! ## Ascending Chains and Kleene Fixed Point -/
 
 /-- An ascending chain (omega-chain) in a CPO -/
 structure Chain (A : Type u) (cpo : CPO A) where
@@ -206,9 +198,7 @@ theorem lfp_least {A : Type u} (cpo : CPO A) (f : A → A)
     cpo.ord.le (cpo.dirSup (kleeneDirected cpo f mf)).sup x :=
   (cpo.dirSup (kleeneDirected cpo f mf)).least x (prefixed_above_bot cpo f mf x hfx)
 
--- ============================================================
--- SECTION 5: Composition of monotone and Scott-continuous maps
--- ============================================================
+/-! ## Composition of monotone and Scott-continuous maps -/
 
 /-- Composition of monotone functions is monotone -/
 theorem mono_comp {A : Type u} {B : Type v} {C : Type w}
@@ -241,9 +231,7 @@ noncomputable def scott_comp {A : Type u} {B : Type v} {C : Type w}
       (Path.trans (sg.preserve_sup (imageDirected cA cB f sf.mono d))
         (sup_congr cC _ _ fun _ => rfl))
 
--- ============================================================
--- SECTION 6: Compact Elements and Algebraic Domains
--- ============================================================
+/-! ## Compact Elements and Algebraic Domains -/
 
 /-- A compact (finite) element, tested on directed families over the naturals. -/
 structure Compact {A : Type u} (cpo : CPO A) (k : A) where
@@ -257,9 +245,7 @@ structure AlgebraicDomain (A : Type u) extends CPO A where
   basis_compact : ∀ a i, Compact toCPO ((basis a).carrier i)
   basis_sup : ∀ a, Path (dirSup (basis a)).sup a
 
--- ============================================================
--- SECTION 7: Pointwise order on functions
--- ============================================================
+/-! ## Pointwise order on functions -/
 
 /-- Pointwise order on functions -/
 noncomputable def funLe {A : Type u} {B : Type v} (cB : CPO B) (f g : A → B) : Prop :=
@@ -284,9 +270,7 @@ theorem funLe_trans {A : Type u} {B : Type v} (cB : CPO B) (f g h : A → B)
     (hfg : funLe cB f g) (hgh : funLe cB g h) : funLe cB f h :=
   fun a => cB.ord.trans_le _ _ _ (hfg a) (hgh a)
 
--- ============================================================
--- SECTION 8: Retracts and embedding-projection pairs
--- ============================================================
+/-! ## Retracts and embedding-projection pairs -/
 
 /-- A retraction pair -/
 structure Retract (A : Type u) (B : Type v) where
@@ -333,9 +317,7 @@ noncomputable def ep_comp {A : Type u} {B : Type v} {C : Type w}
       (ep2.embed_cont.mono.mono _ _ (ep1.embed_proj_le (ep2.proj c)))
       (ep2.embed_proj_le c)
 
--- ============================================================
--- SECTION 9: Lower and upper sets
--- ============================================================
+/-! ## Lower and upper sets -/
 
 /-- A lower (downward closed) set. -/
 structure HoareSet (A : Type u) (cpo : CPO A) where
@@ -357,9 +339,7 @@ noncomputable def smythSingleton {A : Type u} (cpo : CPO A) (a : A) : SmythSet A
   mem := fun x => cpo.ord.le a x
   upward := fun _x _y hxy hax => cpo.ord.trans_le _ _ _ hax hxy
 
--- ============================================================
--- SECTION 10: Example, the even numbers as a least fixed point
--- ============================================================
+/-! ## Example, the even numbers as a least fixed point -/
 
 /-- Sets of naturals ordered by inclusion, with unions as suprema. -/
 noncomputable def natSets : CPO (Nat → Prop) where

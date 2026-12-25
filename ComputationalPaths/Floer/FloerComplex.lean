@@ -122,6 +122,7 @@ noncomputable def differentialSquare_step (x : Gen) :
       (F.differentialSquarePath x) :=
   Path.Step.trans_refl_right (F.differentialSquarePath x)
 
+/-- The path `differentialSquarePath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def differentialSquare_rweq (x : Gen) :
     RwEq
       (Path.trans (F.differentialSquarePath x) (Path.refl F.zero))
@@ -135,6 +136,7 @@ noncomputable def continuationChain_step (x : Gen) :
       (F.continuationChainPath x) :=
   Path.Step.trans_refl_right (F.continuationChainPath x)
 
+/-- The path `continuationChainPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def continuationChain_rweq (x : Gen) :
     RwEq
       (Path.trans (F.continuationChainPath x) (Path.refl (F.differential (F.continuation x))))
@@ -148,6 +150,7 @@ noncomputable def actionFiltration_step (x : Gen) :
       (F.actionFiltrationPath x) :=
   Path.Step.trans_refl_left (F.actionFiltrationPath x)
 
+/-- The reflexive path, composed with `actionFiltrationPath`, reduces to `actionFiltrationPath`. -/
 noncomputable def actionFiltration_rweq (x : Gen) :
     RwEq
       (Path.trans (Path.refl (max (F.actionLevel (F.continuation x)) (F.actionLevel x))) (F.actionFiltrationPath x))
@@ -161,12 +164,14 @@ noncomputable def continuationOfSquare_step (x : Gen) :
       (F.continuationOfSquarePath x) :=
   Path.Step.trans_refl_right (F.continuationOfSquarePath x)
 
+/-- The path `continuationOfSquarePath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def continuationOfSquare_rweq (x : Gen) :
     RwEq
       (Path.trans (F.continuationOfSquarePath x) (Path.refl (F.continuation F.zero)))
       (F.continuationOfSquarePath x) :=
   rweq_of_step (F.continuationOfSquare_step x)
 
+/-- The inverse of `continuationChainPath`, composed with it, is trivial. -/
 noncomputable def continuationChain_cancel_rweq (x : Gen) :
     RwEq
       (Path.trans (Path.symm (F.continuationChainPath x)) (F.continuationChainPath x))

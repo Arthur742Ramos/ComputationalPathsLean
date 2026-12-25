@@ -35,6 +35,7 @@ variable {A : Type u} [TopologicalSpace A] {Step : Type v}
 noncomputable def traceCoordinates {a b : A} (p : GeometricTrace S a b) :=
   (GeometricTrace.traceLength p, GeometricTrace.flatRealize p)
 
+/-- The topology on traces induced by their observable coordinates. -/
 @[reducible] noncomputable def traceObservableTopology (a b : A) :
     TopologicalSpace (GeometricTrace S a b) :=
   TopologicalSpace.induced (traceCoordinates (S := S)) inferInstance
@@ -77,6 +78,7 @@ noncomputable def canonicalSection {a b : A} (p : GeometricTrace S a b) :
     OpenGeometricCompPath S a b :=
   ⟨p, GeometricTrace.flatRealize p, GeometricTrace.flatRealize_homotopic_binary p⟩
 
+/-- The topology on coherent pairs of a trace and a path, from a topology on traces. -/
 @[reducible] noncomputable def coherentTopology {a b : A}
     (τ : TopologicalSpace (GeometricTrace S a b)) :
     TopologicalSpace (OpenGeometricCompPath S a b) :=
@@ -151,11 +153,14 @@ noncomputable def quotientHomeomorph
       continuous_toFun := hforget
       continuous_invFun := hchoose }
 
+/-- Forgetting the geometric path is a homeomorphism of quotients, for the observable topology. -/
 noncomputable def observableQuotientHomeomorph
     (P : ScopedGeometricRewritePresentation C) (a b : A) :=
   quotientHomeomorph P a b (traceObservableTopology (S := C.toGeometricStepSystem) a b)
     (continuous_flatRealize (S := C.toGeometricStepSystem) a b)
 
+/-- Forgetting the geometric path is a homeomorphism of quotients, for the trace-sensitive topology.
+-/
 noncomputable def traceSensitiveQuotientHomeomorph
     (P : ScopedGeometricRewritePresentation C) (a b : A) :=
   quotientHomeomorph P a b (traceSensitiveTopology (S := C.toGeometricStepSystem) a b)
@@ -168,10 +173,12 @@ noncomputable def totalObservation (C : ContinuousGeometricStepSystem A Step)
   (p.src, (p.tgt, (GeometricTrace.traceLength p.trace,
     ((GeometricTrace.flatRealize p.trace).toContinuousMap, p.path.geometric.toContinuousMap))))
 
+/-- The topology on bundled paths induced by their observable coordinates. -/
 @[reducible] noncomputable def totalObservableTopology (C : ContinuousGeometricStepSystem A Step) :
     TopologicalSpace (TotalOpenGeometricCompPath A Step C) :=
   TopologicalSpace.induced (totalObservation C) inferInstance
 
+/-- The topology on bundled paths that also sees the letters of the trace. -/
 @[reducible] noncomputable def totalSensitiveTopology (C : ContinuousGeometricStepSystem A Step) :
     TopologicalSpace (TotalOpenGeometricCompPath A Step C) :=
   TopologicalSpace.induced (fun p => (GeometricTrace.flatWord p.trace, totalObservation C p))
@@ -181,6 +188,7 @@ theorem continuous_totalObservation (C : ContinuousGeometricStepSystem A Step) :
     @Continuous _ _ (totalObservableTopology C) inferInstance (totalObservation C) :=
   continuous_induced_dom
 
+/-- The quotient topology on classes of bundled paths, for the observable topology. -/
 @[reducible] noncomputable def totalQuotientTopology (P : ScopedGeometricRewritePresentation C) :
     TopologicalSpace (ScopedClass P) :=
   @TopologicalSpace.coinduced _ _ (scopedQuotientMk P)

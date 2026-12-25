@@ -42,9 +42,7 @@ universe u v w
 
 variable {A : Type u}
 
-/-! ========================================================================
-    § 1. THE BASED PATH SPACE
-    ======================================================================== -/
+/-! ## The based path space -/
 
 /-- The based path space at `a`: the total space of all points equipped with
 a (lifted) equality proof from `a`. We use `PLift` to promote the `Prop`-valued
@@ -61,9 +59,7 @@ noncomputable def BasedPathSpace.target {a : A} (bp : BasedPathSpace a) : A := b
 /-- Second projection: extract the equality proof. -/
 theorem BasedPathSpace.eq_proof {a : A} (bp : BasedPathSpace a) : a = bp.1 := bp.2.down
 
-/-! ========================================================================
-    § 2. CONTRACTIBILITY OF THE BASED PATH SPACE
-    ======================================================================== -/
+/-! ## Contractibility of the based path space -/
 
 /-- **Fundamental contraction**: every element of `BasedPathSpace a` equals the
 center `(a, rfl)`. This is the cornerstone of the entire development.
@@ -102,9 +98,7 @@ theorem contraction_cancel (a : A) (bp : BasedPathSpace a) :
 theorem contraction_center (a : A) :
     contraction a (center a) = rfl := rfl
 
-/-! ========================================================================
-    § 3. THE J-ELIMINATOR BY TRANSPORT ALONG THE CONTRACTION
-    ======================================================================== -/
+/-! ## The J-eliminator by transport along the contraction -/
 
 /-- **The J-eliminator**, by transport along the contraction of the based path space.
 
@@ -131,9 +125,7 @@ noncomputable def J' {a : A} (C : (y : A) → a = y → Sort v)
 theorem J'_comp {a : A} (C : (y : A) → a = y → Sort v)
     (c : C a rfl) : J' C c a rfl = c := rfl
 
-/-! ========================================================================
-    § 4. TRANSPORT DERIVED FROM J
-    ======================================================================== -/
+/-! ## Transport derived from J -/
 
 /-- **Transport derived from J**: given a type family `B : A → Sort v` and
 `h : a = y`, we transport elements of `B a` to `B y` using J with the
@@ -170,9 +162,7 @@ theorem J_transport_symm_right {B : A → Sort v} {a b : A}
     J_transport h (J_transport h.symm y) = y := by
   cases h; rfl
 
-/-! ========================================================================
-    § 5. CONGRUENCE DERIVED FROM J
-    ======================================================================== -/
+/-! ## Congruence derived from J -/
 
 /-- **congrArg derived from J**: applying a function to an equality. -/
 theorem J_congrArg {B : Type v} (f : A → B) {a y : A}
@@ -188,9 +178,7 @@ theorem J_congrArg_eq {B : Type v} (f : A → B) {a b : A}
     (h : a = b) : J_congrArg f h = _root_.congrArg f h := by
   cases h; rfl
 
-/-! ========================================================================
-    § 6. SYMMETRY AND TRANSITIVITY DERIVED FROM J
-    ======================================================================== -/
+/-! ## Symmetry and transitivity derived from J -/
 
 /-- **Symmetry derived from J**. -/
 theorem J_symm {a b : A} (h : a = b) : b = a :=
@@ -215,9 +203,7 @@ theorem J_trans_eq {a b c : A} (h₁ : a = b) (h₂ : b = c) :
     J_trans h₁ h₂ = h₁.trans h₂ := by
   cases h₁; cases h₂; rfl
 
-/-! ========================================================================
-    § 7. PAULIN-MOHRING J (FIXING THE TARGET)
-    ======================================================================== -/
+/-! ## Paulin-Mohring J (fixing the target) -/
 
 /-- **Paulin-Mohring J**: the target-fixed variant of path induction.
 Instead of fixing the source `a`, we fix the target `b`. -/
@@ -246,9 +232,7 @@ noncomputable def J_PM_from_J {b : A} (C : (a : A) → a = b → Sort v)
 theorem J_PM_from_J_comp {b : A} (C : (a : A) → a = b → Sort v)
     (c : C b rfl) : J_PM_from_J C c rfl = c := rfl
 
-/-! ========================================================================
-    § 8. FREE PATH INDUCTION (BOTH ENDPOINTS VARY)
-    ======================================================================== -/
+/-! ## Free path induction (both endpoints vary) -/
 
 /-- The free path space: Σ (a b : A), PLift (a = b). -/
 noncomputable def FreePathSpace (A : Type u) : Type u := Σ (a : A) (b : A), PLift (a = b)
@@ -287,9 +271,7 @@ theorem free_path_space_bool_not_contr :
   have e := (h (freeCenter true)).trans (h (freeCenter false)).symm
   exact Bool.noConfusion (_root_.congrArg (fun bp : FreePathSpace Bool => bp.1) e)
 
-/-! ========================================================================
-    § 9. BASED VS FREE PATH INDUCTION EQUIVALENCE
-    ======================================================================== -/
+/-! ## Based vs free path induction equivalence -/
 
 /-- Derive based J from free J. -/
 noncomputable def based_from_free {a : A} (C : (y : A) → a = y → Sort v)
@@ -321,9 +303,7 @@ theorem free_based_agree (C : (a b : A) → a = b → Sort v)
     (c : ∀ a, C a a rfl) {a b : A} (h : a = b) :
     free_from_based C c h = J_free C c h := rfl
 
-/-! ========================================================================
-    § 10. UNIQUENESS OF J-LIKE ELIMINATORS
-    ======================================================================== -/
+/-! ## Uniqueness of J-like eliminators -/
 
 /-- **Uniqueness of J**: any two eliminators with the same base case
 agree on all inputs. This follows from contractibility — since the
@@ -355,9 +335,7 @@ theorem J_is_unique {a : A} {C : (y : A) → a = y → Sort v}
     {y : A} (h : a = y) : elim h = J C c h :=
   J_unique c elim (J C c) comp rfl h
 
-/-! ========================================================================
-    § 11. LIFTING J TO THE PATH LEVEL
-    ======================================================================== -/
+/-! ## Lifting J to the path level -/
 
 /-- **Path-level J**: the J-eliminator acting on `Path a y` via the proof field.
 The motive sees the target and the proof, and we use Path's proof field
@@ -393,9 +371,7 @@ theorem PathJ_endpoint_irrel {a : A} (C : A → Sort v)
   cases p with | mk _ hp => cases q with | mk _ hq =>
     cases hp; cases hq; rfl
 
-/-! ========================================================================
-    § 12. DEPENDENT APPLICATION (APD) FROM J
-    ======================================================================== -/
+/-! ## Dependent application (apd) from J -/
 
 /-- **Dependent application derived from J**: given `f : ∀ x, B x` and
 `h : a = y`, the transported value `J_transport h (f a)` equals `f y`. -/
@@ -412,9 +388,7 @@ theorem PathJ_apd {B : A → Sort v} (f : ∀ x, B x) {a y : A}
     (p : Path a y) : transport p (f a) = f y := by
   cases p with | mk steps proof => cases proof; rfl
 
-/-! ========================================================================
-    § 13. CONTRACTIBILITY IMPLIES ALL ELEMENTS ARE CONNECTED
-    ======================================================================== -/
+/-! ## Contractibility implies all elements are connected -/
 
 /-- In a contractible type, any element equals the center. -/
 theorem contr_to_center (a : A) (bp : BasedPathSpace a) :
@@ -433,9 +407,7 @@ theorem contraction_via_induction (a : A) (bp : BasedPathSpace a) :
   obtain ⟨y, ⟨h⟩⟩ := bp
   cases h; rfl
 
-/-! ========================================================================
-    § 14. BASED PATH SPACE WITH PATH (ENRICHED VERSION)
-    ======================================================================== -/
+/-! ## Based path space with path (enriched version) -/
 
 /-- The based path space using `Path` instead of `Eq`.
 Unlike `BasedPathSpace`, this is not a subsingleton, because different step lists yield
@@ -475,9 +447,7 @@ noncomputable def centerP_loop_cancel (a : A) :
     RwEq (Path.trans (centerP a).2 (Path.symm (centerP a).2)) (Path.refl a) :=
   rweq_cmpA_inv_right (centerP a).2
 
-/-! ========================================================================
-    § 15. J FOR SIGMA TYPES (PAIR INDUCTION)
-    ======================================================================== -/
+/-! ## J for sigma types (pair induction) -/
 
 /-- J for sigma types: eliminate on `BasedPathSpace a` by transport along the
 contraction. -/
@@ -505,9 +475,7 @@ theorem J_eq_J_from_sigma {a : A} (C : (y : A) → a = y → Sort v)
     J C c h = J_from_sigma C c h := by
   cases h; rfl
 
-/-! ========================================================================
-    § 16. TRANSPORT IN SIGMA TYPES
-    ======================================================================== -/
+/-! ## Transport in sigma types -/
 
 /-- Transport in a sigma type along the base. -/
 noncomputable def sigma_transport {B : A → Type v} {C : (a : A) → B a → Type w}
@@ -529,9 +497,7 @@ theorem sigma_transport_trans {B : A → Type v} {C : (a : A) → B a → Type w
     sigma_transport h₂ (sigma_transport h₁ p) := by
   cases h₁; cases h₂; rfl
 
-/-! ========================================================================
-    § 17. CONTRACTIBILITY ↔ J EQUIVALENCE
-    ======================================================================== -/
+/-! ## Contractibility ↔ J equivalence -/
 
 /-- A type is contractible if it has a center and every element equals it. -/
 structure IsContr (X : Type u) where
@@ -575,9 +541,7 @@ theorem contr_J_roundtrip (a : A) :
     (contr_from_J (fun _x C _c _y h => J C _c h) a).ctr = (basedPathSpace_isContr a).ctr :=
   rfl
 
-/-! ========================================================================
-    § 18. HIGHER STRUCTURE: J ON J
-    ======================================================================== -/
+/-! ## Higher structure: J on J -/
 
 /-- Nested J: induction on two equalities simultaneously. -/
 noncomputable def J₂ {a : A} (C : (b c : A) → a = b → a = c → Sort v)
@@ -602,9 +566,7 @@ theorem J₃_comp {a : A}
     (C : (b c d : A) → a = b → a = c → a = d → Sort v)
     (c : C a a a rfl rfl rfl) : J₃ C c rfl rfl rfl = c := rfl
 
-/-! ========================================================================
-    § 19. THE ENCODE-DECODE METHOD VIA J
-    ======================================================================== -/
+/-! ## The encode-decode method via J -/
 
 /-- Code family: for each `y`, the type of "codes" for `a = y`. -/
 noncomputable def Code (a : A) (y : A) : Prop := a = y
@@ -626,9 +588,7 @@ theorem decode_encode_id {a y : A} (h : a = y) :
 /-- The code family is contractible at the center. -/
 theorem code_center {a : A} : Code a a := rfl
 
-/-! ========================================================================
-    § 20. LEIBNIZ'S PRINCIPLE FROM J
-    ======================================================================== -/
+/-! ## Leibniz's principle from J -/
 
 /-- Leibniz's principle: equal elements satisfy the same predicates. -/
 theorem leibniz {a b : A} (h : a = b) (P : A → Prop) : P a → P b :=
@@ -651,9 +611,7 @@ theorem Path_leibniz {a b : A} (p : Path a b) (P : A → Prop) : P a → P b :=
 theorem Path_leibniz_comp (a : A) (P : A → Prop) :
     Path_leibniz (refl a) P = id := rfl
 
-/-! ========================================================================
-    § 21. STRUCTURE IDENTITY PRINCIPLE (PREVIEW)
-    ======================================================================== -/
+/-! ## Structure identity principle -/
 
 /-- For sigma types, equality of pairs decomposes into equality of
 components: `⟨a, b⟩ = ⟨c, d⟩` iff `a = c` and `b` transports to `d`. -/
@@ -672,17 +630,15 @@ theorem sigma_eta {B : A → Type v} (p : Sigma B) :
     p = ⟨p.1, p.2⟩ := by
   cases p; rfl
 
-/-! ========================================================================
-    § 22. UIP FOR EQ AND STREICHER'S K
+/-! ## UIP for `Eq` and Streicher's K
 
-    Lean's `Eq` lands in `Prop`, hence is definitionally proof-irrelevant.
-    This is what makes Streicher's axiom `K` derivable here — *not* the
-    J-eliminator (in genuine HoTT, `J` does **not** imply `K`).  The honest
-    computational-paths counterpoint is that `Path` is **not** a subsingleton:
-    two paths with the same endpoints are related only up to `RwEq`, never by a
-    `Subsingleton.elim` on their traces.  That counterpoint is made concrete in
-    §26 below.
-    ======================================================================== -/
+Lean's `Eq` lands in `Prop`, hence is definitionally proof-irrelevant.
+This is what makes Streicher's axiom `K` derivable here — *not* the
+J-eliminator (in genuine HoTT, `J` does **not** imply `K`).  The honest
+computational-paths counterpoint is that `Path` is **not** a subsingleton:
+two paths with the same endpoints are related only up to `RwEq`, never by a
+`Subsingleton.elim` on their traces.  That counterpoint is made concrete in
+`Path.HoTT.JForPath`. -/
 
 /-- K axiom for Lean's `Eq`: any proof of `a = a` is `rfl`.  This uses the
 proof-irrelevance of the `Prop`-valued `Eq`, the fact that makes the
@@ -700,9 +656,7 @@ noncomputable def streicher_K {a : A} (C : a = a → Sort v)
 theorem streicher_K_comp {a : A} (C : a = a → Sort v)
     (c : C rfl) : streicher_K C c rfl = c := rfl
 
-/-! ========================================================================
-    § 23. TRANSPORT COHERENCES FROM J
-    ======================================================================== -/
+/-! ## Transport coherences from J -/
 
 /-- Transport along `h` then `h.symm` is the identity: derived from J. -/
 theorem J_transport_cancel {B : A → Sort v} {a b : A}
@@ -723,9 +677,7 @@ theorem J_transport_compose {B : A → Sort v} {a b c : A}
     J_transport h₂ (J_transport h₁ x) :=
   J_transport_trans h₁ h₂ x
 
-/-! ========================================================================
-    § 24. PATH ALGEBRA FROM J
-    ======================================================================== -/
+/-! ## Path algebra from J -/
 
 /-- Left unit law: trans rfl h = h. Derived from J. -/
 theorem J_left_unit {a b : A} (h : a = b) :
@@ -757,17 +709,15 @@ theorem J_symm_symm {a b : A} (h : a = b) :
     h.symm.symm = h := by
   cases h; rfl
 
-/-! ========================================================================
-    § 25. THE FULL PICTURE: J AS THE UNIVERSAL PROPERTY OF THE BASED PATH SPACE
+/-! ## J as the universal property of the based path space
 
-    The J-eliminator is the universal property of the contractible type
-    `BasedPathSpace a`: since it is a subsingleton, any type family
-    over it is determined by its value at the center.
+The J-eliminator is the universal property of the contractible type
+`BasedPathSpace a`: since it is a subsingleton, any type family
+over it is determined by its value at the center.
 
-    This means: giving a section of C over BasedPathSpace a is the same
-    as giving a single value `c : C (center a)`. The J-eliminator is
-    precisely this universal property, uncurried.
-    ======================================================================== -/
+This means: giving a section of C over BasedPathSpace a is the same
+as giving a single value `c : C (center a)`. The J-eliminator is
+precisely this universal property, uncurried. -/
 
 /-- The universal property of the based path space: sections of any
 family `C` over `BasedPathSpace a` are in bijection with values at center. -/

@@ -31,6 +31,7 @@ variable {K : Type u} [Groupoid.{u} K]
 
 /-! ## Vertex stars and their fibers -/
 
+/-- The object `y` as a vertex of the nerve. -/
 noncomputable def nerveVertexCore
     {D : Type u} [Category.{u} D] (y : D) :
     (CategoryTheory.nerve D) _⦋0⦌ :=
@@ -279,6 +280,7 @@ theorem nerveCoverMap_nerveEdge (x : K)
 
 /-! ## Path lifting and the hom-set inverse -/
 
+/-- The lift of a path between two vertices to the covering space, from the base vertex. -/
 noncomputable def nervePathLift (a b : K)
     (γ : _root_.Path (nerveVertex a) (nerveVertex b)) :
     C(I, SSet.toTop.obj (CategoryTheory.nerve (Under a))) :=
@@ -336,6 +338,7 @@ noncomputable def nerveRealizationHomInv (a b : K) :
   Quotient.lift (nervePathArrow a b)
     (fun _ _ h => nervePathArrow_homotopic a b h)
 
+/-- The arrow from the identity of `a` to an object under `a`. -/
 noncomputable def nerveCoverInitialMorphism (a : K)
     (e : Under a) :
     Under.mk (𝟙 a) ⟶ e :=
@@ -432,6 +435,7 @@ theorem nervePathLift_one_eq_nerveVertex_arrow
       _root_.congrArg nerveVertex
         (nerveCoverFiberObject_eq_mk a b z hz)
 
+/-- The lifted path, as a path to its end point. -/
 noncomputable def nervePathLiftPath
     (a b : K)
     (γ : _root_.Path (nerveVertex a) (nerveVertex b)) :
@@ -442,6 +446,7 @@ noncomputable def nervePathLiftPath
   source' := nervePathLift_zero a b γ
   target' := rfl
 
+/-- The lifted path, as a path to the vertex of the arrow that it determines. -/
 noncomputable def nervePathLiftPathToArrow
     (a b : K)
     (γ : _root_.Path (nerveVertex a) (nerveVertex b)) :
@@ -450,6 +455,7 @@ noncomputable def nervePathLiftPathToArrow
   (nervePathLiftPath a b γ).cast rfl
     (nervePathLift_one_eq_nerveVertex_arrow a b γ).symm
 
+/-- The lifted path, projected back to the realized nerve. -/
 noncomputable def projectedNervePathLift
     (a b : K)
     (γ : _root_.Path (nerveVertex a) (nerveVertex b)) :
@@ -468,6 +474,7 @@ theorem projectedNervePathLift_eq
   change nerveCoverMap a (nervePathLift a b γ t) = γ t
   exact congrFun (nervePathLift_lifts a b γ) t
 
+/-- The lifted edge of an arrow, projected back to the realized nerve. -/
 noncomputable def projectedInitialEdge
     {a b : K} (f : a ⟶ b) :
     _root_.Path (nerveVertex a) (nerveVertex b) :=
@@ -564,10 +571,12 @@ noncomputable def nerveFundamentalGroupoidEquivalence :
 
 /-! ## Computational-path certificate -/
 
+/-- The path from the projection of the base vertex to the vertex of `x`. -/
 noncomputable def coveringBaseVertexPath (x : K) :
     Path (nerveCoverMap x (nerveCoverBaseVertex x)) (nerveVertex x) :=
   nerveCoverBaseVertexPath x
 
+/-- The path `coveringBaseVertexPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def coveringBaseVertexCoherence (x : K) :
     RwEq
       (Path.trans (coveringBaseVertexPath x)

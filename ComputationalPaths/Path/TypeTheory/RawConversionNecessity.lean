@@ -159,9 +159,11 @@ def failRedex : Expr 1 := .app (.lam (.var 0)) (.zero 0)
 /-- Its reduct. -/
 def failReduct : Expr 1 := .zero 0
 
+/-- The redex reduces to its reduct. -/
 noncomputable def failRedex_reduces : Reduction failRedex failReduct :=
   Reduction.head (Computation.piBeta (.var 0) (.zero 0))
 
+/-- The redex has type `.nat 0` in the context `failCtx`. -/
 noncomputable def failRedex_typed :
     HasType failCtx failRedex (.nat 0) :=
   HasType.appElim
@@ -176,6 +178,7 @@ def failSource : Expr 1 := .app (.var 0) failRedex
 /-- The same application after the argument has been reduced. -/
 def failTarget : Expr 1 := .app (.var 0) failReduct
 
+/-- The application reduces, by a step in its argument. -/
 noncomputable def failSource_reduces : Reduction failSource failTarget :=
   Reduction.appArg failRedex_reduces
 

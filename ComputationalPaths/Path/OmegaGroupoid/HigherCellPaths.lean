@@ -26,9 +26,12 @@ open ComputationalPaths.Path.OmegaGroupoid
 
 universe u
 
+/-- Computational paths, under a name that does not clash with Mathlib's. -/
 abbrev CPath {A : Type u} (a b : A) : Type u := ComputationalPaths.Path a b
+/-- One rewrite step between computational paths. -/
 abbrev CStep {A : Type u} {a b : A} (p q : CPath a b) : Type (u + 1) :=
   ComputationalPaths.Path.Step p q
+/-- Rewrite equivalence of computational paths. -/
 abbrev CRwEq {A : Type u} {a b : A} (p q : CPath a b) : Type (u + 1) :=
   ComputationalPaths.Path.RwEq p q
 

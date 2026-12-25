@@ -41,6 +41,7 @@ def Stage.next (S : Stage.{u}) : Stage.{u} where
   source d := d.1
   target d := d.2.1
 
+/-- Repeat `Stage.next`. -/
 def Stage.grow (S : Stage.{u}) : Nat → Stage.{u}
   | 0 => S
   | n + 1 => (S.grow n).next
@@ -52,16 +53,19 @@ def base (A : Type u) : Stage.{u} where
   source d := ULift.up (sourceTwo d)
   target d := ULift.up (targetTwo d)
 
+/-- The cells of the native tower: points, paths, rewrite equivalences, then parallel pairs. -/
 def Cell (A : Type u) : Nat → Type (u + 1)
   | 0 => ULift.{u + 1} A
   | 1 => ULift.{u + 1} (PathOne A)
   | n + 2 => ((base A).grow n).arrows
 
+/-- The source of a cell. -/
 def source {A : Type u} : {n : Nat} → Cell A (n + 1) → Cell A n
   | 0, p => ULift.up (sourceOne p.down)
   | 1, p => ULift.up (sourceTwo p)
   | _ + 2, p => p.1
 
+/-- The target of a cell. -/
 def target {A : Type u} : {n : Nat} → Cell A (n + 1) → Cell A n
   | 0, p => ULift.up (targetOne p.down)
   | 1, p => ULift.up (targetTwo p)
@@ -85,6 +89,7 @@ theorem target_source {A : Type u} {n : Nat} (p : Cell A (n + 2)) :
     | zero => exact p.2.2.2
     | succ n => exact p.2.2.2
 
+/-- The native tower of a type, as a globular set. -/
 def globular (A : Type u) : GlobularSet.{u + 1} where
   Cell := Cell A
   source := source
@@ -189,6 +194,7 @@ noncomputable def InterpretationStage.next {G : GlobularSet.{v}} {A : Type u}
   source_upper _c := (fillPositive_boundary _ _ _ _).1
   target_upper _c := (fillPositive_boundary _ _ _ _).2
 
+/-- Extend an interpretation to every dimension. -/
 noncomputable def InterpretationStage.grow {G : GlobularSet.{v}} {A : Type u}
     (F : InterpretationStage G A 0) : (n : Nat) → InterpretationStage G A n
   | 0 => F
@@ -217,6 +223,7 @@ structure TwoSkeletonInterpretation (G : GlobularSet.{v}) (A : Type u) where
   source_two : ∀ c, source (two c) = one.upper (G.source c)
   target_two : ∀ c, target (two c) = one.upper (G.target c)
 
+/-- Extend an interpretation of the two-skeleton to every dimension. -/
 noncomputable def TwoSkeletonInterpretation.grow {G : GlobularSet.{v}} {A : Type u}
     (F : TwoSkeletonInterpretation G A) : (n : Nat) → InterpretationStage G A n
   | 0 => F.one
@@ -292,6 +299,7 @@ theorem TwoSkeletonInterpretation.existsUnique_extension {G : GlobularSet.{v}}
   intro f hf
   exact map_ext_twoSkeleton f F.extend hf.1 hf.2.1 hf.2.2
 
+/-- The identity on a cell. -/
 noncomputable def identity {A : Type u} : {n : Nat} → Cell A n → Cell A (n + 1)
   | 0, a => ULift.up ⟨a.down, a.down, Path.refl a.down⟩
   | 1, p => ⟨p.down.1, p.down.2.1, p.down.2.2, p.down.2.2, RwEq.refl _⟩
@@ -313,6 +321,7 @@ theorem target_identity {A : Type u} {n : Nat} (p : Cell A n) : target (identity
     | zero => cases p; rfl
     | succ n => exact target_higherCell p p rfl rfl
 
+/-- The identities of the native tower, with their boundary equations. -/
 noncomputable def identities (A : Type u) : GlobularSet.Identities (globular A) where
   identity := identity
   source_identity := source_identity
@@ -427,6 +436,7 @@ noncomputable def cancelRight {A : Type u} {n : Nat} (p : Cell A (n + 1)) :
       (target_compose p (reverse p) _).trans ((target_reverse p).trans (target_identity (source p)).symm)
     exact ⟨higherCell l r hs ht, source_higherCell _ _ _ _, target_higherCell _ _ _ _⟩
 
+/-- A cell from the inverse of `p` followed by `p` to the identity. -/
 noncomputable def cancelLeft {A : Type u} {n : Nat} (p : Cell A (n + 1)) :
     { c : Cell A (n + 2) // source c = compose (reverse p) p (target_reverse p) ∧
       target c = identity (target p) } := by
@@ -480,6 +490,7 @@ noncomputable def composeAssociator {A : Type u} {n : Nat}
         ((target_compose _ _ _).trans (target_compose q r hqr)).symm
     exact ⟨higherCell l t hs ht, source_higherCell _ _ _ _, target_higherCell _ _ _ _⟩
 
+/-- A cell from the identity followed by `p` to `p`. -/
 noncomputable def leftUnitor {A : Type u} {n : Nat} (p : Cell A (n + 1)) :
     { c : Cell A (n + 2) //
       source c = compose (identity (source p)) p (target_identity (source p)) ∧ target c = p } := by
@@ -495,6 +506,7 @@ noncomputable def leftUnitor {A : Type u} {n : Nat} (p : Cell A (n + 1)) :
     have ht : target l = target p := target_compose _ _ _
     exact ⟨higherCell l p hs ht, source_higherCell _ _ _ _, target_higherCell _ _ _ _⟩
 
+/-- A cell from `p` followed by the identity to `p`. -/
 noncomputable def rightUnitor {A : Type u} {n : Nat} (p : Cell A (n + 1)) :
     { c : Cell A (n + 2) //
       source c = compose p (identity (target p)) (source_identity (target p)).symm ∧ target c = p } := by

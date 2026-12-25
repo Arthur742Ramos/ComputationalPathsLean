@@ -40,10 +40,12 @@ inductive Ty : Type where
 
 /-! ## Contexts -/
 
+/-- Typing contexts, as lists of types. -/
 abbrev Ctx := List Ty
 
 /-! ## de Bruijn–indexed terms -/
 
+/-- Terms with `n` free variables, in de Bruijn form. -/
 inductive Tm : Nat → Type where
   | var   : Fin n → Tm n
   | app   : Tm n → Tm n → Tm n
@@ -56,9 +58,11 @@ inductive Tm : Nat → Type where
 
 /-! ## Renaming and Substitution -/
 
+/-- Extend a renaming under a binder. -/
 noncomputable def liftRen (f : Fin n → Fin m) : Fin (n + 1) → Fin (m + 1) :=
   Fin.cases ⟨0, Nat.zero_lt_succ m⟩ (fun i => (f i).succ)
 
+/-- Rename the free variables of a term. -/
 noncomputable def rename (f : Fin n → Fin m) : Tm n → Tm m
   | .var i     => .var (f i)
   | .app s t   => .app (rename f s) (rename f t)
@@ -72,9 +76,11 @@ noncomputable def rename (f : Fin n → Fin m) : Tm n → Tm m
 and `exts`, so every free variable moves up by one. -/
 noncomputable def shift : Tm n → Tm (n + 1) := rename Fin.succ
 
+/-- Extend a substitution under a binder. -/
 noncomputable def exts (sigma : Fin n → Tm m) : Fin (n + 1) → Tm (m + 1) :=
   Fin.cases (.var ⟨0, Nat.zero_lt_succ m⟩) (fun i => shift (sigma i))
 
+/-- Substitute terms for the free variables of a term. -/
 noncomputable def substTm (sigma : Fin n → Tm m) : Tm n → Tm m
   | .var i     => sigma i
   | .app s t   => .app (substTm sigma s) (substTm sigma t)
@@ -84,11 +90,13 @@ noncomputable def substTm (sigma : Fin n → Tm m) : Tm n → Tm m
   | .snd t     => .snd (substTm sigma t)
   | .unit      => .unit
 
+/-- Substitute one term for the last free variable. -/
 noncomputable def subst1 (s : Tm n) : Tm (n + 1) → Tm n :=
   substTm (Fin.cases s .var)
 
 /-! ## Typing -/
 
+/-- The typing rules. -/
 inductive HasType : (Gam : Ctx) → Tm Gam.length → Ty → Prop where
   | var   : (h : Gam.get i = A) → HasType Gam (.var i) A
   | app   : HasType Gam s (Ty.arrow A B) → HasType Gam t A →
@@ -292,6 +300,7 @@ theorem infer_self_app (A : Ty) : infer [] (.lam A (.app (.var 0) (.var 0))) = n
 
 /-! ## Reduction -/
 
+/-- One step of reduction, at the head or inside a term. -/
 inductive Red1 : Tm n → Tm n → Prop where
   | beta     : Red1 (.app (.lam ty b) s) (subst1 s b)
   | fstBeta  : Red1 (.fst (.pair s t)) s

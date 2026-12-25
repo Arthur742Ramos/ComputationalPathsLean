@@ -29,8 +29,10 @@ universe u v w
 
 variable {Step : Type v} {Step' : Type w}
 
+/-- The word with no letters. -/
 def emptyWord (Step : Type*) : FlatWord Step := ⟨0, Fin.elim0⟩
 
+/-- The letters of a word, as a list. -/
 def wordList (w : FlatWord Step) : List (SignedStep Step) := List.ofFn w.2
 
 theorem wordList_injective : Function.Injective (wordList : FlatWord Step → _) :=
@@ -67,6 +69,7 @@ def bindTuple (f : SignedStep Step → FlatWord Step') :
   | n + 1, letters => flatWordTrans (f (letters 0))
       (bindTuple f n (fun i => letters i.succ))
 
+/-- Substitute a word for each letter. -/
 def flatWordBind (f : SignedStep Step → FlatWord Step') (p : FlatWord Step) : FlatWord Step' :=
   bindTuple f p.1 p.2
 
@@ -135,9 +138,11 @@ theorem continuous_flatWordBind (f : SignedStep Step → FlatWord Step') (hf : C
 variable {A : Type u} [TopologicalSpace A]
   {S : GeometricStepSystem A Step} {T : GeometricStepSystem A Step'}
 
+/-- The word that a substitution assigns to a generator. -/
 def primitiveWord (M : WordSubstitution S T) (s : Step) : FlatWord Step' :=
   GeometricTrace.flatWord (M.step s)
 
+/-- The word that a substitution assigns to a signed generator. -/
 def signedImage (M : WordSubstitution S T) : SignedStep Step → FlatWord Step'
   | .inl s => primitiveWord M s
   | .inr s => flatWordSymm (primitiveWord M s)

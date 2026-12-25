@@ -27,6 +27,8 @@ jobs:
         run: python3 scripts/check_invariants.py
       - name: Check that the default target covers every module
         run: python3 scripts/check_library_coverage.py
+      - name: Check that every public definition has a docstring
+        run: python3 scripts/check_docstrings.py
 
   build:
     name: Build every module of the ComputationalPaths library

@@ -32,6 +32,7 @@ theorem torusTraceEndpoints_eq
   | trans p q ihp ihq => exact ihp.trans ihq
   | symm p ih => exact ih.symm
 
+/-- Change the ends of a trace on the torus to the base point. -/
 noncomputable def torusTraceCast
     {a b : TorusCarrier}
     (ha : a = torusBase) (hb : b = torusBase)
@@ -41,12 +42,15 @@ noncomputable def torusTraceCast
   cases hb
   exact p
 
+/-- The group of traces on two generators, up to the groupoid laws and commutation. -/
 abbrev TorusScopedGroup :=
   BasedScopedTraceGroup.Carrier torusFinitePresentation torusBase
 
+/-- The class of the generator `a`. -/
 noncomputable def torusAClass : TorusScopedGroup :=
   BasedScopedTraceGroup.mk torusFinitePresentation torusBase torusA
 
+/-- The class of the generator `b`. -/
 noncomputable def torusBClass : TorusScopedGroup :=
   BasedScopedTraceGroup.mk torusFinitePresentation torusBase torusB
 
@@ -211,13 +215,16 @@ theorem torusFinite_basedComplete
   exact torusFinite_trace_complete p.trace q.trace
     (p.coherent.symm.trans (h.trans q.coherent))
 
+/-- The homeomorphism of `finiteTorusTraceHomeomorph_of_complete`, now without its assumption. -/
 noncomputable def torusFiniteTraceHomeomorph :=
   finiteTorusTraceHomeomorph_of_complete torusFinitePresentation
     torusFinite_basedComplete
 
+/-- The loops with traces in two generators, up to the presentation of the torus. -/
 abbrev TorusFiniteBasedQuotient :=
   Quotient (finiteTorusBasedSetoid torusFinitePresentation)
 
+/-- The winding numbers of a class. -/
 noncomputable def torusFiniteWinding :
     TorusFiniteBasedQuotient → ℤ × ℤ :=
   Quotient.lift (fun p : FiniteTorusOpenLoop => ConcreteTorusWinding.winding p.geometric)
@@ -227,6 +234,7 @@ noncomputable def torusFiniteWinding :
       exact p.coherent.trans ((ScopedRwEq.sound torusFinitePresentation h).trans
         q.coherent.symm))
 
+/-- The class of the standard loop with given winding numbers. -/
 noncomputable def torusFiniteWindingInverse (z : ℤ × ℤ) :
     TorusFiniteBasedQuotient :=
   Quotient.mk (finiteTorusBasedSetoid torusFinitePresentation)
@@ -249,6 +257,7 @@ theorem torusFiniteWinding_right_inv (z : ℤ × ℤ) :
   simp [torusFiniteWinding, torusFiniteWindingInverse,
     finiteTorusChosenTrace, ConcreteTorusWinding.winding_standardLoop]
 
+/-- The classes are homeomorphic to `ℤ × ℤ`. -/
 noncomputable def torusFiniteWindingHomeomorph :
     @Homeomorph TorusFiniteBasedQuotient (ℤ × ℤ)
       (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
@@ -264,6 +273,7 @@ noncomputable def torusFiniteWindingHomeomorph :
       (continuous_open_geometric torusStepSystem.toGeometricStepSystem)
   continuous_invFun := continuous_of_discreteTopology
 
+/-- The classes are homeomorphic to the loop quotient of the torus. -/
 noncomputable def torusFiniteGeometricHomeomorph :
     @Homeomorph TorusFiniteBasedQuotient ConcreteTorusWinding.LoopQuot
       (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology

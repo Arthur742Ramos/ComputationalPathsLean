@@ -74,6 +74,7 @@ theorem quotientMk_eq_iff {a b : A}
 
 /-! ## Comparison with Mathlib's path-homotopy quotient -/
 
+/-- The homotopy class of the geometric path. -/
 noncomputable def geometricClass {a b : A} :
     HomotopyClass S (a := a) (b := b) →
       _root_.Path.Homotopic.Quotient a b :=
@@ -100,10 +101,12 @@ theorem geometricClass_injective {a b : A} :
 
 /-! ## Descended identity, composition, and reversal -/
 
+/-- The class of the constant path. -/
 noncomputable def pathQuotientRefl (a : A) :
     _root_.Path.Homotopic.Quotient a a :=
   Quotient.mk' (_root_.Path.refl a)
 
+/-- The inverse of a homotopy class of paths. -/
 noncomputable def pathQuotientSymm {a b : A}
     (p : _root_.Path.Homotopic.Quotient a b) :
     _root_.Path.Homotopic.Quotient b a :=
@@ -115,9 +118,11 @@ noncomputable def pathQuotientSymm {a b : A}
       exact Quotient.sound ⟨h.symm₂⟩)
     p
 
+/-- The class of the reflexive trace. -/
 noncomputable def quotientRefl (a : A) : HomotopyClass S (a := a) (b := a) :=
   quotientMk S (openRefl S.toGeometricStepSystem a)
 
+/-- Composition of classes. -/
 noncomputable def quotientTrans {a b c : A}
     (p : HomotopyClass S (a := a) (b := b))
     (q : HomotopyClass S (a := b) (b := c)) :
@@ -129,6 +134,7 @@ noncomputable def quotientTrans {a b c : A}
       exact _root_.Path.Homotopic.hcomp hp hq)
     p q
 
+/-- The inverse of a class. -/
 noncomputable def quotientSymm {a b : A}
     (p : HomotopyClass S (a := a) (b := b)) :
     HomotopyClass S (a := b) (b := a) :=
@@ -178,6 +184,7 @@ theorem geometricClass_quotientSymm {a b : A}
 
 /-! ## Continuous lifts from the explicit open-path carriers -/
 
+/-- The class of a composite. -/
 noncomputable def quotientTransLift {a b c : A}
     (pq : OpenGeometricCompPath S.toGeometricStepSystem a b ×
       OpenGeometricCompPath S.toGeometricStepSystem b c) :
@@ -192,6 +199,7 @@ theorem continuous_quotientTransLift {a b c : A} :
   exact continuous_quotientMk S |>.comp
     (continuous_openTrans S.toGeometricStepSystem)
 
+/-- The class of an inverse. -/
 noncomputable def quotientSymmLift {a b : A}
     (p : OpenGeometricCompPath S.toGeometricStepSystem a b) :
     HomotopyClass S (a := b) (b := a) :=
@@ -206,6 +214,7 @@ theorem continuous_quotientSymmLift {a b : A} :
 
 /-! ## Computational trace witnesses at the quotient interface -/
 
+/-- The inverse of a trace has the same length. -/
 noncomputable def quotientSymmTracePath {a b : A}
     (p : OpenGeometricCompPath S.toGeometricStepSystem a b) :
     ComputationalPaths.Path
@@ -216,6 +225,7 @@ noncomputable def quotientSymmTracePath {a b : A}
     (GeometricTrace.traceLengthSymmPath p.trace)
     (ComputationalPaths.Path.refl (GeometricTrace.traceLength p.trace))
 
+/-- The reflexive path at `n`, composed with itself, is reflexive. -/
 noncomputable def quotientTraceUnitRewrite (n : Nat) :
     ComputationalPaths.Path.RwEq
       (ComputationalPaths.Path.trans
@@ -228,6 +238,7 @@ noncomputable def quotientTraceUnitRewrite (n : Nat) :
 
 /-! ## A phase-ten certificate -/
 
+/-- The quotient map is continuous, and the operations on classes agree with those on paths. -/
 structure TopologicalCompPathHomotopyQuotientCertificate where
   quotient_projection_continuous {a b : A} :
     Continuous (quotientMk S : OpenGeometricCompPath
@@ -257,6 +268,7 @@ structure TopologicalCompPathHomotopyQuotientCertificate where
         (ComputationalPaths.Path.refl n))
       (ComputationalPaths.Path.refl n)
 
+/-- The proof of `TopologicalCompPathHomotopyQuotientCertificate`. -/
 noncomputable def topologicalCompPathHomotopyQuotientCertificate :
     TopologicalCompPathHomotopyQuotientCertificate S where
   quotient_projection_continuous := continuous_quotientMk S

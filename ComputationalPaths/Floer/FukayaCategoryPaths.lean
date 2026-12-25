@@ -139,6 +139,7 @@ noncomputable def assoc_step (f : Mor W X) (g : Mor X Y) (h : Mor Y Z) :
       (F.assocPath f g h) :=
   Path.Step.trans_refl_right (F.assocPath f g h)
 
+/-- The path `assocPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def assoc_rweq (f : Mor W X) (g : Mor X Y) (h : Mor Y Z) :
     RwEq
       (Path.trans (F.assocPath f g h) (Path.refl (F.mu1 (F.mu3 f g h) + F.mu3 (F.mu1 f) g h + F.mu3 f (F.mu1 g) h +
@@ -153,6 +154,7 @@ noncomputable def unitLeft_step (f : Mor X Y) :
       (F.unitLeftPath f) :=
   Path.Step.trans_refl_right (F.unitLeftPath f)
 
+/-- The path `unitLeftPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def unitLeft_rweq (f : Mor X Y) :
     RwEq
       (Path.trans (F.unitLeftPath f) (Path.refl f))
@@ -166,6 +168,7 @@ noncomputable def unitRight_step (f : Mor X Y) :
       (F.unitRightPath f) :=
   Path.Step.trans_refl_right (F.unitRightPath f)
 
+/-- The path `unitRightPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def unitRight_rweq (f : Mor X Y) :
     RwEq
       (Path.trans (F.unitRightPath f) (Path.refl f))
@@ -179,6 +182,7 @@ noncomputable def differentialSquare_step (f : Mor X Y) :
       (F.differentialSquarePath f) :=
   Path.Step.trans_refl_right (F.differentialSquarePath f)
 
+/-- The path `differentialSquarePath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def differentialSquare_rweq (f : Mor X Y) :
     RwEq
       (Path.trans (F.differentialSquarePath f) (Path.refl (F.zeroMor X Y)))
@@ -192,6 +196,7 @@ noncomputable def leibniz_step (f : Mor X Y) (g : Mor Y Z) :
       (F.leibnizPath f g) :=
   Path.Step.trans_refl_right (F.leibnizPath f g)
 
+/-- The path `leibnizPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def leibniz_rweq (f : Mor X Y) (g : Mor Y Z) :
     RwEq
       (Path.trans (F.leibnizPath f g) (Path.refl (F.mu2 (F.mu1 f) g + F.mu2 f (F.mu1 g))))
@@ -205,12 +210,14 @@ noncomputable def leftToRightUnit_step (f : Mor X Y) :
       (F.leftToRightUnitPath f) :=
   Path.Step.trans_refl_right (F.leftToRightUnitPath f)
 
+/-- The path `leftToRightUnitPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def leftToRightUnit_rweq (f : Mor X Y) :
     RwEq
       (Path.trans (F.leftToRightUnitPath f) (Path.refl (F.mu2 f (F.idMor Y))))
       (F.leftToRightUnitPath f) :=
   rweq_of_step (F.leftToRightUnit_step f)
 
+/-- The inverse of `assocPath`, composed with it, is trivial. -/
 noncomputable def assoc_cancel_rweq (f : Mor W X) (g : Mor X Y) (h : Mor Y Z) :
     RwEq
       (Path.trans (Path.symm (F.assocPath f g h)) (F.assocPath f g h))
@@ -218,6 +225,7 @@ noncomputable def assoc_cancel_rweq (f : Mor W X) (g : Mor X Y) (h : Mor Y Z) :
         F.mu3 f g (F.mu1 h))) :=
   rweq_cmpA_inv_left (F.assocPath f g h)
 
+/-- The inverse of `leftToRightUnitPath`, composed with it, is trivial. -/
 noncomputable def leftToRightUnit_cancel_rweq (f : Mor X Y) :
     RwEq
       (Path.trans (Path.symm (F.leftToRightUnitPath f)) (F.leftToRightUnitPath f))
@@ -260,6 +268,7 @@ noncomputable def mu1ToDifferential_step {X Y : Obj} (f : Mor X Y) :
       (B.mu1ToDifferentialPath f) :=
   Path.Step.trans_refl_right (B.mu1ToDifferentialPath f)
 
+/-- The path `mu1ToDifferentialPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def mu1ToDifferential_rweq {X Y : Obj} (f : Mor X Y) :
     RwEq
       (Path.trans
@@ -275,12 +284,14 @@ noncomputable def idToCycle_step (X : Obj) :
       (B.idToCyclePath X) :=
   Path.Step.trans_refl_right (B.idToCyclePath X)
 
+/-- The path `idToCyclePath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def idToCycle_rweq (X : Obj) :
     RwEq
       (Path.trans (B.idToCyclePath X) (Path.refl H.zero))
       (B.idToCyclePath X) :=
   rweq_of_step (B.idToCycle_step X)
 
+/-- The inverse of `idToCyclePath`, composed with it, is trivial. -/
 noncomputable def idToCycle_cancel_rweq (X : Obj) :
     RwEq
       (Path.trans (Path.symm (B.idToCyclePath X)) (B.idToCyclePath X))

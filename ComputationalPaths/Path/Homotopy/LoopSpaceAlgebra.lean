@@ -41,25 +41,30 @@ abbrev Omega (A : Type u) (a : A) : Type u :=
 
 /-! ## Group Laws Up to RwEq -/
 
+/-- The constant loop is a left unit up to `RwEq`. -/
 noncomputable def id_comp_rweq (p : Omega A a) :
     RwEq (LoopSpace.comp (LoopSpace.id (A := A) (a := a)) p) p :=
   rweq_cmpA_refl_left (p := p)
 
+/-- The constant loop is a right unit up to `RwEq`. -/
 noncomputable def comp_id_rweq (p : Omega A a) :
     RwEq (LoopSpace.comp p (LoopSpace.id (A := A) (a := a))) p :=
   rweq_cmpA_refl_right (p := p)
 
+/-- Composition of loops is associative up to `RwEq`. -/
 noncomputable def comp_assoc_rweq (p q r : Omega A a) :
     RwEq (LoopSpace.comp (LoopSpace.comp p q) r)
       (LoopSpace.comp p (LoopSpace.comp q r)) :=
   rweq_of_step (Path.Step.trans_assoc p q r)
 
+/-- The inverse of a loop is a left inverse up to `RwEq`. -/
 noncomputable def inv_comp_rweq (p : Omega A a) :
     RwEq (LoopSpace.comp (LoopSpace.inv p) p)
       (LoopSpace.id (A := A) (a := a)) := by
   simpa [LoopSpace.inv, LoopSpace.comp, LoopSpace.id] using
     (rweq_cmpA_inv_left (p := p))
 
+/-- The inverse of a loop is a right inverse up to `RwEq`. -/
 noncomputable def comp_inv_rweq (p : Omega A a) :
     RwEq (LoopSpace.comp p (LoopSpace.inv p))
       (LoopSpace.id (A := A) (a := a)) := by
@@ -68,21 +73,25 @@ noncomputable def comp_inv_rweq (p : Omega A a) :
 
 /-! ## Compatibility with RwEq -/
 
+/-- Composition of loops respects `RwEq` in the first argument. -/
 noncomputable def comp_congr_left {p p' q : Omega A a} (h : RwEq p p') :
     RwEq (LoopSpace.comp p q) (LoopSpace.comp p' q) := by
   simpa [LoopSpace.comp] using
     (rweq_trans_congr_left q h)
 
+/-- Composition of loops respects `RwEq` in the second argument. -/
 noncomputable def comp_congr_right {p q q' : Omega A a} (h : RwEq q q') :
     RwEq (LoopSpace.comp p q) (LoopSpace.comp p q') := by
   simpa [LoopSpace.comp] using
     (rweq_trans_congr_right p h)
 
+/-- Composition of loops respects `RwEq` in both arguments. -/
 noncomputable def comp_congr {p p' q q' : Omega A a} (hp : RwEq p p') (hq : RwEq q q') :
     RwEq (LoopSpace.comp p q) (LoopSpace.comp p' q') := by
   simpa [LoopSpace.comp] using
     (rweq_trans_congr hp hq)
 
+/-- The inverse of a loop respects `RwEq`. -/
 noncomputable def inv_congr {p q : Omega A a} (h : RwEq p q) :
     RwEq (LoopSpace.inv p) (LoopSpace.inv q) := by
   simpa [LoopSpace.inv] using

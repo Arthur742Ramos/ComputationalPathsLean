@@ -44,10 +44,12 @@ export ConcreteTorusWinding (
 
 /-! The product classification is retained as explicit computational data. -/
 
+/-- Decoding the encoding of a class gives the class. -/
 noncomputable def roundTripPath (x : LoopQuot) :
     ComputationalPaths.Path (decode (encode x)) x :=
   ComputationalPaths.Path.stepChain (decode_encode x)
 
+/-- The reflexive path at `0`, composed with itself, is reflexive. -/
 noncomputable def productUnitRewrite :
     ComputationalPaths.Path.RwEq
       (ComputationalPaths.Path.trans
@@ -58,6 +60,7 @@ noncomputable def productUnitRewrite :
     (ComputationalPaths.Path.Step.trans_refl_right
       (ComputationalPaths.Path.refl 0))
 
+/-- The winding numbers classify the loops of the torus up to homotopy. -/
 structure Certificate where
   winding_standard : ∀ m n : ℤ, winding (standardLoop m n) = (m, n)
   standard_representative : ∀ γ : Loop,
@@ -65,6 +68,7 @@ structure Certificate where
   loop_equiv : LoopQuot ≃ (ℤ × ℤ)
   round_trip : ∀ x : LoopQuot, ComputationalPaths.Path (decode (encode x)) x
 
+/-- The proof of `Certificate`. -/
 noncomputable def certificate : Certificate where
   winding_standard := winding_standardLoop
   standard_representative := standardLoop_homotopic

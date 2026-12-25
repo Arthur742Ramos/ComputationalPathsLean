@@ -106,6 +106,7 @@ noncomputable def crossing_step (X Y : Obj) :
       (Q.crossingPath X Y) :=
   Path.Step.trans_refl_right (Q.crossingPath X Y)
 
+/-- The path `crossingPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def crossing_rweq (X Y : Obj) :
     RwEq
       (Path.trans
@@ -123,6 +124,7 @@ noncomputable def selfLoop_step (X : Obj) :
       (Q.selfLoopPath X) :=
   Path.Step.trans_refl_left (Q.selfLoopPath X)
 
+/-- The reflexive path, composed with `selfLoopPath`, reduces to `selfLoopPath`. -/
 noncomputable def selfLoop_rweq (X : Obj) :
     RwEq
       (Path.trans
@@ -137,6 +139,7 @@ noncomputable def feToEfPath (X : Obj) :
       (Q.tensor (Q.e1 (Q.f1 X)) (Q.shift X)) :=
   Path.trans (Q.feCancelPath X) (Q.efIntroPath X)
 
+/-- The path `feToEfPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def feToEf_rweq (X : Obj) :
     RwEq
       (Path.trans
@@ -145,12 +148,14 @@ noncomputable def feToEf_rweq (X : Obj) :
       (Q.feToEfPath X) :=
   rweq_cmpA_refl_right (Q.feToEfPath X)
 
+/-- The inverse of `crossingPath`, composed with it, is trivial. -/
 noncomputable def crossing_cancel_left (X Y : Obj) :
     RwEq
       (Path.trans (Path.symm (Q.crossingPath X Y)) (Q.crossingPath X Y))
       (Path.refl (Q.tensor (Q.f1 Y) (Q.e1 X))) :=
   rweq_cmpA_inv_left (Q.crossingPath X Y)
 
+/-- The path `crossingPath`, composed with its inverse, is trivial. -/
 noncomputable def crossing_cancel_right (X Y : Obj) :
     RwEq
       (Path.trans (Q.crossingPath X Y) (Path.symm (Q.crossingPath X Y)))
@@ -166,6 +171,7 @@ noncomputable def braidHexagon_step (X Y Z : Obj) :
       (Q.braidHexagonPath X Y Z) :=
   Path.Step.trans_refl_right (Q.braidHexagonPath X Y Z)
 
+/-- The path `braidHexagonPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def braidHexagon_rweq (X Y Z : Obj) :
     RwEq
       (Path.trans
@@ -174,6 +180,7 @@ noncomputable def braidHexagon_rweq (X Y Z : Obj) :
       (Q.braidHexagonPath X Y Z) :=
   rweq_of_step (Q.braidHexagon_step X Y Z)
 
+/-- The inverse of `feToEfPath`, composed with it, is trivial. -/
 noncomputable def feToEf_cancel_rweq (X : Obj) :
     RwEq
       (Path.trans

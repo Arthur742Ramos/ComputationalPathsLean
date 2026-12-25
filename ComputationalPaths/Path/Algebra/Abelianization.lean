@@ -1071,6 +1071,7 @@ theorem freeGroup_ab_left_inv {n : Nat} (v : IntPow n) :
   simp only [intPowToFreeGroupAb, intPowToFreeGroupAbAux, freeGroupAbToIntPow, freeGroupToIntPow]
   exact encode_decode_word n v
 
+/-- The exponent sums of the class with exponents `v` are `v`. -/
 noncomputable def freeGroup_ab_left_inv_path {n : Nat} (v : IntPow n) :
     Path (freeGroupAbToIntPow (intPowToFreeGroupAb v)) v :=
   Path.stepChain (freeGroup_ab_left_inv v)
@@ -1090,6 +1091,7 @@ theorem freeGroup_ab_right_inv {n : Nat} (x : FreeGroupAb n) :
       simp only [freeGroupAbToIntPow, freeGroupToIntPow, intPowToFreeGroupAb, intPowToFreeGroupAbAux]
       exact (decode_encode_word n w).symm
 
+/-- A class of the abelianized free group is determined by its exponent sums. -/
 noncomputable def freeGroup_ab_right_inv_path {n : Nat} (x : FreeGroupAb n) :
     Path (intPowToFreeGroupAb (freeGroupAbToIntPow x)) x :=
   Path.stepChain (freeGroup_ab_right_inv x)
