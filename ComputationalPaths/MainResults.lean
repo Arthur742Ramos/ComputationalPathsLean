@@ -280,6 +280,13 @@ main_result DependentPath.disc_family_loops uses [propext, Classical.choice, Quo
 main_result DependentPath.exists_connected_derivTerm uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.twoPathEquiv uses [propext, Classical.choice, Quot.sound]
 
+-- Without the triangle rule there are infinitely many closed paths from the trivial loop to itself,
+-- also without cells. So among these calculi the cells generate all paths between paths exactly in
+-- those with the triangle rule and without a triangle of its own for every term.
+main_result DependentPath.infinite_twoPath_of_not_triangle
+    uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.cells_generate_iff uses [propext, Classical.choice, Quot.sound]
+
 -- With the optional rule that types with a code are sets, the closed terms describe the presented
 -- groupoid completely, and paths between paths are unique, also between codes.
 main_result DependentPath.Families.Coherent.presented_groupoid

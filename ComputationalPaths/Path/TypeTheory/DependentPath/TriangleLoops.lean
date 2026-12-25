@@ -153,7 +153,8 @@ private theorem exists_one (hS : S.Triangle) (hS' : S.TriangleAll) (R : Relation
   have hβ := Derivable.fstBeta hB hB' h₁ h₂
   have hβ' := Derivable.sndBeta hB hB' h₁ h₂
   have hp : Silent R (Loops S v) (Tm.obsEta .base .base .base (.vertex v)
-      (.pair .base (.vertex v) (.vertex v))) (.refl (.vertex v)) := .const hη fun _ _ => rfl
+      (.pair .base (.vertex v) (.vertex v))) (.refl (.vertex v)) := .const hη fun W γ =>
+    DFunLike.congr_fun (Chain.eval_pairEta W hS _ _ _) γ
   have hr := Derivable.refl hB h₃
   have hz := Derivable.transport .nil hB hB' h₃ h₃ hr h₄
   have hj : Derivable R (tm [] (.jBeta (S := S) .base _ _) (.id .base _ _)) :=
@@ -176,6 +177,23 @@ private theorem exists_one (hS : S.Triangle) (hS' : S.TriangleAll) (R : Relation
   rw [w, w', neg_zero, zero_add, add_zero]
   exact one_zsmul _
 
+/-- The integer powers of a closed path from `refl v` to itself. -/
+theorem exists_zpow {t : Tm S} (ht : IsPath₂ R (.vertex v) (.vertex v) (quote S (.refl v))
+    (quote S (.refl v)) t) (n : ℤ) : ∃ s : Tm S, IsPath₂ R (.vertex v) (.vertex v)
+      (quote S (.refl v)) (quote S (.refl v)) s ∧
+        ∀ {K : Type u} [AddCommGroup K] (W : Chain.Weight S K), weight W s = n • weight W t := by
+  have hr : Derivable R (tm [] (.refl (.vertex v)) (Loops S v)) := ht.regular.2.id_inv.2.1
+  induction n with
+  | zero => exact ⟨.refl _, .refl loops_ok hr, fun W => (zero_zsmul _).symm⟩
+  | succ n ih =>
+      obtain ⟨s, hs, e'⟩ := ih
+      exact ⟨_, .trans .nil loops_ok hr hr hr hs ht, fun W => by
+        rw [weight_trans, e', add_zsmul, one_zsmul]⟩
+  | pred n ih =>
+      obtain ⟨s, hs, e'⟩ := ih
+      exact ⟨_, .trans .nil loops_ok hr hr hr hs (.symm .nil loops_ok hr hr ht), fun W => by
+        rw [weight_trans, weight_symm, e', sub_zsmul, one_zsmul]⟩
+
 /-- **The extra loops.**  In a calculus with a triangle for every term there is, for each integer
 `n`, a closed path from `refl v` to itself that uses the triangle `n` times.  The weights of
 relations do not matter: the path uses none. -/
@@ -184,21 +202,12 @@ theorem exists_extraLoop (hS : S.Triangle) (hS' : S.TriangleAll) (R : Relations 
       (quote S (.refl v)) t ∧
         ∀ {K : Type u} [AddCommGroup K] (W : Chain.Weight S K), weight W t = n • W.triangle := by
   obtain ⟨t, ht, e⟩ := exists_one hS hS' R v
-  have hr : Derivable R (tm [] (.refl (.vertex v)) (Loops S v)) := ht.regular.2.id_inv.2.1
-  induction n with
-  | zero => exact ⟨.refl _, .refl loops_ok hr, fun W => (zero_zsmul _).symm⟩
-  | succ n ih =>
-      obtain ⟨s, hs, e'⟩ := ih
-      exact ⟨_, .trans .nil loops_ok hr hr hr hs ht, fun W => by
-        rw [weight_trans, e, e', add_zsmul, one_zsmul]⟩
-  | pred n ih =>
-      obtain ⟨s, hs, e'⟩ := ih
-      exact ⟨_, .trans .nil loops_ok hr hr hr hs (.symm .nil loops_ok hr hr ht), fun W => by
-        rw [weight_trans, weight_symm, e, e', sub_zsmul, one_zsmul]⟩
+  obtain ⟨s, hs, e'⟩ := exists_zpow ht n
+  exact ⟨s, hs, fun W => by rw [e', e]⟩
 
 /-- One for each triangle for a term in the base, and nothing for relations. -/
 abbrev triangleWeight (S : Families.{u} G) : Chain.Weight S (ULift.{u} Int) :=
-  ⟨fun _ _ _ _ => 0, fun _ _ _ => 0, ⟨1⟩⟩
+  { rel := fun _ _ _ _ => 0, over := fun _ _ _ => 0, triangle := ⟨1⟩ }
 
 /-- **With a triangle for every term there are infinitely many closed paths from `refl v` to
 itself**, for all relations.  They are different up to connection. -/

@@ -45,6 +45,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.NoNewLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.NoNewLoopsFunctions
 import ComputationalPaths.Path.TypeTheory.DependentPath.OperationValues
 import ComputationalPaths.Path.TypeTheory.DependentPath.PairValue
+import ComputationalPaths.Path.TypeTheory.DependentPath.NoTriangle
 import ComputationalPaths.Path.TypeTheory.DependentPath.PathBicategory
 import ComputationalPaths.Path.TypeTheory.DependentPath.PathCells
 import ComputationalPaths.Path.TypeTheory.DependentPath.PathReading

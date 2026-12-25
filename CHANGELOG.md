@@ -58,6 +58,10 @@ it are in [`ERRATA.md`](ERRATA.md).
   and two of them are connected exactly when they use each cell equally often at each place
   (`connected_iff_cellUses`). Over an aspherical complex they are unique
   (`connected_of_aspherical`).
+- That theorem needs the triangle rule. Without it there are infinitely many closed paths from
+  `refl v` to itself, also without cells (`infinite_twoPath_of_not_triangle`), because the new loop
+  of `etaLoop_not_connected` can be exchanged with itself. So the condition is exact
+  (`cells_generate_iff`).
 - The points of a family need not form a set in that calculus. Over the disc, whose closed loops
   are all trivial, a family with one given point has a different loop at it for each integer
   (`disc_family_loops`).
