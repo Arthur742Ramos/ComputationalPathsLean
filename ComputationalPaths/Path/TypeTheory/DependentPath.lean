@@ -96,6 +96,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.RealisedFamilies
 import ComputationalPaths.Path.TypeTheory.DependentPath.Routes
 import ComputationalPaths.Path.TypeTheory.DependentPath.SetGroupoid
 import ComputationalPaths.Path.TypeTheory.DependentPath.SetRule
+import ComputationalPaths.Path.TypeTheory.DependentPath.ShapeModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.SoundRules
 import ComputationalPaths.Path.TypeTheory.DependentPath.Soundness
 import ComputationalPaths.Path.TypeTheory.DependentPath.SourceBeta
@@ -117,6 +118,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Typing
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniqueTypes
 import ComputationalPaths.Path.TypeTheory.DependentPath.Univalence
 import ComputationalPaths.Path.TypeTheory.DependentPath.Universe
+import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.ValueInduction
 import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRelations

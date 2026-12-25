@@ -126,6 +126,7 @@ has codes for families, identity types, and pairs and functions of these, but no
 | An example: over the projective plane, where `a · a` is trivial, the path `a · a · a` becomes `a` by the relation at the first two steps or at the last two. The two derivations have different counts, and their terms are not connected | [`TwoWays.uses_ne`, `TwoWays.cancel_not_connected`](ComputationalPaths/Path/TypeTheory/DependentPath/TwoWays.lean) |
 | The triangle rule for the pair `(x, y)` alone gives the triangle for every term in `x` and `y` | [`Connected.triangle`](ComputationalPaths/Path/TypeTheory/DependentPath/TriangleAll.lean) |
 | Equal derivations over a 2-complex have connected terms, in every calculus of this kind | [`connected_of_derivEq`](ComputationalPaths/Path/TypeTheory/DependentPath/DerivationsCoherent.lean) |
+| With a universe, and without functions and the rule for sets, the cells do not generate all closed paths between two base paths. `unpack (pack (unpack x))` becomes `unpack x` in two ways, no rule compares them, and they give infinitely many closed paths from `refl v` to itself at each vertex | [`not_cells_generate_of_universe`, `infinite_twoPath_of_universe`](ComputationalPaths/Path/TypeTheory/DependentPath/UniverseLoops.lean) |
 | With a separate rule for every term there would be infinitely many closed paths from `refl v` to itself at each vertex, even without relations | [`infinite_twoPath`](ComputationalPaths/Path/TypeTheory/DependentPath/TriangleLoops.lean) |
 
 **Higher structure.**
