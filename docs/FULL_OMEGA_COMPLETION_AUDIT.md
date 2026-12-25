@@ -27,7 +27,7 @@ asserted for the chosen endomorphism operad.
 | --- | --- |
 | Recursive globular carrier, all dimensions | `NativeTower.Cell`, `NativeTower.globular` in `NativeGlobularTower.lean` |
 | Raw objects, `Path`, and `RwEq`, with boundary preservation | `NativeWeakOmega.realizes : RealizesPathSkeleton ...` |
-| Free strict-category monad rather than an arbitrary pasting functor | `Pasting.StrictModel.freeForget_monad` in `GlobularPasting.lean`; the preceding strict presentation, free construction, and adjunction supply its definition bridge |
+| Free strict-category monad rather than an arbitrary pasting functor | `Pasting.StrictModel.freeForget_monad` in `GlobularPasting/StrictModel.lean`; the preceding strict presentation, free construction, and adjunction supply its definition bridge |
 | Lawful operadic substitution and units | `Endomorphism.operad`; `GlobularCollection.operadMonad` |
 | Actual cartesian arity monad map | `NormalizedContractibleOperad.arityMonadHom`, `arity_globular_pullback`, `arity_cartesian` |
 | Normalization at objects | `objectsEquiv`, natural in the input globular set |

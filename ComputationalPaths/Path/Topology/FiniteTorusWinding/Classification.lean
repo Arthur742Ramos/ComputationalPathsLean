@@ -1,0 +1,1125 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Topology.TopologicalWindingHomeomorph
+import ComputationalPaths.Path.Topology.QuotientFundamentalGroup
+import ComputationalPaths.Path.Topology.SemilocallySimplyConnected
+import Mathlib.Topology.Homotopy.Product
+import Mathlib.Topology.Algebra.ContinuousMonoidHom
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
+import Mathlib.Data.Nat.GCD.Prime
+
+/-!
+# Loops in the finite torus and their winding vectors
+
+The classes of loops in `(S¹)ⁿ` are `Fin n → ℤ`, as a topological group and at every base point.
+-/
+
+namespace ComputationalPaths
+namespace Path
+namespace GeometricTopology
+
+open Set Topology
+open scoped ContinuousMap Topology BigOperators
+
+noncomputable section
+
+namespace FiniteTorusWinding
+
+open ConcreteCircleWinding
+
+attribute [local instance] _root_.Path.Homotopic.setoid
+
+/-! The functorial quotient module keeps the fundamental-group instance local.
+We reuse that exact instance here so the multiplicative certificate below is
+definitionally the usual fundamental-group multiplication. -/
+noncomputable local instance functorialLoopQuotGroup
+    (X : Type*) [TopologicalSpace X] (x : X) :
+    Group (QuotientFundamentalGroup.LoopQuot X x) :=
+  QuotientFundamentalGroup.functorialLoopQuotGroup X x
+
+/-- The `n`-dimensional torus as a finite product of additive circles. -/
+abbrev Carrier (n : ℕ) : Type := Fin n → TopologicalCircle
+
+/-- The all-zero basepoint of the finite torus. -/
+noncomputable abbrev base (n : ℕ) : Carrier n := fun _ => 0
+
+/-- Genuine compact-open based loops in the finite torus. -/
+abbrev Loop (n : ℕ) : Type := _root_.Path (base n) (base n)
+
+/-- Projection of a finite-torus loop to one circle coordinate. -/
+noncomputable def coordinate {n : ℕ} (i : Fin n) (γ : Loop n) :
+    ConcreteCircleWinding.TopologicalLoop :=
+  γ.map (continuous_apply i)
+
+/-- Coordinatewise winding vector. -/
+noncomputable def winding {n : ℕ} (γ : Loop n) : Fin n → ℤ :=
+  fun i => windingPath (coordinate i γ)
+
+/-- A map of finite index sets induces the corresponding coordinate-selection
+map between finite tori. -/
+noncomputable def coordinateProjection {n m : ℕ} (f : Fin m → Fin n) :
+    C(Carrier n, Carrier m) :=
+  ⟨fun x j => x (f j), continuous_pi (fun j => continuous_apply (f j))⟩
+
+/-- Reindexing of integer winding vectors induced by a coordinate map. -/
+noncomputable def coordinateReindex {n m : ℕ} (f : Fin m → Fin n) :
+    (Fin n → ℤ) →+ (Fin m → ℤ) where
+  toFun z j := z (f j)
+  map_zero' := by ext j; rfl
+  map_add' z w := by ext j; rfl
+
+/-- Reindexing is a continuous additive morphism for the product topologies
+on the integer lattices. -/
+noncomputable def coordinateReindexContinuous {n m : ℕ} (f : Fin m → Fin n) :
+    (Fin n → ℤ) →ₜ+ (Fin m → ℤ) where
+  toAddMonoidHom := coordinateReindex f
+  continuous_toFun := by
+    apply continuous_pi
+    intro j
+    exact continuous_apply (f j)
+
+@[simp] theorem coordinateReindexContinuous_apply {n m : ℕ}
+    (f : Fin m → Fin n) (z : Fin n → ℤ) :
+    coordinateReindexContinuous f z = coordinateReindex f z :=
+  rfl
+
+/-- Lattice reindexing is contravariantly functorial. -/
+theorem coordinateReindex_comp {n m k : ℕ} (f : Fin m → Fin n)
+    (g : Fin k → Fin m) :
+    coordinateReindex (f ∘ g) =
+      (coordinateReindex g).comp (coordinateReindex f) := by
+  ext z j
+  rfl
+
+/-- Reindexing along the identity index map is the identity additive homomorphism. -/
+theorem coordinateReindex_id (n : ℕ) :
+    coordinateReindex (id : Fin n → Fin n) = AddMonoidHom.id (Fin n → ℤ) := by
+  ext z j
+  rfl
+
+/-- Continuous lattice reindexing is contravariantly functorial. -/
+theorem coordinateReindexContinuous_comp {n m k : ℕ} (f : Fin m → Fin n)
+    (g : Fin k → Fin m) :
+    coordinateReindexContinuous (f ∘ g) =
+      (coordinateReindexContinuous g).comp (coordinateReindexContinuous f) := by
+  ext z j
+  rfl
+
+/-- Continuous reindexing along the identity index map is the identity. -/
+theorem coordinateReindexContinuous_id (n : ℕ) :
+    coordinateReindexContinuous (id : Fin n → Fin n) =
+      ContinuousAddMonoidHom.id (Fin n → ℤ) := by
+  ext z j
+  rfl
+
+/-- A coordinate relabeling is a homeomorphism of finite tori. -/
+noncomputable def coordinateProjectionHomeomorph {n m : ℕ} (e : Fin m ≃ Fin n) :
+    Carrier n ≃ₜ Carrier m where
+  toFun := coordinateProjection e
+  invFun := coordinateProjection e.symm
+  left_inv x := by
+    ext j
+    simp [coordinateProjection]
+  right_inv x := by
+    ext j
+    simp [coordinateProjection]
+  continuous_toFun := (coordinateProjection e).continuous_toFun
+  continuous_invFun := (coordinateProjection e.symm).continuous_toFun
+
+/-- Coordinate relabeling homeomorphisms compose contravariantly. -/
+theorem coordinateProjectionHomeomorph_comp {n m k : ℕ} (e : Fin m ≃ Fin n)
+    (g : Fin k ≃ Fin m) :
+    coordinateProjectionHomeomorph (g.trans e) =
+      (coordinateProjectionHomeomorph e).trans
+        (coordinateProjectionHomeomorph g) := by
+  ext x j
+  rfl
+
+/-- Relabeling along the identity equivalence is the identity homeomorphism. -/
+theorem coordinateProjectionHomeomorph_refl (n : ℕ) :
+    coordinateProjectionHomeomorph (Equiv.refl (Fin n)) =
+      Homeomorph.refl (Carrier n) := by
+  ext x j
+  rfl
+
+/-- A bijective coordinate relabeling is a continuous additive equivalence of
+integer lattices. -/
+noncomputable def coordinateReindexContinuousEquiv {n m : ℕ} (e : Fin m ≃ Fin n) :
+    (Fin n → ℤ) ≃ₜ+ (Fin m → ℤ) where
+  toFun := coordinateReindex e
+  invFun := coordinateReindex e.symm
+  left_inv z := by
+    ext i
+    simp [coordinateReindex]
+  right_inv z := by
+    ext i
+    simp [coordinateReindex]
+  map_add' z w := by
+    ext i
+    rfl
+  continuous_toFun := (coordinateReindexContinuous e).continuous_toFun
+  continuous_invFun := (coordinateReindexContinuous e.symm).continuous_toFun
+
+/-- Continuous additive reindexing equivalences compose contravariantly. -/
+theorem coordinateReindexContinuousEquiv_comp {n m k : ℕ}
+    (e : Fin m ≃ Fin n) (g : Fin k ≃ Fin m) :
+    coordinateReindexContinuousEquiv (g.trans e) =
+      (coordinateReindexContinuousEquiv e).trans
+        (coordinateReindexContinuousEquiv g) := by
+  ext z j
+  rfl
+
+/-- Reindexing along the identity equivalence is the identity continuous
+additive equivalence. -/
+theorem coordinateReindexContinuousEquiv_refl (n : ℕ) :
+    coordinateReindexContinuousEquiv (Equiv.refl (Fin n)) =
+      ContinuousAddEquiv.refl (Fin n → ℤ) := by
+  ext z j
+  rfl
+
+/-- A surjective index map gives an injective reindexing of integer lattices. -/
+theorem coordinateReindex_injective_of_surjective {n m : ℕ}
+    (f : Fin m → Fin n) (hf : Function.Surjective f) :
+    Function.Injective (coordinateReindex f) := by
+  intro z w h
+  funext i
+  obtain ⟨j, rfl⟩ := hf i
+  exact congrFun h j
+
+/-- An injective index map gives a surjective reindexing of integer lattices;
+the missing coordinates are filled with zero. -/
+theorem coordinateReindex_surjective_of_injective {n m : ℕ}
+    (f : Fin m → Fin n) (hf : Function.Injective f) :
+    Function.Surjective (coordinateReindex f) := by
+  intro w
+  let z : Fin n → ℤ := Function.extend f w (fun _ => 0)
+  refine ⟨z, ?_⟩
+  funext j
+  exact Function.Injective.extend_apply hf w (fun _ => 0) j
+
+/-- Reindexing is injective exactly when the index map is surjective. -/
+theorem coordinateReindex_injective_iff_surjective {n m : ℕ}
+    (f : Fin m → Fin n) :
+    Function.Injective (coordinateReindex f) ↔ Function.Surjective f := by
+  constructor
+  · intro hinj
+    by_contra hsurj
+    simp only [Function.Surjective, not_forall, not_exists] at hsurj
+    obtain ⟨i, hi⟩ := hsurj
+    let z : Fin n → ℤ := fun l => if l = i then 1 else 0
+    have hz : coordinateReindex f z = coordinateReindex f 0 := by
+      funext j
+      have hne : f j ≠ i := hi j
+      simp [coordinateReindex, z, hne]
+    have hz' := hinj hz
+    have hi0 := congrFun hz' i
+    simp [z] at hi0
+  · exact coordinateReindex_injective_of_surjective f
+
+/-- Reindexing is surjective exactly when the index map is injective. -/
+theorem coordinateReindex_surjective_iff_injective {n m : ℕ}
+    (f : Fin m → Fin n) :
+    Function.Surjective (coordinateReindex f) ↔ Function.Injective f := by
+  constructor
+  · intro hsurj j k hfjk
+    by_contra hne
+    let w : Fin m → ℤ := fun l => if l = k then 1 else 0
+    obtain ⟨z, hz⟩ := hsurj w
+    have hzw : w j = w k := by
+      calc
+        w j = z (f j) := by
+          simpa [coordinateReindex] using (congrFun hz j).symm
+        _ = z (f k) := by rw [hfjk]
+        _ = w k := by simpa [coordinateReindex] using congrFun hz k
+    have hjw : w j = 0 := by simp [w, hne]
+    have hkw : w k = 1 := by simp [w]
+    rw [hjw, hkw] at hzw
+    norm_num at hzw
+  · exact coordinateReindex_surjective_of_injective f
+
+/-- The image of a lattice reindexing consists exactly of vectors constant on
+the fibers of its index map. -/
+theorem coordinateReindex_mem_range_iff {n m : ℕ} (f : Fin m → Fin n)
+    (w : Fin m → ℤ) :
+    w ∈ Set.range (coordinateReindex f) ↔
+      ∀ ⦃j k : Fin m⦄, f j = f k → w j = w k := by
+  constructor
+  · rintro ⟨z, rfl⟩ j k h
+    simp [coordinateReindex, h]
+  · intro h
+    let z : Fin n → ℤ := Function.extend f w (fun _ => 0)
+    refine ⟨z, ?_⟩
+    funext j
+    have hfactor : Function.FactorsThrough w f := by
+      intro a b hab
+      exact h hab
+    exact hfactor.extend_apply (fun _ => 0) j
+
+/-- A lattice vector lies in the kernel of reindexing exactly when it
+vanishes on the image of the index map. -/
+theorem coordinateReindex_eq_zero_iff {n m : ℕ} (f : Fin m → Fin n)
+    (z : Fin n → ℤ) :
+    coordinateReindex f z = 0 ↔
+      ∀ i ∈ Set.range f, z i = 0 := by
+  constructor
+  · intro h i hi
+    obtain ⟨j, rfl⟩ := hi
+    have hj := congrFun h j
+    simpa [coordinateReindex] using hj
+  · intro h
+    funext j
+    exact h (f j) ⟨j, rfl⟩
+
+/-- Coordinate-selection maps respect composition of index maps. -/
+theorem coordinateProjection_comp {n m k : ℕ} (f : Fin m → Fin n)
+    (g : Fin k → Fin m) :
+    (coordinateProjection (n := m) (m := k) g).comp
+        (coordinateProjection (n := n) (m := m) f) =
+      coordinateProjection (n := n) (m := k) (f ∘ g) := by
+  ext x j
+  rfl
+
+/-- Selecting coordinates along the identity index map is the identity map. -/
+theorem coordinateProjection_id (n : ℕ) :
+    coordinateProjection (id : Fin n → Fin n) = ContinuousMap.id (Carrier n) := by
+  ext x j
+  rfl
+
+/-- A surjective index map gives an injective coordinate map of finite tori. -/
+theorem coordinateProjection_injective_of_surjective {n m : ℕ}
+    (f : Fin m → Fin n) (hf : Function.Surjective f) :
+    Function.Injective (coordinateProjection f) := by
+  intro x y h
+  funext i
+  obtain ⟨j, rfl⟩ := hf i
+  exact congrFun h j
+
+/-- An injective index map gives a surjective coordinate map of finite tori;
+the missing coordinates can be filled with the zero circle point. -/
+theorem coordinateProjection_surjective_of_injective {n m : ℕ}
+    (f : Fin m → Fin n) (hf : Function.Injective f) :
+    Function.Surjective (coordinateProjection f) := by
+  intro x
+  let z : Carrier n := fun i => Function.extend f x (fun _ => 0) i
+  refine ⟨z, ?_⟩
+  funext j
+  exact Function.Injective.extend_apply hf x (fun _ => 0) j
+
+/-- A coordinate map of finite tori is injective exactly when its index map is
+surjective. -/
+theorem coordinateProjection_injective_iff_surjective {n m : ℕ}
+    (f : Fin m → Fin n) :
+    Function.Injective (coordinateProjection f) ↔ Function.Surjective f := by
+  constructor
+  · intro hinj
+    by_contra hsurj
+    simp only [Function.Surjective, not_forall, not_exists] at hsurj
+    obtain ⟨i, hi⟩ := hsurj
+    let a : TopologicalCircle := circleCover 0
+    let b : TopologicalCircle := circleCover (cut 0)
+    have hab : a ≠ b := by
+      change circleCover 0 ≠ circleCover (cut 0)
+      exact circleCover_ne_cut 0
+    let x : Carrier n := fun l => if l = i then a else b
+    let y : Carrier n := fun _ => b
+    have hxy : coordinateProjection f x = coordinateProjection f y := by
+      funext j
+      have hne : f j ≠ i := hi j
+      simp [coordinateProjection, x, y, hne]
+    have hxy' := hinj hxy
+    have hi0 := congrFun hxy' i
+    have hab' : a = b := by simpa [x, y] using hi0
+    exact hab hab'
+  · exact coordinateProjection_injective_of_surjective f
+
+/-- A coordinate map of finite tori is surjective exactly when its index map
+is injective. -/
+theorem coordinateProjection_surjective_iff_injective {n m : ℕ}
+    (f : Fin m → Fin n) :
+    Function.Surjective (coordinateProjection f) ↔ Function.Injective f := by
+  constructor
+  · intro hsurj j k hfjk
+    by_contra hne
+    let a : TopologicalCircle := circleCover 0
+    let b : TopologicalCircle := circleCover (cut 0)
+    have hab : a ≠ b := by
+      change circleCover 0 ≠ circleCover (cut 0)
+      exact circleCover_ne_cut 0
+    let x : Carrier m := fun l => if l = k then a else b
+    obtain ⟨z, hz⟩ := hsurj x
+    have hxjk : x j = x k := by
+      calc
+        x j = z (f j) := by
+          simpa [coordinateProjection] using (congrFun hz j).symm
+        _ = z (f k) := by rw [hfjk]
+        _ = x k := by simpa [coordinateProjection] using congrFun hz k
+    have hjx : x j = b := by simp [x, hne]
+    have hkx : x k = a := by simp [x]
+    rw [hjx, hkx] at hxjk
+    exact hab hxjk.symm
+  · exact coordinateProjection_surjective_of_injective f
+
+/-- Winding vectors are natural under coordinate selection: the induced loop
+map simply reindexes the vector. -/
+theorem winding_coordinateProjection {n m : ℕ} (f : Fin m → Fin n)
+    (γ : Loop n) :
+    winding (γ.map (coordinateProjection f).continuous) =
+      fun j => winding γ (f j) := by
+  funext j
+  change windingPath
+      (coordinate j (γ.map (coordinateProjection f).continuous)) =
+    windingPath (coordinate (f j) γ)
+  congr 1
+
+/-- The standard loop with a prescribed integer winding in each coordinate. -/
+noncomputable def standardLoop {n : ℕ} (z : Fin n → ℤ) : Loop n :=
+  _root_.Path.pi (fun i => ConcreteCircleWinding.standardLoop (z i))
+
+@[simp] theorem coordinate_standardLoop {n : ℕ} (z : Fin n → ℤ) (i : Fin n) :
+    coordinate i (standardLoop z) = ConcreteCircleWinding.standardLoop (z i) := by
+  apply _root_.Path.ext
+  funext t
+  rfl
+
+/-- Standard representatives are preserved by coordinate selection. -/
+theorem standardLoop_coordinateProjection {n m : ℕ} (f : Fin m → Fin n)
+    (z : Fin n → ℤ) :
+    (standardLoop z).map (coordinateProjection f).continuous =
+      standardLoop (fun j => z (f j)) := by
+  apply _root_.Path.ext
+  funext t
+  funext j
+  rfl
+
+@[simp] theorem winding_standardLoop {n : ℕ} (z : Fin n → ℤ) :
+    winding (standardLoop z) = z := by
+  funext i
+  simp [winding]
+
+theorem winding_eq_of_homotopic {n : ℕ} {γ δ : Loop n}
+    (h : γ.Homotopic δ) : winding γ = winding δ := by
+  funext i
+  exact windingPath_eq_of_homotopic (h.map ⟨_, continuous_apply i⟩)
+
+theorem coordinate_pi_eq (γ : Loop n) :
+    _root_.Path.pi (fun i => coordinate i γ) = γ := by
+  apply _root_.Path.ext
+  funext t
+  funext i
+  rfl
+
+/-- Every finite-torus loop is endpoint-fixed homotopic to the coordinatewise
+standard loop selected by its winding vector. -/
+theorem standardLoop_homotopic {n : ℕ} (γ : Loop n) :
+    (standardLoop (winding γ)).Homotopic γ := by
+  have hcoord : ∀ i, (ConcreteCircleWinding.standardLoop (winding γ i)).Homotopic
+      (coordinate i γ) := fun i => ConcreteCircleWinding.standardLoop_homotopic _
+  have hpi :
+      (_root_.Path.pi
+        (fun i => ConcreteCircleWinding.standardLoop (winding γ i))).Homotopic
+        (_root_.Path.pi (fun i => coordinate i γ)) := by
+    refine ⟨_root_.Path.Homotopic.piHomotopy _ _ (fun i => ?_)⟩
+    exact Classical.choice (hcoord i)
+  simpa only [standardLoop, coordinate_pi_eq] using hpi
+
+/-- Coordinate winding is a complete invariant of based finite-torus loops. -/
+theorem homotopic_iff_winding_eq {n : ℕ} (γ δ : Loop n) :
+    γ.Homotopic δ ↔ winding γ = winding δ := by
+  constructor
+  · exact winding_eq_of_homotopic
+  · intro h
+    exact (standardLoop_homotopic γ).symm.trans (h ▸ standardLoop_homotopic δ)
+
+theorem coordinate_trans {n : ℕ} (i : Fin n) (γ δ : Loop n) :
+    coordinate i (γ.trans δ) = (coordinate i γ).trans (coordinate i δ) := by
+  exact _root_.Path.map_trans γ δ (continuous_apply i)
+
+theorem winding_trans {n : ℕ} (γ δ : Loop n) :
+    winding (γ.trans δ) = winding γ + winding δ := by
+  funext i
+  change windingPath (coordinate i (γ.trans δ)) = _
+  rw [coordinate_trans, windingPath_trans]
+  rfl
+
+theorem winding_identity {n : ℕ} :
+    winding (_root_.Path.refl (base n)) = 0 := by
+  funext i
+  change windingPath (coordinate i (_root_.Path.refl (base n))) = 0
+  rw [show coordinate i (_root_.Path.refl (base n)) =
+      _root_.Path.refl (0 : TopologicalCircle) by
+    apply _root_.Path.ext
+    funext t
+    rfl]
+  exact windingPath_refl
+
+/-- Based finite-torus loop classes. -/
+abbrev LoopQuot (n : ℕ) : Type :=
+  _root_.Path.Homotopic.Quotient (base n) (base n)
+
+/-- Coordinate selection on based loop classes, with the target basepoint
+cast made explicit.  The cast is definitionally along the zero basepoint. -/
+noncomputable def coordinateProjectionQuotientMap {n m : ℕ}
+    (f : Fin m → Fin n) : LoopQuot n → LoopQuot m :=
+  fun q =>
+    (_root_.Path.Homotopic.Quotient.map q (coordinateProjection f)).cast
+      (by rfl) (by rfl)
+
+/-- Winding descended to loop homotopy classes. -/
+noncomputable def encode {n : ℕ} : LoopQuot n → Fin n → ℤ :=
+  Quotient.lift winding (fun _ _ h => winding_eq_of_homotopic h)
+
+/-- The quotient winding classifier commutes with every coordinate-selection
+map of finite tori. -/
+theorem encode_coordinateProjection {n m : ℕ} (f : Fin m → Fin n)
+    (q : LoopQuot n) :
+    encode
+        (_root_.Path.Homotopic.Quotient.map q (coordinateProjection f)) =
+      fun j => encode q (f j) := by
+  induction q using _root_.Path.Homotopic.Quotient.ind with
+  | mk γ =>
+    change winding (γ.map (coordinateProjection f).continuous) =
+      fun j => winding γ (f j)
+    exact winding_coordinateProjection f γ
+
+/-- The typed quotient map is classified by the same lattice reindexing. -/
+theorem encode_coordinateProjectionQuotientMap {n m : ℕ}
+    (f : Fin m → Fin n) (q : LoopQuot n) :
+    encode (coordinateProjectionQuotientMap f q) =
+      coordinateReindex f (encode q) := by
+  induction q using _root_.Path.Homotopic.Quotient.ind with
+  | mk γ =>
+    change winding (γ.map (coordinateProjection f).continuous) =
+      coordinateReindex f (winding γ)
+    exact winding_coordinateProjection f γ
+
+/-- Standard loop class for an integer vector. -/
+noncomputable def decode {n : ℕ} (z : Fin n → ℤ) : LoopQuot n :=
+  Quotient.mk' (standardLoop z)
+
+/-- The explicit quotient representatives are natural in the same way as the
+    winding classifier: selecting coordinates reindexes the lattice vector. -/
+theorem decode_coordinateProjection {n m : ℕ} (f : Fin m → Fin n)
+    (z : Fin n → ℤ) :
+    _root_.Path.Homotopic.Quotient.map (decode z) (coordinateProjection f) =
+      decode (fun j => z (f j)) := by
+  change Quotient.mk'
+      ((standardLoop z).map (coordinateProjection f).continuous) =
+    Quotient.mk' (standardLoop (fun j => z (f j)))
+  rw [standardLoop_coordinateProjection]
+  rfl
+
+@[simp] theorem encode_decode {n : ℕ} (z : Fin n → ℤ) :
+    encode (decode z) = z :=
+  winding_standardLoop z
+
+theorem decode_encode {n : ℕ} (x : LoopQuot n) : decode (encode x) = x := by
+  refine Quotient.inductionOn x ?_
+  intro γ
+  exact Quotient.sound (standardLoop_homotopic γ)
+
+/-- Algebraic classification of finite-torus loop classes. -/
+noncomputable def equivIntVector (n : ℕ) : LoopQuot n ≃ (Fin n → ℤ) where
+  toFun := encode
+  invFun := decode
+  left_inv := decode_encode
+  right_inv := encode_decode
+
+/-- Typed quotient coordinate maps compose contravariantly. -/
+theorem coordinateProjectionQuotientMap_comp {n m k : ℕ}
+    (f : Fin m → Fin n) (g : Fin k → Fin m) (q : LoopQuot n) :
+    coordinateProjectionQuotientMap g (coordinateProjectionQuotientMap f q) =
+      coordinateProjectionQuotientMap (f ∘ g) q := by
+  apply (equivIntVector k).injective
+  change encode (coordinateProjectionQuotientMap g
+      (coordinateProjectionQuotientMap f q)) =
+    encode (coordinateProjectionQuotientMap (f ∘ g) q)
+  rw [encode_coordinateProjectionQuotientMap,
+    encode_coordinateProjectionQuotientMap,
+    encode_coordinateProjectionQuotientMap]
+  rfl
+
+/-- Typed quotient coordinate selection along the identity is the identity. -/
+theorem coordinateProjectionQuotientMap_id {n : ℕ} (q : LoopQuot n) :
+    coordinateProjectionQuotientMap (id : Fin n → Fin n) q = q := by
+  apply (equivIntVector n).injective
+  change encode (coordinateProjectionQuotientMap (id : Fin n → Fin n) q) =
+    encode q
+  rw [encode_coordinateProjectionQuotientMap]
+  rw [coordinateReindex_id]
+  rfl
+
+/-- A surjective index map induces an injective map on finite-torus loop
+classes. -/
+theorem coordinateProjectionQuotientMap_injective_of_surjective
+    {n m : ℕ} (f : Fin m → Fin n) (hf : Function.Surjective f) :
+    Function.Injective (coordinateProjectionQuotientMap f) := by
+  intro q r hqr
+  apply (equivIntVector n).injective
+  apply coordinateReindex_injective_of_surjective f hf
+  change coordinateReindex f (encode q) = coordinateReindex f (encode r)
+  rw [← encode_coordinateProjectionQuotientMap,
+    ← encode_coordinateProjectionQuotientMap, hqr]
+
+/-- An injective index map induces a surjective map on finite-torus loop
+classes. -/
+theorem coordinateProjectionQuotientMap_surjective_of_injective
+    {n m : ℕ} (f : Fin m → Fin n) (hf : Function.Injective f) :
+    Function.Surjective (coordinateProjectionQuotientMap f) := by
+  intro q
+  obtain ⟨z, hz⟩ := coordinateReindex_surjective_of_injective f hf (encode q)
+  refine ⟨decode z, ?_⟩
+  apply (equivIntVector m).injective
+  change encode (coordinateProjectionQuotientMap f (decode z)) = encode q
+  rw [encode_coordinateProjectionQuotientMap, encode_decode, hz]
+
+/-- A typed quotient coordinate map is injective exactly when its index map is
+surjective. -/
+theorem coordinateProjectionQuotientMap_injective_iff_surjective
+    {n m : ℕ} (f : Fin m → Fin n) :
+    Function.Injective (coordinateProjectionQuotientMap f) ↔
+      Function.Surjective f := by
+  constructor
+  · intro h
+    apply (coordinateReindex_injective_iff_surjective f).mp
+    intro z w hzw
+    have hmap : coordinateProjectionQuotientMap f (decode z) =
+        coordinateProjectionQuotientMap f (decode w) := by
+      apply (equivIntVector m).injective
+      change encode (coordinateProjectionQuotientMap f (decode z)) =
+        encode (coordinateProjectionQuotientMap f (decode w))
+      rw [encode_coordinateProjectionQuotientMap,
+        encode_coordinateProjectionQuotientMap, encode_decode,
+        encode_decode, hzw]
+    have hdec := h hmap
+    have henc := congrArg (fun q => encode q) hdec
+    simpa only [encode_decode] using henc
+  · exact coordinateProjectionQuotientMap_injective_of_surjective f
+
+/-- A typed quotient coordinate map is surjective exactly when its index map
+is injective. -/
+theorem coordinateProjectionQuotientMap_surjective_iff_injective
+    {n m : ℕ} (f : Fin m → Fin n) :
+    Function.Surjective (coordinateProjectionQuotientMap f) ↔
+      Function.Injective f := by
+  constructor
+  · intro h
+    apply (coordinateReindex_surjective_iff_injective f).mp
+    intro w
+    obtain ⟨q, hq⟩ := h (decode w)
+    have henc := congrArg (fun q => encode q) hq
+    rw [encode_coordinateProjectionQuotientMap, encode_decode] at henc
+    exact ⟨encode q, henc⟩
+  · exact coordinateProjectionQuotientMap_surjective_of_injective f
+
+/-- The image of the typed quotient map is exactly the set of classes whose
+winding vectors are constant on the fibers of the index map. -/
+theorem coordinateProjectionQuotientMap_mem_range_iff
+    {n m : ℕ} (f : Fin m → Fin n) (q : LoopQuot m) :
+    q ∈ Set.range (coordinateProjectionQuotientMap f) ↔
+      ∀ ⦃j k : Fin m⦄, f j = f k → encode q j = encode q k := by
+  constructor
+  · rintro ⟨p, rfl⟩ j k h
+    rw [encode_coordinateProjectionQuotientMap]
+    simp [coordinateReindex, h]
+  · intro h
+    obtain ⟨z, hz⟩ := (coordinateReindex_mem_range_iff f (encode q)).mpr h
+    refine ⟨decode z, ?_⟩
+    apply (equivIntVector m).injective
+    change encode (coordinateProjectionQuotientMap f (decode z)) = encode q
+    rw [encode_coordinateProjectionQuotientMap, encode_decode, hz]
+
+/-- The additive-group structure transported from the integer winding lattice. -/
+noncomputable instance loopQuotAddGroup (n : ℕ) : AddGroup (LoopQuot n) :=
+  (equivIntVector n).addGroup
+
+/-- Winding as an additive equivalence. -/
+noncomputable def loopQuotAddEquivIntVector (n : ℕ) :
+    LoopQuot n ≃+ (Fin n → ℤ) where
+  toEquiv := equivIntVector n
+  map_add' x y := by
+    change encode (decode (encode x + encode y)) = encode x + encode y
+    exact encode_decode _
+
+theorem encode_trans {n : ℕ} (x y : LoopQuot n) :
+    encode (_root_.Path.Homotopic.Quotient.trans x y) = encode x + encode y := by
+  induction x using Quotient.ind with
+  | _ γ =>
+      induction y using Quotient.ind with
+      | _ δ => exact winding_trans γ δ
+
+/-- Under the transported additive structure, addition is exactly
+concatenation of loop homotopy classes. -/
+theorem quotientTrans_eq_add {n : ℕ} (x y : LoopQuot n) :
+    _root_.Path.Homotopic.Quotient.trans x y = x + y := by
+  apply (equivIntVector n).injective
+  change encode (_root_.Path.Homotopic.Quotient.trans x y) = encode (x + y)
+  rw [encode_trans]
+  exact (loopQuotAddEquivIntVector n).map_add x y |>.symm
+
+/-- Typed quotient coordinate selection preserves the zero loop class. -/
+theorem coordinateProjectionQuotientMap_map_zero {n m : ℕ}
+    (f : Fin m → Fin n) :
+    coordinateProjectionQuotientMap f (0 : LoopQuot n) = (0 : LoopQuot m) := by
+  apply (equivIntVector m).injective
+  change encode (coordinateProjectionQuotientMap f (0 : LoopQuot n)) =
+    encode (0 : LoopQuot m)
+  rw [encode_coordinateProjectionQuotientMap]
+  have hn : encode (0 : LoopQuot n) = 0 :=
+    (loopQuotAddEquivIntVector n).map_zero
+  have hm : encode (0 : LoopQuot m) = 0 :=
+    (loopQuotAddEquivIntVector m).map_zero
+  rw [hn, hm]
+  rfl
+
+/-- Typed quotient coordinate selection preserves concatenation/addition. -/
+theorem coordinateProjectionQuotientMap_map_add {n m : ℕ}
+    (f : Fin m → Fin n) (x y : LoopQuot n) :
+    coordinateProjectionQuotientMap f (x + y) =
+      coordinateProjectionQuotientMap f x + coordinateProjectionQuotientMap f y := by
+  apply (equivIntVector m).injective
+  change encode (coordinateProjectionQuotientMap f (x + y)) =
+    encode (coordinateProjectionQuotientMap f x + coordinateProjectionQuotientMap f y)
+  rw [encode_coordinateProjectionQuotientMap]
+  have hxy : encode (x + y) = encode x + encode y :=
+    (loopQuotAddEquivIntVector n).map_add x y
+  have hmap :
+      encode (coordinateProjectionQuotientMap f x +
+        coordinateProjectionQuotientMap f y) =
+        encode (coordinateProjectionQuotientMap f x) +
+          encode (coordinateProjectionQuotientMap f y) :=
+    (loopQuotAddEquivIntVector m).map_add _ _
+  rw [hxy, hmap, encode_coordinateProjectionQuotientMap,
+    encode_coordinateProjectionQuotientMap]
+  rfl
+
+/-- The typed quotient coordinate map is a homomorphism of the transported
+integer-winding additive groups. -/
+noncomputable def coordinateProjectionQuotientAddHom {n m : ℕ}
+    (f : Fin m → Fin n) : LoopQuot n →+ LoopQuot m where
+  toFun := coordinateProjectionQuotientMap f
+  map_zero' := coordinateProjectionQuotientMap_map_zero f
+  map_add' := coordinateProjectionQuotientMap_map_add f
+
+@[simp] theorem coordinateProjectionQuotientAddHom_apply {n m : ℕ}
+    (f : Fin m → Fin n) (q : LoopQuot n) :
+    coordinateProjectionQuotientAddHom f q =
+      coordinateProjectionQuotientMap f q :=
+  rfl
+
+/-- The quotient additive maps satisfy the same contravariant composition law. -/
+theorem coordinateProjectionQuotientAddHom_comp {n m k : ℕ}
+    (f : Fin m → Fin n) (g : Fin k → Fin m) :
+    coordinateProjectionQuotientAddHom (f ∘ g) =
+      (coordinateProjectionQuotientAddHom g).comp
+        (coordinateProjectionQuotientAddHom f) := by
+  ext q
+  exact (coordinateProjectionQuotientMap_comp f g q).symm
+
+/-- The quotient additive map associated to the identity index map is the
+identity homomorphism. -/
+theorem coordinateProjectionQuotientAddHom_id (n : ℕ) :
+    coordinateProjectionQuotientAddHom (id : Fin n → Fin n) =
+      AddMonoidHom.id (LoopQuot n) := by
+  ext q
+  exact coordinateProjectionQuotientMap_id q
+
+/-- The quotient coordinate map has the same exact kernel description as its
+lattice classifier. -/
+theorem coordinateProjectionQuotientMap_eq_zero_iff {n m : ℕ}
+    (f : Fin m → Fin n) (q : LoopQuot n) :
+    coordinateProjectionQuotientMap f q = (0 : LoopQuot m) ↔
+      ∀ i ∈ Set.range f, encode q i = 0 := by
+  constructor
+  · intro h i hi
+    obtain ⟨j, rfl⟩ := hi
+    have hm : encode (0 : LoopQuot m) = 0 :=
+      (loopQuotAddEquivIntVector m).map_zero
+    have henc := congrArg (fun q => encode q) h
+    rw [hm] at henc
+    have hj := congrFun henc j
+    rw [encode_coordinateProjectionQuotientMap] at hj
+    change encode q (f j) = 0 at hj
+    exact hj
+  · intro h
+    apply (equivIntVector m).injective
+    change encode (coordinateProjectionQuotientMap f q) = encode (0 : LoopQuot m)
+    rw [encode_coordinateProjectionQuotientMap]
+    have hm : encode (0 : LoopQuot m) = 0 :=
+      (loopQuotAddEquivIntVector m).map_zero
+    rw [hm]
+    exact (coordinateReindex_eq_zero_iff f (encode q)).mpr h
+
+/-- Membership in the additive kernel is equivalent to the exact vanishing
+condition on the image coordinates. -/
+theorem coordinateProjectionQuotientAddHom_mem_ker_iff {n m : ℕ}
+    (f : Fin m → Fin n) (q : LoopQuot n) :
+    q ∈ (coordinateProjectionQuotientAddHom f).ker ↔
+      ∀ i ∈ Set.range f, encode q i = 0 := by
+  change coordinateProjectionQuotientMap f q = (0 : LoopQuot m) ↔ _
+  exact coordinateProjectionQuotientMap_eq_zero_iff f q
+
+/-- The ordinary final quotient topology on finite-torus loop classes. -/
+noncomputable instance loopQuotTopologicalSpace (n : ℕ) :
+    TopologicalSpace (LoopQuot n) :=
+  TopologicalSpace.coinduced (Quotient.mk' : Loop n → LoopQuot n) inferInstance
+
+theorem continuous_coordinate {n : ℕ} (i : Fin n) :
+    Continuous (coordinate i : Loop n → ConcreteCircleWinding.TopologicalLoop) := by
+  apply continuous_induced_rng.2
+  exact (ContinuousMap.continuous_postcomp ⟨_, continuous_apply i⟩).comp
+    continuous_induced_dom
+
+/-- Coordinate winding is continuous into the discrete integer-vector space. -/
+theorem continuous_winding {n : ℕ} :
+    Continuous (winding : Loop n → Fin n → ℤ) := by
+  apply continuous_pi
+  intro i
+  exact ConcreteCircleWinding.continuous_windingPath.comp (continuous_coordinate i)
+
+theorem continuous_encode {n : ℕ} :
+    Continuous (encode : LoopQuot n → Fin n → ℤ) := by
+  apply Continuous.quotient_lift
+  exact continuous_winding
+
+/-- The null-homotopy class is open in the compact-open finite-torus loop
+space.  This is the exact hypothesis in the general quotient-topological
+fundamental-group discreteness criterion. -/
+theorem isOpen_nullHomotopyClass (n : ℕ) :
+    IsOpen
+      (QuotientFundamentalGroup.nullHomotopyClass (Carrier n) (base n)) := by
+  have hopen :
+      IsOpen (winding ⁻¹' ({0} : Set (Fin n → ℤ))) :=
+    (isOpen_discrete _).preimage continuous_winding
+  convert hopen using 1
+  ext γ
+  change γ.Homotopic (_root_.Path.refl (base n)) ↔ winding γ = 0
+  rw [homotopic_iff_winding_eq, winding_identity]
+
+/-- Finite-torus winding as a continuous complete invariant. -/
+noncomputable def windingCompleteInvariant (n : ℕ) :
+    ContinuousCompleteInvariant (Loop n) (LoopQuot n) (Fin n → ℤ) where
+  quotient := Quotient.mk'
+  quotient_isQuotientMap := isQuotientMap_quotient_mk'
+  invariant := winding
+  classifier := equivIntVector n
+  classifier_quotient := rfl
+  invariant_continuous := continuous_winding
+
+/-- The finite-torus loop quotient is discrete. -/
+noncomputable instance loopQuotDiscreteTopology (n : ℕ) :
+    DiscreteTopology (LoopQuot n) :=
+  QuotientFundamentalGroup.quotientDiscreteTopology
+    (Carrier n) (base n) (isOpen_nullHomotopyClass n)
+
+/-- Typed quotient coordinate selection is a continuous additive map for the
+discrete quotient topologies. -/
+noncomputable def coordinateProjectionQuotientContinuousAddHom {n m : ℕ}
+    (f : Fin m → Fin n) : LoopQuot n →ₜ+ LoopQuot m where
+  toAddMonoidHom := coordinateProjectionQuotientAddHom f
+  continuous_toFun := continuous_of_discreteTopology
+
+@[simp] theorem coordinateProjectionQuotientContinuousAddHom_apply
+    {n m : ℕ} (f : Fin m → Fin n) (q : LoopQuot n) :
+    coordinateProjectionQuotientContinuousAddHom f q =
+      coordinateProjectionQuotientMap f q :=
+  rfl
+
+/-- The continuous quotient additive maps inherit contravariant composition. -/
+theorem coordinateProjectionQuotientContinuousAddHom_comp
+    {n m k : ℕ} (f : Fin m → Fin n) (g : Fin k → Fin m) :
+    coordinateProjectionQuotientContinuousAddHom (f ∘ g) =
+      (coordinateProjectionQuotientContinuousAddHom g).comp
+        (coordinateProjectionQuotientContinuousAddHom f) := by
+  ext q
+  exact (coordinateProjectionQuotientMap_comp f g q).symm
+
+/-- The continuous quotient additive map associated to the identity is the
+identity continuous homomorphism. -/
+theorem coordinateProjectionQuotientContinuousAddHom_id (n : ℕ) :
+    coordinateProjectionQuotientContinuousAddHom (id : Fin n → Fin n) =
+      ContinuousAddMonoidHom.id (LoopQuot n) := by
+  ext q
+  exact coordinateProjectionQuotientMap_id q
+
+/-- Every based quotient fundamental group of a finite torus is discrete.
+The zero-basepoint classification is transported to an arbitrary point along
+the explicit path supplied by path-connectedness of the indexed product. -/
+theorem loopQuotDiscreteTopology_at (n : ℕ) (x : Carrier n) :
+    DiscreteTopology
+      (QuotientFundamentalGroup.LoopQuot (Carrier n) x) := by
+  let p : _root_.Path (base n) x := PathConnectedSpace.somePath (base n) x
+  have hbase : DiscreteTopology (LoopQuot n) := loopQuotDiscreteTopology n
+  have hpath := QuotientFundamentalGroup.quotientDiscreteTopology_iff_of_path p
+  exact hpath.mp hbase
+
+/-- Finite-dimensional tori are semilocally simply connected at every point,
+as witnessed by the discrete quotient criterion. -/
+theorem semilocallySimplyConnected (n : ℕ) :
+    QuotientFundamentalGroup.SemilocallySimplyConnected (Carrier n) := by
+  intro x
+  let : DiscreteTopology
+      (QuotientFundamentalGroup.LoopQuot (Carrier n) x) :=
+    loopQuotDiscreteTopology_at n x
+  exact QuotientFundamentalGroup.semilocallySimplyConnectedAt_of_discreteTopology
+    (Carrier n) x
+
+/-- The quotient-topological fundamental group of `(S¹)ⁿ` is homeomorphic to
+the discrete integer lattice `ℤⁿ`. -/
+noncomputable def loopQuotHomeomorphIntVector (n : ℕ) :
+    LoopQuot n ≃ₜ (Fin n → ℤ) :=
+  (windingCompleteInvariant n).classifierHomeomorph
+
+/-- Every based quotient fundamental group of a finite torus has the same
+integer-lattice model.  The model at the all-zero basepoint is transported
+along a path supplied by path-connectedness. -/
+noncomputable def loopQuotHomeomorphIntVector_at (n : ℕ) (x : Carrier n) :
+    QuotientFundamentalGroup.LoopQuot (Carrier n) x ≃ₜ (Fin n → ℤ) :=
+  by
+    letI : Group
+        (QuotientFundamentalGroup.LoopQuot (Carrier n) (base n)) :=
+      inferInstanceAs (Group (FundamentalGroup (Carrier n) (base n)))
+    letI : Group
+        (QuotientFundamentalGroup.LoopQuot (Carrier n) x) :=
+      inferInstanceAs (Group (FundamentalGroup (Carrier n) x))
+    exact
+      ((QuotientFundamentalGroup.pathConnectedBasepointContinuousMulEquiv
+          (X := Carrier n) (base n) x).toHomeomorph.symm).trans
+        (loopQuotHomeomorphIntVector n)
+
+/-- Winding is simultaneously an additive equivalence and a homeomorphism. -/
+noncomputable def loopQuotContinuousAddEquivIntVector (n : ℕ) :
+    LoopQuot n ≃ₜ+ (Fin n → ℤ) where
+  __ := loopQuotAddEquivIntVector n
+  continuous_toFun := continuous_encode
+  continuous_invFun := continuous_of_discreteTopology
+
+/-! The additive classifier above is also a classifier for the actual
+fundamental-group multiplication.  `Multiplicative` is only a type synonym;
+its multiplication is the addition of the integer lattice. -/
+
+/-- The finite-torus quotient fundamental group is continuously isomorphic,
+as a multiplicative group, to the integer lattice. -/
+noncomputable def loopQuotContinuousMulEquivIntVector (n : ℕ) :
+    LoopQuot n ≃ₜ* Multiplicative (Fin n → ℤ) :=
+  ContinuousMulEquiv.mk' (loopQuotHomeomorphIntVector n) <| by
+    intro x y
+    change encode (x * y) = encode x + encode y
+    change encode (_root_.Path.Homotopic.Quotient.trans y x) =
+      encode x + encode y
+    simpa [add_comm] using encode_trans y x
+
+/-- The multiplicative lattice classifier is natural under coordinate
+selection, including maps between different finite dimensions. -/
+theorem loopQuotContinuousMulEquivIntVector_coordinateProjection
+    {n m : ℕ} (f : Fin m → Fin n) (q : LoopQuot n) :
+    Multiplicative.ofAdd
+        (coordinateReindex f (encode q)) =
+      (loopQuotContinuousMulEquivIntVector m)
+        (_root_.Path.Homotopic.Quotient.map q (coordinateProjection f)) := by
+  apply Multiplicative.ext
+  change coordinateReindex f (encode q) =
+    encode (_root_.Path.Homotopic.Quotient.map q (coordinateProjection f))
+  funext j
+  exact (encode_coordinateProjection f q).symm ▸ rfl
+
+/-- The classifier naturality equation can be read through the continuous
+additive lattice morphism itself. -/
+theorem loopQuotContinuousMulEquivIntVector_coordinateProjection_continuousReindex
+    {n m : ℕ} (f : Fin m → Fin n) (q : LoopQuot n) :
+    Multiplicative.ofAdd
+        (coordinateReindexContinuous f (encode q)) =
+      (loopQuotContinuousMulEquivIntVector m)
+        (_root_.Path.Homotopic.Quotient.map q (coordinateProjection f)) := by
+  simpa only [coordinateReindexContinuous_apply] using
+    (loopQuotContinuousMulEquivIntVector_coordinateProjection f q)
+
+/-- The same integer-lattice model works at every torus basepoint, and the
+basepoint transport is a continuous multiplicative equivalence. -/
+noncomputable def loopQuotContinuousMulEquivIntVector_at
+    (n : ℕ) (x : Carrier n) :
+    QuotientFundamentalGroup.LoopQuot (Carrier n) x ≃ₜ*
+      Multiplicative (Fin n → ℤ) := by
+  exact
+    (QuotientFundamentalGroup.pathConnectedBasepointContinuousMulEquiv
+      (X := Carrier n) (base n) x).symm.trans
+      (loopQuotContinuousMulEquivIntVector n)
+
+/-- Concatenation of finite-torus loop classes is commutative. -/
+theorem quotientTrans_comm {n : ℕ} (x y : LoopQuot n) :
+    _root_.Path.Homotopic.Quotient.trans x y =
+      _root_.Path.Homotopic.Quotient.trans y x := by
+  apply (loopQuotHomeomorphIntVector n).injective
+  change encode (_root_.Path.Homotopic.Quotient.trans x y) =
+    encode (_root_.Path.Homotopic.Quotient.trans y x)
+  rw [encode_trans, encode_trans, add_comm]
+
+/-- The transported winding addition on a finite-torus quotient is
+commutative.  This packages the preceding classifier theorem as the
+`AddCommGroup` structure needed by additive cokernel constructions. -/
+noncomputable instance loopQuotAddCommGroup (n : ℕ) : AddCommGroup (LoopQuot n) :=
+  { loopQuotAddGroup n with
+    add_comm := by
+      intro x y
+      rw [← quotientTrans_eq_add, ← quotientTrans_eq_add]
+      exact quotientTrans_comm x y }
+
+/-- The fundamental group of every finite torus is abelian, at every chosen
+basepoint. -/
+theorem quotientMul_comm_at (n : ℕ) (x : Carrier n)
+    (p q : QuotientFundamentalGroup.LoopQuot (Carrier n) x) :
+    p * q = q * p := by
+  let e := loopQuotContinuousMulEquivIntVector_at n x
+  apply e.injective
+  calc
+    e (p * q) = e p * e q := e.map_mul p q
+    _ = e q * e p := mul_comm _ _
+    _ = e (q * p) := (e.map_mul q p).symm
+
+/-! A classifier may be built using any explicit path from the canonical
+basepoint.  The abelian target theorem in the functorial quotient module
+shows that this extra path choice is immaterial. -/
+
+/-- Classifier at a chosen torus basepoint along an explicit path. -/
+noncomputable def loopQuotContinuousMulEquivIntVector_at_path
+    (n : ℕ) (x : Carrier n)
+    (p : _root_.Path (base n) x) :
+    QuotientFundamentalGroup.LoopQuot (Carrier n) x ≃ₜ*
+      Multiplicative (Fin n → ℤ) :=
+  (QuotientFundamentalGroup.basepointChangeContinuousMulEquiv p).symm.trans
+    (loopQuotContinuousMulEquivIntVector n)
+
+/-- Path-based lattice classifiers are natural under coordinate selection.
+Transporting a basepoint path and then applying the target classifier agrees
+with reindexing the source lattice classifier, including arbitrary source and
+target dimensions. -/
+theorem loopQuotContinuousMulEquivIntVector_at_path_coordinateProjection
+    {n m : ℕ} (f : Fin m → Fin n) (x : Carrier n)
+    (p : _root_.Path (base n) x)
+    (q : QuotientFundamentalGroup.LoopQuot (Carrier n) x) :
+    (loopQuotContinuousMulEquivIntVector_at_path m
+      (coordinateProjection f x)
+      (p.map (coordinateProjection f).continuous))
+        (_root_.Path.Homotopic.Quotient.map q (coordinateProjection f)) =
+      Multiplicative.ofAdd
+        (coordinateReindex f
+          (Multiplicative.toAdd
+            (loopQuotContinuousMulEquivIntVector_at_path n x p q))) := by
+  let r : LoopQuot n :=
+    (QuotientFundamentalGroup.basepointChangeContinuousMulEquiv p).symm q
+  have hr :
+      _root_.Path.Homotopic.Quotient.map q (coordinateProjection f) =
+        QuotientFundamentalGroup.basepointChangeContinuousMulEquiv
+          (p.map (coordinateProjection f).continuous)
+          (_root_.Path.Homotopic.Quotient.map r (coordinateProjection f)) := by
+    have hnat :=
+      QuotientFundamentalGroup.basepointChange_quotientMap_naturality
+        p (coordinateProjection f) r
+    have hpr :
+        QuotientFundamentalGroup.basepointChangeContinuousMulEquiv p
+            ((QuotientFundamentalGroup.basepointChangeContinuousMulEquiv p).symm q) = q :=
+      (QuotientFundamentalGroup.basepointChangeContinuousMulEquiv p).apply_symm_apply q
+    rw [hpr] at hnat
+    exact hnat
+  change
+    (loopQuotContinuousMulEquivIntVector m)
+      ((QuotientFundamentalGroup.basepointChangeContinuousMulEquiv
+        (p.map (coordinateProjection f).continuous)).symm
+        (_root_.Path.Homotopic.Quotient.map q (coordinateProjection f))) =
+      Multiplicative.ofAdd
+        (coordinateReindex f
+          (Multiplicative.toAdd
+            ((QuotientFundamentalGroup.basepointChangeContinuousMulEquiv p).symm.trans
+              (loopQuotContinuousMulEquivIntVector n)) q))
+  rw [hr]
+  rw [(QuotientFundamentalGroup.basepointChangeContinuousMulEquiv
+    (p.map (coordinateProjection f).continuous)).symm_apply_apply]
+  exact (loopQuotContinuousMulEquivIntVector_coordinateProjection f r).symm
+
+/-- The path-based arbitrary-basepoint naturality square can be read through
+the continuous additive lattice morphism itself. -/
+theorem loopQuotContinuousMulEquivIntVector_at_path_coordinateProjection_continuousReindex
+    {n m : ℕ} (f : Fin m → Fin n) (x : Carrier n)
+    (p : _root_.Path (base n) x)
+    (q : QuotientFundamentalGroup.LoopQuot (Carrier n) x) :
+    (loopQuotContinuousMulEquivIntVector_at_path m
+      (coordinateProjection f x)
+      (p.map (coordinateProjection f).continuous))
+        (_root_.Path.Homotopic.Quotient.map q (coordinateProjection f)) =
+      Multiplicative.ofAdd
+        (coordinateReindexContinuous f
+          (Multiplicative.toAdd
+            (loopQuotContinuousMulEquivIntVector_at_path n x p q))) := by
+  simpa only [coordinateReindexContinuous_apply] using
+    (loopQuotContinuousMulEquivIntVector_at_path_coordinateProjection f x p q)
+
+/-- The explicit-path lattice classifier is independent of the chosen path. -/
+theorem loopQuotContinuousMulEquivIntVector_at_path_eq
+    (n : ℕ) (x : Carrier n)
+    (p q : _root_.Path (base n) x) :
+    loopQuotContinuousMulEquivIntVector_at_path n x p =
+      loopQuotContinuousMulEquivIntVector_at_path n x q := by
+  have hpq :=
+    QuotientFundamentalGroup.basepointChangeContinuousMulEquiv_eq_of_target_comm
+      p q (quotientMul_comm_at n x)
+  simp only [loopQuotContinuousMulEquivIntVector_at_path]
+  rw [hpq]
+
+/-- The canonical arbitrary-basepoint lattice classifiers are natural under
+coordinate selection.  The path used by the definition is immaterial by the
+abelian-target transport theorem, so no path choice appears in this statement.
+-/
+theorem loopQuotContinuousMulEquivIntVector_at_coordinateProjection
+    {n m : ℕ} (f : Fin m → Fin n) (x : Carrier n)
+    (q : QuotientFundamentalGroup.LoopQuot (Carrier n) x) :
+    (loopQuotContinuousMulEquivIntVector_at m
+      (coordinateProjection f x))
+        (_root_.Path.Homotopic.Quotient.map q (coordinateProjection f)) =
+      Multiplicative.ofAdd
+        (coordinateReindex f
+          (Multiplicative.toAdd
+            (loopQuotContinuousMulEquivIntVector_at n x q))) := by
+  let p : _root_.Path (base n) x := PathConnectedSpace.somePath (base n) x
+  let p' : _root_.Path (base m) (coordinateProjection f x) :=
+    PathConnectedSpace.somePath (base m) (coordinateProjection f x)
+  have h := loopQuotContinuousMulEquivIntVector_at_path_coordinateProjection
+    f x p q
+  have ht := loopQuotContinuousMulEquivIntVector_at_path_eq m
+    (coordinateProjection f x) (p.map (coordinateProjection f).continuous) p'
+  have htq := congrArg
+    (fun E => E (_root_.Path.Homotopic.Quotient.map q (coordinateProjection f))) ht
+  have hs := loopQuotContinuousMulEquivIntVector_at_path_eq n x p
+    (PathConnectedSpace.somePath (base n) x)
+  have hsq := congrArg (fun E => E q) hs
+  rw [htq] at h
+  rw [← hsq] at h
+  simpa [p, p', loopQuotContinuousMulEquivIntVector_at,
+    loopQuotContinuousMulEquivIntVector_at_path,
+    QuotientFundamentalGroup.pathConnectedBasepointContinuousMulEquiv] using h
+
+/-- The canonical arbitrary-basepoint naturality square can likewise be read
+through the continuous additive lattice morphism. -/
+theorem loopQuotContinuousMulEquivIntVector_at_coordinateProjection_continuousReindex
+    {n m : ℕ} (f : Fin m → Fin n) (x : Carrier n)
+    (q : QuotientFundamentalGroup.LoopQuot (Carrier n) x) :
+    (loopQuotContinuousMulEquivIntVector_at m
+      (coordinateProjection f x))
+        (_root_.Path.Homotopic.Quotient.map q (coordinateProjection f)) =
+      Multiplicative.ofAdd
+        (coordinateReindexContinuous f
+          (Multiplicative.toAdd
+            (loopQuotContinuousMulEquivIntVector_at n x q))) := by
+  simpa only [coordinateReindexContinuous_apply] using
+    (loopQuotContinuousMulEquivIntVector_at_coordinateProjection f x q)
+
+end FiniteTorusWinding
+
+end
+
+end GeometricTopology
+end Path
+end ComputationalPaths

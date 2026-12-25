@@ -82,7 +82,7 @@ presented groupoid. Its own equality keeps distinct loops distinct.
 
 | Result | Lean name |
 |---|---|
-| Loops in the `n`-torus up to homotopy are `ℤⁿ`, also as a topological group | [`loopQuotContinuousMulEquivIntVector`](ComputationalPaths/Path/Topology/FiniteTorusWinding.lean) |
+| Loops in the `n`-torus up to homotopy are `ℤⁿ`, also as a topological group | [`loopQuotContinuousMulEquivIntVector`](ComputationalPaths/Path/Topology/FiniteTorusWinding/Classification.lean) |
 | The fundamental group of two circles joined at a point is free on two generators | [`RoseFundamentalGroup.freeGroupEquiv`](ComputationalPaths/Path/Topology/RoseFundamentalGroup.lean) |
 | A certified solver for preimages of loop classes under an integer matrix is correct ([scope](docs/CERTIFIED_TORUS_PREIMAGES.md)) | [`solve_topologically_correct`](ComputationalPaths/Path/Topology/CertifiedTorusPreimage.lean) |
 

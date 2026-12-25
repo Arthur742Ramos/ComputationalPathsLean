@@ -36,6 +36,7 @@ SVK_CORE = [
     SRC / "Path/CompPath/PresentedSeifertVanKampen.lean",
     SRC / "Path/CompPath/PushoutCompPath.lean",
     SRC / "Path/CompPath/PushoutPaths.lean",
+    *sorted((SRC / "Path/CompPath/PushoutPaths").glob("*.lean")),
     SRC / "Path/CompPath/PushoutSVKInstances.lean",
     SRC / "Path/CompPath/FigureEight.lean",
     SRC / "Path/CompPath/SuspensionDeep.lean",
