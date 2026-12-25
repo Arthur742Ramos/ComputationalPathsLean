@@ -92,7 +92,6 @@ import ComputationalPaths.Path.Homotopy.SuspensionLoop
 import ComputationalPaths.Path.Homotopy.SuspensionTheorems
 import ComputationalPaths.Path.Homotopy.LoopSpaceAdjunction
 import ComputationalPaths.Path.Homotopy.LoopSpaceSuspension
-import ComputationalPaths.Path.Homotopy.LoopSpaceDelooping
 import ComputationalPaths.Path.Homotopy.OmegaSpectrum
 import ComputationalPaths.Path.Homotopy.JamesConstruction
 import ComputationalPaths.Path.Homotopy.HSpaces
@@ -104,7 +103,6 @@ import ComputationalPaths.Path.Homotopy.SpectrumTheory
 import ComputationalPaths.Path.Homotopy.ThomSpectra
 import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
 import ComputationalPaths.Path.Homotopy.FundamentalGroupoidFunctor
-import ComputationalPaths.Path.Homotopy.LocalizationCategory
 import ComputationalPaths.Path.Homotopy.DerivedFunctor
 import ComputationalPaths.Path.Homotopy.GrothendieckConstruction
 import ComputationalPaths.Path.Homotopy.ProductFundamentalGroup
@@ -381,7 +379,6 @@ import ComputationalPaths.Path.Homotopy.FreeLoopSpace
 import ComputationalPaths.Path.Homotopy.FreudenthalSuspension
 import ComputationalPaths.Path.Homotopy.SmashProduct
 import ComputationalPaths.Path.Homotopy.StableStems
-import ComputationalPaths.Path.Homotopy.UnstableStemsLow
 import ComputationalPaths.Path.Logic.DescriptiveSetPaths
 import ComputationalPaths.Path.Logic.IntuitionisticPaths
 import ComputationalPaths.Path.Logic.LinearLogicPaths

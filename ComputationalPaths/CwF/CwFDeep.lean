@@ -305,7 +305,7 @@ noncomputable def sigmaSndBetaRwEq {A : Type u} {B : A → Type u}
         q.toEq) :=
   RwEq.step (sigmaSndBetaStep p q)
 
-/-- A path in a sum type is the pair of its components, up to `RwEq`. -/
+/-- A path between dependent pairs is the pair of its components, up to `RwEq`. -/
 noncomputable def sigmaEtaRwEq {A : Type u} {B : A → Type u}
     {a₁ a₂ : A} {b₁ : B a₁} {b₂ : B a₂}
     (p : Path (Sigma.mk a₁ b₁) (Sigma.mk a₂ b₂)) :
