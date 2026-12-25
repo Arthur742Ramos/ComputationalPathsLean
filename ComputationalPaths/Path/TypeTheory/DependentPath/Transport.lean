@@ -155,7 +155,7 @@ theorem pair_right (hΓ : Derivable R (ctx Γ)) (hA : Derivable R (ty Γ A))
     (hB : Derivable R (ty (A :: Γ) B)) (ha : Derivable R (tm Γ a A))
     (hx : Derivable R (tm Γ x (B.subst (inst a)))) (hy : Derivable R (tm Γ y (B.subst (inst a))))
     (h : Connected R Γ (B.subst (inst a)) x y) :
-    Connected R Γ (.sig A B) (.pair a x) (.pair a y) := by
+    Connected R Γ (.sig A B) (.pair B a x) (.pair B a y) := by
   have hBa := Derivable.inst_ty hΓ hB ha
   have hc := hΓ.cons hBa
   have hf := Derivable.pair (hA.wk_ty hc) (.wkUnder hc hA hB) (ha.wk_tm hc) (b := .var 0)
@@ -170,7 +170,7 @@ theorem pair (hΓ : Derivable R (ctx Γ)) (hA : Derivable R (ty Γ A))
     (hx : Derivable R (tm Γ x (B.subst (inst a)))) (hy : Derivable R (tm Γ y (B.subst (inst b))))
     (hp : Derivable R (tm Γ p (.id A a b)))
     (h : Connected R Γ (B.subst (inst b)) (Tm.transport B a b p x) y) :
-    Connected R Γ (.sig A B) (.pair a x) (.pair b y) := by
+    Connected R Γ (.sig A B) (.pair B a x) (.pair B b y) := by
   have hΔ := Derivable.pathCtx hΓ hA ha
   have hA' := Derivable.wk₂_ty hΓ hA ha hA
   have hB' := Derivable.wkUnder₂ hΓ hA ha hB

@@ -134,7 +134,7 @@ theorem sheets_not_connected :
 
 /-- In the total space the two sheets are connected, by a lift of the loop. -/
 theorem total_connected : Connected (.none circle) [] (.sig .base sheets)
-    (.pair (.vertex ()) (sheet true)) (.pair (.vertex ()) (sheet false)) :=
+    (.pair sheets (.vertex ()) (sheet true)) (.pair sheets (.vertex ()) (sheet false)) :=
   pair_connected_iff.2 ⟨circleLoop, .edge rfl⟩
 
 /-! ## Loops that stay distinct -/
@@ -172,12 +172,13 @@ not connected to `refl a`: the end moves with the path. -/
 theorem based_paths_contract (hΓ : Derivable R (ctx Γ)) (hA : Derivable R (ty Γ A))
     (ha : Derivable R (tm Γ a A)) (hb : Derivable R (tm Γ b A))
     (hp : Derivable R (tm Γ p (.id A a b))) :
-    Connected R Γ (basedPaths A a) (.pair a (.refl a)) (.pair b p) := by
+    Connected R Γ (basedPaths A a) (.pair (.id A.wk a.wk (.var 0)) a (.refl a))
+      (.pair (.id A.wk a.wk (.var 0)) b p) := by
   have hc := hΓ.cons hA
   have hB : Derivable R (ty (A :: Γ) (.id A.wk a.wk (.var 0))) :=
     .id (hA.wk_ty hc) (ha.wk_tm hc) (.var hc .zero)
   have hΔ := Derivable.pathCtx hΓ hA ha
-  have hr : Derivable R (tm Γ (.pair a (.refl a)) (basedPaths A a)) :=
+  have hr : Derivable R (tm Γ (.pair (.id A.wk a.wk (.var 0)) a (.refl a)) (basedPaths A a)) :=
     .pair hA hB ha (by simpa [Exp.subst] using .refl hA ha)
   have hs := Derivable.pair (Derivable.wk₂_ty hΓ hA ha hA) (Derivable.wkUnder₂ hΓ hA ha hB)
     (Derivable.endVar hΓ hA ha) (b := .var 0)

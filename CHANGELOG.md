@@ -11,8 +11,10 @@ it are in [`ERRATA.md`](ERRATA.md).
   dependent pairs and a rule for path induction
   (`ComputationalPaths.Path.TypeTheory.DependentPath`). The theorems say that these rules identify no loops,
   and that transport carries points exactly where the edges carry them.
-- That calculus has closed loops that are not base paths, because its two computations of a
-  projection of a pair are not connected (`etaLoop_not_connected`).
+- Without a triangle rule for pairs that calculus has closed loops that are not base paths,
+  because its two computations of a projection of a pair are not connected
+  (`etaLoop_not_connected`). With the rule, closed paths between vertices are exactly the arrows
+  of the presented groupoid (`exists_connected_quote`, `presentedEquivClosed`).
 
 ## 0.5.0, December 25, 2026
 

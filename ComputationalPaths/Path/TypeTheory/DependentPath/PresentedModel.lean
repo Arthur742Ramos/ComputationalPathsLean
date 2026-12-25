@@ -183,6 +183,7 @@ noncomputable def presentedModel (S : Families.{u} G) (R : Relations G) : Model 
   src_turn _ := rfl
   tgt_turn _ := rfl
   turn_natural p := (R.gpd.one_mul _ p rfl).trans (R.gpd.mul_one p _ rfl).symm
+  turn_eq _ _ := rfl
 
 /-- A base path denotes its class. -/
 theorem presentedModel_arrow {v w : G.Vertex} (p : BasePath G v w) :

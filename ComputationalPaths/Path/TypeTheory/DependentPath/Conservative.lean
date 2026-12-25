@@ -71,8 +71,8 @@ theorem Connected.act_eq {F : S.Sym} {v w : G.Vertex} {p : BasePath G v w} {x : 
 /-- A path between pairs gives an arrow of the base that carries the one point to
 the other. -/
 theorem Connected.exists_act_eq {F : S.Sym} {v w : G.Vertex} {x : S.Pt F v} {y : S.Pt F w}
-    (h : Connected R [] (.sig .base (famTy F)) (.pair (.vertex v) (.point x))
-      (.pair (.vertex w) (.point y))) :
+    (h : Connected R [] (.sig .base (famTy F)) (.pair (famTy F) (.vertex v) (.point x))
+      (.pair (famTy F) (.vertex w) (.point y))) :
     ∃ p, M.B.src p = M.vertex v ∧ M.B.tgt p = M.vertex w ∧ M.act p (M.pt x) = M.pt y := by
   obtain ⟨t, ht⟩ := h
   obtain ⟨_, _, _, _, _, r, _, e₁, e₂, _, ⟨p, h₁, h₂, rfl⟩, _, _, e₃, _⟩ := ht.closed_point hM
@@ -147,8 +147,8 @@ theorem transport_connected_iff {F : S.Sym} {v w : G.Vertex} {p : BasePath G v w
 /-- **Paths in the total space of a family** are the base paths that carry the one
 point to the other. -/
 theorem pair_connected_iff {F : S.Sym} {v w : G.Vertex} {x : S.Pt F v} {y : S.Pt F w} :
-    Connected R [] (.sig .base (famTy F)) (.pair (.vertex v) (.point x))
-      (.pair (.vertex w) (.point y)) ↔ ∃ r : BasePath G v w, Carries r x y := by
+    Connected R [] (.sig .base (famTy F)) (.pair (famTy F) (.vertex v) (.point x))
+      (.pair (famTy F) (.vertex w) (.point y)) ↔ ∃ r : BasePath G v w, Carries r x y := by
   constructor
   · intro h
     obtain ⟨⟨v', w', p⟩, h₁, h₂, e⟩ :=

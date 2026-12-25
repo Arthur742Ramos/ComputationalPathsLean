@@ -154,9 +154,15 @@ main_result DependentPath.transport_connected_iff uses [propext, Classical.choic
 -- point to the other.
 main_result DependentPath.pair_connected_iff uses [propext, Classical.choice, Quot.sound]
 
--- The calculus has closed loops that are not base paths: two computations of a projection
--- are not connected.
+-- Without the triangle rule for pairs the calculus has closed loops that are not base paths:
+-- two computations of a projection are not connected.
 main_result DependentPath.etaLoop_not_connected uses [propext, Classical.choice, Quot.sound]
+
+-- With that rule every closed path between vertices is connected to a base path.
+main_result DependentPath.exists_connected_quote uses [propext, Quot.sound]
+
+-- So the closed paths are exactly the arrows of the presented groupoid.
+main_result DependentPath.presentedEquivClosed uses [propext, Classical.choice, Quot.sound]
 
 /-! ## Higher structure -/
 

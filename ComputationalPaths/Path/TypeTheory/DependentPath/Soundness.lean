@@ -43,7 +43,7 @@ noncomputable def eval (M : Model S) : {k : Kind} → Exp S k → Env M → At M
   | _, .rel p _ => SemTm.const (Val.one (.ar (M.arrow p)))
   | _, .over _ _ y => SemTm.step (SemTm.const (.el (M.pt y)))
   | _, .refl a => SemTm.step (eval M a)
-  | _, .pair a b => SemTm.pair (eval M a) (eval M b)
+  | _, .pair _ a b => SemTm.pair (eval M a) (eval M b)
   | _, .fst s => SemTm.fst (eval M s)
   | _, .snd s => SemTm.snd (eval M s)
   | _, .J C _ d b p => SemTm.J (eval M C) (eval M d) (eval M b) (eval M p)
@@ -51,6 +51,7 @@ noncomputable def eval (M : Model S) : {k : Kind} → Exp S k → Env M → At M
   | _, .sndBeta _ b => SemTm.step (eval M b)
   | _, .pairEta s => SemTm.eta (eval M s)
   | _, .jBeta _ _ d => SemTm.step (eval M d)
+  | _, .triangle _ _ h s => SemTm.triangle (eval M h) (eval M s)
 
 /-! ## Substitution -/
 
@@ -132,7 +133,7 @@ private theorem eval_subst_aux {k : Kind} (t : Exp S k) (P : (Nat → Tm S) → 
       have := ih σ hσ γ h
       simp only [pullAt] at this
       simp only [Exp.subst, eval, pullAt, SemTm.step, SemTm.pull, this]
-  | pair a b ia ib =>
+  | pair B a b _ ia ib =>
       intro σ hσ γ h
       have ha := ia σ hσ γ h
       have hb := ib σ hσ γ h
@@ -178,6 +179,15 @@ private theorem eval_subst_aux {k : Kind} (t : Exp S k) (P : (Nat → Tm S) → 
       have := id σ hσ γ h
       simp only [pullAt] at this
       simp only [Exp.subst, eval, pullAt, SemTm.step, SemTm.pull, this]
+
+  | triangle X B h s _ _ ih is =>
+      intro σ hσ γ hγ
+      have hs := is σ hσ γ hγ
+      have hh := fun x y => ih (lift (lift σ)) (hP _ (hP σ hσ)) (cons y (cons x γ))
+        (un _ (hP σ hσ) _ y (un σ hσ γ x hγ))
+      simp only [pullAt] at hs hh
+      simp only [Exp.subst, eval, pullAt, SemTm.triangle, SemTm.pull, hs, hh, ob _ (hP σ hσ),
+        ob σ hσ]
 
 /-- Weakening forgets the most recent value. -/
 theorem eval_wk {k : Kind} (t : Exp S k) (γ : Env M) :
@@ -359,6 +369,139 @@ private theorem eval_eta {C : SemCtx M} (hC : GoodCtx C) {A B : Ty S} {s : SemTm
         cases y <;> first | rfl | exact absurd rfl (ne _)
     exact TmAt.ext this (congrArg (fun x => fun _ => Val.one x) this)
 
+/-! ### The triangle
+
+Without turns, every computation step denotes an identity path.  So do the paths
+that `map`, `symm` and `trans` build from such steps. -/
+
+/-- `u` denotes a term at `γ` that respects the identity arrow. -/
+private def Unit₁ (M : Model S) (u : Tm S) (γ : Env M) (x : Val M) : Prop :=
+  (eval M u γ).obj = x ∧ (eval M u γ).arr γ.one = x.one
+
+private theorem Unit₁.wk {u : Tm S} {γ : Env M} {x : Val M} (h : Unit₁ M u γ x) (y : Val M) :
+    Unit₁ M u.wk (cons y γ) x := by
+  simp only [Unit₁, eval_wk]; exact h
+
+private theorem Unit₁.subst {u : Tm S} {σ : Nat → Tm S} {γ δ : Env M} {x : Val M}
+    (hσ : ∀ i, Unit₁ M (σ i) γ (δ i)) (hu : Unit₁ M u δ x) : Unit₁ M (u.subst σ) γ x := by
+  have hU : Unital M σ γ := fun i => by rw [(hσ i).1, (hσ i).2]
+  have e : (semSub M σ).ob γ = δ := funext fun i => (hσ i).1
+  simp only [Unit₁, eval_subst u hU, pullAt, SemTm.pull, semSub_one hU, e]
+  exact hu
+
+private theorem Unit₁.var (γ : Env M) (i : Nat) : Unit₁ M (.var i) γ (γ i) := ⟨rfl, rfl⟩
+
+private theorem mul_unit (x : Val M) : x.one.inv.mul (x.one.mul x.one) = x.one := by
+  rw [Val.one_mul_one, Val.inv_one, Val.one_mul_one]
+
+/-- Path induction in an identity type, along an identity path. -/
+private theorem J_id_obj {A : Ty S} {u v a d b p : Tm S} {γ : Env M} {x y : Val M}
+    (hb : (eval M b γ).obj = x) (hp : (eval M p γ).obj = x.one)
+    (hu : Unit₁ M u (cons x.one (cons x γ)) y) (hv : Unit₁ M v (cons x.one (cons x γ)) y)
+    (hd : (eval M d γ).obj = y.one) : (eval M (.J (.id A u v) a d b p) γ).obj = y.one := by
+  have h₁ := hu.2
+  have h₂ := hv.2
+  rw [Env.one_cons, Env.one_cons] at h₁ h₂
+  change ((eval M u (cons (eval M p γ).obj (cons (eval M b γ).obj γ))).arr
+    (cons (eval M p γ).obj.one (cons (eval M p γ).obj γ.one))).inv.mul ((eval M d γ).obj.mul
+    ((eval M v (cons (eval M p γ).obj (cons (eval M b γ).obj γ))).arr
+    (cons (eval M p γ).obj.one (cons (eval M p γ).obj γ.one)))) = _
+  rw [hb, hp, hd, h₁, h₂, mul_unit]
+
+private theorem symm_obj {A : Ty S} {a b p : Tm S} {γ : Env M} {x : Val M} (ha : Unit₁ M a γ x)
+    (hb : (eval M b γ).obj = x) (hp : (eval M p γ).obj = x.one) :
+    (eval M (Tm.symm A a b p) γ).obj = x.one :=
+  J_id_obj hb hp (.var _ 1) ((ha.wk _).wk _) (congrArg Val.one ha.1)
+
+private theorem trans_obj {A : Ty S} {a b c p q : Tm S} {γ : Env M} {x : Val M}
+    (ha : Unit₁ M a γ x) (hc : (eval M c γ).obj = x) (hp : (eval M p γ).obj = x.one)
+    (hq : (eval M q γ).obj = x.one) : (eval M (Tm.trans A a b c p q) γ).obj = x.one :=
+  J_id_obj hc hq ((ha.wk _).wk _) (.var _ 1) hp
+
+private theorem Unit₁.inst₂ {a b : Tm S} {γ : Env M} {x y : Val M} (ha : Unit₁ M a γ x)
+    (hb : Unit₁ M b γ y) : ∀ i, Unit₁ M (inst₂ a b i) γ (cons y (cons x γ) i)
+  | 0 => hb
+  | 1 => ha
+  | i + 2 => .var γ i
+
+private theorem map_obj {X : Ty S} {u a b p : Tm S} {γ : Env M} {x y : Val M}
+    (ha : Unit₁ M a γ x) (hb : (eval M b γ).obj = x) (hp : (eval M p γ).obj = x.one)
+    (hu : Unit₁ M u (cons x.one (cons x γ)) y) : (eval M (Tm.map X u a b p) γ).obj = y.one := by
+  have hr : Unit₁ M (.refl a) γ x.one := ⟨congrArg Val.one ha.1, congrArg (·.one.one) ha.1⟩
+  have h₀ := Unit₁.subst (ha.inst₂ hr) hu
+  exact J_id_obj hb hp ((h₀.wk _).wk _) hu (congrArg Val.one h₀.1)
+
+theorem eval_ren {k : Kind} (t : Exp S k) (ρ : Nat → Nat) (γ : Env M) :
+    eval M (t.ren ρ) γ = pullAt ⟨fun γ i => γ (ρ i), fun _ g i => g (ρ i)⟩ (eval M t) γ := by
+  rw [Exp.ren_eq_subst]
+  exact eval_subst t fun _ => rfl
+
+private theorem Unit₁.transport {B : Ty S} {a b p w : Tm S} {γ : Env M} {y z : Val M}
+    (hb : (eval M b γ).obj = y) (hp : (eval M p γ).obj = y.one)
+    (hB : (eval M B (cons y γ)).tr (Env.one (cons y γ)) z = z) (hw : Unit₁ M w γ z) :
+    Unit₁ M (Tm.transport B a b p w) γ z := by
+  refine ⟨?_, hw.2⟩
+  rw [eval_transport, hb, hp, hw.1, ← Env.one_cons, hB]
+
+private theorem map₂_obj {X B : Ty S} {h a a' p z z' q : Tm S} {γ : Env M} {v w x : Val M}
+    (hh : Unit₁ M h (cons w (cons v γ)) x) (ha : Unit₁ M a γ v) (ha' : Unit₁ M a' γ v)
+    (hz : Unit₁ M z γ w) (hz' : Unit₁ M z' γ w) (hp : (eval M p γ).obj = v.one)
+    (hq : (eval M q γ).obj = w.one)
+    (hB : (eval M B (cons v γ)).tr (Env.one (cons v γ)) w = w) :
+    (eval M (Tm.map₂ X B h a a' p z z' q) γ).obj = x.one := by
+  have hr : (eval M (.refl a) γ).obj = v.one := congrArg Val.one ha.1
+  have t₀ := Unit₁.transport (a := a) (p := .refl a) ha.1 hr hB hz
+  have t₁ := Unit₁.transport (a := a) ha'.1 hp hB hz
+  have at' : ∀ {b c : Tm S}, Unit₁ M b γ v → Unit₁ M c γ w → Unit₁ M (Tm.at₂ h b c) γ x :=
+    fun hb hc => .subst (hb.inst₂ hc) hh
+  have on : ∀ {b : Tm S}, Unit₁ M b γ v → Unit₁ M (Tm.onSnd h b) (cons w.one (cons w γ)) x :=
+    fun hb => .subst (δ := cons w (cons v γ)) (fun
+      | 0 => .var _ 1
+      | 1 => (hb.wk _).wk _
+      | i + 2 => .var _ (i + 2)) hh
+  have hB' : ∀ c c' : Val M, (eval M ((B.ren (liftRen Nat.succ)).ren (liftRen Nat.succ))
+      (cons v (cons c (cons c' γ)))).tr (Env.one (cons v (cons c (cons c' γ)))) w = w := by
+    intro c c'
+    have e : ∀ (r : Env M) (u₀ u₁ u₂ : Val M), (fun i => cons u₀ (cons u₁ (cons u₂ r))
+        (liftRen Nat.succ (liftRen Nat.succ i))) = cons u₀ r :=
+      fun r u₀ u₁ u₂ => funext fun i => by cases i <;> rfl
+    simp only [eval_ren, pullAt, SemTy.pull, Env.one_cons, e]
+    rwa [← Env.one_cons]
+  have on' : Unit₁ M (Tm.onFst B h a z) (cons v.one (cons v γ)) x :=
+    .subst (δ := cons w (cons v γ)) (fun
+      | 0 => .transport rfl rfl (hB' _ _)
+          ((hz.wk _).wk _)
+      | 1 => .var _ 1
+      | i + 2 => .var _ (i + 2)) hh
+  exact trans_obj (at' ha hz) (at' ha' hz').1
+    (symm_obj (at' ha t₀) (at' ha hz).1 (map_obj t₀ hz.1 (congrArg Val.one hz.1) (on ha)))
+    (trans_obj (at' ha t₀) (at' ha' hz').1 (map_obj ha ha'.1 hp on') (map_obj t₁ hz'.1 hq (on ha')))
+
+/-- Both computations denote the identity path at the value of `h`. -/
+private theorem obs_obj {C : SemCtx M} (ht : S.Triangle) {A : SemTy M} {X B : Ty S} {h s : Tm S}
+    {T : SemTy M} (hB : GoodTy (C.ext A) (eval M B))
+    (hs : GoodTm C (.sig A (eval M B)) (eval M s))
+    (hh : GoodTm ((C.ext A).ext (eval M B)) T (eval M h)) {γ : Env M} (hγ : C.Ob γ) :
+    let x := (eval M h (cons (eval M s γ).obj.snd (cons (eval M s γ).obj.fst γ))).obj
+    (eval M (Tm.obsEta X B h s) γ).obj = x.one ∧ (eval M (Tm.obsBeta X B h s) γ).obj = x.one := by
+  obtain ⟨y, z, e, hy, hz⟩ := hs.ob hγ
+  have o : (C.ext A).Ob (cons y γ) := ⟨hγ, hy⟩
+  simp only [e, Val.fst, Val.snd]
+  have ps : Unit₁ M s γ (.pair y z) := ⟨e, by rw [hs.one hγ, e]⟩
+  have p₁ : Unit₁ M (.fst s) γ y := ⟨congrArg Val.fst ps.1, congrArg Val.fst ps.2⟩
+  have p₂ : Unit₁ M (.snd s) γ z := ⟨congrArg Val.snd ps.1, congrArg Val.snd ps.2⟩
+  have pe : Unit₁ M (Tm.eta B s) γ (.pair y z) := ⟨congr2 Val.pair p₁.1 p₂.1,
+    congr2 Val.pair p₁.2 p₂.2⟩
+  have hu : Unit₁ M h (cons z (cons y γ)) _ := ⟨rfl, hh.one ⟨o, hz⟩⟩
+  constructor
+  · refine map_obj pe ps.1 ?_ (.subst (δ := cons z (cons y γ)) (fun
+      | 0 => ⟨rfl, rfl⟩
+      | 1 => ⟨rfl, rfl⟩
+      | i + 2 => .var _ (i + 2)) hu)
+    exact (Val.turn_eq_one ht _).trans (congrArg Val.one e)
+  · exact map₂_obj hu ⟨p₁.1, p₁.2⟩ p₁ ⟨p₂.1, p₂.2⟩ p₂ (congrArg Val.one p₁.1)
+      (congrArg Val.one p₂.1) (hB.tr_one o hz)
+
 /-- **Soundness.**  Every derivable judgement holds in every model that validates
 the relations. -/
 theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
@@ -427,8 +570,9 @@ theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
   | @sndBeta Γ A B a b _ _ _ _ iA iB ia ib =>
       have hB := fun γ => eval_inst (M := M) (γ := γ) B ia.2.2
       have hb := ib.2.2.congr iA.1 hB
-      have e : ∀ γ, (evalCtx M Γ).Ob γ → eval M (Tm.transport B (.fst (.pair a b)) a (.fstBeta a b)
-          (.snd (.pair a b))) γ = eval M b γ := fun γ hγ => by
+      have e : ∀ γ, (evalCtx M Γ).Ob γ → eval M (Tm.transport B
+          (.fst (.pair B a b)) a (.fstBeta a b) (.snd (.pair B a b))) γ = eval M b γ := by
+        intro γ hγ
         refine TmAt.ext ?_ rfl
         rw [eval_transport]
         have := iB.2.tr_one (γ := DependentPath.cons (eval M a γ).obj γ) ⟨hγ, ia.2.2.ob hγ⟩
@@ -439,6 +583,15 @@ theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
   | pairEta _ _ _ iA iB is => exact ⟨iA.1, .id iA.1 (.sig iA.1 iA.2 iB.2)
       (.pair iA.1 iA.2 iB.2 is.2.2.fst (.snd iA.1 iA.2 iB.2 is.2.2)) is.2.2,
       eval_eta iA.1 iA.2 iB.2 is.2.2⟩
+  | @triangle _ _ _ X _ _ ht _ _ _ _ _ _ _ iA iB is iX ih iE iE' =>
+      have o := fun γ hγ => obs_obj (γ := γ) (X := X) ht iB.2 is.2.2 ih.2.2 hγ
+      refine ⟨iA.1, .id iA.1 iE.2.1 iE.2.2 iE'.2.2, .congr_tm iA.1 (fun γ hγ => ?_)
+        (.step iA.1 iE.2.1 iE'.2.2 (fun γ hγ => (o γ hγ).1.trans (o γ hγ).2.symm)
+          fun γ γ' g hg => ?_)⟩
+      · refine TmAt.ext (congrArg Val.one (o γ hγ).2).symm ?_
+        exact congrArg (fun x => fun _ => Val.one (Val.one x)) (o γ hγ).2.symm
+      · have hγ := iA.1.tgt hg
+        rw [iE.2.2.arr_id hg, iE'.2.2.arr_id hg, (o _ hγ).1, (o _ hγ).2]
   | @jBeta Γ A C a d _ _ _ _ iA ia iC id =>
       have hr : GoodTm (evalCtx M Γ) (.id (eval M A) (eval M a) (eval M a)) (eval M (.refl a)) :=
         .step iA.1 iA.2 ia.2.2 (fun _ _ => rfl) fun _ _ _ _ => rfl

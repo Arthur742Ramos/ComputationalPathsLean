@@ -559,6 +559,12 @@ def SemTm.step (t : SemTm M) : SemTm M := fun γ =>
 def SemTm.eta (s : SemTm M) : SemTm M := fun γ =>
   { obj := (s γ).obj.turn, arr := fun _ => (s γ).obj.turn.one }
 
+/-- The triangle for `h` at the components of `s`: the identity path of an identity
+path of the value of `h`. -/
+def SemTm.triangle (h s : SemTm M) : SemTm M := fun γ =>
+  let x := (h (cons (s γ).obj.snd (cons (s γ).obj.fst γ))).obj
+  { obj := x.one.one, arr := fun _ => x.one.one.one }
+
 /-- A pair. -/
 def SemTm.pair (a b : SemTm M) : SemTm M := fun γ =>
   { obj := .pair (a γ).obj (b γ).obj, arr := fun g => .pair ((a γ).arr g) ((b γ).arr g) }
@@ -601,6 +607,13 @@ theorem GoodTm.point {F : S.Sym} {v : G.Vertex} (x : S.Pt F v) :
   mul _ _ := rfl
 
 include hC
+
+omit hC in
+/-- The action of a path on arrows is determined by its value. -/
+theorem GoodTm.arr_id {A : SemTy M} {a b p : SemTm M} (hp : GoodTm C (.id A a b) p)
+    {γ γ' g : Env M} (hg : C.Hom γ γ' g) : (p γ').arr g = (p γ').obj.one := by
+  obtain ⟨_, e, e'⟩ := hp.hom hg
+  rw [e', e]
 
 /-- Two terms with the same denotation are connected by a computation step. -/
 theorem GoodTm.step {T : SemTy M} {s t : SemTm M} (hT : GoodTy C T) (ht : GoodTm C T t)

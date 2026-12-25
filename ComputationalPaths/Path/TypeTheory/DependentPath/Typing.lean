@@ -87,7 +87,7 @@ inductive Derivable (R : Relations G) : Judgement S → Prop where
   -- dependent pairs
   | pair {Γ : Ctx S} {A B : Ty S} {a b : Tm S} : Derivable R (ty Γ A) →
       Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ a A) →
-      Derivable R (tm Γ b (B.subst (inst a))) → Derivable R (tm Γ (.pair a b) (.sig A B))
+      Derivable R (tm Γ b (B.subst (inst a))) → Derivable R (tm Γ (.pair B a b) (.sig A B))
   | fst {Γ : Ctx S} {A B : Ty S} {s : Tm S} : Derivable R (ty Γ A) →
       Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ s (.sig A B)) →
       Derivable R (tm Γ (.fst s) A)
@@ -106,21 +106,34 @@ inductive Derivable (R : Relations G) : Judgement S → Prop where
   | fstBeta {Γ : Ctx S} {A B : Ty S} {a b : Tm S} : Derivable R (ty Γ A) →
       Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ a A) →
       Derivable R (tm Γ b (B.subst (inst a))) →
-      Derivable R (tm Γ (.fstBeta a b) (.id A (.fst (.pair a b)) a))
+      Derivable R (tm Γ (.fstBeta a b) (.id A (.fst (.pair B a b)) a))
   | sndBeta {Γ : Ctx S} {A B : Ty S} {a b : Tm S} : Derivable R (ty Γ A) →
       Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ a A) →
       Derivable R (tm Γ b (B.subst (inst a))) →
       Derivable R (tm Γ (.sndBeta a b)
         (.id (B.subst (inst a))
-          (Tm.transport B (.fst (.pair a b)) a (.fstBeta a b) (.snd (.pair a b))) b))
+          (Tm.transport B (.fst (.pair B a b)) a (.fstBeta a b) (.snd (.pair B a b))) b))
   | pairEta {Γ : Ctx S} {A B : Ty S} {s : Tm S} : Derivable R (ty Γ A) →
       Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ s (.sig A B)) →
-      Derivable R (tm Γ (.pairEta s) (.id (.sig A B) (.pair (.fst s) (.snd s)) s))
+      Derivable R (tm Γ (.pairEta s) (.id (.sig A B) (.pair B (.fst s) (.snd s)) s))
   | jBeta {Γ : Ctx S} {A C : Ty S} {a d : Tm S} : Derivable R (ty Γ A) →
       Derivable R (tm Γ a A) → Derivable R (ty (pathCtx Γ A a) C) →
       Derivable R (tm Γ d (C.subst (inst₂ a (.refl a)))) →
       Derivable R (tm Γ (.jBeta C a d)
         (.id (C.subst (inst₂ a (.refl a))) (.J C a d a (.refl a)) d))
+  /-- **The triangle rule for pairs**, for calculi that have it.  A term that
+  depends on the two components of `s` computes in the same way by the eta step and
+  by the beta steps. -/
+  | triangle {Γ : Ctx S} {A B X : Ty S} {h s : Tm S} : S.Triangle → Derivable R (ty Γ A) →
+      Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ s (.sig A B)) → Derivable R (ty Γ X) →
+      Derivable R (tm (B :: A :: Γ) h X.wk.wk) →
+      Derivable R (tm Γ (Tm.obsEta X B h s) (.id X
+        (Tm.at₂ h (.fst (Tm.eta B s)) (.snd (Tm.eta B s))) (Tm.at₂ h (.fst s) (.snd s)))) →
+      Derivable R (tm Γ (Tm.obsBeta X B h s) (.id X
+        (Tm.at₂ h (.fst (Tm.eta B s)) (.snd (Tm.eta B s))) (Tm.at₂ h (.fst s) (.snd s)))) →
+      Derivable R (tm Γ (.triangle X B h s)
+        (.id (.id X (Tm.at₂ h (.fst (Tm.eta B s)) (.snd (Tm.eta B s)))
+          (Tm.at₂ h (.fst s) (.snd s))) (Tm.obsEta X B h s) (Tm.obsBeta X B h s)))
 
 variable {R : Relations G}
 
@@ -155,7 +168,7 @@ theorem inst_ren (B : Ty S) (a : Tm S) (ρ : Nat → Nat) :
   rw [Exp.ren_subst, Exp.subst_ren]
   exact Exp.subst_congr _ (by rintro (_ | i) <;> rfl)
 
-theorem inst₂_ren (C : Ty S) (b p : Tm S) (ρ : Nat → Nat) :
+theorem inst₂_ren {k : Kind} (C : Exp S k) (b p : Tm S) (ρ : Nat → Nat) :
     (C.subst (inst₂ b p)).ren ρ =
       (C.ren (liftRen (liftRen ρ))).subst (inst₂ (b.ren ρ) (p.ren ρ)) := by
   rw [Exp.ren_subst, Exp.subst_ren]
@@ -252,6 +265,16 @@ theorem renStable {j : Judgement S} (h : Derivable R j) : RenStable R j := by
       simp only [Exp.ren]
       rw [inst₂_ren] at hd ⊢
       exact .jBeta (iA Δ ρ hΔ hρ) (ia Δ ρ hΔ hρ) (iC _ _ hc.1 hc.2) hd
+  | triangle t _ _ _ _ _ _ _ iA iB is iX ih iE iE' =>
+      intro Δ ρ hΔ hρ
+      have hc := hΔ.cons (iA Δ ρ hΔ hρ)
+      have hB := iB _ _ hc (hρ.lift _)
+      have hc' := hc.cons hB
+      have hh := ih _ _ hc' ((hρ.lift _).lift _)
+      have hE := iE Δ ρ hΔ hρ
+      have hE' := iE' Δ ρ hΔ hρ
+      simp only [Exp.ren, Tm.obsEta_ren, Tm.obsBeta_ren, Tm.at₂_ren, wk_ren] at hh hE hE' ⊢
+      exact .triangle t (iA Δ ρ hΔ hρ) hB (is Δ ρ hΔ hρ) (iX Δ ρ hΔ hρ) hh hE hE'
 
 /-- Weakening of types. -/
 theorem wk_ty {Γ : Ctx S} {A B : Ty S} (h : Derivable R (ty Γ A))
@@ -276,10 +299,6 @@ end Derivable
 /-- `σ` sends the variables of `Γ` to terms of the substituted types in `Δ`. -/
 def SubOk (R : Relations G) (Γ Δ : Ctx S) (σ : Nat → Tm S) : Prop :=
   ∀ i A, Lookup Γ i A → Derivable R (tm Δ (σ i) (A.subst σ))
-
-theorem wk_subst_lift {k : Kind} (t : Exp S k) (σ : Nat → Tm S) :
-    t.wk.subst (lift σ) = (t.subst σ).wk := by
-  rw [Exp.wk, Exp.subst_ren, Exp.wk, Exp.ren_subst]; rfl
 
 theorem SubOk.lift {Γ Δ : Ctx S} {σ : Nat → Tm S} (h : SubOk R Γ Δ σ) {A : Ty S}
     (hA : Derivable R (ctx (A.subst σ :: Δ))) : SubOk R (A :: Γ) (A.subst σ :: Δ) (lift σ) := by
@@ -317,8 +336,8 @@ theorem inst₂_subst (C : Ty S) (b p : Tm S) (σ : Nat → Tm S) :
 
 theorem transport_subst (B : Ty S) (a b p x : Tm S) (σ : Nat → Tm S) :
     (Tm.transport B a b p x).subst σ =
-      Tm.transport (B.subst (lift σ)) (a.subst σ) (b.subst σ) (p.subst σ) (x.subst σ) := by
-  simp only [Tm.transport, Exp.subst, wk_subst_lift]
+      Tm.transport (B.subst (lift σ)) (a.subst σ) (b.subst σ) (p.subst σ) (x.subst σ) :=
+  Tm.transport_subst B a b p x σ
 
 theorem subStable {j : Judgement S} (h : Derivable R j) : SubStable R j := by
   have key : ∀ {Γ Δ : Ctx S} {A : Ty S} {a : Tm S} {σ : Nat → Tm S}, SubStable R (ty Γ A) →
@@ -401,6 +420,17 @@ theorem subStable {j : Judgement S} (h : Derivable R j) : SubStable R j := by
       simp only [Exp.subst]
       rw [inst₂_subst] at hd ⊢
       exact .jBeta (iA Δ σ hΔ hσ) (ia Δ σ hΔ hσ) (iC _ _ hc.1 hc.2) hd
+  | triangle t _ _ _ _ _ _ _ iA iB is iX ih iE iE' =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (iA Δ σ hΔ hσ)
+      have hB := iB _ _ hc (hσ.lift hc)
+      have hc' := hc.cons hB
+      have hh := ih _ _ hc' ((hσ.lift hc).lift hc')
+      have hE := iE Δ σ hΔ hσ
+      have hE' := iE' Δ σ hΔ hσ
+      simp only [Exp.subst, Tm.obsEta_subst, Tm.obsBeta_subst, Tm.at₂, Tm.subst_inst₂,
+        wk_subst_lift] at hh hE hE' ⊢
+      exact .triangle t (iA Δ σ hΔ hσ) hB (is Δ σ hΔ hσ) (iX Δ σ hΔ hσ) hh hE hE'
 
 end Derivable
 
