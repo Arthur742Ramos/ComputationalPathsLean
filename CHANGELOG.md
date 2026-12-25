@@ -3,7 +3,7 @@
 The main changes for people who use the library. Corrections to what earlier texts said about
 it are in [`ERRATA.md`](ERRATA.md).
 
-## Unreleased, since 0.4.2
+## 0.5.0, December 25, 2026
 
 ### New results
 
@@ -20,7 +20,7 @@ it are in [`ERRATA.md`](ERRATA.md).
 ### Changed
 
 - Lean and Mathlib are at 4.33.0; version 0.4.2 used 4.24.0.
-- The library has about 750 modules, down from about 1,400. The files that went were unused
+- The library has about 720 modules, down from about 1,400. The files that went were unused
   by the rest of the library, or repeated another file.
 - Many definitions were renamed so that the name says what they hold, and definitions that did not
   match their subject were corrected. Few of the old names remain as aliases.

@@ -22,6 +22,6 @@ the version string `libraryVersion`.
 namespace ComputationalPaths
 
 /-- Library version marker.  Bump as the formalisation progresses. -/
-def libraryVersion : String := "0.4.2"
+def libraryVersion : String := "0.5.0"
 
 end ComputationalPaths
