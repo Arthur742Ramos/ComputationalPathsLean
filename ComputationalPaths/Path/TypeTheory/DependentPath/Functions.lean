@@ -17,20 +17,23 @@ The groupoid model covers these rules, so the results of `Conservative.lean` hol
 dependent functions too: for instance `connected_quote_iff`, that no base paths are
 identified.  This file adds the following.
 
+* `Connected.fnExtBeta`: the rule for the values of extensionality paths, for the calculi that
+  have it.
 * `Connected.app_congr`, `Connected.fnExt`: two functions are connected exactly when
   their values at a variable are (`connected_pi_iff`).
 * `Connected.lam_congr`, `Connected.pi_eta`: the two laws of the simply typed calculus
   that are not rules here.
 * `extLoop_not_connected`: with dependent functions there is a closed loop at each vertex
-  that is no base path, with the triangle rule for pairs or without it.
-* `pairsOnly_iff`: so the closed paths between vertices are exactly the base paths, over
-  all relations, if and only if the calculus has the triangle rule and no functions.  This
-  is for calculi without the universe of `Universe.lean`.
+  that is no base path, with the triangle rule for pairs or without it, if the calculus
+  lacks the value rule.
+* `pairsOnly_iff`: so without the value rule the closed paths between vertices are exactly
+  the base paths, over all relations, if and only if the calculus has the triangle rule and
+  no functions.  This is for calculi without the universe of `Universe.lean`.
 
 The loop comes from extensionality.  A family of paths `h x` from `f x` to `f' x` gives a
-path from `f` to `f'`, and this path gives a family again.  No rule relates the value of
-this family at `a` to `h a`.  A rule that connects the two would remove this loop.  It is
-not proved here that it would remove all of them.
+path from `f` to `f'`, and this path gives a family again.  Without the value rule nothing
+relates the value of this family at `a` to `h a`.  `NoNewLoopsFunctions.lean` proves that the
+value rule removes this loop and all others, and `coherent_iff` there covers both cases.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -47,6 +50,13 @@ def Families.withFunctions (S : Families.{u} G) : Families.{u} G := { S with Fun
 
 theorem Families.withFunctions_functions (S : Families.{u} G) : S.withFunctions.Functions :=
   trivial
+
+/-- The same families, for the calculus where the values of extensionality paths compute. -/
+def Families.withExtBeta (S : Families.{u} G) : Families.{u} G := { S with ExtBeta := True }
+
+/-- With the two rules on, dependent functions are allowed in a coherent calculus. -/
+theorem Families.coherent_withFunctions (S : Families.{u} G) (hU : ¬ S.Universe) :
+    S.withTriangle.withFunctions.withExtBeta.Coherent := ⟨trivial, fun _ => trivial, hU⟩
 
 /-! ## Laws of functions -/
 
@@ -79,6 +89,21 @@ theorem Connected.app_congr (hf : Derivable R (tm Γ f (.pi A B)))
   rw [wkUnder_inst] at hu
   simpa [Exp.subst] using Connected.map hΓ hP (.inst_ty hΓ hB ha) hf hf' hu h
 
+/-- The value at `a` of a path between functions. -/
+theorem Derivable.valueAt {p : Tm S} (hf : Derivable R (tm Γ f (.pi A B)))
+    (hf' : Derivable R (tm Γ f' (.pi A B))) (ha : Derivable R (tm Γ a A))
+    (hp : Derivable R (tm Γ p (.id (.pi A B) f f'))) :
+    Derivable R (tm Γ (Tm.valueAt B f f' p a)
+      (.id (B.subst (inst a)) (.app f a) (.app f' a))) := by
+  have hP := Derivable.pi hF hA hB
+  have hc := Derivable.pathCtx hΓ hP hf
+  have hu := Derivable.app hF (.wk₂_ty hΓ hP hf hA) 
+    (.wkUnder hc (hA.wk_ty (hΓ.cons hP)) (.wkUnder (hΓ.cons hP) hA hB))
+    (.endVar hΓ hP hf) (.wk₂_tm hΓ hP hf ha)
+  rw [wkUnder_inst, wkUnder_inst] at hu
+  simpa [Exp.subst, Tm.valueAt] using
+    Derivable.map hΓ hP (.inst_ty hΓ hB ha) hf hf' hp hu
+
 /-- **Extensionality.**  Functions with connected values at a variable are connected. -/
 theorem Connected.fnExt (hf : Derivable R (tm Γ f (.pi A B)))
     (hf' : Derivable R (tm Γ f' (.pi A B)))
@@ -87,6 +112,20 @@ theorem Connected.fnExt (hf : Derivable R (tm Γ f (.pi A B)))
   let ⟨_, hp⟩ := h
   ⟨_, .fnExt hF hA hB hf hf' (.lam hF hA
     (.id hB (.app_var hF hΓ hA hB hf) (.app_var hF hΓ hA hB hf')) hp)⟩
+
+/-- **The value rule for extensionality**, with only the premises that matter.  The path that
+`h` gives between `f` and `f'` has the value `h a` at `a`. -/
+theorem Connected.fnExtBeta {h : Tm S} (hE : S.ExtBeta) (hf : Derivable R (tm Γ f (.pi A B)))
+    (hf' : Derivable R (tm Γ f' (.pi A B)))
+    (hh : Derivable R (tm Γ h (.pi A (.id B (.app f.wk (.var 0)) (.app f'.wk (.var 0))))))
+    (ha : Derivable R (tm Γ a A)) :
+    Connected R Γ (.id (B.subst (inst a)) (.app f a) (.app f' a))
+      (Tm.valueAt B f f' (.fnExt A B f f' h) a) (.app h a) := by
+  have hI := Derivable.id hB (.app_var hF hΓ hA hB hf) (.app_var hF hΓ hA hB hf')
+  have hv := Derivable.app hF hA hI hh ha
+  simp only [Exp.subst, Exp.wk_inst] at hv
+  exact ⟨_, .fnExtBeta hF hE hA hB hf hf' hh ha
+    (.valueAt hF hΓ hA hB hf hf' ha (.fnExt hF hA hB hf hf' hh)) hv⟩
 
 /-- **Paths between functions** exist exactly when there is a path between the values at a
 variable. -/
@@ -255,15 +294,15 @@ also in a calculus with the triangle rule for pairs. -/
 theorem extLoop_not_connected (hE : ¬ S.ExtBeta) (v : G.Vertex) (p : BasePath G v v) :
     ¬ Connected R [] (.id .base (.vertex v) (.vertex v)) (extLoop S v) (quote S p) := by
   intro h
-  have e := h.turns_eq (fun _ => _root_.rfl) (absurd · hE) (M := presentedModel S R) presentedModel_validates
-    _root_.rfl _root_.rfl (eval_extLoop _ _ _ v) (eval_quote p)
+  have e := h.turns_eq (fun _ => _root_.rfl) (absurd · hE) (M := presentedModel S R)
+    presentedModel_validates _root_.rfl _root_.rfl (eval_extLoop _ _ _ v) (eval_quote p)
   rw [Model.twist_arrow] at e
   exact Int.one_ne_zero (congrArg Prod.snd e)
 
-/-- **When there are no new loops.**  Over a graph with a vertex, every closed path between
-vertices is connected to a base path if and only if the calculus has the triangle rule for
-pairs and no dependent functions.  This is for calculi without the universe.  It is not
-proved here whether the universe alone adds loops. -/
+/-- **When there are no new loops, without the value rule.**  Over a graph with a vertex, every
+closed path between vertices is connected to a base path if and only if the calculus has the
+triangle rule for pairs and no dependent functions.  This is for calculi without the universe
+and without the value rule for extensionality.  `coherent_iff` allows that rule. -/
 theorem pairsOnly_iff (hU : ¬ S.Universe) (hE : ¬ S.ExtBeta) (v₀ : G.Vertex) :
     S.PairsOnly ↔ ∀ (v w : G.Vertex) (t : Tm S),
       Derivable R (tm [] t (.id .base (.vertex v) (.vertex w))) →

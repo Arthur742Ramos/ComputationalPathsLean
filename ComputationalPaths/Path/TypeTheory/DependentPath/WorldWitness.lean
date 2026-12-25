@@ -10,9 +10,12 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Worlds
 
 A *witness* of a point `u` of the base in a world `Δ` is a vertex `v` with a path from `u` to
 `v` in `Δ`.  Two witnesses count as the same if a base path accounts for the difference.  A
-witness of a pair is a pair of witnesses.  **A witness of a function `f` in `Δ` turns
-witnesses of `a`, in any world over `Δ`, into witnesses of `f a`**, and it commutes with maps
-of worlds.  Identity types and families carry no data.
+witness of a pair is a pair of witnesses.  **A witness of a function `f` in `Δ` sends some
+witnesses of `a`, in any world over `Δ`, to witnesses of `f a`**, and it commutes with maps
+of worlds.  It is a partial function: `WitnessTerm.lean` asks for values at the witnesses
+that are the right ones for the type of `a`, and two functions with the same values have the
+same witness only if there are no values elsewhere.  Identity types and families carry no
+data.
 
 * `Form`, `form`: the form of a type, with its base types, pairs and functions.
 * `Val s Δ`: the raw data of a witness, and `res θ`: its restriction along a map of worlds.

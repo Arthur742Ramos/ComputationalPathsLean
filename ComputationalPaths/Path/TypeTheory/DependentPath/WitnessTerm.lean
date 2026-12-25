@@ -7,6 +7,20 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessMove
 
 /-!
 # The witness of a term
+
+One recursion over the raw syntax gives every type and every term a meaning in every world
+`Δ`, for given terms `σ` and witnesses `w` of the variables.
+
+* `sem`: the meaning.  A term `t` gets a witness, `wit t Δ σ w`.  A type `A` gets a property
+  `Fits A Δ σ w` of a point and a witness of it, that the witness is *the right one*.
+* For the base every witness is right.  A point of a family has to come from a given point
+  (`Reached`).  A path from `a` to `b` has to move the witness of `a` to that of `b`.  A
+  function has to have right values at the right witnesses, and no other values.
+* `sem_subst`: the meaning of `t.subst τ` is the meaning of `t` at the meanings of `τ`, if
+  these commute with maps of worlds (`Natural`).
+
+The witness of an abstraction, a pair or a path induction moves the given witnesses back
+along the beta step, so that this step respects witnesses.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -64,7 +78,8 @@ def Sem (Δ : World S R) : Kind → Type u
 the type is the right one.  For an identity type it says that the path moves the witness of
 the one end to that of the other.  For a function type it says that the function has right
 values, exactly at the right witnesses.  A term gives a witness. -/
-noncomputable def sem : {k : Kind} → Exp S k → (Δ : World S R) → (Nat → Tm S) → (Nat → W Δ) → Sem Δ k
+noncomputable def sem :
+    {k : Kind} → Exp S k → (Δ : World S R) → (Nat → Tm S) → (Nat → W Δ) → Sem Δ k
   | _, .base, _, _, _ => ⟨fun _ _ => True⟩
   | _, .fam F a, Δ, σ, _ => ⟨fun t _ => Reached Δ F (a.subst σ) t⟩
   | _, .sig A B, Δ, σ, w => ⟨fun t z => (sem A Δ σ w).down (.fst t) z.fst ∧

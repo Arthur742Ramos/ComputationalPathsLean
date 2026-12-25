@@ -6,7 +6,16 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessTypes
 
 /-!
-# Every rule respects witnesses
+# The rules for constants, paths and pairs respect witnesses
+
+For each rule this file shows that the term of its conclusion satisfies `TmOk` if the terms
+of its premises do.
+
+* `Moves.quote`: a base path moves the witness of its start to that of its end.
+* `TmOk.J`, `TmOk.jBeta`: path induction and its beta step.
+* `TmOk.pair`, `TmOk.fstBeta`, `TmOk.sndBeta`: pairs and their beta steps.
+
+`WitnessTriangle.lean` has the eta step for pairs and `WitnessFunction.lean` the functions.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -449,7 +458,8 @@ theorem PairData.at (H : PairData R Γ A B a b) (e : WEnv Γ Δ σ w) :
       Δ.Has (b.subst σ) ((B.subst (lift σ)).subst (inst (a.subst σ))) ∧
       Is (form (A.subst σ)) (a.subst σ) (wit a Δ σ w) ∧
       Is (form (B.subst (lift σ))) (b.subst σ) (wit b Δ σ w) :=
-  ⟨e.under H.ta.regular.2 H.tB, e.tm H.ta, subst_inst B a σ ▸ e.tm H.tb, by rw [form_subst]; exact H.okA.is e, by
+  ⟨e.under H.ta.regular.2 H.tB, e.tm H.ta, subst_inst B a σ ▸ e.tm H.tb,
+    by rw [form_subst]; exact H.okA.is e, by
     have := H.okB.is e
     rwa [form_subst] at this ⊢⟩
 

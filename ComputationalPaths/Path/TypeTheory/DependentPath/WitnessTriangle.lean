@@ -7,7 +7,19 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessRules
 import ComputationalPaths.Path.TypeTheory.DependentPath.Triangle
 
 /-!
-# The triangle rule moves witnesses
+# The eta step for pairs respects witnesses
+
+* `Moves.trans`, `Moves.symm`: moving along a composite and along an inverse.
+* `TmOk.moves`: a term over a path moves its witness at the one end to that at the other.
+* `CompData.moves_map₂`: a term that depends on the two components of a pair moves its
+  witness along the two beta steps.
+* `TmOk.pairEta`: **with the triangle rule the eta step respects witnesses.**  The rule says
+  that the pair of the components of `s` computes in the same way by the eta step and by the
+  beta steps.  The beta steps move the witness as expected, and a pair of witnesses
+  determines its components (`witPair_inj`).
+
+The triangle rule is needed: without it there is a closed loop that no base path accounts
+for (`etaLoop_not_connected`).
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -129,14 +141,14 @@ theorem endEnv₂_wit_at (h : Δ.Has s A) (hp : Δ.Has p (.id A s t)) (Z Y : W (
       cons (Z.res (Hom.at h hp)) (cons (Y.res (Hom.at h hp)) w) := by
   rw [resAll_cons, endEnv_wit_at]
 
+theorem subst_wk₂_back (hz : Δ.Has z C) (a b : Tm S) :
+    X.wk.wk.subst (cons b (cons a (thenSub σ (Hom.back hz).sub))) = (X.subst σ).wk.wk := by
+  rw [wk_subst_cons, wk_subst_cons, subst_back_env]
+
 section Comp
 
 variable (H : CompData R Γ A B X h) (e : WEnv Γ Δ σ w)
 include H e
-
-theorem CompData.subst_wk₂ (hz : Δ.Has z C) (a b : Tm S) :
-    X.wk.wk.subst (cons b (cons a (thenSub σ (Hom.back hz).sub))) = (X.subst σ).wk.wk := by
-  rw [wk_subst_cons, wk_subst_cons, subst_back_env]
 
 /-- The second component moves. -/
 theorem CompData.moves_onSnd (ha : Point A Δ σ w a xa)
@@ -163,10 +175,10 @@ theorem CompData.moves_onSnd (ha : Point A Δ σ w a xa)
     · change (σ i).subst _ = ((σ i).wk.wk).subst _
       rw [wk_subst_cons, wk_subst_cons]; rfl
   have hu := eY.tm H.th
-  rw [thenSub_cons, H.subst_wk₂ e hz.has] at hu
+  rw [thenSub_cons, subst_wk₂_back hz.has] at hu
   rw [thenSub_cons] at K e₁
   rw [e₁] at K hu
-  have := K.map hz.has hq hu
+  have := K.map hz.has hu
   rwa [Tm.onSnd_inst₂, Tm.onSnd_inst₂, at₂_lift, at₂_lift] at this
 
 omit H e in
@@ -205,7 +217,8 @@ theorem CompData.moves_onFst (ha : Point A Δ σ w a xa)
   have hv₂ : (Δ.path ha.has).Has (jOver (B.subst (lift σ)).wk a z)
       (B.subst (cons (.var 1) (thenSub σ (Hom.back ha.has).sub))) := by rwa [subst_endEnv]
   rw [form_ren, form_subst] at hZ
-  have eZ : WEnv (B :: A :: Γ) (Δ.path ha.has) _ _ := WEnv.cons eY H.okB (x := Z) ⟨hv₂, hZ, H.okB.start ha.has eY hv₂ hZ (by
+  have eZ : WEnv (B :: A :: Γ) (Δ.path ha.has) _ _ := WEnv.cons eY H.okB (x := Z)
+    ⟨hv₂, hZ, H.okB.start ha.has eY hv₂ hZ (by
       rw [Hom.base, endEnv_at, endEnv_wit_at, ← Hom.base, E, E₀]
       change Fits B Δ _ _ ((jOver _ a z).subst (inst₂ a (.refl a))) x₀
       rw [jOver_inst₂]; exact h₀)⟩
@@ -223,15 +236,16 @@ theorem CompData.moves_onFst (ha : Point A Δ σ w a xa)
     · change (σ i).subst _ = ((σ i).wk.wk).subst _
       rw [wk_subst_cons, wk_subst_cons]; rfl
   have hu := eZ.tm H.th
-  rw [H.subst_wk₂ e ha.has] at hu
+  rw [subst_wk₂_back ha.has] at hu
   rw [e₁] at K hu
-  have := K.map ha.has hp hu
+  have := K.map ha.has hu
   rwa [Tm.onFst_inst₂, Tm.onFst_inst₂, at₂_lift, at₂_lift] at this
 
 /-- The term at a point of the pair type. -/
 theorem CompData.point (ha : Point A Δ σ w a xa) (hz : Point B Δ (cons a σ) (cons xa w) z xz) :
     Δ.Has (h.subst (cons z (cons a σ))) (X.subst σ) ∧
-      Is (form X) (h.subst (cons z (cons a σ))) (wit h Δ (cons z (cons a σ)) (cons xz (cons xa w))) := by
+      Is (form X) (h.subst (cons z (cons a σ)))
+        (wit h Δ (cons z (cons a σ)) (cons xz (cons xa w))) := by
   have ea : WEnv (A :: Γ) Δ _ _ := WEnv.cons e H.okA ha
   have ez : WEnv (B :: A :: Γ) Δ _ _ := WEnv.cons ea H.okB hz
   have t := ez.tm H.th
@@ -418,7 +432,8 @@ theorem TmOk.pairEta (hS : S.Triangle) (hA : TyOk R Γ A) (tA : Derivable R (.ty
   have mY : Moves Δ (.var 1) _ _ _ _ (Y.res (Hom.at pη.has hq)) :=
     ⟨_, _, pη.has, hq, Hom.end_ok pη.has, Y, by rwa [form_ren, form_ren, form_subst], E₀, rfl⟩
   have cs := hΓ.cons (.sig tA tB)
-  have hv : TmOk R (.sig A B :: Γ) (.var 0) (.sig A.wk B.wkUnder) := .var (A := .wk (.sig A B)) .zero
+  have hv : TmOk R (.sig A B :: Γ) (.var 0) (.sig A.wk B.wkUnder) :=
+    .var (A := .wk (.sig A B)) .zero
   have tv : Derivable R (.tm (.sig A B :: Γ) (.var 0) (.sig A.wk B.wkUnder)) :=
     .var (A := .wk (.sig A B)) cs .zero
   have tA₁ := tA.wk_ty cs
@@ -452,7 +467,7 @@ theorem TmOk.pairEta (hS : S.Triangle) (hA : TyOk R Γ A) (tA : Derivable R (.ty
     rw [wkUnder_cons]; rfl
   rw [e₁] at K hu
   rw [e₂, e₂] at K
-  have K₁ := K.map pη.has hq hu
+  have K₁ := K.map pη.has hu
   -- the beta steps
   obtain ⟨y₁, y₂, H₁, H₂, H₃, _⟩ := witSnd_spec tB' ha hb ib
   have m := (witFst_spec tB' ha hb ia).1

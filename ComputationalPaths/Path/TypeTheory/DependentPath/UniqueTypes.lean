@@ -13,8 +13,8 @@ rule that changes the type of a term, because equalities between types are never
 each raw form carries what its type needs.  The two beta steps for pairs carry the family of
 second components for this reason: the pair in the type of `fstBeta B a b` contains `B`.
 
-The gluing in `Extension.lean` uses this to read off the domain of a function and the type of
-the start of a path.
+The gluing over worlds (`WitnessLift.lean`, `WitnessMove.lean`) uses this to read off the
+domain of a function and the type of the start of a path.
 -/
 
 namespace ComputationalPaths.DependentPath

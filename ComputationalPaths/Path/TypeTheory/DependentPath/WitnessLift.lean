@@ -492,9 +492,11 @@ path. -/
 theorem Good.of_end (hφ : Good (.fn s t) f φ) (h : Δ'.Has a A) {b p : Tm S}
     (hp : Δ'.Has p (.id A a b)) (ρ : Hom (Δ'.path h) Δ) {x : Val s (Δ'.path h)} {y : Val t Δ'}
     (hT : ∃ T, (Δ'.path h).Has (.app (f.subst ρ.sub) c) T) (hx : Good s c x)
-    (H : φ Δ' (ρ.comp (Hom.at h hp)) (c.subst (Hom.at h hp).sub) (DependentPath.res (Hom.at h hp) x) y) :
+    (H : φ Δ' (ρ.comp (Hom.at h hp)) (c.subst (Hom.at h hp).sub)
+      (DependentPath.res (Hom.at h hp) x) y) :
     ∃ y', φ (Δ'.path h) ρ c x y' ∧ DependentPath.res (Hom.at h hp) y' = y := by
-  obtain ⟨y₀, H₀⟩ := Hom.chain h (fun θ => ∃ y, φ Δ' (ρ.comp θ) (c.subst θ.sub) (DependentPath.res θ x) y)
+  obtain ⟨y₀, H₀⟩ := Hom.chain h
+    (fun θ => ∃ y, φ Δ' (ρ.comp θ) (c.subst θ.sub) (DependentPath.res θ x) y)
     (fun h' hp' m ⟨y, hy⟩ => by
       rw [← Hom.assoc, Hom.subst_comp, ← res_res] at hy ⊢
       obtain ⟨y', hy'⟩ := hφ.2.2 _ _ _ h' (ρ.comp m) (c.subst m.sub) (DependentPath.res m x) y (by

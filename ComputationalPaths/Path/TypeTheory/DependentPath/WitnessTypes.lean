@@ -7,6 +7,16 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessTerm
 
 /-!
 # Right witnesses move along paths
+
+* `Point A Δ σ w t x`: `t : A[σ]` with its right witness `x`.
+* `WEnv Γ Δ σ w`: right witnesses `w` of the terms `σ` for the variables of `Γ`.
+* `TyOk R Γ A`: the right witnesses of the points of `A` are stable under maps of worlds, and
+  a witness over a path is right if it is right at the start.  `TyOk.of_end` says that it is
+  enough to be right at any end.  Each form of type has this property (`TyOk.sig`, `TyOk.id`,
+  `TyOk.pi`, `TyOk.fam`).
+* `TmOk R Γ t A`: the witness of `t` is a right one, and it commutes with maps of worlds.
+* `Moves.fits_iff`: a path moves right witnesses to right witnesses, in both directions.
+* `TyOk.subst`, `TmOk.subst`: both properties are stable under substitution.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -239,8 +249,9 @@ theorem pi (hA : TyOk R Γ A) (hB : TyOk R (A :: Γ) B) : TyOk R Γ (.pi A B) :=
         rwa [lift_inst, lift_cons] at this
     -- the property of the points over the path
     let Q : ∀ {Δ' : World S R}, Hom Δ' (Δ.path h) → Tm S → Val (form A) Δ' → Prop :=
-      fun {Δ'} ρ c x => (Fits A Δ' (thenSub σ ρ.sub) (resAll w ρ) c ⟨_, x⟩ → ∃ y, z.Rel ρ c ⟨_, x⟩ y ∧
-          Fits B Δ' (cons c (thenSub σ ρ.sub)) (cons ⟨_, x⟩ (resAll w ρ)) (.app (f.subst ρ.sub) c) y) ∧
+      fun {Δ'} ρ c x => (Fits A Δ' (thenSub σ ρ.sub) (resAll w ρ) c ⟨_, x⟩ →
+          ∃ y, z.Rel ρ c ⟨_, x⟩ y ∧ Fits B Δ' (cons c (thenSub σ ρ.sub))
+            (cons ⟨_, x⟩ (resAll w ρ)) (.app (f.subst ρ.sub) c) y) ∧
         ∀ y, z.Rel ρ c ⟨_, x⟩ y → Fits A Δ' (thenSub σ ρ.sub) (resAll w ρ) c ⟨_, x⟩
     have key : ∀ {Δ'} {ρ : Hom Δ' (Δ.path h)} {c : Tm S} {x : Val (form A) Δ'},
         Δ'.Has c ((A.subst σ).subst ρ.sub) → Good (form A) c x → Q ρ c x := by

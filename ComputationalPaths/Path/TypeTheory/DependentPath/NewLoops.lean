@@ -103,7 +103,8 @@ private theorem snd_diag_typed : Derivable R (tm Γ (.snd (diag S v)) .base) :=
 private theorem eta_diag_typed : Derivable R (tm Γ (Tm.eta .base (diag S v)) (.sig .base .base)) :=
   .pair (.base hΓ) (base_wk hΓ) (fst_diag_typed hΓ v) (snd_diag_typed hΓ v)
 
-private theorem beta_eta_typed : Derivable R (tm Γ (.fstBeta .base (.fst (diag S v)) (.snd (diag S v)))
+private theorem beta_eta_typed :
+    Derivable R (tm Γ (.fstBeta .base (.fst (diag S v)) (.snd (diag S v)))
     (.id .base (.fst (Tm.eta .base (diag S v))) (.fst (diag S v)))) :=
   .fstBeta (.base hΓ) (base_wk hΓ) (fst_diag_typed hΓ v) (snd_diag_typed hΓ v)
 
@@ -288,7 +289,8 @@ or the families. -/
 theorem etaLoop_not_connected (hS : ¬ S.Triangle) (v : G.Vertex) (p : BasePath G v v) :
     ¬ Connected R [] (.id .base (.vertex v) (.vertex v)) (etaLoop S v) (quote S p) := by
   intro h
-  have e := h.turns_eq (absurd · hS) (fun _ => rfl) (M := presentedModel S R) presentedModel_validates rfl rfl
+  have e := h.turns_eq (absurd · hS) (fun _ => rfl) (M := presentedModel S R)
+    presentedModel_validates rfl rfl
     (eval_etaLoop _ _ _ v) (eval_quote p)
   rw [Model.twist_arrow] at e
   exact Int.one_ne_zero (congrArg Prod.snd e)
@@ -306,7 +308,8 @@ theorem triangle_not_connected (hS : ¬ S.Triangle) (v : G.Vertex) :
     ¬ Connected R [] (.id .base (.fst (Tm.eta .base (diag S v))) (.fst (diag S v)))
       (Tm.fstEta .base .base (diag S v)) (.fstBeta .base (.fst (diag S v)) (.snd (diag S v))) := by
   intro h
-  have e := h.turns_eq (absurd · hS) (fun _ => rfl) (M := presentedModel S R) presentedModel_validates rfl rfl
+  have e := h.turns_eq (absurd · hS) (fun _ => rfl) (M := presentedModel S R)
+    presentedModel_validates rfl rfl
     (eval_fstEta _ _ _ v) (s := (presentedModel S R).turns _ _ v 0) rfl
   exact Int.one_ne_zero (congrArg Prod.snd e)
 

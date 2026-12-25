@@ -17,9 +17,9 @@ path moves the witnesses of its start to witnesses of its end.
   `Moves.left_unique`), and moving commutes with maps of worlds (`Moves.res`).
 * `tr`, `trI`: the two functions that this gives, and `fwd`, `bwd` for a witness of the end
   itself.
-* `fwd_congr`: connected paths move witnesses in the same way.
+* `Moves.congr`: connected paths move witnesses in the same way.
 * `Moves.map`: moving along `map u p` is moving `u` along `p`.
-* `fwd_cls`: a path from `a` to `b` in the base moves the class of `q` to that of `p⁻¹ ⬝ q`.
+* `Moves.cls`: a path from `a` to `b` in the base moves the class of `q` to that of `p⁻¹ ⬝ q`.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -178,7 +178,8 @@ theorem fn_ext (h : Is (.fn s t) f z) {f' : Tm S} {z' : W Δ} (h' : Is (.fn s t)
     simp only [Sigma.mk.injEq, heq_eq_eq, true_and] at ex ey
     subst ex ey
     exact H
-  exact propext ⟨key φ φ' fun _ _ _ _ _ => (H _ _ _ _ _).1, key φ' φ fun _ _ _ _ _ => (H _ _ _ _ _).2⟩
+  exact propext ⟨key φ φ' fun _ _ _ _ _ => (H _ _ _ _ _).1,
+    key φ' φ fun _ _ _ _ _ => (H _ _ _ _ _).2⟩
 
 /-! ### Unique lifts -/
 
@@ -363,7 +364,7 @@ theorem Moves.of_refl (e : Connected R Δ.ctx (.id A a a) p (.refl a)) {x : W Δ
   exact (Moves.refl h (Hom.end_ok h) (by rwa [form_ren, form_ren])).congr e.flip hx
 
 /-- **Moving along `map u p` is moving `u` along `p`.** -/
-theorem Moves.map {X : Ty S} {u : Tm S} {x y : W Δ} (h : Δ.Has a A) (hp : Δ.Has p (.id A a b))
+theorem Moves.map {X : Ty S} {u : Tm S} {x y : W Δ} (h : Δ.Has a A)
     (hu : (Δ.path h).Has u X.wk.wk) (H : Moves Δ u a b p x y) :
     Moves Δ (.var 1) (u.subst (inst₂ a (.refl a))) (u.subst (inst₂ b p)) (Tm.map X u a b p)
       x y := by

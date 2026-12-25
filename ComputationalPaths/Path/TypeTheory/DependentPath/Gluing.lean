@@ -216,7 +216,8 @@ theorem wk₂_subst {k : Kind} (t : Exp S k) (σ : Nat → Tm S) :
     (t.subst σ).wk.wk = t.subst fun i => (σ i).wk.wk := by
   simp only [Exp.wk, Exp.ren_subst]
 
-theorem _root_.ComputationalPaths.DependentPath.SubOk.wk₂ {Γ : Ctx S} {A : Ty S} {a : Tm S} {σ : Nat → Tm S} (h : SubOk R Γ [] σ)
+theorem _root_.ComputationalPaths.DependentPath.SubOk.wk₂
+    {Γ : Ctx S} {A : Ty S} {a : Tm S} {σ : Nat → Tm S} (h : SubOk R Γ [] σ)
     (ha : Derivable R (tm [] a A)) : SubOk R Γ (pathCtx [] A a) (fun i => (σ i).wk.wk) := by
   intro i B l
   have := Derivable.wk₂_tm .nil ha.regular.2 ha (h i B l)

@@ -6,7 +6,19 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessTriangle
 
 /-!
-# The function rules respect witnesses
+# The rules for functions respect witnesses
+
+* `LamData.rel`: the values of an abstraction, which `lamBeta` moves to those of its body.
+* `TmOk.lam`, `TmOk.app`, `TmOk.lamBeta`: abstraction, application and the beta step.
+* `Moves.valueAt`: a path between functions moves the value of the one at `c` to the value of
+  the other, along the value of the path at `c`.
+* `TmOk.fnExt`: **with the value rule extensionality respects witnesses.**  The rule connects
+  the value of `fnExt h` at `c` with `h c`, and `h c` moves the values as expected.  So the
+  two functions have the same values, and a function is determined by its values.
+* `TmOk.of_none`: paths in a type without data, for the rules that give paths between paths.
+
+The value rule is needed: without it there is a closed loop that no base path accounts for
+(`extLoop_not_connected`).
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -169,8 +181,8 @@ theorem Is.ap_res {s t : Form} (h : Is (.fn s t) f z) (H : z.Rel (.id Δ) c x y)
     (z.res θ).ap (c.subst θ.sub) (x.res θ) = y.res θ :=
   (h.res θ).ap_eq (W.rel_res.2 (by rw [Hom.comp_id]; exact (h.rel H).2 θ))
 
-theorem TmOk.app (hA : TyOk R Γ A) (hf : TmOk R Γ f (.pi A B)) (tf : Derivable R (.tm Γ f (.pi A B)))
-    (ha : TmOk R Γ a A) (ta : Derivable R (.tm Γ a A)) :
+theorem TmOk.app (hA : TyOk R Γ A) (hf : TmOk R Γ f (.pi A B))
+    (tf : Derivable R (.tm Γ f (.pi A B))) (ha : TmOk R Γ a A) (ta : Derivable R (.tm Γ a A)) :
     TmOk R Γ (.app f a) (B.subst (inst a)) := by
   constructor
   · intro Δ σ w e
@@ -275,7 +287,7 @@ theorem Moves.valueAt (hA : TyOk R Γ A) (hB : TyOk R (A :: Γ) B)
       rw [W.res_back_at, show (Hom.id _).comp (Hom.at P.has hp) = (Hom.at P.has hp).comp (.id Δ)
         from (Hom.comp_id _).symm, Hom.subst_back, Hom.wk_at, ← W.rel_res] at this
       exact P'.is.rel_unique this h'
-  have := K.map P.has hp hv
+  have := K.map P.has hv
   simp only [Exp.subst, Exp.wk_wk_inst₂] at this
   exact this
 

@@ -20,7 +20,7 @@ functorial, so maps of worlds compose without any coherence paths.
   `Δ.path a` that passes from `(a', refl a')` to `(b', p')` in every such square holds at
   `(a, refl a)` if it holds at some `(b, p)`.  The three steps go from `p` to `p ⬝ refl b`,
   from there to `p ⬝ p⁻¹`, and from there to `refl a`.
-* `Connected.of_at`, `exists_filler`: two terms over `Δ.path a` that are connected at `(b, p)`
+* `connected_of_at`, `exists_filler`: two terms over `Δ.path a` that are connected at `(b, p)`
   are connected at `(a, refl a)`, and every term at `(b, p)` is the end of a transport.
 -/
 
@@ -144,7 +144,7 @@ theorem end_ok (h : Δ.Has a A) : (Δ.path h).Has (.var 1) A.wk.wk :=
 theorem path_ok (h : Δ.Has a A) : (Δ.path h).Has (.var 0) (.id A.wk.wk a.wk.wk (.var 1)) :=
   .pathVar Δ.ok h.regular.2 h
 
-theorem path_ok' (h : Δ.Has a A) (θ : Hom Δ₁ Δ) (h' : Δ₁.Has a' A') (eA : A' = A.subst θ.sub)
+theorem path_ok' (_h : Δ.Has a A) (θ : Hom Δ₁ Δ) (h' : Δ₁.Has a' A') (eA : A' = A.subst θ.sub)
     (ea : a' = a.subst θ.sub) : (Δ₁.path h').Has (.var 0)
       (.id (A.subst (θ.comp (back h')).sub) (a.subst (θ.comp (back h')).sub) (.var 1)) := by
   subst eA ea

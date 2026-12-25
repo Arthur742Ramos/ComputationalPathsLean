@@ -29,7 +29,8 @@ section Types
 
 variable {Γ : Ctx S} {A B X : Ty S} {a b : Tm S}
 
-theorem _root_.ComputationalPaths.DependentPath.SubOk.apply {Δ Θ : Ctx S} {T : Ty S} {t : Tm S} {σ τ : Nat → Tm S}
+theorem _root_.ComputationalPaths.DependentPath.SubOk.apply
+    {Δ Θ : Ctx S} {T : Ty S} {t : Tm S} {σ τ : Nat → Tm S}
     (hΘ : Derivable R (ctx Θ)) (hτ : SubOk R Δ Θ τ) (h : Derivable R (tm Δ t (T.subst σ))) :
     Derivable R (tm Θ (t.subst τ) (T.subst fun i => (σ i).subst τ)) := by
   have := h.subStable Θ τ hΘ hτ
@@ -424,7 +425,9 @@ private theorem TmOk.transport_snd (h : PairData R Γ A B a b) (ha : TmOk R Γ a
   rwa [Exp.wk_inst₂] at this
 
 /-- **Every derivable judgement is glued.** -/
-theorem _root_.ComputationalPaths.DependentPath.Derivable.glued (hS : S.PairsOnly) {j : Judgement S} (h : Derivable R j) : Glued R j := by
+theorem _root_.ComputationalPaths.DependentPath.Derivable.glued
+    (hS : S.PairsOnly) {j : Judgement S} (h : Derivable R j) :
+    Glued R j := by
   induction h with
   | nil => exact fun _ _ l => nomatch l
   | cons _ _ ih ih' =>
