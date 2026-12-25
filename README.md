@@ -85,6 +85,8 @@ merges no loops. There is no equality judgment for points: each computation is i
 | So its closed paths between vertices are exactly the arrows of the presented groupoid | [`presentedEquivClosed`](ComputationalPaths/Path/TypeTheory/DependentPath/NoNewLoops.lean) |
 | With that rule every closed point of a family is the transport of a given point along a base path | [`exists_connected_transport`](ComputationalPaths/Path/TypeTheory/DependentPath/FamilyPoints.lean) |
 | One given point and no rule for the edges gives the universal cover: its closed points over a vertex are the arrows to that vertex | [`coverEquivClosed`](ComputationalPaths/Path/TypeTheory/DependentPath/FamilyPoints.lean) |
+| Paths between paths are not unique: a relation between a path and itself gives a new one, and its integer powers are all different | [`intEmbedding_injective`](ComputationalPaths/Path/TypeTheory/DependentPath/PathsBetweenPaths.lean) |
+| The sphere, one vertex with one relation, has only trivial closed loops and at least one path between paths for each integer | [`sphereWeight_surjective`](ComputationalPaths/Path/TypeTheory/DependentPath/PathsBetweenPaths.lean) |
 
 **Higher structure.**
 

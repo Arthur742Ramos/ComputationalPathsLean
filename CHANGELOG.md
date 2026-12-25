@@ -19,6 +19,10 @@ it are in [`ERRATA.md`](ERRATA.md).
   along base paths (`exists_connected_transport`, `familyEquivClosed`). They can be more than the
   given points: one given point and no rule for the edges gives the universal cover
   (`coverEquivClosed`).
+- Paths between paths are not unique in that calculus. A relation between a path and itself
+  gives a path between paths that is not connected to the trivial one, and its integer powers
+  are all different (`rel_not_connected_refl`, `intEmbedding_injective`). The proof is a second
+  model, in abelian groups with a differential (`Derivable.chain`).
 
 ## 0.5.0, December 25, 2026
 

@@ -23,7 +23,7 @@ them, for every graph, all relations and all families.
   families, dependent pairs and path induction.
 
 All of this is about the empty context and the base type.  `FamilyPoints.lean` treats
-the points of a family.  Paths between paths are not covered.
+the points of a family, and `PathsBetweenPaths.lean` paths between paths.
 -/
 
 namespace ComputationalPaths.DependentPath
