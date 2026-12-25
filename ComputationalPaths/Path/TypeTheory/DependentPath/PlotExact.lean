@@ -421,7 +421,8 @@ theorem not_generated {tP tF : I → I → Proj → Proj}
     lineInterp_good isTwist_id isTwist_id (fun _ _ _ _ => rfl) fun _ _ _ _ => rfl
   have e : eval (lineInterp Z.graph tP tF) (derivTerm S d) =
       eval (lineInterp Z.graph (fun _ _ x => x) fun _ _ x => x) (derivTerm S d) :=
-    eval_twisted (lineInterp Z.graph (fun _ _ x => x) fun _ _ x => x) tP tF (plain_derivTerm d)
+    eval_changed (lineInterp Z.graph (fun _ _ x => x) fun _ _ x => x) tP tF (fun _ _ _ _ _ => rfl)
+      (plain_derivTerm d)
   have hd := derivTerm_isPath (S := S) d
   have kd := (sound hM hU hs hA hd).2
   have kt := (sound hM hU hs hA ht).2
