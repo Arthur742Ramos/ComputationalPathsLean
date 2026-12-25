@@ -49,7 +49,8 @@ lake build ComputationalPaths.Path.CompPath.SuspensionDeep
 The counts in the manuscript and in the response letter (31 modules, 21,025
 lines) are those of the archived version 0.4.2, which both of them cite. To
 reproduce them, run `check_stats.py` at the tag `v0.4.2`. On `main` the script
-audits 32 modules, because the winding classification of the circle now lives in
+audits 38 modules, because `PushoutPaths.lean` is split into six parts and the
+winding classification of the circle now lives in
 `Path/Topology/ConcreteCircleWinding.lean`. Update both documents when a new
 version is archived.
 
@@ -89,7 +90,7 @@ python3 paper/svk/build_artifact.py --version X.Y.Z
 ```
 
 The archive is written under `paper/svk/dist/`.  Its explicit import manifest
-contains the same 32 entry modules audited by `check_stats.py`, including the
+contains the same entry modules audited by `check_stats.py`, including the
 circle ambient-realization theorem, the modules that prove the general
 topological comparison, and the unconditional quotient-compatible topological
 groupoid package.

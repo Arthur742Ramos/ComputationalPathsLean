@@ -52,7 +52,7 @@ Key modules:
 - `Path/Homotopy/Loops.lean`: `LoopSpace`, `LoopQuot`, loop algebra on quotients.
 - `Path/Homotopy/FundamentalGroup.lean`: notation and API for `π₁(A, a)`.
 - `Path/Homotopy/FundamentalGroupoid.lean`: explicit `FundamentalGroupoid` and links to `π₁`.
-- `Path/OmegaGroupoid.lean`: derivation tower up to dimension five, with its coherence cells.
+- `Path/OmegaGroupoid.lean`: derivation tower up to dimension five, with its coherence cells. It imports the parts `Derivation` to `DerivationTower` in `Path/OmegaGroupoid/`.
 - `Path/OmegaGroupoid/NativeWeakOmegaGroupoid.lean`: the weak omega-groupoid in all dimensions, as an algebra for a normalized contractible globular operad. `TowerComparison.lean` maps the derivation tower to it.
 
 ### Layer D: Computational space constructions (`Path/CompPath`)
@@ -139,7 +139,7 @@ paths to a subject: `AlgebraicGeometry`, `Arithmetic`, `Birational`, `Categorica
 | `LoopSpace A a` / `LoopQuot A a` | Raw loops and quotient loops | `Path/Homotopy/Loops.lean` |
 | `π₁(A, a)` | Fundamental group notation/API | `Path/Homotopy/FundamentalGroup.lean` |
 | `FundamentalGroupoid A` | Multi-basepoint quotient groupoid | `Path/Homotopy/FundamentalGroupoid.lean` |
-| `WeakOmegaGroupoid A` | Record of facts about the derivation tower, dimensions up to five | `Path/OmegaGroupoid.lean` |
+| `WeakOmegaGroupoid A` | Record of facts about the derivation tower, dimensions up to five | `Path/OmegaGroupoid/DerivationTower.lean` |
 | `GlobularWeakCategory` | Weak omega-category as an algebra for a contractible globular operad | `Path/OmegaGroupoid/NativeWeakOmegaGroupoid.lean` |
 
 ## 5. Theorem and equivalence landmarks
@@ -161,7 +161,7 @@ Representative named results:
 | `sphere2CompPath_pi1_equiv_unit` | `π₁(S²) ≃ Unit` | `CompPath/SphereCompPath.lean` |
 | `hasPushoutSVKEncodeDecode_impossible` / `hasWedgeSVKDecodeBijective_impossible` | the hypotheses of the older `seifertVanKampenEquiv` and `figureEightPiOneEquiv` are false for all types, so those two are vacuous | `CompPath/PushoutSVKInstances.lean` |
 | `piOne_eq_hom` | `π₁(A,a)` identified with endomorphisms in `FundamentalGroupoid A` | `Homotopy/FundamentalGroupoid.lean` |
-| `compPathOmegaGroupoid` | the record `WeakOmegaGroupoid` for computational paths | `OmegaGroupoid.lean` |
+| `compPathOmegaGroupoid` | the record `WeakOmegaGroupoid` for computational paths | `OmegaGroupoid/DerivationTower.lean` |
 | `NativeWeakOmega.fullWeakOmegaGroupoid` | computational paths form a weak omega-groupoid in all dimensions | `OmegaGroupoid/NativeWeakOmegaGroupoid.lean` |
 | `PalomarOmegaGroupoid.omegaGroupoidCertificate` | the certificate for the derivation tower (up to dimension five) and its RwEq-level presentation: irreducible normal forms, routes fixed by the associator and unitors, and the laws of a bicategory up to 3-cells | `OmegaGroupoid/PalomarStatement.lean` |
 
