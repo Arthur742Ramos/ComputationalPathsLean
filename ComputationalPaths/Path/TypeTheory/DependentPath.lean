@@ -4,7 +4,10 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.ChainModel
+import ComputationalPaths.Path.TypeTheory.DependentPath.CoefficientModel
+import ComputationalPaths.Path.TypeTheory.DependentPath.CoefficientSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.Conservative
+import ComputationalPaths.Path.TypeTheory.DependentPath.DerivationsApart
 import ComputationalPaths.Path.TypeTheory.DependentPath.Examples
 import ComputationalPaths.Path.TypeTheory.DependentPath.FamilyLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.FamilyPoints

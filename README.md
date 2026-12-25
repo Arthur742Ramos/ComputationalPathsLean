@@ -111,6 +111,7 @@ has codes for families, identity types, and pairs and functions of these, but no
 | The points of a family can have loops: over the disc, whose closed loops are all trivial, a family with one given point has a different loop at it for each integer | [`disc_family_loops`](ComputationalPaths/Path/TypeTheory/DependentPath/FamilyLoops.lean) |
 | An optional rule says that families and the other types with a code are sets. With it paths between paths are unique, no loop is added or identified, and the closed terms describe the presented groupoid completely | [`Families.Coherent.presented_groupoid`](ComputationalPaths/Path/TypeTheory/DependentPath/SetRule.lean) |
 | The sphere, one vertex with one relation, has only trivial closed loops and at least one path between paths for each integer | [`sphereWeight_surjective`](ComputationalPaths/Path/TypeTheory/DependentPath/PathsBetweenPaths.lean) |
+| Without functions and universe, the calculus keeps apart all derivations over a 2-complex that are not equal, if no two cells have the same sides: each closed path between paths has a derivation, and every derivation occurs | [`TwoPath.toHom₂_surjective`](ComputationalPaths/Path/TypeTheory/DependentPath/DerivationsApart.lean) |
 
 **Higher structure.**
 

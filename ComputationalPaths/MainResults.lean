@@ -242,6 +242,14 @@ main_result DependentPath.intEmbedding_injective uses [propext, Classical.choice
 main_result DependentPath.sphere_loops_trivial uses [propext, Quot.sound]
 main_result DependentPath.sphereWeight_surjective uses [propext, Classical.choice, Quot.sound]
 
+-- Every derivation over a 2-complex occurs as a closed path between paths, and derivations that are
+-- not equal are kept apart. No two cells may have the same sides.
+main_result DependentPath.TwoPath.toHom₂_surjective uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.derivEq_of_connected uses [propext, Classical.choice, Quot.sound]
+
+-- The projective plane has closed paths between paths for every integer.
+main_result DependentPath.projectivePlane_surjective uses [propext, Classical.choice, Quot.sound]
+
 -- Points of families can have loops: over the disc, whose closed loops are all trivial, a family
 -- with one given point has a different loop for each integer.
 main_result DependentPath.liftLoop_not_refl uses [propext, Classical.choice, Quot.sound]

@@ -135,6 +135,14 @@ itself gives a path between paths whose integer powers are all different
 (`intEmbedding_injective`). It is not proved that the paths of the relations generate all
 paths between base paths.
 
+These weights forget at which place a relation is used. `CoefficientModel.lean` and
+`CoefficientSound.lean` have a third model, whose coefficients are moved by the loops of the base.
+With it `DerivationsApart.lean` compares the calculus with the derivations over a 2-complex
+(`Path/Homotopy/TwoComplex/`). Every closed path between two base paths has a derivation, which is
+determined by how often each cell is used at each place (`TwoPath.toHom₂`). If no two cells have the
+same sides, every derivation occurs (`TwoPath.toHom₂_surjective`). This is also for calculi without
+functions, universe and the rule for sets.
+
 The points of a family can have loops as well (`FamilyLoops.lean`). If a relation identifies a
 loop with the trivial one and the loop carries a point to itself, the two reasons why transport
 gives the point back form a loop at it. This loop is not connected to `refl`
