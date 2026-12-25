@@ -23,8 +23,8 @@ shapes don't change along paths.
   endomorphism is a differential, and points of a type with a code have the shape `0`.
 * The step `packUnpack` for paths between points of the base has the value `w`, which is any
   element of the group.  All other steps have the value `0`.
-* `Derivable.shaped`: **soundness**, for each `w`, in calculi without functions and without the
-  rule for sets.
+* `Derivable.shaped`: **soundness**, for each `w`, in calculi without functions, without the triangle
+  rule for the universe and without the rule for sets.
 
 `UniverseLoops.lean` draws the conclusion: a calculus with a universe has new paths between paths.
 -/
@@ -602,10 +602,10 @@ end Shaped
 
 open Shaped
 
-/-- **Soundness.**  In a calculus without functions and without the rule for sets every derivable
-judgement holds in the model, for each weight `w` of the step `packUnpack`. -/
-theorem Derivable.shaped (hF : ¬ S.Functions) (hT : ¬ S.Sets) {R : Relations G} {j : Judgement S}
-    (w : K) (h : Derivable R j) : Shaped.Good w j := by
+/-- **Soundness.**  In a calculus without functions, without `CodeTriangle` and without the rule for
+sets every derivable judgement holds in the model, for each weight `w` of the step `packUnpack`. -/
+theorem Derivable.shaped (hF : ¬ S.Functions) (hC : ¬ S.CodeTriangle) (hT : ¬ S.Sets)
+    {R : Relations G} {j : Judgement S} (w : K) (h : Derivable R j) : Shaped.Good w j := by
   have base : ∀ {Γ : Ctx S}, GoodTy w Γ (.base : Ty S) :=
     .trivial (fun _ _ => rfl) fun _ _ => Iff.rfl
   have fam : ∀ {Γ : Ctx S} {F a}, GoodTy w Γ (.fam F a : Ty S) :=
@@ -736,6 +736,7 @@ theorem Derivable.shaped (hF : ¬ S.Functions) (hT : ¬ S.Sets) {R : Relations G
               rw [boundary_fst, zero_zsmul]; simp; rfl
           | _ => exact .step (fun _ => rfl) (fun _ _ => rfl) e
       | _ => exact .step (fun _ => rfl) (fun _ _ => rfl) e
+  | codeTriangle _ h => exact absurd h hC
   | ua _ h => exact absurd h hF
   | uaBeta _ h => exact absurd h hF
   | isSet h => exact absurd h hT

@@ -113,6 +113,7 @@ theorem Derivable.valued (hS : S.Cellular) {j : Judgement S}
   | unpack hU => exact absurd hU hS.noUniverse
   | unpackPack hU => exact absurd hU hS.noUniverse
   | packUnpack hU => exact absurd hU hS.noUniverse
+  | codeTriangle hU => exact absurd hU hS.noUniverse
   | ua hU => exact absurd hU hS.noUniverse
   | uaBeta hU => exact absurd hU hS.noUniverse
   | isSet hs => exact absurd hs hS.noSets

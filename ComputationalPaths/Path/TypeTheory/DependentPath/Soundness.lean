@@ -70,6 +70,7 @@ noncomputable def eval (M : Model S) : {k : Kind} → Exp S k → At M k
   | _, .unpack A x => SemTm.unpack (eval M A) (eval M x)
   | _, .unpackPack _ a => SemTm.step (eval M a)
   | _, .packUnpack _ x => SemTm.step (eval M x)
+  | _, .codeTriangle A x => SemTm.step (SemTm.step (SemTm.unpack (eval M A) (eval M x)))
   | _, .ua a b f _ _ _ => SemTm.ua (eval M a) (eval M b) (eval M f)
   | _, .uaBeta _ _ f _ _ _ x => SemTm.step (SemTm.app (eval M f) (eval M x))
   | _, .isSet _ q => SemTm.step (eval M q)
@@ -252,6 +253,7 @@ private theorem eval_subst_aux {k : Kind} (t : Exp S k) (P : (Nat → Tm S) → 
   | unpack A x iA ix => intro σ hσ; simp only [Exp.subst, eval, iA σ hσ, ix σ hσ]; rfl
   | unpackPack A a _ ia => intro σ hσ; simp only [Exp.subst, eval, ia σ hσ]; rfl
   | packUnpack A x _ ix => intro σ hσ; simp only [Exp.subst, eval, ix σ hσ]; rfl
+  | codeTriangle A x iA ix => intro σ hσ; simp only [Exp.subst, eval, iA σ hσ, ix σ hσ]; rfl
   | ua a b f g h h' ia ib ih =>
       intro σ hσ; simp only [Exp.subst, eval, ia σ hσ, ib σ hσ, ih σ hσ]; rfl
   | uaBeta a b f g h h' x _ _ ih _ _ _ ix =>
@@ -1023,6 +1025,9 @@ theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
         (iA.2.2 s) ix.2.2 hg
       exact ⟨iA.1, .id iA.1 ix.2.1 (.congr iA.1 ix.2.2 e) ix.2.2,
         .step iA.1 ix.2.1 ix.2.2 e fun _ => rfl⟩
+  | codeTriangle _ _ s _ _ _ _ iA _ iv iv' =>
+      have e := fun {g} hg => (iA.2.2 s).path_hom (g := g) iA.1 iA.2.1 iv.2.2 iv'.2.2 hg
+      exact ⟨iA.1, .id iA.1 iv'.2.1 iv.2.2 iv'.2.2, .step iA.1 iv'.2.1 iv'.2.2 e fun _ => rfl⟩
   | ua _ _ _ _ _ _ _ _ ia ib ih ig ip iq =>
       have hf := ih.2.2
       have hg := ig.2.2

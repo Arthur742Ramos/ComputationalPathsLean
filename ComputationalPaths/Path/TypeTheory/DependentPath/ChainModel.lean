@@ -613,6 +613,7 @@ theorem Derivable.chain (hS : S.Basic) {R : Relations G} {j : Judgement S}
   | unpack hU => exact absurd hU hS.noUniverse
   | unpackPack hU => exact absurd hU hS.noUniverse
   | packUnpack hU => exact absurd hU hS.noUniverse
+  | codeTriangle hU => exact absurd hU hS.noUniverse
   | ua hU => exact absurd hU hS.noUniverse
   | uaBeta hU => exact absurd hU hS.noUniverse
   | isSet hT => exact absurd hT hS.noSets

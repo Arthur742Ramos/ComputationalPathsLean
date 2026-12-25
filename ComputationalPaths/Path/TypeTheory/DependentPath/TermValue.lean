@@ -423,7 +423,8 @@ noncomputable def sem (E : EdgeVals S) :
       (.path (β.1.res c.pr), .id β.2 (t.subst e.tm) ((Exp.app h a).subst e.tm) (sem E t e).1 β.1)
   | _, .univ, _, _ | _, .el _, _, _
   | _, .code _, _, _ | _, .pack _ _, _, _ | _, .unpack _ _, _, _ | _, .unpackPack _ _, _, _
-  | _, .packUnpack _ _, _, _ | _, .ua _ _ _ _ _ _, _, _ | _, .uaBeta _ _ _ _ _ _ _, _, _
+  | _, .packUnpack _ _, _, _ | _, .codeTriangle _ _, _, _ | _, .ua _ _ _ _ _ _, _, _
+  | _, .uaBeta _ _ _ _ _ _ _, _, _
   | _, .isSet _ _, _, _ => (.star, .base)
 termination_by _ t => (t.depth fun _ => 0, sizeOf t)
 decreasing_by all_goals smaller

@@ -184,6 +184,17 @@ inductive Derivable (R : Relations G) : Judgement S → Prop where
   | packUnpack {Γ : Ctx S} {A : Ty S} {x : Tm S} : S.Universe → A.HasCode → Derivable R (ty Γ A) →
       Derivable R (tm Γ x (.el (.code A))) →
       Derivable R (tm Γ (.packUnpack A x) (.id (.el (.code A)) (.pack A (.unpack A x)) x))
+  /-- **The triangle rule for the universe**, for calculi that have it.  The step `packUnpack` of
+  `x`, below `unpack`, is the step `unpackPack` of `unpack A x`. -/
+  | codeTriangle {Γ : Ctx S} {A : Ty S} {x : Tm S} : S.Universe → S.CodeTriangle → A.HasCode →
+      Derivable R (ty Γ A) → Derivable R (tm Γ x (.el (.code A))) →
+      Derivable R (tm Γ (Tm.unpackEta A x)
+        (.id A (.unpack A (.pack A (.unpack A x))) (.unpack A x))) →
+      Derivable R (tm Γ (.unpackPack A (.unpack A x))
+        (.id A (.unpack A (.pack A (.unpack A x))) (.unpack A x))) →
+      Derivable R (tm Γ (.codeTriangle A x)
+        (.id (.id A (.unpack A (.pack A (.unpack A x))) (.unpack A x)) (Tm.unpackEta A x)
+          (.unpackPack A (.unpack A x))))
   /-- **Univalence**, for calculi that have functions too: a function with an inverse gives a
   path in the universe. -/
   | ua {Γ : Ctx S} {a b f g h h' : Tm S} : S.Universe → S.Functions → Derivable R (tm Γ a .univ) →
@@ -385,6 +396,12 @@ theorem renStable {j : Judgement S} (h : Derivable R j) : RenStable R j := by
       exact fun Δ ρ hΔ hρ => .unpackPack t (s.ren ρ) (iA Δ ρ hΔ hρ) (ia Δ ρ hΔ hρ)
   | packUnpack t s _ _ iA ia =>
       exact fun Δ ρ hΔ hρ => .packUnpack t (s.ren ρ) (iA Δ ρ hΔ hρ) (ia Δ ρ hΔ hρ)
+  | codeTriangle t t' s _ _ _ _ iA ix iv iv' =>
+      intro Δ ρ hΔ hρ
+      have hv := iv Δ ρ hΔ hρ
+      have hv' := iv' Δ ρ hΔ hρ
+      simp only [Exp.ren, Tm.unpackEta_ren] at hv hv' ⊢
+      exact .codeTriangle t t' (s.ren ρ) (iA Δ ρ hΔ hρ) (ix Δ ρ hΔ hρ) hv hv'
   | ua t t' _ _ _ _ _ _ ia ib ih ig ip iq =>
       intro Δ ρ hΔ hρ
       have hf := ih Δ ρ hΔ hρ
@@ -603,6 +620,12 @@ theorem subStable {j : Judgement S} (h : Derivable R j) : SubStable R j := by
       exact fun Δ σ hΔ hσ => .unpackPack t (s.subst σ) (iA Δ σ hΔ hσ) (ia Δ σ hΔ hσ)
   | packUnpack t s _ _ iA ia =>
       exact fun Δ σ hΔ hσ => .packUnpack t (s.subst σ) (iA Δ σ hΔ hσ) (ia Δ σ hΔ hσ)
+  | codeTriangle t t' s _ _ _ _ iA ix iv iv' =>
+      intro Δ σ hΔ hσ
+      have hv := iv Δ σ hΔ hσ
+      have hv' := iv' Δ σ hΔ hσ
+      simp only [Exp.subst, Tm.unpackEta_subst] at hv hv' ⊢
+      exact .codeTriangle t t' (s.subst σ) (iA Δ σ hΔ hσ) (ix Δ σ hΔ hσ) hv hv'
   | ua t t' _ _ _ _ _ _ ia ib ih ig ip iq =>
       intro Δ σ hΔ hσ
       have hf := ih Δ σ hΔ hσ

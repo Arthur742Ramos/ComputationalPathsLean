@@ -91,6 +91,9 @@ theorem Derivable.respects (hS : S.Coherent) {j : Judgement S} (h : Derivable R 
   | packUnpack hU hc tA tx _ ix =>
       exact .of_none rfl (.packUnpack hU hc tA tx) (fun _ _ _ => rfl) (fun _ => rfl)
         fun e => Is.none.1 (ix.is e)
+  | codeTriangle hU hT hc tA tx t₁ t₂ _ _ i₁ i₂ =>
+      exact .of_none rfl (.codeTriangle hU hT hc tA tx t₁ t₂) (fun _ _ _ => rfl)
+        (fun e => Is.none.1 (i₁.is e)) fun e => Is.none.1 (i₂.is e)
   | ua hU hF ta tb tf tg th th' ia ib ih ig =>
       exact .ua ⟨hU, hF, ia, ta, ib, tb, ih, tf, ig, tg, th, th'⟩
   | uaBeta hU hF ta tb tf tg th th' tx ia _ ih _ _ _ ix =>

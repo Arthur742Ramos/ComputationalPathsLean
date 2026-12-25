@@ -12,17 +12,19 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.ShapeModel
 In a calculus with a universe, `pack` and `unpack` go between the points of a type `A` and the
 elements of its code, and both round trips have a step.  So `unpack (pack (unpack x))` computes to
 `unpack x` in two ways: by `unpackPack` at `unpack x`, and by `packUnpack` at `x` below `unpack`.
-No rule says that the two agree, and for paths between points of the base they don't.
+The rule `Derivable.codeTriangle` says that the two agree.  Without it they don't, for paths between
+points of the base.
 
 * `Tm.packTurn A x`: the closed path from `unpack x` to itself that goes back by the first way and
   forth by the second.  `packLoop S v`: the same for the element `pack (refl v)`, moved to `refl v`.
 * `Shaped.weight`: the value of a closed term in the model of `ShapeModel.lean`.
-* `infinite_twoPath_of_universe`: **a calculus with a universe has infinitely many closed paths
+* `infinite_twoPath_of_universe`: **such a calculus with a universe has infinitely many closed paths
   from `refl v` to itself**, for all relations.
 * `not_cells_generate_of_universe`: over a 2-complex no derivation from the cells gives the path
   `packLoop S v`.
 
-All this is for calculi without functions and without the rule that types with a code are sets.
+All this is for calculi without functions, without the triangle rule for the universe
+(`Families.CodeTriangle`) and without the rule that types with a code are sets.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -38,11 +40,6 @@ variable {G : Graph.{u}} {S : Families.{u} G} {R : Relations G}
 section Terms
 
 variable {A : Ty S} {x a : Tm S}
-
-/-- The step `packUnpack` at `x`, below `unpack`: a path from `unpack (pack (unpack x))` to
-`unpack x`. -/
-def Tm.unpackEta (A : Ty S) (x : Tm S) : Tm S :=
-  Tm.map A (.unpack A.wk.wk (.var 1)) (.pack A (.unpack A x)) x (.packUnpack A x)
 
 /-- Back by the step `unpackPack` at `unpack x`, and forth by `packUnpack` at `x`. -/
 def Tm.packTurn (A : Ty S) (x : Tm S) : Tm S :=
@@ -125,10 +122,10 @@ theorem weight_symm (A : Ty S) (a b p : Tm S) : weight w (Tm.symm A a b p) = - w
   congrFun (val_symm A a b p _ _) _
 
 /-- **Connected paths between paths have the same weight.** -/
-theorem weight_eq (hF : ¬ S.Functions) (hT : ¬ S.Sets) {a b p q s t : Tm S}
+theorem weight_eq (hF : ¬ S.Functions) (hC : ¬ S.CodeTriangle) (hT : ¬ S.Sets) {a b p q s t : Tm S}
     (h : Same₂ R a b p q s t) : weight w s = weight w t := by
   obtain ⟨r, hr⟩ := h
-  have e := ((hr.shaped hF hT w).2 (σ := 0) trivial).2 (1, 0)
+  have e := ((hr.shaped hF hC hT w).2 (σ := 0) trivial).2 (1, 0)
   rw [eval_id, eval_id, eval_id] at e
   change _ - _ - (val w q 0 0 - val w p 0 0 - (val w b 0 0 - val w a 0 0 - 0)) = val w r 0 0 at e
   simp only [map_zero, sub_zero] at e
@@ -205,10 +202,11 @@ theorem exists_packLoop (hU : S.Universe) (R : Relations G) (v : G.Vertex) (n : 
 
 /-- **With a universe there are infinitely many closed paths from `refl v` to itself**, for all
 relations, also when there are none.  They are different up to connection. -/
-theorem infinite_twoPath_of_universe (hU : S.Universe) (hF : ¬ S.Functions) (hT : ¬ S.Sets)
-    (R : Relations G) (v : G.Vertex) : Infinite (TwoPath S R (.refl v) (.refl v)) := by
+theorem infinite_twoPath_of_universe (hU : S.Universe) (hF : ¬ S.Functions)
+    (hC : ¬ S.CodeTriangle) (hT : ¬ S.Sets) (R : Relations G) (v : G.Vertex) :
+    Infinite (TwoPath S R (.refl v) (.refl v)) := by
   let f : TwoPath S R (.refl v) (.refl v) → ULift.{u} ℤ :=
-    Quotient.lift (fun t => Shaped.weight ⟨1⟩ t.1) fun _ _ h => Shaped.weight_eq _ hF hT h
+    Quotient.lift (fun t => Shaped.weight ⟨1⟩ t.1) fun _ _ h => Shaped.weight_eq _ hF hC hT h
   refine Infinite.of_surjective (fun t => (f t).down) fun n => ?_
   obtain ⟨t, ht, e⟩ := exists_packLoop hU R v n
   refine ⟨.mk t ht, ?_⟩
@@ -220,10 +218,11 @@ theorem infinite_twoPath_of_universe (hU : S.Universe) (hF : ¬ S.Functions) (hT
 /-- **With a universe the cells do not generate all paths between paths.**  No derivation from the
 cells gives the path `packLoop S v` from `refl v` to itself. -/
 theorem not_cells_generate_of_universe {X : TwoComplex.{u}} {S : Families.{u} X.graph}
-    (hF : ¬ S.Functions) (hT : ¬ S.Sets) (v : X.graph.Vertex) (d : Deriv X (.refl v) (.refl v)) :
+    (hF : ¬ S.Functions) (hC : ¬ S.CodeTriangle) (hT : ¬ S.Sets) (v : X.graph.Vertex)
+    (d : Deriv X (.refl v) (.refl v)) :
     ¬ Same₂ X.rel (.vertex v) (.vertex v) (quote S (.refl v)) (quote S (.refl v))
       (derivTerm S d) (packLoop S v) := fun h => by
-  have e₁ := Shaped.weight_eq (⟨1⟩ : ULift.{u} ℤ) hF hT h
+  have e₁ := Shaped.weight_eq (⟨1⟩ : ULift.{u} ℤ) hF hC hT h
   rw [Shaped.weight_packLoop] at e₁
   have e₀ : Shaped.weight (⟨1⟩ : ULift.{u} ℤ) (derivTerm S d) = 0 :=
     congrFun (Shaped.val_derivTerm _ d _ _) _
