@@ -8,8 +8,9 @@ it are in [`ERRATA.md`](ERRATA.md).
 ### New results
 
 - A dependent type theory over a presented groupoid, with families that vary along paths,
-  dependent pairs and path induction (`ComputationalPaths.Path.TypeTheory.DependentPath`). Path
-  induction identifies no loops, and transport carries points exactly where the edges carry them.
+  dependent pairs and a rule for path induction
+  (`ComputationalPaths.Path.TypeTheory.DependentPath`). The theorems say that these rules identify no loops,
+  and that transport carries points exactly where the edges carry them.
 
 ## 0.5.0, December 25, 2026
 

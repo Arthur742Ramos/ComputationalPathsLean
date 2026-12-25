@@ -143,7 +143,7 @@ main_result TypedPath.torusEquiv uses [propext, Classical.choice, Quot.sound]
 Families over the base, dependent pairs and path induction for every type of the calculus.
 `Connected` says that a closed term of an identity type exists. -/
 
--- Path induction does not identify loops: base paths are connected exactly when they are
+-- The rules, path induction included, do not identify loops: base paths are connected exactly when they are
 -- equal in the presented groupoid.
 main_result DependentPath.connected_quote_iff uses [propext, Classical.choice, Quot.sound]
 
