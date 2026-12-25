@@ -171,6 +171,7 @@ noncomputable instance comparisonFunctor_full :
       exact decode_topologicalWinding q'
     simpa [q', comparisonFunctor] using hq
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 noncomputable instance comparisonFunctor_faithful :
     comparisonFunctor.Faithful where
@@ -196,6 +197,7 @@ noncomputable instance comparisonFunctor_faithful :
         _root_.congrArg CirclePresented.piOneEquivInt.invFun hencode
       _ = g := CirclePresented.piOneEquivInt.left_inv g
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 noncomputable instance comparisonFunctor_essSurj :
     comparisonFunctor.EssSurj where

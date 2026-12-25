@@ -36,7 +36,6 @@ open CategoryTheory.Limits
 -- Mathlib's `SSet.stdSimplex` and `SimplexCategory.toTop` are cosimplicial
 -- objects that this file uses as plain functors; `rw` and `simp` only see
 -- through that with the pre-4.29 transparency behaviour.
-set_option backward.isDefEq.respectTransparency false
 
 namespace ComputationalPaths
 namespace Path
@@ -92,6 +91,8 @@ theorem realizationAtlas_surjective (X : SSet.{u}) :
   obtain ⟨j, p, hp⟩ := Types.jointly_surjective_of_isColimit h x
   exact ⟨⟨j, p⟩, hp⟩
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 /-- The aggregate simplex map carries precisely the final topology of
 geometric realization. -/
 theorem realizationAtlas_isQuotientMap (X : SSet.{u}) :
@@ -179,6 +180,8 @@ theorem coe_prependMap
       Fin.cases (0 : Fin (b.len + 2))
         (fun j => (ConcreteCategory.hom f j).succ) i := rfl
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem prependSimplex_naturality
     {d₀ : D} (h : IsInitial d₀)
     {a b : SimplexCategory} (f : a ⟶ b)
@@ -494,6 +497,8 @@ theorem continuous_contractionPath
       (continuous_coneParameter.comp
         (continuous_snd.prodMk continuous_fst))
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 /-- The simplexwise contractions form a cocone valued in the compact-open path
 space. -/
 noncomputable def contractionCocone

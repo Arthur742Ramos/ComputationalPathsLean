@@ -541,6 +541,7 @@ theorem raw_empty_ne_singleton_reflexive_path
     rawEmptyReflexivePath a ≠ rawSingletonReflexivePath a := by
   exact Path.refl_ne_ofEq (A := A) a
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 /-- The singleton reflexivity trace rewrites to the empty trace.  This is an
 actual primitive `transport_refl_beta` certificate, not an appeal to the
@@ -574,6 +575,7 @@ theorem raw_empty_singleton_same_pathRwQuot_class
 
 /-! ## Pointed subsingletons and genuine loop quotients -/
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 /-- On a pointed type whose every point is the base, every raw loop is
 `RwEq`-equivalent to reflexivity.  The proof inspects the stored trace, turns

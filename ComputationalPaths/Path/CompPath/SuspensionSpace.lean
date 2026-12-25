@@ -38,7 +38,6 @@ level `0` for these types.
 - HoTT Book, Chapter 6.5
 -/
 
-set_option linter.unusedSimpArgs false
 
 namespace ComputationalPaths
 namespace Path
@@ -115,7 +114,7 @@ theorem suspMeridLoop_self_toEq {X : Type u} (x : X) :
 /-- Two meridian loops have the same `toEq` by proof irrelevance. -/
 theorem suspMeridLoop_toEq_eq {X : Type u} (x y x' y' : X) :
     (suspMeridLoop x y).toEq = (suspMeridLoop x' y').toEq := by
-  simp [suspMeridLoop]
+  simp
 
 /-- The meridian from south back to north. -/
 noncomputable def suspMeridInv {X : Type u} (x : X) :

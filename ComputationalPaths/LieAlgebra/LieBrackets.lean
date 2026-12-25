@@ -39,7 +39,6 @@ theorem of Poincaré, Birkhoff and Witt, the Levi decomposition and Chevalley ba
 - Bourbaki, "Lie Groups and Lie Algebras", Chapters 1, 6 and 7
 -/
 
-set_option linter.unusedVariables false
 
 namespace ComputationalPaths
 namespace Path
@@ -125,7 +124,7 @@ noncomputable def bracket_antisym (x y : A) : Path (L.bracket x y) (L.neg (L.bra
 
 /-- Self-bracket vanishes via antisymmetry. -/
 noncomputable def bracket_self_zero (x : A)
-    (hNeg : Path (L.neg L.zero) L.zero)
+    (_hNeg : Path (L.neg L.zero) L.zero)
     (hSelf : Path (L.bracket x x) (L.neg (L.bracket x x)))
     (hAddSelf : Path (L.add (L.bracket x x) (L.bracket x x)) L.zero →
                  Path (L.bracket x x) L.zero) :

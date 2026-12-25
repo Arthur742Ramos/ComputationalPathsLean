@@ -34,7 +34,6 @@ only to itself.
 - Takahashi, "Parallel Reductions in λ-Calculus" (1995)
 -/
 
-set_option maxHeartbeats 1600000
 
 namespace ComputationalPaths.Path.CompPath.LambdaCalculusPaths
 

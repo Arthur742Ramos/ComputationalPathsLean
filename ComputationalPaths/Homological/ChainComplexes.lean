@@ -50,7 +50,6 @@ the degenerate one, and convergence isn't defined.
 - Weibel, "An Introduction to Homological Algebra", Chapters 1, 2, 4 and 5
 -/
 
-set_option linter.unusedVariables false
 
 namespace ComputationalPaths
 namespace Path
@@ -559,7 +558,7 @@ noncomputable def ofExact (f : A →+ B) (g : B →+ C) (hf : Function.Injective
   f := f
   g := g
   exact := fun x => Path.stepChain ((hfg _).2 ⟨x, rfl⟩)
-  fInject := fun x h => Path.stepChain (hf (h.toEq.trans (map_zero f).symm))
+  fInject := fun _x h => Path.stepChain (hf (h.toEq.trans (map_zero f).symm))
   exactConv := fun y h => ⟨((hfg y).1 h.toEq).choose,
     Path.stepChain ((hfg y).1 h.toEq).choose_spec⟩
   gSurject := fun z => ⟨(hg z).choose, Path.stepChain (hg z).choose_spec⟩
@@ -960,7 +959,7 @@ noncomputable def cyclicResolution (m : Nat) (hm : 0 < m) :
         | 0 => (AddMonoidHom.mulLeft (m : ℤ) : ℤ →+ ℤ)
         | 1 => (0 : PUnit →+ ℤ)
         | _ + 2 => (0 : PUnit →+ PUnit)
-      ddZero := fun n x => Path.stepChain (match n with
+      ddZero := fun n _x => Path.stepChain (match n with
         | 0 => mul_zero (m : ℤ)
         | 1 => rfl
         | _ + 2 => rfl) }
@@ -973,7 +972,7 @@ noncomputable def cyclicResolution (m : Nat) (hm : 0 < m) :
   augSurject := (SESData.mulInt m hm).g_surjective
   augExact := fun x hx => ((SESData.mulInt m hm).g_eq_zero_iff x).1 hx
   acyclic := fun n x hx => match n, x, hx with
-    | 0, (x : ℤ), hx => ⟨PUnit.unit, ((SESData.mulInt m hm).f_injective
+    | 0, (_x : ℤ), hx => ⟨PUnit.unit, ((SESData.mulInt m hm).f_injective
         (hx.trans (map_zero (SESData.mulInt m hm).f).symm)).symm⟩
     | _ + 1, _, _ => ⟨PUnit.unit, rfl⟩
 
@@ -992,7 +991,7 @@ noncomputable def intResolution : ProjResData ℤ PointTerm where
     { diff := fun n => match n with
         | 0 => (0 : PUnit →+ ℤ)
         | _ + 1 => (0 : PUnit →+ PUnit)
-      ddZero := fun n x => Path.stepChain (match n with
+      ddZero := fun n _x => Path.stepChain (match n with
         | 0 => rfl
         | _ + 1 => rfl) }
   projective := fun n => match n with
@@ -2725,7 +2724,7 @@ noncomputable def degenerate (G : Nat → Nat → Type u) [∀ p q, AddCommGroup
   next := fun _ _ _ x _ => x
   next_add := fun _ _ _ _ _ _ _ _ => rfl
   next_surjective := fun _ _ _ z => ⟨z, fun _ _ => rfl, rfl⟩
-  next_eq_zero_iff := fun _ _ _ x _ =>
+  next_eq_zero_iff := fun _ _ _ _x _ =>
     ⟨Or.inl, fun h => h.elim id fun ⟨_, _, _, _, _, hy⟩ => hy.symm⟩
 
 end SpectralSeqPage

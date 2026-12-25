@@ -26,7 +26,6 @@ open CategoryTheory Simplicial Opposite
 
 -- `SSet.stdSimplex` and `SimplexCategory.toTop` are used as plain functors here;
 -- see `TopologicalNerveContractible`.
-set_option backward.isDefEq.respectTransparency false
 
 namespace SimplexCategory
 
@@ -465,6 +464,8 @@ noncomputable def identity
   collapse_surjective := Function.surjective_id
   face_eq := by simp
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem mem_identity_starSet_iff
     (s : X _⦋n⦌) (p : ⦋n⦌.toTopObj) :
     p ∈ (identity s).starSet ↔ ∀ i, 0 < p i := by
@@ -767,6 +768,8 @@ theorem simplexStar_naturality
   exact ⟨simplexStar_map X c hc f t p,
     simplexStar_preimage X c f t p⟩
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 /-- Overlapping natural stars with same-dimensional nondegenerate cores have
 the same core, and their selected faces share a vertex lying over the zeroth
 vertex of that core on both sides. -/
@@ -1140,6 +1143,8 @@ theorem exists_mem_realizationStar
       rw [realizeSimplex_mem_realizationStar_iff]
       exact hp
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 /-- Distinct nondegenerate simplices of the same dimension have disjoint
 descended realization stars. -/
 theorem disjoint_realizationStar

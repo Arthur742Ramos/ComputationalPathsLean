@@ -33,7 +33,6 @@ open scoped ContinuousMap Topology
 
 -- `SSet.stdSimplex` and `SimplexCategory.toTop` are used as plain functors here;
 -- see `TopologicalNerveContractible`.
-set_option backward.isDefEq.respectTransparency false
 
 namespace ComputationalPaths
 namespace Path
@@ -86,6 +85,8 @@ noncomputable def simplexHeight {n : ℕ}
     (σ : ComposableArrows CircleObject n) (i : Fin (n + 1)) : ℤ :=
   arrowWinding (σ.map' 0 i.1)
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem simplexHeight_zero {n : ℕ}
     (σ : ComposableArrows CircleObject n) :
     simplexHeight σ 0 = 0 := by
@@ -605,6 +606,8 @@ theorem frontJoinMap_apply (n : ℕ) (i : Fin 2) :
         simpa using (show i.1 < n + 3 by omega)⟩ : Fin (n + 3)) := by
   rfl
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem joinedSimplex_back_map {n : ℕ} (σ : ComposableArrows CircleObject n) :
     (CircleNerve.map (Opposite.op (backJoinMap n))) (joinedSimplex σ) = σ := by
   refine ComposableArrows.ext (h := ?_) (w := ?_)
@@ -623,6 +626,8 @@ theorem joinedSimplex_back_map {n : ℕ} (σ : ComposableArrows CircleObject n) 
         (Fin.mk_le_mk.mpr (by omega)) = _
     simp [circleBridge, backJoinMap, ComposableArrows.Precomp.map]
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem joinedSimplex_front_map {n : ℕ} (σ : ComposableArrows CircleObject n) :
     (CircleNerve.map (Opposite.op (frontJoinMap n))) (joinedSimplex σ) =
       ComposableArrows.mk₁ circleGenerator := by
@@ -743,6 +748,8 @@ theorem continuous_joinParameter {n : ℕ} :
             (continuous_uliftDown.comp
               (continuous_fst.comp continuous_snd)))
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem joinParameter_zero {n : ℕ}
     (p : SimplexCategory.toTop.{0}.obj ⦋n⦌)
     (q : SimplexCategory.toTop.{0}.obj ⦋1⦌) :
@@ -823,6 +830,8 @@ theorem joinParameter_zero {n : ℕ}
           simp [kt]
       exact hsum.symm
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem joinParameter_one {n : ℕ}
     (p : SimplexCategory.toTop.{0}.obj ⦋n⦌)
     (q : SimplexCategory.toTop.{0}.obj ⦋1⦌) :
@@ -891,6 +900,8 @@ theorem arrowWinding_circleDecodeArrow (z : ℤ) :
   exact
     (classToAmbient_winding (CirclePresented.decode z))
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem circleArrow_eq_of_winding {X Y : CircleObject}
     (f g : X ⟶ Y) (h : arrowWinding f = arrowWinding g) : f = g := by
   cases X
@@ -926,6 +937,8 @@ theorem arrowWinding_eqToHom_base {X : CircleObject}
   subst X
   exact arrowWinding_id circleBaseObject
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem arrowWinding_circleBridgeInt {n : ℕ}
     (z : ℤ) (σ : ComposableArrows CircleObject n) :
     arrowWinding (circleBridgeInt z σ) = -(z + 1) := by
@@ -941,6 +954,8 @@ noncomputable def joinedSimplexAt {n : ℕ} (z : ℤ)
   simpa [Nat.add_assoc] using
     ((σ.precomp (circleBridgeInt z σ)).precomp circleGenerator)
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem joinedSimplexAt_back_map {n : ℕ} (z : ℤ)
     (σ : ComposableArrows CircleObject n) :
     (CircleNerve.map (Opposite.op (backJoinMap n)))
@@ -961,6 +976,8 @@ theorem joinedSimplexAt_back_map {n : ℕ} (z : ℤ)
         (Fin.mk_le_mk.mpr (by omega)) = _
     simp [circleBridgeInt, circleDecodeArrow, backJoinMap, ComposableArrows.Precomp.map]
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem joinedSimplexAt_front_map {n : ℕ} (z : ℤ)
     (σ : ComposableArrows CircleObject n) :
     (CircleNerve.map (Opposite.op (frontJoinMap n)))
@@ -1041,6 +1058,8 @@ theorem boundaryZeroMap_eq_delta (n : ℕ) :
   apply SimplexCategory.Hom.ext
   rfl
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem boundaryOneMap_eq_delta (n : ℕ) :
     boundaryOneMap n = SimplexCategory.δ (1 : Fin (n + 3)) := by
   apply SimplexCategory.Hom.ext
@@ -1058,6 +1077,8 @@ theorem boundaryOneMap_eq_delta (n : ℕ) :
     apply Fin.ext
     rfl
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem joinedSimplex_boundary {n : ℕ} (z : ℤ)
     (σ : ComposableArrows CircleObject n) :
     CircleNerve.map (Opposite.op (boundaryZeroMap n)) (joinedSimplexAt z σ) =
@@ -1123,6 +1144,8 @@ theorem joinedSimplex_boundary {n : ℕ} (z : ℤ)
 
 open CirclePresented CircleTopologicalRealization CircleAmbientRealization Presented TopologicalNerve
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 /-- The local homotopy on a simplex, through its join with the edge of the generator, for points of
 height between `z` and `z + 1`. -/
 noncomputable def circleLocalJoin {n : ℕ} (z : ℤ)
@@ -1433,6 +1456,8 @@ theorem boundaryOneMap_filter_succ (n k : ℕ)
     subst x
     simp
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem joinParameter_one_edge_eq_boundaryParameter {n : ℕ}
     (t : unitInterval)
     (p : SimplexCategory.toTop.{0}.obj ⦋n⦌) :
@@ -1507,6 +1532,8 @@ theorem joinParameter_one_edge_eq_boundaryParameter {n : ℕ}
             exact hk'⟩ : Fin (n + 2))
       rfl
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem joinParameter_zero_edge_eq_boundaryParameter {n : ℕ}
     (t : unitInterval)
     (p : SimplexCategory.toTop.{0}.obj ⦋n⦌) :
@@ -1801,6 +1828,8 @@ theorem joinedWhiskerMap_obj {m n : SimplexCategory} (f : m ⟶ n)
 
 universe u
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem precomp_map_succ_zero {C : Type u} [Category C] {n : ℕ}
     (F : ComposableArrows C n) {X : C} (g : X ⟶ F.left)
     (u : Fin (n + 1)) :
@@ -1821,6 +1850,8 @@ theorem precomp_map_succ_zero {C : Type u} [Category C] {n : ℕ}
           (⟨u + 2, by omega⟩ : Fin (n + 2)) (Fin.zero_le _) = _
       rw [ComposableArrows.Precomp.map_zero_succ_succ]
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem joinParameter_whisker_naturality {m n : ℕ}
     (f : ⦋m⦌ ⟶ ⦋n⦌)
     (t : unitInterval)
@@ -2017,6 +2048,8 @@ theorem joinParameter_whisker_naturality {m n : ℕ}
         by_cases hx : (ConcreteCategory.hom (C := SimplexCategory) f) x = K <;>
           simp [hfx, hx]
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem joinedSimplexAt_whisker_naturality {m n : ℕ}
     (f : ⦋m⦌ ⟶ ⦋n⦌)
     (z : ℤ)
@@ -2306,6 +2339,8 @@ noncomputable def circleHomotopyCocone :
           _root_.congrArg (fun k : C(unitInterval, CircleNerveRealization) => k t)
             (circleHomotopyPath_naturality' f.left sB p) }
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem periodicGenerator_floor (r : ℝ) :
     periodicGenerator r =
       nerveEdge circleGenerator
@@ -2353,6 +2388,8 @@ theorem circleAmbientHomotopyCurried_realizeSimplex
   rw [realizeSimplex, realizeSimplexHom, hj]
   exact hp
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 /-- The homotopy from the composite `circleAmbientToNerve ∘ circleNerveToAmbient` to the identity.
 -/
 noncomputable def circleAmbientClassifyingSpaceHomotopy :

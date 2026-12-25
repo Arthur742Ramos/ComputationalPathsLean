@@ -42,6 +42,7 @@ theorem fiberTransport_respects_rweq {P : A → Type u} {a b : A}
 
 /-! ## Lifted Endpoints -/
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 /-- The endpoint of a path in the total space is given by transport
 along its projection. -/

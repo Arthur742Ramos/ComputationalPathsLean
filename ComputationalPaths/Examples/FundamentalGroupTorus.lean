@@ -35,7 +35,6 @@ independent.
 5. **Presented torus**: `[a,b] = 1`, while `aᵐbⁿ = 1` only when `m = n = 0`
 -/
 
-set_option maxHeartbeats 2000000
 
 namespace ComputationalPaths
 namespace Path

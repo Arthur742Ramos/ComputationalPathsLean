@@ -69,6 +69,7 @@ noncomputable def mapTrace
       GeometricTrace.trans (mapTrace h p) (mapTrace h q)
   | GeometricTrace.symm p => GeometricTrace.symm (mapTrace h p)
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 theorem mapTrace_realize
     {X : TopCat.{max u v}}
@@ -157,6 +158,7 @@ noncomputable def ambientRawPathTransPath
   (rawPathToAmbientGeometric P h p).geometric.trans
     (rawPathToAmbientGeometric P h q).geometric
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 theorem rawPathToAmbientGeometric_trans
     {X : TopCat.{max u v}}

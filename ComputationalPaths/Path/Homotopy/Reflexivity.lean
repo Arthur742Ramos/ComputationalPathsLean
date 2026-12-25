@@ -42,6 +42,7 @@ namespace ComputationalPaths.Path
 
 universe u
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 /-- `Path.stepChain rfl` rewrites to `Path.refl`.
 

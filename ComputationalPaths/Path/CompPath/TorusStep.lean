@@ -28,7 +28,6 @@ laws, use `TorusPresented.piOneEquivIntProd` in `TorusPresented.lean`.
   `PathSimpleEquiv` to `ℤ × ℤ`.
 -/
 
-set_option maxHeartbeats 1000000
 
 namespace ComputationalPaths
 namespace Path

@@ -41,7 +41,6 @@ The fundamental group is `rp2PiOne` of `RealProjective.lean`, presented by one l
   and direct computational paths"
 -/
 
-set_option maxHeartbeats 400000
 
 namespace ComputationalPaths
 namespace Path

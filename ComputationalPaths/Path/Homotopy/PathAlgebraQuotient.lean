@@ -36,7 +36,6 @@ case, and worked out for reduction of the integers mod 3.
 - Lang, "Algebra"
 -/
 
-set_option maxHeartbeats 400000
 
 namespace ComputationalPaths
 namespace Path

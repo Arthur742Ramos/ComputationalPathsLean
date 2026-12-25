@@ -108,6 +108,7 @@ private theorem int_add_congr {m m' n n' : Int}
   cases hn
   rfl
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 /-- Every named circle relator preserves winding number. -/
 theorem relator_winding

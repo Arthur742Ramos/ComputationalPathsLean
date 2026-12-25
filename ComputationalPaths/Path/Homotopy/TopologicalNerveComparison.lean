@@ -19,7 +19,6 @@ open unitInterval
 
 -- `SSet.stdSimplex` and `SimplexCategory.toTop` are used as plain functors here;
 -- see `TopologicalNerveContractible`.
-set_option backward.isDefEq.respectTransparency false
 
 namespace ComputationalPaths
 namespace Path
@@ -37,12 +36,16 @@ noncomputable def nerveVertexCore
     (CategoryTheory.nerve D) _⦋0⦌ :=
   ComposableArrows.mk₀ y
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem nerveVertexCore_nonDegenerate
     {D : Type u} [Category.{u} D] (y : D) :
     nerveVertexCore y ∈
       (CategoryTheory.nerve D).nonDegenerate 0 := by
   simp [nerveVertexCore]
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 /-- A zero-simplex point lies in the descended star of that simplex. -/
 theorem zeroSimplexPoint_mem_realizationStar
     (X : SSet.{u}) (c : X _⦋0⦌)
@@ -256,6 +259,8 @@ theorem nerveCoverFiberArrow_eq_of_eq (x y : K)
 
 /-! ## Projection of realized edges -/
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem nerveCoverMap_nerveEdge (x : K)
     {e₀ e₁ : Under x} (f : e₀ ⟶ e₁) :
     ((nerveEdge f).map (continuous_nerveCoverMap x)).cast
@@ -350,6 +355,8 @@ theorem nerveCoverInitialMorphism_right (a : K)
   simpa [nerveCoverInitialMorphism] using
     Under.w (nerveCoverInitialMorphism a e)
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
+set_option backward.isDefEq.respectTransparency false in
 theorem nerveCoverInitialEdge_lifts
     {a b : K} (f : a ⟶ b) :
     nerveCoverMap a ∘

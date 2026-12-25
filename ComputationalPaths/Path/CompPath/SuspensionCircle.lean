@@ -97,6 +97,7 @@ noncomputable instance : Subsingleton SuspensionCircleCompPath where
 noncomputable def suspensionCircle_path (x y : SuspensionCircleCompPath) : Path x y :=
   Path.stepChain (Subsingleton.elim x y)
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 /-- The fundamental group of Σ(S¹) is trivial. -/
 theorem suspensionCircleCompPath_pi1_trivial :
@@ -107,6 +108,7 @@ theorem suspensionCircleCompPath_pi1_trivial :
   simpa [SuspensionCircleCompPath, suspensionCircleBasepoint] using
     (Sphere2CompPath.sphere2CompPath_pi1_trivial (α := α))
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 /-- π₁(Σ(S¹)) ≃ 1 (the trivial group). -/
 noncomputable def suspensionCircleCompPath_pi1_equiv_unit :

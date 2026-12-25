@@ -67,6 +67,7 @@ variable {A : Type u} {a b c : A}
 
 end HComp
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 @[simp] private theorem derivation₂_of_lwhisker
     {A : Type u} {a b c : A} (p : Path a b) {q q' : Path b c} (β : RwEq q q') :
@@ -74,6 +75,7 @@ set_option backward.isDefEq.respectTransparency false in
       OmegaGroupoid.whiskerLeft p (OmegaGroupoid.derivation₂_of_rweq β) := by
   simp [lwhisker, OmegaGroupoid.derivation₂_of_rweq]
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 @[simp] private theorem derivation₂_of_rwhisker
     {A : Type u} {a b c : A} {p p' : Path a b} (α : RwEq p p') (q : Path b c) :
@@ -81,6 +83,7 @@ set_option backward.isDefEq.respectTransparency false in
       OmegaGroupoid.whiskerRight (OmegaGroupoid.derivation₂_of_rweq α) q := by
   simp [rwhisker, OmegaGroupoid.derivation₂_of_rweq]
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 @[simp] private theorem derivation₂_of_hcomp
     {A : Type u} {a b c : A} {p p' : Path a b} {q q' : Path b c}

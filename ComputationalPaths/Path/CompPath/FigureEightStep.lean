@@ -34,7 +34,6 @@ below assumes `HasWedgeSVKDecodeBijective`, which is false
 - de Veras et al., "On the Calculation of Fundamental Groups..."
 -/
 
-set_option maxHeartbeats 1000000
 
 namespace ComputationalPaths
 namespace Path

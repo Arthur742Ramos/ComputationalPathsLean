@@ -46,6 +46,7 @@ theorem fiberTransport_symm_right {P : A → Type u} {a b : A}
 
 /-! ## Projection of Lifted Paths -/
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 /-- The projection of a composed lifted path is the composed projection. -/
 theorem proj_pathLift_trans {P : A → Type u} {a b c : A}
@@ -65,6 +66,7 @@ theorem proj_pathLift_trans {P : A → Type u} {a b c : A}
     _ = Path.trans (Path.stepChain p.toEq) (Path.stepChain q.toEq) := by
           rw [proj_pathLift_ofEq, proj_pathLift_ofEq]
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 /-- The projection of a reversed lifted path is the reversed projection. -/
 theorem proj_pathLift_symm {P : A → Type u} {a b : A}

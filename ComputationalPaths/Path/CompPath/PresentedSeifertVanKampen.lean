@@ -396,6 +396,7 @@ noncomputable def decodeWord :
       Presented.PiOne.mul (rightClass i₁ i₂ y)
         (decodeWord rest)
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 /-- Decoding word concatenation is path-class multiplication. -/
 theorem decodeWord_concat (w₁ w₂ : FreeProductWord G₁ G₂) :
@@ -412,6 +413,7 @@ theorem decodeWord_concat (w₁ w₂ : FreeProductWord G₁ G₂) :
       simp [FreeProductWord.concat, decodeWord, ih,
         Presented.PiOne.mul_assoc]
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 /-- Decoding word inversion is reversal of the represented path class. -/
 theorem decodeWord_inverse (w : FreeProductWord G₁ G₂) :
@@ -427,6 +429,7 @@ theorem decodeWord_inverse (w : FreeProductWord G₁ G₂) :
       simp [FreeProductWord.inverse, decodeWord_concat, decodeWord, ih,
         Presented.PiOne.inv_mul_order, FreeProductWord.singleRight]
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 /-- A free-group reduction step preserves the decoded presented path class. -/
 theorem decode_freeGroupStep

@@ -118,7 +118,6 @@ structure GlobularWeakCategory where
 
 namespace NativeWeakOmega
 
-set_option backward.isDefEq.respectTransparency.types false in
 /-- The nullary operadic operation at an object is the original empty
 rewrite trace, not merely a parallel one-cell. -/
 theorem identity_objects {A : Type u} (a : A) :

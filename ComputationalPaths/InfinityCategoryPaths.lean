@@ -43,7 +43,6 @@ coherences are missing, and `InfOperad` is only a name for a quasi-category with
 edges.  The docstrings say what is and what isn't recorded.
 -/
 
-set_option linter.unusedVariables false
 
 namespace ComputationalPaths.InfinityCategoryPaths
 
@@ -219,7 +218,6 @@ and `i.predAbove : [n + 1] → [n]`, which repeats `i`. -/
 
 section Cosimplicial
 
-set_option linter.unusedSimpArgs false
 
 theorem val_succAbove {n : Nat} (i : Fin (n + 1)) (t : Fin n) :
     (i.succAbove t).val = if t.val < i.val then t.val else t.val + 1 := by
@@ -234,45 +232,40 @@ theorem val_predAbove {n : Nat} (i : Fin n) (t : Fin (n + 1)) :
 theorem succAbove_face_face {n : Nat} (i j : Fin (n + 2)) (h : i ≤ j) (t : Fin (n + 1)) :
     j.succ.succAbove (i.succAbove t) = i.castSucc.succAbove (j.succAbove t) := by
   apply Fin.ext
-  simp only [val_succAbove, val_predAbove, Fin.val_castSucc, Fin.val_succ, Fin.le_def,
-    Fin.lt_def] at *
+  simp only [val_succAbove, Fin.val_castSucc, Fin.val_succ, Fin.le_def] at *
   split_ifs <;> omega
 
 theorem predAbove_face_self {n : Nat} (i t : Fin (n + 1)) :
     i.predAbove (i.castSucc.succAbove t) = t := by
   apply Fin.ext
-  simp only [val_succAbove, val_predAbove, Fin.val_castSucc, Fin.val_succ, Fin.le_def,
-    Fin.lt_def] at *
+  simp only [val_succAbove, val_predAbove, Fin.val_castSucc] at *
   split_ifs <;> omega
 
 theorem predAbove_face_succ {n : Nat} (i t : Fin (n + 1)) :
     i.predAbove (i.succ.succAbove t) = t := by
   apply Fin.ext
-  simp only [val_succAbove, val_predAbove, Fin.val_castSucc, Fin.val_succ, Fin.le_def,
-    Fin.lt_def] at *
+  simp only [val_succAbove, val_predAbove, Fin.val_succ] at *
   split_ifs <;> omega
 
 theorem predAbove_face_lt {n : Nat} (i : Fin (n + 2)) (j : Fin (n + 1)) (h : i ≤ j.castSucc)
     (t : Fin (n + 2)) :
     j.succ.predAbove (i.castSucc.succAbove t) = i.succAbove (j.predAbove t) := by
   apply Fin.ext
-  simp only [val_succAbove, val_predAbove, Fin.val_castSucc, Fin.val_succ, Fin.le_def,
-    Fin.lt_def] at *
+  simp only [val_succAbove, val_predAbove, Fin.val_castSucc, Fin.val_succ, Fin.le_def] at *
   split_ifs <;> omega
 
 theorem predAbove_face_gt {n : Nat} (i : Fin (n + 2)) (j : Fin (n + 1)) (h : j.castSucc < i)
     (t : Fin (n + 2)) :
     j.castSucc.predAbove (i.succ.succAbove t) = i.succAbove (j.predAbove t) := by
   apply Fin.ext
-  simp only [val_succAbove, val_predAbove, Fin.val_castSucc, Fin.val_succ, Fin.le_def,
+  simp only [val_succAbove, val_predAbove, Fin.val_castSucc, Fin.val_succ,
     Fin.lt_def] at *
   split_ifs <;> omega
 
 theorem predAbove_degen_degen {n : Nat} (i j : Fin (n + 1)) (h : i ≤ j) (t : Fin (n + 3)) :
     j.predAbove (i.castSucc.predAbove t) = i.predAbove (j.succ.predAbove t) := by
   apply Fin.ext
-  simp only [val_succAbove, val_predAbove, Fin.val_castSucc, Fin.val_succ, Fin.le_def,
-    Fin.lt_def] at *
+  simp only [val_predAbove, Fin.val_castSucc, Fin.val_succ, Fin.le_def] at *
   split_ifs <;> omega
 
 end Cosimplicial
@@ -807,9 +800,9 @@ def coconeCells : SSet.{max u v} where
 def cocones (p : SMap K X) : SSet.{max u v} where
   cells := fun n => { T : CoconeCell K X n // ∀ {m : Nat} (k : K.cells m)
     (a : (stdSimplex n).cells m), T.map.mapCells ((k, nerveConst 0 m), a) = p.mapCells k }
-  face := fun i T => ⟨(coconeCells K X).face i T.1, fun k a => T.2 k _⟩
+  face := fun i T => ⟨(coconeCells K X).face i T.1, fun k _a => T.2 k _⟩
   face_face := fun i j h T => Subtype.ext ((coconeCells K X).face_face i j h T.1)
-  degen := fun i T => ⟨(coconeCells K X).degen i T.1, fun k a => T.2 k _⟩
+  degen := fun i T => ⟨(coconeCells K X).degen i T.1, fun k _a => T.2 k _⟩
   face_degen_self := fun i T => Subtype.ext ((coconeCells K X).face_degen_self i T.1)
   face_degen_succ := fun i T => Subtype.ext ((coconeCells K X).face_degen_succ i T.1)
   face_degen_lt := fun i j h T => Subtype.ext ((coconeCells K X).face_degen_lt i j h T.1)
@@ -2292,7 +2285,7 @@ def QLocalisation.trivial (C : PresentableCat.{u}) : QLocalisation C where
   localisedCat := C
   adj := QAdj.id C.under
   counit_equiv := SSet.idEdge_isEquivalence _
-  localMorphisms_iff := fun f => Iff.of_eq rfl
+  localMorphisms_iff := fun _f => Iff.of_eq rfl
 
 /-- The discrete simplicial set on a type with two different points has no initial vertex, so
 the empty diagram has no colimit in it and it is not underneath any `PresentableCat`. -/
@@ -2363,20 +2356,20 @@ theorem discrete_not_stable {X : Type u} {a b : X} (hab : a ≠ b) (C : StableCa
 /-- In a simplicial set with one cell in each dimension every vertex is terminal. -/
 theorem isTerminal_of_subsingleton (S : FaceSet) [∀ n, Subsingleton (S.cells n)]
     [∀ n, Nonempty (S.cells n)] (v : S.cells 0) : S.IsTerminal v :=
-  fun n _ _ _ => ⟨Classical.choice inferInstance, fun _ => Subsingleton.elim _ _⟩
+  fun _n _ _ _ => ⟨Classical.choice inferInstance, fun _ => Subsingleton.elim _ _⟩
 
 /-- The stable ∞-category with only a zero object. -/
 noncomputable def zeroStableCat : StableCat :=
   let S : FaceSet := (SSet.discrete Unit).toFaceSet
   have hs : ∀ n, Subsingleton (S.cells n) := fun _ => inferInstanceAs (Subsingleton Unit)
   have hn : ∀ n, Nonempty (S.cells n) := fun _ => inferInstanceAs (Nonempty Unit)
-  have hs' : ∀ n, Subsingleton (S.op.cells n) := hs
-  have hn' : ∀ n, Nonempty (S.op.cells n) := hn
+  have _hs' : ∀ n, Subsingleton (S.op.cells n) := hs
+  have _hn' : ∀ n, Nonempty (S.op.cells n) := hn
   have pull : ∀ Q : S.Square, Q.IsPullback := fun Q =>
-    have : ∀ n, Subsingleton ((S.cones Q.right Q.bottom).cells n) := fun n =>
-      ⟨fun a b => Subtype.ext (Prod.ext (Subsingleton.elim (α := Unit) _ _)
+    have : ∀ n, Subsingleton ((S.cones Q.right Q.bottom).cells n) := fun _n =>
+      ⟨fun _a _b => Subtype.ext (Prod.ext (Subsingleton.elim (α := Unit) _ _)
         (Subsingleton.elim (α := Unit) _ _))⟩
-    have : ∀ n, Nonempty ((S.cones Q.right Q.bottom).cells n) := fun n =>
+    have : ∀ n, Nonempty ((S.cones Q.right Q.bottom).cells n) := fun _n =>
       ⟨⟨((), ()), Subsingleton.elim (α := Unit) _ _, Subsingleton.elim (α := Unit) _ _, rfl⟩⟩
     isTerminal_of_subsingleton _ _
   have push : ∀ Q : S.Square, Q.IsPushout := fun Q => pull ⟨Q.upper, Q.lower, rfl⟩
@@ -2859,7 +2852,7 @@ theorem isPullback_discrete_unit (Q : (SSet.discrete PUnit.{v + 1}).toFaceSet.Sq
 noncomputable def pointTopos : InfTopos.{u} where
   under := (KanCx.discrete PUnit.{u + 2}).toQCat
   kappa := 0
-  cocomplete := fun K p =>
+  cocomplete := fun _K _p =>
     ⟨⟨⟨fun _ => ⟨⟩, fun _ _ => rfl, fun _ _ => rfl⟩,
       ⟨fun _ => ⟨⟩, fun _ _ => rfl, fun _ _ => rfl⟩, fun _ _ => rfl⟩,
       SMap.ext fun _ _ => rfl, isColimit_discrete_unit _⟩
@@ -2963,7 +2956,7 @@ theorem inner_horn_2_1 : isInnerHorn 2 ⟨1, by omega⟩ := by
   simp [isInnerHorn]
 theorem horn_0_not_inner (n : Nat) (h : n ≥ 1) : ¬ isInnerHorn n ⟨0, by omega⟩ := by
   simp [isInnerHorn]
-theorem horn_n_not_inner (n : Nat) (h : n ≥ 1) : ¬ isInnerHorn n ⟨n, by omega⟩ := by
+theorem horn_n_not_inner (n : Nat) (_h : n ≥ 1) : ¬ isInnerHorn n ⟨n, by omega⟩ := by
   simp [isInnerHorn]
 theorem pTrans_assoc {α : Type u} {a b c d : α}
     (p : CPath α a b) (q : CPath α b c) (r : CPath α c d) :
@@ -3046,7 +3039,7 @@ theorem triple_pTrans_len {α : Type u} {a b c d : α}
 theorem two_cell_is_2 (C : QCat) : C.TwoCell = C.under.cells 2 := rfl
 /-- A genuine two-step computational path 0 ⤳ 1 ⤳ 2 in the CPath model has length two (the
 composite-witness "2-cell" is modelled by a length-2 trace). -/
-theorem comp_model_two_step_len (C : QCat) (w : CompWitness C) :
+theorem comp_model_two_step_len (C : QCat) (_w : CompWitness C) :
     pathLen (pTrans
       (stepToPath (CStep.arrow (show (0 : Nat) ≠ 1 by decide)))
       (stepToPath (CStep.arrow (show (1 : Nat) ≠ 2 by decide)))) = 2 := by

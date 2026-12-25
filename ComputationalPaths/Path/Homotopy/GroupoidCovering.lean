@@ -97,6 +97,7 @@ noncomputable def coveringToGroupoidAction (C : Covering A) : GroupoidAction A :
 noncomputable def groupoidActionToCovering (G : GroupoidAction A) : Covering A :=
   ⟨functorToFibration (A := A) G.functor, ⟨G.fiberIsSet⟩⟩
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 /-- Covering spaces are equivalent to set-valued fundamental groupoid actions. -/
 noncomputable def coveringGroupoidActionEquiv (A : Type u) :

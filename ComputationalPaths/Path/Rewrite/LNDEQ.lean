@@ -854,6 +854,7 @@ theorem critical_pair_tt_lrr_join_toEq {A : Type u} {a b c : A}
       IsNormal (normalize (Builder.instLrr (A := A) (p := Path.trans q r)).q) := by
   exact ⟨normalize_isNormal _, normalize_isNormal _⟩
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 /-- The two reducts of the `tt/rrr` overlap are related by `RwEq`, have the same equality
 proof, and have equal normalizations, which are normal.  The last part holds for
@@ -875,6 +876,7 @@ theorem critical_pair_tt_rrr_sound_complete_normal {A : Type u} {a b c : A}
   · exact normalize_isNormal _
   · exact normalize_isNormal _
 
+-- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
 /-- The two reducts of the `tt/lrr` overlap are related by `RwEq`, have the same equality
 proof, and have equal normalizations, which are normal.  The last part holds for
