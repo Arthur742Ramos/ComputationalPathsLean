@@ -120,7 +120,8 @@ theorem IsBounded.comp {x y z : Z} {f : x ⟶ y} {g : y ⟶ z} (hf : IsBounded f
   have : (f ≫ link ⟨Groupoid.inv f⟩) ≫ link ⟨f⟩ ≫ (g ≫ link ⟨Groupoid.inv g⟩) ≫
       Groupoid.inv (link ⟨f⟩) = (f ≫ g) ≫ link ⟨Groupoid.inv (f ≫ g)⟩ := by
     rw [link_inv _ ⟨Groupoid.inv f⟩, Category.assoc f, ← Category.assoc (link _) (link _),
-      link_comp _ _ ⟨𝟙 y⟩, link_self, Category.id_comp, Category.assoc g, link_comp _ _ ⟨Groupoid.inv (f ≫ g)⟩, Category.assoc]
+      link_comp _ _ ⟨𝟙 y⟩, link_self, Category.id_comp, Category.assoc g,
+      link_comp _ _ ⟨Groupoid.inv (f ≫ g)⟩, Category.assoc]
   exact (congrArg (IsOfFinOrder (G := End x)) this).mp h₂
 
 /-- The bounded arrows of `Z`, for a groupoid `Z` whose loops commute. -/
