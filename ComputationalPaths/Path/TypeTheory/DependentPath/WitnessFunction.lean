@@ -200,4 +200,182 @@ theorem TmOk.lamBeta (H : LamData R Γ A B b) (ha : TmOk R Γ a A) (ta : Derivab
   rw [E, wit_subst b ((SubstOk.inst H.okA ha ta).natural e), wit_inst, subst_thenSub, thenSub_inst]
   exact M
 
+/-! ## Function extensionality -/
+
+/-- The right witness of a point extends along a path from it. -/
+theorem Point.extend (hA : TyOk R Γ A) (e : Env Γ Δ σ w) (P : Point A Δ σ w s x) :
+    ∃ X, Point A (Δ.path P.has) (thenSub σ (Hom.back P.has).sub) (resAll w (Hom.back P.has))
+      (.var 1) X ∧ X.res (Hom.base P.has) = x := by
+  obtain ⟨X, hX, E⟩ := Is.base_surj P.has (Hom.end_ok P.has) (x := x) (by
+    rw [form_ren, form_ren, form_subst]; exact P.is)
+  rw [form_ren, form_ren, form_subst] at hX
+  have hv : (Δ.path P.has).Has (.var 1) (A.subst (thenSub σ (Hom.back P.has).sub)) := by
+    rw [subst_back_env]; exact Hom.end_ok P.has
+  refine ⟨X, ⟨hv, hX, hA.start P.has (e.res (Hom.back P.has)) hv hX ?_⟩, E⟩
+  rw [thenSub_comp, resAll_comp, E, Hom.base, Hom.back_at, thenSub_id, resAll_id]
+  exact P.fits
+
+/-- The premises of extensionality. -/
+structure ExtData (R : Relations G) (Γ : Ctx S) (A B : Ty S) (f f' h : Tm S) : Prop where
+  /-- The calculus has functions. -/
+  hF : S.Functions
+  /-- The values of extensionality paths compute. -/
+  hE : S.ExtBeta
+  /-- The type of the argument. -/
+  okA : TyOk R Γ A
+  /-- It is typed. -/
+  tA : Derivable R (.ty Γ A)
+  /-- The type of the value. -/
+  okB : TyOk R (A :: Γ) B
+  /-- It is typed. -/
+  tB : Derivable R (.ty (A :: Γ) B)
+  /-- The first function. -/
+  okf : TmOk R Γ f (.pi A B)
+  /-- It is typed. -/
+  tf : Derivable R (.tm Γ f (.pi A B))
+  /-- The second function. -/
+  okf' : TmOk R Γ f' (.pi A B)
+  /-- It is typed. -/
+  tf' : Derivable R (.tm Γ f' (.pi A B))
+  /-- The paths between the values. -/
+  okh : TmOk R Γ h (.pi A (.id B (.app f.wk (.var 0)) (.app f'.wk (.var 0))))
+  /-- They are typed. -/
+  th : Derivable R (.tm Γ h (.pi A (.id B (.app f.wk (.var 0)) (.app f'.wk (.var 0)))))
+
+/-- **A path between functions moves values to values**, along the value of the path. -/
+theorem Moves.valueAt (hA : TyOk R Γ A) (hB : TyOk R (A :: Γ) B)
+    (e : Env Γ Δ σ w)
+    (P : Point (.pi A B) Δ σ w f z) (hp : Δ.Has p (.id ((Exp.pi A B).subst σ) f f'))
+    (M : Moves Δ (.var 1) f f' p z z') (Q : Point A Δ σ w c x) (h : z.Rel (.id Δ) c x y)
+    (h' : z'.Rel (.id Δ) c x y') (P' : Point (.pi A B) Δ σ w f' z') :
+    Moves Δ (.var 1) (.app f c) (.app f' c) (Tm.valueAt (B.subst (lift σ)) f f' p c) y y' := by
+  obtain ⟨X, PX, E⟩ := P.extend (hA.pi hB) e
+  have mX : Moves Δ (.var 1) f f' p z (X.res (Hom.at P.has hp)) :=
+    ⟨_, _, P.has, hp, Hom.end_ok P.has, X, by rw [form_ren, form_ren, form_subst]; exact PX.is,
+      E, rfl⟩
+  obtain rfl := mX.right_unique M
+  have Qb := hA.point_res e Q (Hom.back P.has)
+  obtain ⟨Y, hY, PY⟩ := PX.app' Qb
+  have hv := PY.has
+  rw [show c.subst (Hom.back P.has).sub = c.wk.wk from Hom.subst_back _ _] at hv
+  have eB : B.subst (cons c.wk.wk (thenSub σ (Hom.back P.has).sub)) =
+      ((B.subst (lift σ)).subst (inst c)).wk.wk := by
+    rw [lift_inst, ← Hom.subst_back (B.subst _) P.has, subst_thenSub, thenSub_cons, Hom.subst_back]
+  rw [eB] at hv
+  have K : Moves Δ (.app (.var 1) c.wk.wk) f f' p y y' := by
+    refine ⟨_, _, P.has, hp, hv, Y, ?_, ?_, ?_⟩
+    · have := PY.is
+      rw [show c.subst (Hom.back P.has).sub = c.wk.wk from Hom.subst_back _ _] at this
+      rwa [form_ren, form_ren, form_subst, form_subst]
+    · have := (PX.is.rel hY).2 (Hom.base P.has)
+      rw [W.res_back_base, show (Hom.id _).comp (Hom.base P.has) = (Hom.base P.has).comp (.id Δ)
+        from (Hom.comp_id _).symm, Hom.subst_back, Hom.wk_base, ← W.rel_res, E] at this
+      exact P.is.rel_unique this h
+    · have := (PX.is.rel hY).2 (Hom.at P.has hp)
+      rw [W.res_back_at, show (Hom.id _).comp (Hom.at P.has hp) = (Hom.at P.has hp).comp (.id Δ)
+        from (Hom.comp_id _).symm, Hom.subst_back, Hom.wk_at, ← W.rel_res] at this
+      exact P'.is.rel_unique this h'
+  have := K.map P.has hp hv
+  simp only [Exp.subst, Exp.wk_wk_inst₂] at this
+  exact this
+
+/-- **Extensionality moves the values of the first function to those of the second**, since its
+value at `c` is connected to `h c`. -/
+theorem ExtData.value (H : ExtData R Γ A B f f' h) (e : Env Γ Δ σ w)
+    (M : Moves Δ (.var 1) (f.subst σ) (f'.subst σ) ((Exp.fnExt A B f f' h).subst σ)
+      (wit f Δ σ w) z') (P' : Point (.pi A B) Δ σ w (f'.subst σ) z') (Q : Point A Δ σ w c x)
+    (r : z'.Rel (.id Δ) c x y) (r' : (wit f' Δ σ w).Rel (.id Δ) c x y') : y = y' := by
+  have pf := H.okf.point H.tf e
+  have pf' := H.okf'.point H.tf' e
+  obtain ⟨y₀, h₀, p₀⟩ := pf.app' Q
+  have hq : Δ.Has _ _ := e.tm (.fnExt H.hF H.tA H.tB H.tf H.tf' H.th)
+  have K := Moves.valueAt H.okA H.okB e pf hq M Q h₀ r P'
+  have t₀ := p₀.has
+  rw [← lift_inst] at t₀
+  obtain ⟨v, _, pv⟩ := (H.okh.point H.th e).app' Q
+  -- the value of the path is `h c`
+  have tv := pv.has
+  have fv : Moves Δ _ _ _ _ _ _ := pv.fits
+  have ea : ∀ g : Tm S, (Exp.app g.wk (.var 0)).subst (cons c σ) = .app (g.subst σ) c := fun g => by
+    change Exp.app (g.wk.subst _) _ = _; rw [wk_subst_cons]; rfl
+  have ew : ∀ g : Tm S, wit (.app g.wk (.var 0)) Δ (cons c σ) (cons x w) =
+      (wit g Δ σ w).ap c x := fun g => by
+    change W.ap (wit g.wk _ _ _) _ _ = _
+    rw [show wit g.wk Δ (cons c σ) (cons x w) = wit g Δ σ w from sem_wk _ _ _ _ _]; rfl
+  change Δ.Has _ (.id (B.subst (cons c σ)) ((Exp.app f.wk (.var 0)).subst (cons c σ))
+    ((Exp.app f'.wk (.var 0)).subst (cons c σ))) at tv
+  change Moves Δ (.var 1) ((Exp.app f.wk (.var 0)).subst (cons c σ))
+    ((Exp.app f'.wk (.var 0)).subst (cons c σ)) (.app (h.subst σ) c)
+    (wit (.app f.wk (.var 0)) Δ (cons c σ) (cons x w))
+    (wit (.app f'.wk (.var 0)) Δ (cons c σ) (cons x w)) at fv
+  rw [ea, ea, ← lift_inst] at tv
+  rw [ea, ea, ew, ew, pf.is.ap_eq h₀, pf'.is.ap_eq r'] at fv
+  have tK : Δ.Has (Tm.valueAt (B.subst (lift σ)) (f.subst σ) (f'.subst σ)
+      ((Exp.fnExt A B f f' h).subst σ) c) (.id ((B.subst (lift σ)).subst (inst c))
+        (.app (f.subst σ) c) (.app (f'.subst σ) c)) := by
+    obtain ⟨A₁, _, h₁, h₂, _⟩ := K
+    obtain rfl := t₀.unique h₁; exact h₂
+  have th := e.tm H.th
+  have eh : (Exp.pi A (.id B (.app f.wk (.var 0)) (.app f'.wk (.var 0)))).subst σ =
+      .pi (A.subst σ) (.id (B.subst (lift σ)) (.app (f.subst σ).wk (.var 0))
+        (.app (f'.subst σ).wk (.var 0))) := by
+    simp only [Exp.subst, wk_subst_lift]; rfl
+  rw [eh] at th
+  have C : Connected R Δ.ctx _ _ _ := ⟨_, .fnExtBeta H.hF H.hE (e.ty H.tA) (e.under H.tA H.tB)
+    (e.tm H.tf) (e.tm H.tf') th Q.has tK tv⟩
+  exact (K.congr C (by rw [form_subst, form_subst]; exact p₀.is)).right_unique fv
+
+theorem TmOk.fnExt (H : ExtData R Γ A B f f' h) :
+    TmOk R Γ (.fnExt A B f f' h) (.id (.pi A B) f f') := by
+  refine .path (fun _ _ _ => rfl) fun {Δ σ w} e => ?_
+  have pf := H.okf.point H.tf e
+  have pf' := H.okf'.point H.tf' e
+  have hpi := H.okA.pi H.okB
+  have hq : Δ.Has ((Exp.fnExt A B f f' h).subst σ) (.id ((Exp.pi A B).subst σ) (f.subst σ)
+    (f'.subst σ)) := e.tm (.fnExt H.hF H.tA H.tB H.tf H.tf' H.th)
+  obtain ⟨z', M, iz⟩ := exists_fwd hq (x := wit f Δ σ w) (by rw [form_subst]; exact pf.is)
+  rw [form_subst] at iz
+  have P' : Point (.pi A B) Δ σ w (f'.subst σ) z' :=
+    ⟨pf'.has, iz, (M.fits_iff' hpi e hq).1 pf.fits⟩
+  suffices E : z' = wit f' Δ σ w by rw [← E]; exact M
+  have key : ∀ {Δ'} {ρ : Hom Δ' Δ} {c : Tm S} {x y y' : W Δ'},
+      Point A Δ' (thenSub σ ρ.sub) (resAll w ρ) c x → z'.Rel ρ c x y →
+        (wit f' Δ σ w).Rel ρ c x y' → y = y' := by
+    intro Δ' ρ c x y y' Q r r'
+    have M' := M.res ρ
+    rw [← H.okf.natural e, subst_thenSub, subst_thenSub, subst_thenSub] at M'
+    have P'' := hpi.point_res e P' ρ
+    rw [subst_thenSub] at P''
+    refine H.value (e.res ρ) M' P'' Q (W.rel_res.2 (by rwa [Hom.comp_id])) ?_
+    rw [H.okf'.natural e]
+    exact W.rel_res.2 (by rwa [Hom.comp_id])
+  refine iz.fn_ext pf'.is fun Δ' ρ c x y => ⟨fun r => ?_, fun r => ?_⟩
+  · have Q : Point A Δ' (thenSub σ ρ.sub) (resAll w ρ) c x := by
+      obtain ⟨⟨⟨T, hT⟩, hx, _⟩, _⟩ := iz.rel r
+      refine ⟨?_, hx, P'.fits.2 _ _ _ _ _ r⟩
+      rw [← subst_thenSub]; exact Has.arg_ok (P'.has.sub ρ) hT
+    obtain ⟨y', r', _⟩ := pf'.app Q
+    rwa [key Q r r']
+  · have Q : Point A Δ' (thenSub σ ρ.sub) (resAll w ρ) c x := by
+      obtain ⟨⟨⟨T, hT⟩, hx, _⟩, _⟩ := pf'.is.rel r
+      refine ⟨?_, hx, pf'.fits.2 _ _ _ _ _ r⟩
+      rw [← subst_thenSub]; exact Has.arg_ok (pf'.has.sub ρ) hT
+    obtain ⟨y', r', _⟩ := P'.app Q
+    rwa [← key Q r' r]
+
+/-! ## Constant paths in types without data -/
+
+/-- Paths in a type whose points have only the trivial witness. -/
+theorem TmOk.of_none (hT : form T = .none) (tt : Derivable R (.tm Γ t (.id T p q)))
+    (ht : ∀ (Δ : World S R) σ w, wit t Δ σ w = .star)
+    (hp : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, Env Γ Δ σ w → wit p Δ σ w = .star)
+    (hq : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, Env Γ Δ σ w → wit q Δ σ w = .star) :
+    TmOk R Γ t (.id T p q) := by
+  refine .path ht fun {Δ σ w} e => ?_
+  rw [hp e, hq e]
+  have h : Δ.Has (t.subst σ) (.id (T.subst σ) (p.subst σ) (q.subst σ)) := e.tm tt
+  obtain ⟨y, M, _⟩ := exists_fwd h (x := .star) (by rw [form_subst, hT]; exact Is.none.2 rfl)
+  obtain rfl := M.star_right rfl
+  exact M
+
 end ComputationalPaths.DependentPath
