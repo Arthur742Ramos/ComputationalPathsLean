@@ -41,6 +41,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessSteps
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessTerm
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessTriangle
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessTypes
+import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessUniverse
 import ComputationalPaths.Path.TypeTheory.DependentPath.WorldWitness
 import ComputationalPaths.Path.TypeTheory.DependentPath.Worlds
 

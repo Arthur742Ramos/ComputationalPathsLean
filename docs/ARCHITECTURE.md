@@ -140,16 +140,18 @@ between two functions are the paths between their values at a variable. The rule
 `Derivable.fnExtBeta`, which a calculus has if its families have `ExtBeta`, connects the value
 at `a` of the path that extensionality makes from `h` with `h a`. Without it
 `extLoop_not_connected` gives a new loop at every vertex. With it functions add no loops:
-`coherent_iff` says that in a calculus without a universe all closed paths between vertices
-are base paths exactly when it has the triangle rule and, if it has functions, the value rule.
+`coherent_iff` says that all closed paths between vertices are base paths exactly when the
+calculus has the triangle rule and, if it has functions, the value rule. Whether it has a
+universe makes no difference.
 The closed points of families are the transports of given points here too
 (`Families.Coherent.exists_connected_transport`).
 
 The proof (`Worlds.lean` to `WitnessSound.lean`) assigns witnesses to the terms in every
 context at once, since a function has values in all larger contexts. The witness of a function
-is a partial function from witnesses to witnesses. The step that path induction needs is that
+is a partial function from witnesses to witnesses, and the witness of a point `a` of the
+universe says which elements of `el a` count. The step that path induction needs is that
 a witness at the start of a path extends along the path in exactly one way (`Lifts.all`). This
-proof uses choice. The older proof for calculi without functions (`Witness.lean` to
+proof uses choice. The older proof for calculi without functions and universe (`Witness.lean` to
 `GluingSound.lean`, in the namespace `ClosedTerms`) covers less and does not use it. The
 weights of `ChainModel.lean` cover the calculus without functions and
 universe only.
@@ -167,8 +169,7 @@ model covers this by reading `univ` as the groupoid of sets and bijections
 
 Limits. The model reads the elements of a code as a set, but no rule of the calculus says that
 two paths between them are connected. It is not proved that `ua` and `uaBeta` give every form
-of univalence, and it is open whether the universe without functions adds closed loops to the
-base. There is one universe, not a hierarchy.
+of univalence. There is one universe, not a hierarchy.
 
 ### Layer E: Extended domain ecosystems
 

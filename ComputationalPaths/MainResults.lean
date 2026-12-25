@@ -180,13 +180,13 @@ main_result DependentPath.connected_pi_iff uses [propext, Quot.sound]
 -- of extensionality paths do not compute.
 main_result DependentPath.extLoop_not_connected uses [propext, Classical.choice, Quot.sound]
 
--- With the rule for these values functions add no loops: every closed path between vertices is
--- connected to a base path.
+-- With the rule for these values functions add no loops, and a univalent universe does not
+-- either: every closed path between vertices is connected to a base path.
 main_result DependentPath.Families.Coherent.exists_connected_quote
     uses [propext, Classical.choice, Quot.sound]
 
--- So without a universe there are no new loops exactly when the calculus has the triangle rule
--- for pairs and, if it has functions, the value rule for extensionality.
+-- So there are no new loops exactly when the calculus has the triangle rule for pairs and, if it
+-- has functions, the value rule for extensionality.
 main_result DependentPath.coherent_iff uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.pairsOnly_iff uses [propext, Classical.choice, Quot.sound]
 

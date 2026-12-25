@@ -28,9 +28,10 @@ it are in [`ERRATA.md`](ERRATA.md).
   not identified. Extensionality adds a closed loop at every vertex that is no base path
   (`extLoop_not_connected`), because no rule computes the values of its paths.
 - One more rule removes all of these loops: the value at `a` of the path that extensionality makes
-  from `h` is connected to `h a` (`Derivable.fnExtBeta`, if the families have `ExtBeta`). Among the
-  calculi without a universe, every closed path between vertices is a base path exactly when
-  there is the triangle rule for pairs and, with functions, this value rule (`coherent_iff`).
+  from `h` is connected to `h a` (`Derivable.fnExtBeta`, if the families have `ExtBeta`). So
+  every closed path between vertices is a base path exactly when the calculus has the triangle
+  rule for pairs and, if it has functions, this value rule (`coherent_iff`). A universe makes no
+  difference, with univalence or without it.
 - In that calculus a raw term has at most one type in a context (`Derivable.unique`).
 - A universe in that calculus, if its families have `Universe`, with codes for families, identity
   types, and pairs and functions of these. With functions it is univalent. The groupoid model

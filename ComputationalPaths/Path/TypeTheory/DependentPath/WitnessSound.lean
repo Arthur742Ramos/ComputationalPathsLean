@@ -3,16 +3,16 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessFunction
+import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessUniverse
 
 /-!
 # Every derivable judgement respects witnesses
 
-`Derivable.respects`: in a calculus with the triangle rule for pairs, with the value rule for
-extensionality if it has functions, and without a universe, every type and every term
-respects witnesses in all worlds.  The proof is by induction on derivations, and the step for
-each rule is in `WitnessTypes.lean`, `WitnessRules.lean`, `WitnessTriangle.lean` or
-`WitnessFunction.lean`.
+`Derivable.respects`: in a calculus with the triangle rule for pairs, and with the value rule for
+extensionality if it has functions, every type and every term respects witnesses in all
+worlds.  The calculus may have a universe.  The proof is by induction on derivations, and the
+step for each rule is in `WitnessTypes.lean`, `WitnessRules.lean`, `WitnessTriangle.lean`,
+`WitnessFunction.lean` or `WitnessUniverse.lean`.
 
 `NoNewLoopsFunctions.lean` reads off the closed paths and the closed points.
 -/
@@ -80,14 +80,22 @@ theorem Derivable.respects (hS : S.Coherent) {j : Judgement S} (h : Derivable R 
   | fnExtBeta hF hE tA tB tf tf' th ta t₁ t₂ _ _ _ _ _ _ i₁ i₂ =>
       exact .of_none rfl (.fnExtBeta hF hE tA tB tf tf' th ta t₁ t₂) (fun _ _ _ => rfl)
         (fun e => Is.none.1 (i₁.is e)) fun e => Is.none.1 (i₂.is e)
-  | univ hU => exact absurd hU hS.noUniverse
-  | el hU => exact absurd hU hS.noUniverse
-  | code hU => exact absurd hU hS.noUniverse
-  | pack hU => exact absurd hU hS.noUniverse
-  | unpack hU => exact absurd hU hS.noUniverse
-  | unpackPack hU => exact absurd hU hS.noUniverse
-  | packUnpack hU => exact absurd hU hS.noUniverse
-  | ua hU => exact absurd hU hS.noUniverse
-  | uaBeta hU => exact absurd hU hS.noUniverse
+  | univ => exact TyOk.univ
+  | el _ _ ia => exact TyOk.el ia
+  | code hU hc tA iA => exact .code hU hc iA tA
+  | pack hU hc tA ta iA ia => exact .pack hU hc iA tA ia ta
+  | unpack hU hc tA _ iA ix => exact .unpack hU hc iA tA ix
+  | unpackPack hU hc tA ta iA ia =>
+      exact .of_hasCode hc iA (fun _ _ _ => rfl) (.unpackPack hU hc tA ta)
+        (.unpack hU hc iA tA (.pack hU hc iA tA ia ta)) ia
+  | packUnpack hU hc tA tx _ ix =>
+      exact .of_none rfl (.packUnpack hU hc tA tx) (fun _ _ _ => rfl) (fun _ => rfl)
+        fun e => Is.none.1 (ix.is e)
+  | ua hU hF ta tb tf tg th th' ia ib ih ig =>
+      exact .ua ⟨hU, hF, ia, ta, ib, tb, ih, tf, ig, tg, th, th'⟩
+  | uaBeta hU hF ta tb tf tg th th' tx ia _ ih _ _ _ ix =>
+      exact .of_none rfl (.uaBeta hU hF ta tb tf tg th th' tx) (fun _ _ _ => rfl)
+        (fun e => wit_transport_star (Is.none.1 (ix.is e)))
+        fun e => Is.none.1 ((TmOk.app (TyOk.el ia) ih tf ix tx).is e)
 
 end ComputationalPaths.DependentPath
