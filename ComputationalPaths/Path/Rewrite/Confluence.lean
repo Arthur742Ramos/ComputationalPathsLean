@@ -32,6 +32,7 @@ structure Join {A : Type u} {a b : A}
   left : Rw (A := A) (a := a) (b := b) p meet
   right : Rw (A := A) (a := a) (b := b) q meet
 
+/-- Joinable paths are rewrite equivalent. -/
 noncomputable def Join.rweq {A : Type u} {a b : A}
     {p q : Path a b} (J : Join (A := A) (a := a) (b := b) p q) :
     RwEq (A := A) (a := a) (b := b) p q :=
@@ -42,6 +43,7 @@ noncomputable def Join.rweq {A : Type u} {a b : A}
     (Quot.mk _ p : PathRwQuot A a b) = Quot.mk _ q :=
   Quot.sound J.rweq
 
+/-- A path joins with itself. -/
 @[simp] noncomputable def join_refl {A : Type u} {a b : A} (p : Path a b) :
     Join (A := A) (a := a) (b := b) p p :=
   { meet := p, left := Rw.refl p, right := Rw.refl p }
@@ -62,6 +64,7 @@ noncomputable def hasJoinOfRw : HasJoinOfRw.{u} where
   join_of_rw := fun {_ _ _ _ q r} _ _ =>
     { meet := q, left := Rw.refl q, right := QuotientPathInduction.rw_any r q }
 
+/-- Two reducts of the same path are joinable, given `HasJoinOfRw`. -/
 @[simp] noncomputable def join_of_rw [h : HasJoinOfRw.{u}]
     {A : Type u} {a b : A} {p q r : Path a b} (hq : Rw p q) (hr : Rw p r) :
     Join (A := A) (a := a) (b := b) q r :=
@@ -100,6 +103,7 @@ agree.  This version takes explicit type parameters to avoid heterogeneous equal
   Confluence.of_steps (A := A) (a := a) (b := b)
     (p := p) (q := q) (r := r) step₁ step₂
 
+/-- The two reducts of a one-step peak are rewrite equivalent, through their join. -/
 noncomputable def Instantiation.join_rweq
     {A : Type u} {a b : A}
     {p q r : Path a b}
@@ -328,6 +332,7 @@ arguments the two reductions share a source, giving a critical-pair join. -/
       (q := Context.map (A := A) (B := B) C p)).step
     (Builder.instSsbl (A := A) (B := B) (C := C) (r := r) (p := p)).step
 
+/-- The join of rules `stss` and `ssbr` on `symm (trans (map C p) t)`. -/
 @[simp] noncomputable def stss_ssbr
     {a₁ a₂ : A} {y : B}
     (p : Path a₁ a₂) (t : Path (C.fill a₂) y) :
@@ -353,6 +358,7 @@ variable {B : A → Type u}
 
 variable {a₁ a₂ : A} {b₁ : B a₁} {b₂ : B a₂}
 
+/-- The join of the first projection rule `mxsigmaFst` with the eta rule for sigma types. -/
 @[simp] noncomputable def mxsigma_fst_eta
     (p : Path (Sigma.mk a₁ b₁) (Sigma.mk a₂ b₂)) :
     Join (A := A) (a := a₁) (b := a₂)

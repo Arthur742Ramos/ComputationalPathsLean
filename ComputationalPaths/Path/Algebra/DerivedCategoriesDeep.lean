@@ -88,11 +88,13 @@ structure IntegerTableMap (C D : IntegerTableComplex) where
   diff_add := by intro _ _ _; rfl
   diff_sq := by intro _ _; rfl
 
+/-- The identity chain map. -/
 @[simp] noncomputable def idMap (C : IntegerTableComplex) : IntegerTableMap C C where
   component := fun _ x => x
   component_add := by intro _ _ _; rfl
   comm := by intro _ _; rfl
 
+/-- The zero chain map. -/
 @[simp] noncomputable def zeroMap (C D : IntegerTableComplex) : IntegerTableMap C D where
   component := fun _ _ => 0
   component_add := by intro _ _ _; rfl
@@ -100,6 +102,7 @@ structure IntegerTableMap (C D : IntegerTableComplex) where
     intro n x
     simp [D.diff_zero]
 
+/-- The composite of two chain maps. -/
 @[simp] noncomputable def compMap {A B C : IntegerTableComplex}
     (f : IntegerTableMap A B) (g : IntegerTableMap B C) : IntegerTableMap A C where
   component := fun n x => g.component n (f.component n x)
@@ -146,6 +149,7 @@ structure IntegerTableMap (C D : IntegerTableComplex) where
 
 /-! ## Domain-specific rewrite steps -/
 
+/-- One step of integer arithmetic: a law of addition or negation. -/
 inductive DerivedStep : Int → Int → Type where
   | add_zero (x : Int) : DerivedStep (x + 0) x
   | zero_add (x : Int) : DerivedStep (0 + x) x
@@ -165,6 +169,7 @@ theorem toEq {a b : Int} (s : DerivedStep a b) : a = b := by
   | neg_cancel x => simp
   | neg_neg x => simp
 
+/-- A step as a one-step path. -/
 noncomputable def toPath {a b : Int} (s : DerivedStep a b) : Path a b :=
   Path.stepChain (toEq s)
 
@@ -285,6 +290,7 @@ structure LocalizationWitness (C D : IntegerTableComplex) where
   right : IntegerTableMap roof D
   leftIsQuasi : left.IsQuasiIso
 
+/-- The identity, as a pair of identity maps. -/
 @[simp] noncomputable def localizationId (C : IntegerTableComplex) : LocalizationWitness C C where
   roof := C
   left := idMap C
@@ -332,6 +338,7 @@ structure ShiftData where
   Sym_unsym : (C : IntegerTableComplex) → Path (Sym (unsym C)) C
   unsym_Sym : (C : IntegerTableComplex) → Path (unsym (Sym C)) C
 
+/-- The shift that leaves every complex as it is. -/
 @[simp] noncomputable def idShiftData : ShiftData where
   Sym := fun C => C
   unsym := fun C => C
@@ -343,14 +350,17 @@ structure ShiftData where
     (f : IntegerTableMap C D) (n x : Int) :
     (idShiftData.mapSym f).component n x = f.component n x := rfl
 
+/-- The path from the shift of the inverse shift to the complex itself. -/
 noncomputable def Sym_unsym_path (S : ShiftData) (C : IntegerTableComplex) :
     Path (S.Sym (S.unsym C)) C :=
   S.Sym_unsym C
 
+/-- The path from the inverse shift of the shift to the complex itself. -/
 noncomputable def unsym_Sym_path (S : ShiftData) (C : IntegerTableComplex) :
     Path (S.unsym (S.Sym C)) C :=
   S.unsym_Sym C
 
+/-- The path `Sym_unsym`, followed by its inverse. -/
 noncomputable def symUnsymLoop (S : ShiftData) (C : IntegerTableComplex) :
     Path (S.Sym (S.unsym C)) (S.Sym (S.unsym C)) :=
   Path.trans (S.Sym_unsym C) (Path.symm (S.Sym_unsym C))
@@ -373,6 +383,7 @@ structure TriangleData (S : ShiftData) where
   g : IntegerTableMap Y Z
   h : IntegerTableMap Z (S.Sym X)
 
+/-- The rotation of a triangle. -/
 noncomputable def rotateTriangle (S : ShiftData) (T : TriangleData S) : TriangleData S where
   X := T.Y
   Y := T.Z
@@ -381,6 +392,7 @@ noncomputable def rotateTriangle (S : ShiftData) (T : TriangleData S) : Triangle
   g := T.h
   h := S.mapSym T.f
 
+/-- The rotation of a triangle, done twice. -/
 noncomputable def rotateTwice (S : ShiftData) (T : TriangleData S) : TriangleData S :=
   rotateTriangle S (rotateTriangle S T)
 
@@ -429,6 +441,7 @@ structure DerivedFunctor (S T : ShiftData) where
 
 namespace DerivedFunctor
 
+/-- The identity functor. -/
 @[simp] noncomputable def id (S : ShiftData) : DerivedFunctor S S where
   onObj := fun C => C
   onMap := fun {C D} f => f
@@ -436,6 +449,7 @@ namespace DerivedFunctor
     intro _ _ _ hf
     exact hf
 
+/-- The composite of two functors. -/
 @[simp] noncomputable def comp {S T U : ShiftData}
     (F : DerivedFunctor S T) (G : DerivedFunctor T U) : DerivedFunctor S U where
   onObj := fun C => G.onObj (F.onObj C)
@@ -562,6 +576,7 @@ theorem heart_in_le (T : TruncationData) (H : HeartObj T) : T.le0 H.obj :=
 theorem heart_in_ge (T : TruncationData) (H : HeartObj T) : T.ge0 H.obj :=
   H.inGe
 
+/-- A function from the naturals to the integers. No condition is imposed. -/
 abbrev Perversity := Nat → Int
 
 /-- An object of the heart with a function `Nat → Int`. There is no space, no stratification, and
@@ -570,6 +585,7 @@ structure PerverseSheafData (T : TruncationData) where
   heartObj : HeartObj T
   perversity : Perversity
 
+/-- The complex under a perverse sheaf datum. -/
 noncomputable def PerverseSheafData.obj {T : TruncationData} (P : PerverseSheafData T) :
     IntegerTableComplex :=
   P.heartObj.obj

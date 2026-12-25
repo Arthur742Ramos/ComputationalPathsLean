@@ -59,10 +59,12 @@ theorem int_ofNat_succ_add_negSucc_self (m : Nat) :
   simp only [Int.ofNat_eq_natCast, Int.negSucc_eq]
   omega
 
+/-- A path from `(m + 1) + (-(m + 1))` to `0`. -/
 noncomputable def int_ofNat_succ_add_negSucc_self_path (m : Nat) :
     Path (Int.ofNat (m + 1) + Int.negSucc m) 0 :=
   Path.stepChain (int_ofNat_succ_add_negSucc_self m)
 
+/-- That path cancels with its inverse on the left. -/
 noncomputable def int_ofNat_succ_add_negSucc_self_cancel_left (m : Nat) :
     RwEq
       (Path.trans
@@ -71,6 +73,7 @@ noncomputable def int_ofNat_succ_add_negSucc_self_cancel_left (m : Nat) :
       (Path.refl 0) :=
   rweq_of_step (Step.symm_trans (A := Int) (p := int_ofNat_succ_add_negSucc_self_path m))
 
+/-- That path cancels with its inverse on the right. -/
 noncomputable def int_ofNat_succ_add_negSucc_self_cancel_right (m : Nat) :
     RwEq
       (Path.trans

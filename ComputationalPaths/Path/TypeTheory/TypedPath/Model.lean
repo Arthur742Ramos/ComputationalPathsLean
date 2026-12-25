@@ -109,6 +109,7 @@ def Nat.ofEq (h : F = G) : Nat F G where
   tgt_app := by simp [h]
   natural := by subst h; simp
 
+/-- The inverse of a natural transformation. -/
 def Nat.symm (α : Nat F G) : Nat G F where
   app x := D.inv (α.app x)
   src_app := by simp
@@ -125,6 +126,7 @@ def Nat.symm (α : Nat F G) : Nat G F where
     rw [D.mul_congr (D.inv_mul _ (by simp)) rfl _ (by simp)]
     simp
 
+/-- The composite of two natural transformations. -/
 def Nat.trans (α : Nat F G) (β : Nat G H) : Nat F H where
   app x := D.mul (α.app x) (β.app x) (by simp)
   src_app := by simp

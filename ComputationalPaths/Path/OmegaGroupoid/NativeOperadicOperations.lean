@@ -19,9 +19,12 @@ universe u
 
 namespace NativeOperadic
 
+/-- The native tower of `A`, on which the operad acts. -/
 abbrev carrier (A : Type u) := NativeTower.globular A
+/-- The collection of evaluation operations on the native tower. -/
 abbrev collection (A : Type u) := Endomorphism.collection (carrier A)
 
+/-- The unit operation in dimension `n`. -/
 noncomputable def one (A : Type u) (n : Nat) : (collection A).operations.Cell n :=
   (Endomorphism.unit (carrier A)).operations.app (n := n) PUnit.unit
 
@@ -295,6 +298,8 @@ theorem input_boundary {A : Type u} {n : Nat}
   · apply Subtype.ext
     exact Prod.ext (operation_boundary _ hsa hta).2.1 ht
 
+/-- Evaluate a diagram of dimension `n + 1` whose two boundaries are the single cells `s` and `t`.
+-/
 noncomputable def evaluate {A : Type u} {n : Nat}
     (d : Pasting (n + 1) (carrier A)) (s t : (carrier A).Cell n)
     (hs : Pasting.source d = Pasting.singleton s)
@@ -314,6 +319,7 @@ theorem evaluate_boundary {A : Type u} {n : Nat}
     ((_root_.congrArg (Endomorphism.evaluation (carrier A)).app (input_boundary d s t hs ht).2).trans
       (Endomorphism.evaluation_unit_input (carrier A) t))⟩
 
+/-- The operadic identity on a cell. -/
 noncomputable def identity {A : Type u} {n : Nat} (p : (carrier A).Cell n) :
     (carrier A).Cell (n + 1) :=
   (standardEvaluation A).app (Pasting.identity (Pasting.singleton p))
@@ -340,6 +346,7 @@ theorem binaryDiagramOn_map {G H : GlobularSet.{u + 1}} (f : GlobularSet.Map G H
     (eq_of_heq ((Pasting.CutModel.free H).compose_heq rfl c c rfl _ _ _ _
       (heq_of_eq (Pasting.map_singleton f p)) (heq_of_eq (Pasting.map_singleton f q)) hm _))
 
+/-- The diagram of two cells that meet along a cut. -/
 noncomputable def binaryDiagram {A : Type u} {n : Nat} (c : Pasting.Cut n)
     (p q : (carrier A).Cell n)
     (h : Pasting.CutBoundary.target c (carrier A) p = Pasting.CutBoundary.source c (carrier A) q) :
@@ -414,6 +421,7 @@ theorem identity_boundary {A : Type u} {n : Nat} (p : (carrier A).Cell n) :
       ((_root_.congrArg (standardEvaluation A).app (Pasting.target_identity _ _)).trans
         (standardEvaluation_singleton p))⟩
 
+/-- The operadic composite of two cells that meet in the adjacent dimension. -/
 noncomputable def compose {A : Type u} {n : Nat} (p q : (carrier A).Cell (n + 1))
     (h : NativeTower.target p = NativeTower.source q) : (carrier A).Cell (n + 1) :=
   (standardEvaluation A).app (Pasting.vertical (Pasting.singleton p) (Pasting.singleton q)
@@ -485,6 +493,7 @@ theorem compareCompose_boundary {A : Type u} {n : Nat}
       NativeTower.target (A := A) (n := n + 1) (compareCompose p q h) = NativeTower.compose p q h :=
   NativeTower.fillPositive_boundary _ _ _ _
 
+/-- A cell from the operadic identity to the identity of the native tower. -/
 noncomputable def compareIdentity {A : Type u} {n : Nat} (p : NativeTower.Cell A n) :
     NativeTower.Cell A (n + 2) :=
   NativeTower.fillPositive (identity p) (NativeTower.identity p)
@@ -514,6 +523,7 @@ theorem compareCompose_three_paths_target {A : Type u} {a b c d : A}
       ULift.up (⟨a, d, Path.trans (Path.trans p q) r⟩ : PathOne A) :=
   (compareCompose_boundary _ _ _).2
 
+/-- A cell from `p` followed by its inverse to the operadic identity. -/
 noncomputable def cancelRight {A : Type u} {n : Nat} (p : NativeTower.Cell A (n + 1)) :
     { r : NativeTower.Cell A (n + 2) //
       NativeTower.source r = compose p (NativeTower.reverse p) (NativeTower.source_reverse p).symm ∧
@@ -526,6 +536,7 @@ noncomputable def cancelRight {A : Type u} {n : Nat} (p : NativeTower.Cell A (n 
     (compose_boundary _ _ _).2.trans ((NativeTower.target_reverse p).trans (identity_boundary _).2.symm)
   exact ⟨NativeTower.fillPositive l r hs ht, NativeTower.fillPositive_boundary l r hs ht⟩
 
+/-- A cell from the inverse of `p` followed by `p` to the operadic identity. -/
 noncomputable def cancelLeft {A : Type u} {n : Nat} (p : NativeTower.Cell A (n + 1)) :
     { r : NativeTower.Cell A (n + 2) //
       NativeTower.source r = compose (NativeTower.reverse p) p (NativeTower.target_reverse p) ∧
@@ -555,6 +566,7 @@ theorem invertibilityStep_mono {A : Type u} {S T : NativeTower.CellPredicate A}
   rintro ⟨q, hs, ht, r, l, hr, hrt, hl, hlt, sr, sl⟩
   exact ⟨q, hs, ht, r, l, hr, hrt, hl, hlt, h _ _ sr, h _ _ sl⟩
 
+/-- A cell is weakly invertible if it lies in a predicate closed under `InvertibilityStep`. -/
 def WeaklyInvertible {A : Type u} (n : Nat) (p : NativeTower.Cell A (n + 1)) : Prop :=
   ∃ S : NativeTower.CellPredicate A, (∀ m c, S m c → InvertibilityStep S m c) ∧ S n p
 
@@ -607,12 +619,14 @@ def coherenceProblem {A : Type u} {n : Nat}
     hs.trans ((GlobularCollection.shape (carrier A)).source_app d).symm,
     ht.trans ((GlobularCollection.shape (carrier A)).target_app d).symm⟩
 
+/-- The chosen solution of a coherence problem. -/
 noncomputable def coherenceLift {A : Type u} {n : Nat}
     (o r : (collection A).operations.Cell n)
     (hp : (collection A).operations.Parallel n o r) (d : Pasting (n + 1) (carrier A)) hs ht :
     GlobularSet.Lift (coherenceProblem o r hp d hs ht) :=
   (Endomorphism.nativeContraction A).lift (coherenceProblem o r hp d hs ht)
 
+/-- The operation chosen for a coherence problem, applied to the given diagram. -/
 noncomputable def coherenceInput {A : Type u} {n : Nat}
     (o r : (collection A).operations.Cell n)
     (hp : (collection A).operations.Parallel n o r) (d : Pasting (n + 1) (carrier A))
@@ -777,12 +791,15 @@ theorem nestedBinary_inputs {A : Type u} {n : Nat} (c : Pasting.Cut n)
   exact hf.trans (eq_of_heq ((Pasting.CutModel.free (carrier A)).compose_heq rfl c c rfl
     _ _ _ _ (heq_of_eq hx) (heq_of_eq hy) _ h'))
 
+/-- The diagram of a single path. -/
 def pathDiagram {A : Type u} {a b : A} (p : Path a b) : Pasting 1 (carrier A) :=
   Pasting.singleton (ULift.up (⟨a, b, p⟩ : PathOne A))
 
+/-- The unit operation applied to a single path. -/
 noncomputable def pathInput {A : Type u} {a b : A} (p : Path a b) :
     ((collection A).application (carrier A)).Cell 1 := (labelledInstructions A).app (pathDiagram p)
 
+/-- The composition operation applied to two paths. -/
 noncomputable def binaryPathInput {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :
     ((collection A).application (carrier A)).Cell 1 :=
   (labelledInstructions A).app (binaryDiagram (.bottom : Pasting.Cut 1)
@@ -814,12 +831,14 @@ theorem rightBracketedMatching {A : Type u} {a b c d : A}
     ((labelledInstructions A).source_app (binaryDiagram (.bottom : Pasting.Cut 1)
       (ULift.up (⟨b, c, q⟩ : PathOne A)) (ULift.up (⟨c, d, r⟩ : PathOne A)) rfl)).symm
 
+/-- The nested input that composes `p` and `q` first. -/
 noncomputable def leftBracketedInput {A : Type u} {a b c d : A}
     (p : Path a b) (q : Path b c) (r : Path c d) :
     ((collection A).application ((collection A).application (carrier A))).Cell 1 :=
   nestedBinary (.bottom : Pasting.Cut 1) (binaryPathInput p q) (pathInput r)
     (leftBracketedMatching p q r)
 
+/-- The nested input that composes `q` and `r` first. -/
 noncomputable def rightBracketedInput {A : Type u} {a b c d : A}
     (p : Path a b) (q : Path b c) (r : Path c d) :
     ((collection A).application ((collection A).application (carrier A))).Cell 1 :=
@@ -920,6 +939,7 @@ theorem operationEvaluation_arity {A : Type u} {n : Nat}
   _root_.congrArg (fun k => k.app ((labelledInstructionsOn A (collection A).operations).app d))
     (Endomorphism.multiplication (carrier A)).arity
 
+/-- The identity on an operation. -/
 noncomputable def operationIdentity {A : Type u} {n : Nat}
     (o : (collection A).operations.Cell n) : (collection A).operations.Cell (n + 1) :=
   (operationEvaluation A).app (Pasting.identity (Pasting.singleton o))
@@ -1051,6 +1071,7 @@ def operationCoherenceProblem {A : Type u} {n : Nat}
     (Pasting.source_identity _ _).symm,
     ha.symm.trans (Pasting.target_identity _ _).symm⟩
 
+/-- The chosen cell between two operations of the same arity. -/
 noncomputable def operationCoherence {A : Type u} {n : Nat}
     (o r : (collection A).operations.Cell n) hp ha :
     GlobularSet.Lift (operationCoherenceProblem o r hp ha) :=
@@ -1068,6 +1089,7 @@ noncomputable def operationBinary {A : Type u}
     (o r : (collection A).operations.Cell 1) : (collection A).operations.Cell 1 :=
   operationComposeAt .bottom o r (@Subsingleton.elim PUnit _ _ _)
 
+/-- The arity of a composite of two operations along objects. -/
 noncomputable def binaryArity (a b : Pasting 1 GlobularSet.terminal) :
     Pasting 1 GlobularSet.terminal :=
   (Pasting.cutOperations GlobularSet.terminal).compose .bottom a b
@@ -1121,6 +1143,7 @@ structure Operation2Between {A : Type u} (o r : (collection A).operations.Cell 1
   source_cell : (collection A).operations.source cell = o
   target_cell : (collection A).operations.target cell = r
 
+/-- The associator, with its boundary in the type. -/
 noncomputable def operationAssociatorArrow {A : Type u}
     (o r s : (collection A).operations.Cell 1) :
     Operation2Between (operationBinary (operationBinary o r) s)
@@ -1128,10 +1151,12 @@ noncomputable def operationAssociatorArrow {A : Type u}
   ⟨(operationAssociator o r s).cell,
     (operationAssociator_boundary o r s).1, (operationAssociator_boundary o r s).2⟩
 
+/-- The identity on an operation, with its boundary in the type. -/
 noncomputable def operationIdentityArrow {A : Type u}
     (o : (collection A).operations.Cell 1) : Operation2Between o o :=
   ⟨operationIdentity o, (operationIdentity_boundary o).1, (operationIdentity_boundary o).2⟩
 
+/-- Vertical composition of cells between operations. -/
 noncomputable def operationVerticalArrow {A : Type u}
     {o r s : (collection A).operations.Cell 1}
     (p : Operation2Between o r) (q : Operation2Between r s) : Operation2Between o s :=
@@ -1139,6 +1164,7 @@ noncomputable def operationVerticalArrow {A : Type u}
     (operationCompose_boundary _ _ _).1.trans p.source_cell,
     (operationCompose_boundary _ _ _).2.trans q.target_cell⟩
 
+/-- Horizontal composition of cells between operations. -/
 noncomputable def operationHorizontalArrow {A : Type u}
     {o r s t : (collection A).operations.Cell 1}
     (p : Operation2Between o r) (q : Operation2Between s t) :
@@ -1235,6 +1261,7 @@ theorem operationCompose_two_arity {A : Type u}
   rw [operationCompose_two_eq]
   exact operationComposeAt_arity _ _ _ _ _
 
+/-- The arity of the cell is the identity diagram on the arity of its source. -/
 def Operation2Between.IdentityArity {A : Type u} {o r : (collection A).operations.Cell 1}
     (p : Operation2Between o r) : Prop :=
   (collection A).arity.app p.cell = Pasting.identity ((collection A).arity.app o)
@@ -1530,6 +1557,7 @@ structure PathApplication {A : Type u} {a b : A} (p : Path a b) where
   cell : ((collection A).application (carrier A)).Cell 1
   evaluation : (Endomorphism.evaluation (carrier A)).app cell = ULift.up (⟨a, b, p⟩ : PathOne A)
 
+/-- A path as an application of the unit operation. -/
 noncomputable def PathApplication.singleton {A : Type u} {a b : A} (p : Path a b) : PathApplication p :=
   ⟨pathInput p, pathInput_evaluation p⟩
 
@@ -1540,6 +1568,7 @@ theorem PathApplication.matching {A : Type u} {a b c : A} {p : Path a b} {q : Pa
   application_matching x.cell y.cell ((_root_.congrArg (NativeTower.target (n := 0)) x.evaluation).trans
     (_root_.congrArg (NativeTower.source (n := 0)) y.evaluation).symm)
 
+/-- The composite of two applications. -/
 noncomputable def PathApplication.binary {A : Type u} {a b c : A} {p : Path a b} {q : Path b c}
     (x : PathApplication p) (y : PathApplication q) : PathApplication (Path.trans p q) := by
   let h := x.matching y
@@ -1558,12 +1587,14 @@ theorem PathApplication.binary_operation {A : Type u} {a b c : A} {p : Path a b}
     (x.binary y).cell.val.1 = operationBinary x.cell.val.1 y.cell.val.1 :=
   nestedBinary_operation .bottom x.cell y.cell (x.matching y) _
 
+/-- Four paths composed from the left, as an application. -/
 noncomputable def fourLeftApplication {A : Type u} {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     PathApplication (Path.trans (Path.trans (Path.trans p q) r) s) :=
   (((PathApplication.singleton p).binary (PathApplication.singleton q)).binary
     (PathApplication.singleton r)).binary (PathApplication.singleton s)
 
+/-- Four paths composed from the right, as an application. -/
 noncomputable def fourRightApplication {A : Type u} {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     PathApplication (Path.trans p (Path.trans q (Path.trans r s))) :=
@@ -1689,6 +1720,7 @@ noncomputable def Operation2Between.actionOnIdentity {A : Type u}
     (applyOperation_target p.cell _ _ ht).trans
       (applyOperation_congr p.target_cell (Pasting.target_identity (carrier A) d) ht hr)⟩
 
+/-- The short side of the pentagon for four paths, with its boundary. -/
 noncomputable def fourPathPentagonShort {A : Type u} {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     { h : NativeTower.Cell A 2 //
@@ -1699,6 +1731,7 @@ noncomputable def fourPathPentagonShort {A : Type u} {a b c d e : A}
   exact ⟨h.val, h.property.1.trans (fourLeftOperation_evaluation p q r s _),
     h.property.2.trans (fourRightOperation_evaluation p q r s _)⟩
 
+/-- The long side of the pentagon for four paths, with its boundary. -/
 noncomputable def fourPathPentagonLong {A : Type u} {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     { h : NativeTower.Cell A 2 //
@@ -1728,6 +1761,7 @@ noncomputable def operationInterchangeLeft {A : Type u}
   operationVerticalArrow (operationHorizontalArrow p (operationIdentityArrow s))
     (operationHorizontalArrow (operationIdentityArrow r) q)
 
+/-- Horizontal composition of `p` and `q`, computed as two whiskerings. -/
 noncomputable def operationInterchangeRight {A : Type u}
     {o r s t : (collection A).operations.Cell 1}
     (p : Operation2Between o r) (q : Operation2Between s t) :
@@ -1735,10 +1769,12 @@ noncomputable def operationInterchangeRight {A : Type u}
   operationVerticalArrow (operationHorizontalArrow (operationIdentityArrow o) q)
     (operationHorizontalArrow p (operationIdentityArrow t))
 
+/-- The arity of a horizontal composite of two-dimensional operations. -/
 noncomputable def horizontalArityTwo (p q : Pasting 2 GlobularSet.terminal.{u + 1}) :
     Pasting 2 GlobularSet.terminal :=
   (Pasting.cutOperations GlobularSet.terminal).compose .bottom p q (@Subsingleton.elim PUnit _ _ _)
 
+/-- The arity of a vertical composite of two-dimensional operations. -/
 noncomputable def verticalArityTwo (p q : Pasting 2 GlobularSet.terminal.{u + 1})
     (h : Pasting.target p = Pasting.source q) : Pasting 2 GlobularSet.terminal :=
   (Pasting.cutOperations GlobularSet.terminal).compose (.lift .bottom) p q h
@@ -1904,9 +1940,11 @@ theorem operationInterchange_arity {A : Type u}
   (operationCoherence_arity (operationInterchangeLeft p q).cell (operationInterchangeRight p q).cell _ _).trans
     (_root_.congrArg (Pasting.identity (n := 2)) (operationInterchangeLeft_arity p q))
 
+/-- The unit operation in dimension two, as a cell between unit operations. -/
 noncomputable def unitTwoArrow (A : Type u) : Operation2Between (one A 1) (one A 1) :=
   ⟨one A 2, one_source A 1, one_target A 1⟩
 
+/-- A rewrite equivalence as a two-dimensional cell. -/
 def rewriteCell {A : Type u} {a b : A} {p q : Path a b} (h : RwEq p q) : NativeTower.Cell A 2 :=
   ⟨a, b, p, q, h⟩
 
@@ -2033,6 +2071,7 @@ theorem Operation2Between.inputTargetArity {A : Type u}
   p.arity_target.symm.trans ((_root_.congrArg ((Pasting.globular GlobularSet.terminal).target (n := 1)) ha).trans
     ((GlobularCollection.shape (carrier A)).target_app (n := 1) d))
 
+/-- Let a cell between operations act on a labelled diagram of its arity. -/
 noncomputable def Operation2Between.action {A : Type u}
     {o r : (collection A).operations.Cell 1} (p : Operation2Between o r) (d : Pasting 2 (carrier A))
     (ha : (collection A).arity.app (n := 2) p.cell = (GlobularCollection.shape (carrier A)).app (n := 2) d) :
@@ -2045,6 +2084,7 @@ noncomputable def Operation2Between.action {A : Type u}
     (applyOperation_source p.cell d ha hs).trans (applyOperation_congr p.source_cell rfl _ _),
     (applyOperation_target p.cell d ha ht).trans (applyOperation_congr p.target_cell rfl _ _)⟩
 
+/-- One side of the interchange square for two rewrite equivalences, with its boundary. -/
 noncomputable def rewriteInterchangeLeft {A : Type u} {a b c : A}
     {p p' : Path a b} {q q' : Path b c} (h : RwEq p p') (k : RwEq q q') :
     { z : NativeTower.Cell A 2 // NativeTower.source z = ULift.up (⟨a, c, Path.trans p q⟩ : PathOne A) ∧
@@ -2058,6 +2098,7 @@ noncomputable def rewriteInterchangeLeft {A : Type u} {a b c : A}
     z.property.2.trans ((applyOperation_congr rfl ht _ (binaryOneOperation_arity p' q')).trans
       (binaryOneOperation_evaluation p' q' _))⟩
 
+/-- The other side of the interchange square for two rewrite equivalences, with its boundary. -/
 noncomputable def rewriteInterchangeRight {A : Type u} {a b c : A}
     {p p' : Path a b} {q q' : Path b c} (h : RwEq p p') (k : RwEq q q') :
     { z : NativeTower.Cell A 2 // NativeTower.source z = ULift.up (⟨a, c, Path.trans p q⟩ : PathOne A) ∧

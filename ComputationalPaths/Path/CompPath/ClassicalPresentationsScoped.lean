@@ -29,6 +29,7 @@ universe u
 
 /-! ## Klein bottle -/
 
+/-- Loop expressions of the Klein bottle. -/
 abbrev KleinBottleScopedExpr : Type u :=
   KleinBottleExpr kleinBottleBase kleinBottleBase
 
@@ -39,6 +40,8 @@ noncomputable def kleinBottleScopedCompletion :
   decode := kleinBottleDecodeExpr
   encode_decode := kleinBottleEncodeExpr_decodeExpr
 
+/-- Two loop expressions are related if the relations of the Klein bottle turn one into the other.
+-/
 abbrev KleinBottleScopedRwEq :
     KleinBottleScopedExpr → KleinBottleScopedExpr → Prop :=
   ScopedCompletion.RwEq kleinBottleScopedCompletion
@@ -71,6 +74,7 @@ noncomputable def kleinBottleScopedNormalizationPath (p : KleinBottleScopedExpr)
         (kleinBottleDecodeExpr (kleinBottleEncodeExpr' p))) :=
   ScopedCompletion.normalizationPath kleinBottleScopedCompletion p
 
+/-- The normalization path of an expression, composed with the reflexive path, reduces to itself. -/
 noncomputable def kleinBottleScopedNormalizationCoherence
     (p : KleinBottleScopedExpr) :
     _root_.ComputationalPaths.Path.RwEq
@@ -103,6 +107,8 @@ noncomputable def realProjective2ScopedCompletion :
   decode := realProjective2ScopedDecodeExpr
   encode_decode := realProjective2ScopedEncode_decode
 
+/-- Two loop expressions are related if the relations of the projective plane turn one into the
+other. -/
 abbrev RealProjective2ScopedRwEq :
     RealProjective2CompPathExpr → RealProjective2CompPathExpr → Prop :=
   ScopedCompletion.RwEq realProjective2ScopedCompletion
@@ -156,6 +162,7 @@ noncomputable def lensScopedCompletion (p : Nat) (hp : 0 < p) :
   decode := lensScopedDecode
   encode_decode := lensScopedEncode_decode p hp
 
+/-- Two loop expressions are related if the relations of the lens space turn one into the other. -/
 abbrev LensScopedRwEq (p : Nat) (hp : 0 < p) :
     LensScopedExpr → LensScopedExpr → Prop :=
   ScopedCompletion.RwEq (lensScopedCompletion p hp)

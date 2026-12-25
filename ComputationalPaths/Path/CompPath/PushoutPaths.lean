@@ -75,6 +75,7 @@ deriving DecidableEq, Repr
 
 namespace Side
 
+/-- The other side. -/
 noncomputable def flip : Side → Side
   | left => right
   | right => left
@@ -2866,6 +2867,7 @@ class HasPushoutSVKEncodeQuot (A : Type u) (B : Type u) (C : Type u)
     π₁(Pushout A B C f g, Pushout.inl (f c₀)) →
       FreeProductWord (π₁(A, f c₀)) (π₁(B, g c₀))
 
+/-- The encode map supplied by `HasPushoutSVKEncodeQuot`. -/
 noncomputable def pushoutEncodeQuotAxiom (A : Type u) (B : Type u) (C : Type u)
     (f : C → A) (g : C → B) (c₀ : C) [HasPushoutSVKEncodeQuot A B C f g c₀] :
     π₁(Pushout A B C f g, Pushout.inl (f c₀)) →

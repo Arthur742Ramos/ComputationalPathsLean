@@ -52,15 +52,18 @@ theorem circleCanonical_homotopic (γ : _root_.Path (0 : TopologicalCircle) 0) :
   rw [circleWinding_canonical] at h₁
   exact h₁.symm.trans h₂
 
+/-- A loop of the circle with a trace in one generator that is homotopic to it. -/
 abbrev FiniteCircleOpenLoop := OpenGeometricCompPath
   circleStepSystem.toGeometricStepSystem (0 : TopologicalCircle) 0
 
+/-- The trace chosen for a loop: the power of the generator with its winding number. -/
 noncomputable def finiteCircleChosenTrace
     (γ : _root_.Path (0 : TopologicalCircle) 0) : FiniteCircleOpenLoop :=
   { trace := circleCanonical (windingPath γ)
     geometric := γ
     coherent := (circleCanonical_homotopic γ).symm }
 
+/-- The topology that sees the trace letter by letter, and the geometric loop. -/
 @[reducible] noncomputable def finiteCircleTraceSensitiveTopology :
     TopologicalSpace FiniteCircleOpenLoop :=
   TopologicalSpace.induced
@@ -149,15 +152,18 @@ theorem torusCanonical_homotopic (γ : ConcreteTorusWinding.Loop) :
   rw [torusWinding_canonical] at h₁
   exact h₁.symm.trans h₂
 
+/-- A loop of the torus with a trace in two generators that is homotopic to it. -/
 abbrev FiniteTorusOpenLoop := OpenGeometricCompPath
   torusStepSystem.toGeometricStepSystem torusBase torusBase
 
+/-- The trace chosen for a loop of the torus, from its winding numbers. -/
 noncomputable def finiteTorusChosenTrace
     (γ : ConcreteTorusWinding.Loop) : FiniteTorusOpenLoop :=
   { trace := torusCanonical (ConcreteTorusWinding.winding γ)
     geometric := γ
     coherent := (torusCanonical_homotopic γ).symm }
 
+/-- The topology that sees the trace letter by letter, and the geometric loop. -/
 @[reducible] noncomputable def finiteTorusTraceSensitiveTopology :
     TopologicalSpace FiniteTorusOpenLoop :=
   TopologicalSpace.induced
@@ -181,6 +187,7 @@ theorem continuous_finiteTorusChosenTrace :
   exact (hword.comp ConcreteTorusWinding.continuous_winding).prodMk
     ((htrace.comp ConcreteTorusWinding.continuous_winding).prodMk continuous_id)
 
+/-- Two loops of the circle are related if a presentation relates their traces. -/
 noncomputable def finiteCircleBasedSetoid
     (P : ScopedGeometricRewritePresentation circleStepSystem) :
     Setoid FiniteCircleOpenLoop where
@@ -189,6 +196,7 @@ noncomputable def finiteCircleBasedSetoid
     fun h => ScopedRwEq.symm h,
     fun h k => ScopedRwEq.trans h k⟩
 
+/-- Two loops of the torus are related if a presentation relates their traces. -/
 noncomputable def finiteTorusBasedSetoid
     (P : ScopedGeometricRewritePresentation torusStepSystem) :
     Setoid FiniteTorusOpenLoop where

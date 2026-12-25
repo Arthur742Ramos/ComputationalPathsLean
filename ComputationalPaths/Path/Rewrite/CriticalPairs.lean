@@ -111,6 +111,7 @@ inductive StepRule where
   | trans_cancel_right
 deriving DecidableEq, Repr
 
+/-- The rules in `StepRule`, as a list. -/
 noncomputable def allStepRules : List StepRule := [
   .symm_refl, .symm_symm, .trans_refl_left, .trans_refl_right, .trans_symm, .symm_trans,
   .symm_trans_congr, .trans_assoc, .map2_subst, .prod_fst_beta, .prod_snd_beta,
@@ -188,6 +189,7 @@ inductive CriticalPairCase where
   | symm_congr_symm_trans
 deriving DecidableEq, Repr
 
+/-- The overlaps in `CriticalPairCase`, as a list. -/
 noncomputable def allCriticalPairs : List CriticalPairCase := [
   .trans_assoc_trans_refl_left,
   .trans_assoc_trans_refl_right,
@@ -274,6 +276,7 @@ theorem CriticalPairCase.rules_in_catalogue (c : CriticalPairCase) :
     c.rules.1 ∈ allStepRules ∧ c.rules.2 ∈ allStepRules := by
   exact ⟨allStepRules_complete c.rules.1, allStepRules_complete c.rules.2⟩
 
+/-- Two paths have a common reduct under `Rw`. -/
 noncomputable def JoinableRw {A : Type u} {a b : A} (p q : Path a b) : Prop :=
   ∃ r, Rw p r ∧ Rw q r
 
@@ -864,32 +867,40 @@ noncomputable def joinable_rw_to_data {A : Type u} {a b : A} {p q : Path a b}
     exact ⟨⟨r, stepstar_of_rw hp, stepstar_of_rw hq⟩⟩
   exact Classical.choice hs
 
+/-- A chosen common reduct for the overlap of `trans_assoc` and `trans_refl_left`. -/
 noncomputable def critical_pair_trans_assoc_trans_refl_left_data
     {A : Type u} {a b c : A} (p : Path a b) (r : Path b c) :=
   joinable_rw_to_data (critical_pair_trans_assoc_trans_refl_left_joinable (A := A) p r)
 
+/-- A chosen common reduct for the overlap of `trans_assoc` and `trans_refl_right`. -/
 noncomputable def critical_pair_trans_assoc_trans_refl_right_data
     {A : Type u} {a b c : A} (p : Path a b) (r : Path b c) :=
   joinable_rw_to_data (critical_pair_trans_assoc_trans_refl_right_joinable (A := A) p r)
 
+/-- A chosen common reduct for the overlap of `trans_assoc` and `trans_symm`. -/
 noncomputable def critical_pair_trans_assoc_trans_symm_data
     {A : Type u} {a b c : A} (p : Path a b) (q : Path a c) :=
   joinable_rw_to_data (critical_pair_trans_assoc_trans_symm_joinable (A := A) p q)
 
+/-- A chosen common reduct for the overlap of `trans_assoc` and `symm_trans`. -/
 noncomputable def critical_pair_trans_assoc_symm_trans_data
     {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :=
   joinable_rw_to_data (critical_pair_trans_assoc_symm_trans_joinable (A := A) p q)
 
+/-- A chosen common reduct for the overlap of `trans_assoc` with itself. -/
 noncomputable def critical_pair_trans_assoc_trans_assoc_data
     {A : Type u} {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :=
   joinable_rw_to_data (critical_pair_trans_assoc_trans_assoc_joinable (A := A) p q r s)
 
+/-- A chosen common reduct for the overlap of `symm_congr` and `symm_symm`. -/
 noncomputable def critical_pair_symm_congr_symm_symm_data
     {A : Type u} {a b : A} {p p' : Path a b}
     (hp : Step p p') :=
   joinable_rw_to_data (critical_pair_symm_congr_symm_symm_joinable (A := A) hp)
 
+/-- A chosen common reduct for the overlap of `symm_congr` and `symm_trans_congr`, for a step in the
+first factor. -/
 noncomputable def critical_pair_symm_congr_symm_trans_congr_left_data
     {A : Type u} {a b c : A}
     {p p' : Path a b} {q : Path b c}
@@ -897,6 +908,8 @@ noncomputable def critical_pair_symm_congr_symm_trans_congr_left_data
   joinable_rw_to_data
     (critical_pair_symm_congr_symm_trans_congr_left_joinable (A := A) (q := q) hp)
 
+/-- A chosen common reduct for the overlap of `symm_congr` and `symm_trans_congr`, for a step in the
+second factor. -/
 noncomputable def critical_pair_symm_congr_symm_trans_congr_right_data
     {A : Type u} {a b c : A}
     {p : Path a b} {q q' : Path b c}
@@ -904,12 +917,14 @@ noncomputable def critical_pair_symm_congr_symm_trans_congr_right_data
   joinable_rw_to_data
     (critical_pair_symm_congr_symm_trans_congr_right_joinable (A := A) (p := p) hq)
 
+/-- A chosen common reduct for the overlap of `trans_congr_left` and `trans_congr_right`. -/
 noncomputable def critical_pair_trans_congr_left_right_data
     {A : Type u} {a b c : A}
     {p p' : Path a b} {q q' : Path b c}
     (hp : Step p p') (hq : Step q q') :=
   joinable_rw_to_data (critical_pair_trans_congr_left_right_joinable (A := A) hp hq)
 
+/-- A chosen common reduct for the overlap of `trans_congr_left` and `trans_assoc`. -/
 noncomputable def critical_pair_trans_congr_left_trans_assoc_data
     {A : Type u} {a b c d : A}
     {p p' : Path a b} {q : Path b c} {r : Path c d}
@@ -917,6 +932,7 @@ noncomputable def critical_pair_trans_congr_left_trans_assoc_data
   joinable_rw_to_data
     (critical_pair_trans_congr_left_trans_assoc_joinable (A := A) (q := q) (r := r) hp)
 
+/-- A chosen common reduct for the overlap of `trans_congr_right` and `trans_assoc`. -/
 noncomputable def critical_pair_trans_congr_right_trans_assoc_data
     {A : Type u} {a b c d : A}
     {p : Path a b} {q q' : Path b c} {r : Path c d}
@@ -924,99 +940,125 @@ noncomputable def critical_pair_trans_congr_right_trans_assoc_data
   joinable_rw_to_data
     (critical_pair_trans_congr_right_trans_assoc_joinable (A := A) (p := p) (r := r) hq)
 
+/-- A chosen common reduct for the overlap of `trans_assoc` and `trans_refl_right`, with the unit as
+last factor. -/
 noncomputable def critical_pair_trans_assoc_trans_refl_inner_right_data
     {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :=
   joinable_rw_to_data (critical_pair_trans_assoc_trans_refl_inner_right_joinable (A := A) p q)
 
+/-- A chosen common reduct for the overlap of `symm_symm` and `symm_refl`. -/
 noncomputable def critical_pair_symm_symm_symm_refl_data
     {A : Type u} (a : A) :=
   joinable_rw_to_data (critical_pair_symm_symm_symm_refl_joinable (A := A) a)
 
+/-- A chosen common reduct for the overlap of `symm_symm` and `symm_trans_congr`. -/
 noncomputable def critical_pair_symm_symm_symm_trans_congr_data
     {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :=
   joinable_rw_to_data (critical_pair_symm_symm_symm_trans_congr_joinable (A := A) p q)
 
+/-- A chosen common reduct for the overlap of `symm_trans_congr` and `trans_refl_left`. -/
 noncomputable def critical_pair_symm_trans_congr_trans_refl_left_data
     {A : Type u} {a b : A} (p : Path a b) :=
   joinable_rw_to_data (critical_pair_symm_trans_congr_trans_refl_left_joinable (A := A) p)
 
+/-- A chosen common reduct for the overlap of `symm_trans_congr` and `trans_refl_right`. -/
 noncomputable def critical_pair_symm_trans_congr_trans_refl_right_data
     {A : Type u} {a b : A} (p : Path a b) :=
   joinable_rw_to_data (critical_pair_symm_trans_congr_trans_refl_right_joinable (A := A) p)
 
+/-- A chosen common reduct for the overlap of `trans_cancel_left` and `trans_refl_left`, inside the
+cancelled pair. -/
 noncomputable def critical_pair_trans_cancel_left_trans_refl_left_inner_data
     {A : Type u} {a c : A} (q : Path a c) :=
   joinable_rw_to_data (critical_pair_trans_cancel_left_trans_refl_left_inner_joinable (A := A) q)
 
+/-- A chosen common reduct for the overlap of `trans_cancel_right` and `symm_refl`. -/
 noncomputable def critical_pair_trans_cancel_right_symm_refl_data
     {A : Type u} {a c : A} (q : Path a c) :=
   joinable_rw_to_data (critical_pair_trans_cancel_right_symm_refl_joinable (A := A) q)
 
+/-- A chosen common reduct for the overlap of `trans_assoc` and `trans_cancel_left`. -/
 noncomputable def critical_pair_trans_assoc_trans_cancel_left_data
     {A : Type u} {a b c d : A}
     (p : Path a b) (q : Path a c) (r : Path c d) :=
   joinable_rw_to_data (critical_pair_trans_assoc_trans_cancel_left_joinable (A := A) p q r)
 
+/-- A chosen common reduct for the overlap of `trans_assoc` and `trans_cancel_right`. -/
 noncomputable def critical_pair_trans_assoc_trans_cancel_right_data
     {A : Type u} {a b c d : A}
     (p : Path a b) (q : Path b c) (r : Path c d) :=
   joinable_rw_to_data (critical_pair_trans_assoc_trans_cancel_right_joinable (A := A) p q r)
 
+/-- A chosen common reduct for the overlap of `symm_trans_congr` and `symm_symm`, in the first
+factor. -/
 noncomputable def critical_pair_symm_trans_congr_symm_symm_left_data
     {A : Type u} {a b c : A}
     (p : Path a b) (q : Path b c) :=
   joinable_rw_to_data (critical_pair_symm_trans_congr_symm_symm_left_joinable (A := A) p q)
 
+/-- A chosen common reduct for the overlap of `symm_trans_congr` and `symm_symm`, in the second
+factor. -/
 noncomputable def critical_pair_symm_trans_congr_symm_symm_right_data
     {A : Type u} {a b c : A}
     (p : Path a b) (q : Path b c) :=
   joinable_rw_to_data (critical_pair_symm_trans_congr_symm_symm_right_joinable (A := A) p q)
 
+/-- A chosen common reduct for the overlap of `trans_cancel_left` and `trans_refl_right`. -/
 noncomputable def critical_pair_trans_cancel_left_trans_refl_right_data
     {A : Type u} {a b c : A}
     (p : Path a b) (q : Path a c) :=
   joinable_rw_to_data (critical_pair_trans_cancel_left_trans_refl_right_joinable (A := A) p q)
 
+/-- A chosen common reduct for the overlap of `trans_cancel_right` and `trans_refl_right`. -/
 noncomputable def critical_pair_trans_cancel_right_trans_refl_right_data
     {A : Type u} {a b c : A}
     (p : Path a b) (q : Path b c) :=
   joinable_rw_to_data (critical_pair_trans_cancel_right_trans_refl_right_joinable (A := A) p q)
 
+/-- A chosen common reduct for the overlap of `trans_cancel_left` and `trans_refl_left`. -/
 noncomputable def critical_pair_trans_cancel_left_trans_refl_left_data
     {A : Type u} {a b c : A}
     (p : Path a b) (q : Path a c) :=
   joinable_rw_to_data (critical_pair_trans_cancel_left_trans_refl_left_joinable (A := A) p q)
 
+/-- A chosen common reduct for the overlap of `trans_cancel_right` and `trans_refl_left`. -/
 noncomputable def critical_pair_trans_cancel_right_trans_refl_left_data
     {A : Type u} {a b c : A}
     (p : Path a b) (q : Path b c) :=
   joinable_rw_to_data (critical_pair_trans_cancel_right_trans_refl_left_joinable (A := A) p q)
 
+/-- A chosen common reduct for the overlap of `trans_refl_left` and `trans_assoc`. -/
 noncomputable def critical_pair_trans_refl_left_trans_assoc_data
     {A : Type u} {a b c : A} (p : Path a b) (r : Path b c) :=
   joinable_rw_to_data (critical_pair_trans_refl_left_trans_assoc_joinable (A := A) p r)
 
+/-- A chosen common reduct for the overlap of `trans_refl_right` and `trans_assoc`. -/
 noncomputable def critical_pair_trans_refl_right_trans_assoc_data
     {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :=
   joinable_rw_to_data (critical_pair_trans_refl_right_trans_assoc_joinable (A := A) p q)
 
+/-- A chosen common reduct for the overlap of `trans_symm` and `trans_assoc`. -/
 noncomputable def critical_pair_trans_symm_trans_assoc_data
     {A : Type u} {a b c : A} (p : Path a b) (q : Path a c) :=
   joinable_rw_to_data (critical_pair_trans_symm_trans_assoc_joinable (A := A) p q)
 
+/-- A chosen common reduct for the overlap of `symm_trans` and `trans_assoc`. -/
 noncomputable def critical_pair_symm_trans_trans_assoc_data
     {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :=
   joinable_rw_to_data (critical_pair_symm_trans_trans_assoc_joinable (A := A) p q)
 
+/-- A chosen common reduct for the overlap of `symm_congr` and `trans_assoc`. -/
 noncomputable def critical_pair_symm_congr_trans_assoc_data
     {A : Type u} {a b c d : A}
     (p : Path a b) (q : Path b c) (r : Path c d) :=
   joinable_rw_to_data (critical_pair_symm_congr_trans_assoc_joinable (A := A) p q r)
 
+/-- A chosen common reduct for the overlap of `symm_congr` and `trans_symm`. -/
 noncomputable def critical_pair_symm_congr_trans_symm_data
     {A : Type u} {a b : A} (p : Path a b) :=
   joinable_rw_to_data (critical_pair_symm_congr_trans_symm_joinable (A := A) p)
 
+/-- A chosen common reduct for the overlap of `symm_congr` and `symm_trans`. -/
 noncomputable def critical_pair_symm_congr_symm_trans_data
     {A : Type u} {a b : A} (p : Path a b) :=
   joinable_rw_to_data (critical_pair_symm_congr_symm_trans_joinable (A := A) p)

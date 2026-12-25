@@ -77,6 +77,8 @@ theorem all_preimages {m n : ℕ} (A : Mat m n) (c : Certificate m n)
   · rintro ⟨v, rfl⟩
     exact ⟨v, encode_decode _⟩
 
+/-- What a correct answer of the solver says about loop classes. It has three cases: the certificate
+is invalid, all preimages are given, or a divisibility test shows that there are none. -/
 def TopologicallyCorrect {m n : ℕ} (A : Mat m n) (c : Certificate m n)
     (z : Vec m) : Outcome m n → Prop
   | .invalid => ¬ c.Valid A

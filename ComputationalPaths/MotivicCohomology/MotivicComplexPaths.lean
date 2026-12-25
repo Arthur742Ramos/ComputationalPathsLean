@@ -110,24 +110,28 @@ theorem cohomology_subsingleton_iff (n : Int) :
         (AddSubgroup.mem_addSubgroupOf.2 (AddMonoidHom.mem_range.2 (h x hx)))
     exact ⟨fun a b => (h1 a).trans (h1 b).symm⟩
 
+/-- The path `addZeroPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def addZero_rweq (n : Int) (x : C.term n) :
     RwEq
       (Path.trans (C.addZeroPath n x) (Path.refl x))
       (C.addZeroPath n x) :=
   rweq_of_step (C.addZeroStep n x)
 
+/-- The path `dSquaredPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def dSquared_rweq (n : Int) (x : C.term n) :
     RwEq
       (Path.trans (C.dSquaredPath n x) (Path.refl (C.zero (n + 1 + 1))))
       (C.dSquaredPath n x) :=
   rweq_of_step (C.dSquaredStep n x)
 
+/-- The inverse of `dSquaredPath`, composed with it, is trivial. -/
 noncomputable def dSquared_cancel_left_rweq (n : Int) (x : C.term n) :
     RwEq
       (Path.trans (Path.symm (C.dSquaredPath n x)) (C.dSquaredPath n x))
       (Path.refl (C.zero (n + 1 + 1))) :=
   rweq_cmpA_inv_left (C.dSquaredPath n x)
 
+/-- The path `dSquaredPath`, composed with its inverse, is trivial. -/
 noncomputable def dSquared_cancel_right_rweq (n : Int) (x : C.term n) :
     RwEq
       (Path.trans (C.dSquaredPath n x) (Path.symm (C.dSquaredPath n x)))

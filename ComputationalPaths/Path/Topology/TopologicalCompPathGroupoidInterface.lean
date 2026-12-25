@@ -38,14 +38,17 @@ variable {A : Type u} [TopologicalSpace A]
 
 /-! ## The ordinary composable-pair subspace of quotient arrows -/
 
+/-- Two homotopy classes where the first ends at the start of the second. -/
 abbrev ComposablePair :=
   {pq : TotalHomotopyClass S × TotalHomotopyClass S //
     quotientTgt S pq.1 = quotientSrc S pq.2}
 
+/-- The first path of a composable pair. -/
 def leftTotal (c : TotalComposable A Step S) :
     TotalOpenGeometricCompPath A Step S :=
   ⟨c.src, c.mid, c.left⟩
 
+/-- The second path of a composable pair. -/
 def rightTotal (c : TotalComposable A Step S) :
     TotalOpenGeometricCompPath A Step S :=
   ⟨c.mid, c.tgt, c.right⟩
@@ -78,9 +81,11 @@ theorem continuous_rightTotal :
 
 /-! ## Code projections and quotient-domain projections -/
 
+/-- The first arrow of a composable pair of arrows. -/
 def composableCodeLeft : ComposableCode A → TotalPathCode A
   | ⟨a, b, _, pq⟩ => ⟨a, b, pq.1⟩
 
+/-- The second arrow of a composable pair of arrows. -/
 def composableCodeRight : ComposableCode A → TotalPathCode A
   | ⟨_, b, c, pq⟩ => ⟨b, c, pq.2⟩
 
@@ -144,6 +149,7 @@ theorem totalEquivalent_rightTotal {c d : TotalComposable A Step S}
   change composableCode S c = composableCode S d at h
   exact _root_.congrArg (composableCodeRight (A := A)) h
 
+/-- The first class of a class of composable pairs. -/
 noncomputable def composableLeft
     (c : ComposableHomotopyClass S) : TotalHomotopyClass S :=
   Quotient.lift
@@ -154,6 +160,7 @@ noncomputable def composableLeft
       exact totalEquivalent_leftTotal S h)
     c
 
+/-- The second class of a class of composable pairs. -/
 noncomputable def composableRight
     (c : ComposableHomotopyClass S) : TotalHomotopyClass S :=
   Quotient.lift
@@ -188,6 +195,7 @@ theorem continuous_composableRight :
 
 /-! ## The canonical map from the quotient composable domain -/
 
+/-- The two classes of a class of composable pairs. -/
 noncomputable def composablePairMap
     (c : ComposableHomotopyClass S) : ComposablePair S :=
   Quotient.lift
@@ -297,6 +305,7 @@ theorem quotientTransFromComposable_respects_composablePairMap
   apply Quotient.sound
   exact totalEquivalent_totalTrans_of_composablePairMap_eq S h
 
+/-- Composition on pairs of classes with matching ends. -/
 noncomputable def quotientTransOnProduct
     (pq : ComposablePair S) : TotalHomotopyClass S :=
   quotientTransFromComposable S
@@ -335,9 +344,11 @@ theorem continuous_quotientTransOnProduct
 
 /-! ## The canonical quotient-compatible composable topology -/
 
+/-- Composable pairs of classes, with the quotient topology instead of the subspace topology. -/
 structure StrongComposablePair where
   val : ComposablePair S
 
+/-- The two classes of a class of composable pairs, with the quotient topology. -/
 noncomputable def strongPairMap
     (c : ComposableHomotopyClass S) : StrongComposablePair S :=
   ⟨composablePairMap S c⟩
@@ -360,6 +371,7 @@ theorem strongPairMap_isQuotient :
       ComposableHomotopyClass S → StrongComposablePair S) :=
   ⟨⟨rfl⟩, strongPairMap_surjective S⟩
 
+/-- The identity map from the quotient topology to the subspace topology. -/
 noncomputable def strongPairToOrdinary :
     StrongComposablePair S → ComposablePair S :=
   fun p => p.val
@@ -370,6 +382,7 @@ theorem continuous_strongPairToOrdinary :
   apply (strongPairMap_isQuotient S).continuous_iff.2
   exact continuous_composablePairMap S
 
+/-- Composition on composable pairs of classes, with the quotient topology. -/
 noncomputable def quotientTransOnStrongPair
     (p : StrongComposablePair S) : TotalHomotopyClass S :=
   quotientTransOnProduct S p.val
@@ -394,6 +407,7 @@ theorem continuous_quotientTransOnStrongPair :
 
 /-! ## Complete unconditional and conditional certificates -/
 
+/-- The length of a composite trace is the sum of the lengths. -/
 noncomputable def groupoidCompositionTracePath
     (c : TotalComposable A Step S) :
     ComputationalPaths.Path
@@ -406,6 +420,7 @@ noncomputable def groupoidCompositionTracePath
       (TotalComposable.leftTraceLength S c +
         TotalComposable.rightTraceLength S c))
 
+/-- The reflexive path at `n`, composed with itself, is reflexive. -/
 noncomputable def groupoidTraceUnitRewrite (n : Nat) :
     ComputationalPaths.Path.RwEq
       (ComputationalPaths.Path.trans
@@ -416,6 +431,7 @@ noncomputable def groupoidTraceUnitRewrite (n : Nat) :
     (ComputationalPaths.Path.Step.trans_refl_right
       (ComputationalPaths.Path.refl n))
 
+/-- The projections, the pair map and composition are continuous for the quotient topology. -/
 structure GroupoidInterfaceCertificate where
   left_continuous :
     Continuous (composableLeft S : ComposableHomotopyClass S →
@@ -456,6 +472,7 @@ structure GroupoidInterfaceCertificate where
         (ComputationalPaths.Path.refl n))
       (ComputationalPaths.Path.refl n)
 
+/-- The proof of `GroupoidInterfaceCertificate`. -/
 noncomputable def groupoidInterfaceCertificate :
     GroupoidInterfaceCertificate S where
   left_continuous := continuous_composableLeft S

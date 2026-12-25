@@ -97,12 +97,14 @@ variable {O : Path.Algebra.OperadTheory.CleanOperad}
 variable {A : Type v}
 variable (D : AlgebraOverOperadPathData O A)
 
+/-- The path `unitActionPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def unit_action_rweq (x : A) :
     RwEq
       (Path.trans (D.unitActionPath x) (Path.refl x))
       (D.unitActionPath x) :=
   rweq_of_operad_algebra_step (D.unitActionStep x)
 
+/-- The reflexive path, composed with `equivariantPath`, reduces to `equivariantPath`. -/
 noncomputable def equivariant_rweq
     {n : Nat} (σ : Path.Algebra.OperadTheory.Perm n) (θ : O.ops n) (xs : Fin n → A) :
     RwEq
@@ -116,6 +118,7 @@ noncomputable def actionRoundTrip
     Path (D.act (O.action σ θ) xs) (D.act (O.action σ θ) xs) :=
   Path.trans (D.equivariantPath σ θ xs) (Path.symm (D.equivariantPath σ θ xs))
 
+/-- The loop that moves a permutation across the action and back is trivial. -/
 noncomputable def action_roundtrip_rweq
     {n : Nat} (σ : Path.Algebra.OperadTheory.Perm n) (θ : O.ops n) (xs : Fin n → A) :
     RwEq (D.actionRoundTrip σ θ xs) (Path.refl (D.act (O.action σ θ) xs)) := by
@@ -181,6 +184,7 @@ variable {X : AlgebraOverOperadPathData O A}
 variable {Y : AlgebraOverOperadPathData O B}
 variable (f : OperadAlgebraMorphismPathData X Y)
 
+/-- The path `mapActionPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def map_action_rweq
     {n : Nat} (θ : O.ops n) (xs : Fin n → A) :
     RwEq

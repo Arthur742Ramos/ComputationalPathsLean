@@ -183,6 +183,7 @@ theorem idToEquiv_ne_not (p : @Path (Type) Bool Bool) :
 They are rewrite-equivalent (`path_refl_rweq`), like any two parallel paths. -/
 noncomputable def path_bool_refl_1 : @Path (Type) Bool Bool := Path.refl Bool
 
+/-- The reflexive path on `Bool`, composed with itself. -/
 noncomputable def path_bool_refl_2 : @Path (Type) Bool Bool :=
   Path.trans (Path.refl Bool) (Path.refl Bool)
 

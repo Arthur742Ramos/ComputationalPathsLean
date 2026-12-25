@@ -30,8 +30,11 @@ namespace UniversalTotalGeometricComparison
 
 variable {A : Type u} [TopologicalSpace A]
 
+/-- The generators of the universal step system: all paths of `A`. -/
 abbrev UniversalStep := ContinuousPathStep A
+/-- The step system whose generators are all paths of `A`. -/
 noncomputable abbrev UniversalSystem := continuousPathStepSystem A
+/-- The bundled paths of the universal step system. -/
 noncomputable abbrev UniversalTotal :=
   TotalOpenGeometricCompPath A (ContinuousPathStep A) (continuousPathStepSystem A)
 
@@ -72,6 +75,7 @@ theorem endpointwise_realization_surjective {a b : A} :
 
 /-! ## A compact universality certificate -/
 
+/-- Sending a path to its one-step trace is continuous and is a section of the geometric path. -/
 structure Certificate where
   section_continuous {a b : A} :
     Continuous (sectionMap : _root_.Path a b → UniversalTotal (A := A))
@@ -92,6 +96,7 @@ theorem certificate : Certificate (A := A) where
   endpointwise_coverage := endpointwise_realization_surjective
 
 /-! Keep an explicit multi-step computational witness in the universal layer. -/
+/-- Two reflexive computational paths at `a`, composed. -/
 noncomputable def universalLoopCertificate {a b : A}
     (_γ : _root_.Path a b) : ComputationalPaths.Path a a :=
   ComputationalPaths.Path.trans

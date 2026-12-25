@@ -23,6 +23,7 @@ universe u
 
 namespace Endomorphism
 
+/-- The shapes of pasting diagrams: diagrams labelled in the terminal globular set. -/
 abbrev Shapes := Pasting.globular GlobularSet.terminal.{u}
 
 /-- Two consecutive levels of arity-indexed evaluations. -/
@@ -69,6 +70,7 @@ structure NextOperation {G : GlobularSet.{u}} {n : Nat} (S : Stage G n) where
       (target_arity.symm.trans ((_root_.congrArg Shapes.target h).trans
         ((GlobularCollection.shape G).target_app p)))
 
+/-- The next two levels of evaluations. -/
 def Stage.next {G : GlobularSet.{u}} {n : Nat} (S : Stage G n) : Stage G (n + 1) where
   lower := S.upper
   upper := NextOperation S
@@ -91,6 +93,7 @@ structure OneOperation (G : GlobularSet.{u}) where
   source_eval : ∀ p h, G.source (eval p h) = Pasting.source p
   target_eval : ∀ p h, G.target (eval p h) = Pasting.target p
 
+/-- The first two levels: one operation on objects, and the one-dimensional operations. -/
 def base (G : GlobularSet.{u}) : Stage G 0 where
   lower := PUnit
   upper := OneOperation G
@@ -105,10 +108,12 @@ def base (G : GlobularSet.{u}) : Stage G 0 where
   source_eval o := o.source_eval
   target_eval o := o.target_eval
 
+/-- The levels of evaluations in every dimension. -/
 def stages (G : GlobularSet.{u}) : (n : Nat) → Stage G n
   | 0 => base G
   | n + 1 => (stages G n).next
 
+/-- The globular set of all evaluation operations on `G`. -/
 def operations (G : GlobularSet.{u}) : GlobularSet.{u} where
   Cell n := (stages G n).lower
   source {n} := (stages G n).source
@@ -116,11 +121,13 @@ def operations (G : GlobularSet.{u}) : GlobularSet.{u} where
   source_source p := p.parallel_source
   target_source p := p.parallel_target
 
+/-- The arity of an operation: the shape of the diagrams that it evaluates. -/
 def arity (G : GlobularSet.{u}) : GlobularSet.Map (operations G) Shapes where
   app {n} := (stages G n).lowerArity
   source_app {n} := (stages G n).source_arity
   target_app {n} := (stages G n).target_arity
 
+/-- The operations on `G` with their arities, as a globular collection. -/
 def collection (G : GlobularSet.{u}) : GlobularCollection.{u} := ⟨operations G, arity G⟩
 
 /-- Evaluation is a globular map on the actual collection application,
@@ -154,6 +161,7 @@ structure AbstractionStage {C : GlobularCollection.{u}} {G : GlobularSet.{u}}
   upper_eval : ∀ o p h, (stages G n).upperEval (upper o) p ((upper_arity o).trans h) =
     e.app ⟨⟨o, p⟩, h⟩
 
+/-- The next two levels of abstraction. -/
 def AbstractionStage.next {C : GlobularCollection.{u}} {G : GlobularSet.{u}}
     {e : GlobularSet.Map (C.application G) G} {n : Nat}
     (R : AbstractionStage e n) : AbstractionStage e (n + 1) where
@@ -178,6 +186,7 @@ def AbstractionStage.next {C : GlobularCollection.{u}} {G : GlobularSet.{u}}
   lower_eval := R.upper_eval
   upper_eval _ _ _ := rfl
 
+/-- The first two levels of abstraction. Normalization says that objects evaluate to themselves. -/
 def abstractionBase {C : GlobularCollection.{u}} {G : GlobularSet.{u}}
     (e : GlobularSet.Map (C.application G) G) (h0 : Normalized e) : AbstractionStage e 0 where
   lower _ := PUnit.unit
@@ -193,6 +202,7 @@ def abstractionBase {C : GlobularCollection.{u}} {G : GlobularSet.{u}}
   lower_eval o p h := (h0 ⟨⟨o, p⟩, h⟩).symm
   upper_eval _ _ _ := rfl
 
+/-- The levels of abstraction in every dimension. -/
 def abstractionStages {C : GlobularCollection.{u}} {G : GlobularSet.{u}}
     (e : GlobularSet.Map (C.application G) G) (h0 : Normalized e) :
     (n : Nat) → AbstractionStage e n
@@ -208,6 +218,8 @@ def abstractionMap {C : GlobularCollection.{u}} {G : GlobularSet.{u}}
   source_app {n} := (abstractionStages e h0 n).source_upper
   target_app {n} := (abstractionStages e h0 n).target_upper
 
+/-- A normalized evaluation of `C` in `G` gives a map from `C` to the evaluation operations on `G`.
+-/
 def abstraction {C : GlobularCollection.{u}} {G : GlobularSet.{u}}
     (e : GlobularSet.Map (C.application G) G) (h0 : Normalized e) :
     GlobularCollection.Hom C (collection G) where

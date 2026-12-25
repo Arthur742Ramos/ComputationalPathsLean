@@ -75,10 +75,12 @@ class HasTorusPiOneEncode : Type u where
 @[simp] noncomputable def torusPiOneEncode [HasTorusPiOneEncode] : torusPiOne → Int × Int :=
   HasTorusPiOneEncode.encode
 
+/-- Encoding the loop decoded from `z` gives `z`, for any encoding. -/
 noncomputable def torusPiOneEncode_torusDecode [HasTorusPiOneEncode] (z : Int × Int) :
     Path (torusPiOneEncode (torusDecode z)) z :=
   HasTorusPiOneEncode.encode_torusDecode z
 
+/-- Decoding the encoding of a class gives the class, for any encoding. -/
 noncomputable def torusDecode_torusPiOneEncode [HasTorusPiOneEncode] (x : torusPiOne) :
     Path (torusDecode (torusPiOneEncode x)) x :=
   HasTorusPiOneEncode.torusDecode_encode x
@@ -120,7 +122,7 @@ noncomputable instance instHasTorusPiOneEncode_ofCircle :
             (Path.stepChain (circleDecode_circlePiOneEncode x1))
             (Path.stepChain (circleDecode_circlePiOneEncode x2))
 
-/-
+/-!
 ## Loop-space commutator
 -/
 
@@ -239,6 +241,7 @@ noncomputable def torusCommutator_rweq_refl :
 noncomputable def torusCommutatorReduceFst : torusLoopSpace :=
   Path.prodMk (Path.refl circleBase) (Path.snd torusCommutator)
 
+/-- The commutator with its second component replaced by the reflexive path. -/
 noncomputable def torusCommutatorReduceSnd : torusLoopSpace :=
   Path.prodMk (Path.fst torusCommutator) (Path.refl circleBase)
 

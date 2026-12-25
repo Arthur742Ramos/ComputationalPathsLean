@@ -31,9 +31,11 @@ variable {X : Type u} [TopologicalSpace X]
   {StepX : Type w} [TopologicalSpace StepX]
   {StepY : Type z} [TopologicalSpace StepY]
 
+/-- A step in a product: a step in one factor at a point of the other. -/
 abbrev ProductStep (StepX Y X StepY : Type*) :=
   (StepX × Y) ⊕ (X × StepY)
 
+/-- The step system on a product, with steps in one factor at a time. -/
 noncomputable def productGeometricStepSystem
     (S : ContinuousGeometricStepSystem X StepX)
     (T : ContinuousGeometricStepSystem Y StepY) :

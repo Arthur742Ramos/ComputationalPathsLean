@@ -249,6 +249,7 @@ structure HasGlueNaturalRwEq : Type _ where
               (Path.trans (inrPath (Path.congrArg g p))
                 (Path.symm (glue c₂))))
 
+/-- The naturality of the glue path, from the hypothesis `HasGlueNaturalRwEq`. -/
 noncomputable def glue_natural_rweq_axiom (h : HasGlueNaturalRwEq (A := A) (B := B) (C := C) (f := f) (g := g))
     {c₁ c₂ : C} (p : Path c₁ c₂) :
     RwEq (inlPath (Path.congrArg f p) : Path (inl (f c₁)) (inl (f c₂)))
@@ -283,6 +284,7 @@ structure HasGlueNaturalLoopRwEq (c₀ : C) : Type _ where
           (Path.trans (inrPath (Path.congrArg g p))
             (Path.symm (glue c₀))))
 
+/-- The naturality of the glue path for all paths gives its naturality for loops. -/
 noncomputable def hasGlueNaturalLoopRwEq_of_hasGlueNaturalRwEq (c₀ : C)
     (h_gn : HasGlueNaturalRwEq (A := A) (B := B) (C := C) (f := f) (g := g)) :
     HasGlueNaturalLoopRwEq (A := A) (B := B) (C := C) (f := f) (g := g) c₀ where

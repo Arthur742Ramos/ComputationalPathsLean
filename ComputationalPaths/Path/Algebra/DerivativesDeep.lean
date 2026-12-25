@@ -29,9 +29,7 @@ namespace DerivDeep
 open ComputationalPaths
 open Polynomial
 
--- ============================================================
--- §1  Type Functors (polynomial functors as data)
--- ============================================================
+/-! ## Type Functors (polynomial functors as data) -/
 
 /-- Codes for polynomial functors in one variable. -/
 inductive TyF where
@@ -74,10 +72,9 @@ noncomputable def toPoly_deriv (f : TyF) :
     | comp f g ihf ihg =>
         simp [TyF.deriv, toPoly, derivative_comp, ihf, ihg, mul_comm])
 
--- ============================================================
--- §2  Simplification steps
--- ============================================================
+/-! ## Simplification steps -/
 
+/-- One simplification step: the laws for `0` and `1`, inside sums and products. -/
 inductive DStep : TyF → TyF → Type where
   | sumZeroL (f : TyF) : DStep (.sum .zero f) f
   | sumZeroR (f : TyF) : DStep (.sum f .zero) f
@@ -172,10 +169,9 @@ theorem chain_const_inner_path :
     DPath (TyF.deriv (.comp .var .one)) .zero :=
   .step (.prodZeroR _) (.refl _)
 
--- ============================================================
--- §3  Zippers on binary trees
--- ============================================================
+/-! ## Zippers on binary trees -/
 
+/-- Binary trees with a natural number at each node. -/
 inductive BTree where
   | leaf : BTree
   | node : BTree → Nat → BTree → BTree
@@ -203,14 +199,17 @@ deriving DecidableEq, Repr
 /-- The whole tree of a zipper. -/
 def Zipper.plug (z : Zipper) : BTree := z.ctx.plug z.focus
 
+/-- Move the focus to the left subtree. -/
 def Zipper.goLeft : Zipper → Option Zipper
   | ⟨.node l v r, ctx⟩ => some ⟨l, .left ctx v r⟩
   | ⟨.leaf, _⟩ => none
 
+/-- Move the focus to the right subtree. -/
 def Zipper.goRight : Zipper → Option Zipper
   | ⟨.node l v r, ctx⟩ => some ⟨r, .right l v ctx⟩
   | ⟨.leaf, _⟩ => none
 
+/-- Move the focus to the parent. -/
 def Zipper.goUp : Zipper → Option Zipper
   | ⟨_, .top⟩ => none
   | ⟨t, .left ctx v r⟩ => some ⟨.node t v r, ctx⟩
@@ -259,15 +258,15 @@ theorem goRight_then_up (l r : BTree) (v : Nat) (ctx : TreeCtx) :
     z.goRight = some z' ∧ z'.goUp = some z := by
   simp [Zipper.goRight, Zipper.goUp]
 
--- ============================================================
--- §4  Navigation
--- ============================================================
+/-! ## Navigation -/
 
+/-- One successful move of the focus. -/
 inductive NavStep : Zipper → Zipper → Type where
   | goLeft (z z' : Zipper) : z.goLeft = some z' → NavStep z z'
   | goRight (z z' : Zipper) : z.goRight = some z' → NavStep z z'
   | goUp (z z' : Zipper) : z.goUp = some z' → NavStep z z'
 
+/-- A chain of moves of the focus. -/
 inductive NavPath : Zipper → Zipper → Prop where
   | refl (z : Zipper) : NavPath z z
   | step {z₁ z₂ z₃ : Zipper} : NavStep z₁ z₂ → NavPath z₂ z₃ → NavPath z₁ z₃
@@ -296,6 +295,7 @@ noncomputable def NavPath.plug_eq {z z' : Zipper} (p : NavPath z z') :
 inductive NavAction where
   | left | right | up | modify (f : Nat → Nat)
 
+/-- Run one action, if it is possible at the current focus. -/
 def applyNav : Zipper → NavAction → Option Zipper
   | z, .left => z.goLeft
   | z, .right => z.goRight
@@ -303,6 +303,7 @@ def applyNav : Zipper → NavAction → Option Zipper
   | ⟨.node l v r, ctx⟩, .modify f => some ⟨.node l (f v) r, ctx⟩
   | ⟨.leaf, _⟩, .modify _ => none
 
+/-- Run a list of actions, and stop at the first one that is not possible. -/
 def applyNavs : Zipper → List NavAction → Option Zipper
   | z, [] => some z
   | z, a :: as => match applyNav z a with
@@ -338,15 +339,15 @@ theorem applyNavs_modify_changes :
     ∃ z z', applyNavs z [.modify Nat.succ] = some z' ∧ z'.plug ≠ z.plug :=
   ⟨⟨.node .leaf 0 .leaf, .top⟩, ⟨.node .leaf 1 .leaf, .top⟩, rfl, by decide⟩
 
--- ============================================================
--- §5  One-hole contexts for lists
--- ============================================================
+/-! ## One-hole contexts for lists -/
 
+/-- A list with one element missing: the elements before and after the hole. -/
 structure ListOneHole (α : Type) where
   prefix_ : List α
   suffix_ : List α
 deriving Repr
 
+/-- Put an element in the hole. -/
 def ListOneHole.plug {α : Type} (ctx : ListOneHole α) (a : α) : List α :=
   ctx.prefix_ ++ [a] ++ ctx.suffix_
 

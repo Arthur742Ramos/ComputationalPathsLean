@@ -31,29 +31,41 @@ universe u
 
 /-! ## Core CwF data from computational paths -/
 
+/-- Contexts are types. -/
 abbrev Ctx := Type u
+/-- Substitutions are functions. -/
 abbrev Sub (Δ Γ : Ctx) := Δ → Γ
+/-- Types over a context are families. -/
 abbrev Ty (Γ : Ctx) := Γ → Type u
+/-- Terms are sections of a family. -/
 abbrev Tm (Γ : Ctx) (A : Ty Γ) := (γ : Γ) → A γ
 
+/-- The identity substitution. -/
 @[simp] noncomputable def subId (Γ : Ctx) : Sub Γ Γ := fun γ => γ
 
+/-- The composite of two substitutions. -/
 @[simp] noncomputable def subComp {Γ Δ Θ : Ctx} (σ : Sub Δ Γ) (τ : Sub Θ Δ) : Sub Θ Γ :=
   fun θ => σ (τ θ)
 
+/-- Substitution in a type. -/
 @[simp] noncomputable def tySub {Γ Δ : Ctx} (A : Ty Γ) (σ : Sub Δ Γ) : Ty Δ :=
   fun δ => A (σ δ)
 
+/-- Substitution in a term. -/
 @[simp] noncomputable def tmSub {Γ Δ : Ctx} {A : Ty Γ} (t : Tm Γ A) (σ : Sub Δ Γ) :
     Tm Δ (tySub A σ) :=
   fun δ => t (σ δ)
 
+/-- Context extension: the total space of the family. -/
 noncomputable def ctxExt (Γ : Ctx) (A : Ty Γ) : Ctx := Sigma A
 
+/-- The projection from an extended context. -/
 noncomputable def projSub {Γ : Ctx} (A : Ty Γ) : Sub (ctxExt Γ A) Γ := Sigma.fst
 
+/-- The last variable of an extended context. -/
 noncomputable def varTm {Γ : Ctx} (A : Ty Γ) : Tm (ctxExt Γ A) (tySub A (projSub A)) := Sigma.snd
 
+/-- Extend a substitution with a term. -/
 noncomputable def extSub {Γ Δ : Ctx} {A : Ty Γ} (σ : Sub Δ Γ) (t : Tm Δ (tySub A σ)) :
     Sub Δ (ctxExt Γ A) :=
   fun δ => ⟨σ δ, t δ⟩
@@ -138,21 +150,25 @@ noncomputable def typeFamilies : CategoryWithFamilies.{u + 1, u, u + 1, u} where
 
 /-! ## Identity type former from computational paths -/
 
+/-- The identity type of two terms: the paths between them. -/
 noncomputable def IdTy {Γ : Ctx} {A : Ty Γ} (a b : Tm Γ A) : Ty Γ :=
   fun γ => Path (a γ) (b γ)
 
+/-- The reflexivity term. -/
 noncomputable def idRefl {Γ : Ctx} {A : Ty Γ} (a : Tm Γ A) : Tm Γ (IdTy a a) :=
   fun γ => Path.refl (a γ)
 
 theorem id_subst {Γ Δ : Ctx} {A : Ty Γ} (a b : Tm Γ A) (σ : Sub Δ Γ) :
     tySub (IdTy a b) σ = IdTy (tmSub a σ) (tmSub b σ) := rfl
 
+/-- Substitution in a term of the identity type. -/
 noncomputable def idSubstCongr {Γ Δ : Ctx} {A : Ty Γ} (a b : Tm Γ A)
     (σ : Sub Δ Γ) (δ : Δ)
     (p : IdTy a b (σ δ)) :
     IdTy (tmSub a σ) (tmSub b σ) δ :=
   Path.congrArg (fun x => x) p
 
+/-- Substitution in a term of the identity type gives the same path up to `RwEq`. -/
 noncomputable def idSubstCongr_rw {Γ Δ : Ctx} {A : Ty Γ} (a b : Tm Γ A)
     (σ : Sub Δ Γ) (δ : Δ)
     (p : IdTy a b (σ δ)) :
@@ -161,6 +177,7 @@ noncomputable def idSubstCongr_rw {Γ Δ : Ctx} {A : Ty Γ} (a b : Tm Γ A)
 
 /-! ## J eliminator derived from computational paths -/
 
+/-- The J-eliminator for paths, with a motive on their equalities. -/
 noncomputable def jElim {A : Type u} {a : A}
     (C : (b : A) → (a = b) → Type u)
     (c : C a rfl)
@@ -176,6 +193,7 @@ theorem jElim_refl {A : Type u} {a : A}
     (c : C a rfl) :
     jElim C c (Path.refl a) = c := rfl
 
+/-- The computation rule of `jElim`, together with a rewrite step on the reflexive path. -/
 noncomputable def jElim_refl_via_step {A : Type u} {a : A}
     (C : (b : A) → (a = b) → Type u)
     (c : C a rfl) :
@@ -184,34 +202,42 @@ noncomputable def jElim_refl_via_step {A : Type u} {a : A}
 
 /-! ## Σ-types and Π-types with explicit β/η Steps -/
 
+/-- The sum type of a family. -/
 noncomputable def SigmaTy {Γ : Ctx} (A : Ty Γ) (B : Ty (ctxExt Γ A)) : Ty Γ :=
   fun γ => Sigma (fun a : A γ => B ⟨γ, a⟩)
 
+/-- The pair of two terms. -/
 noncomputable def sigmaPair {Γ : Ctx} {A : Ty Γ} {B : Ty (ctxExt Γ A)}
     (a : Tm Γ A) (b : Tm Γ (fun γ => B ⟨γ, a γ⟩)) :
     Tm Γ (SigmaTy A B) :=
   fun γ => ⟨a γ, b γ⟩
 
+/-- The first component of a term of a sum type. -/
 noncomputable def sigmaFstTm {Γ : Ctx} {A : Ty Γ} {B : Ty (ctxExt Γ A)}
     (t : Tm Γ (SigmaTy A B)) : Tm Γ A :=
   fun γ => (t γ).1
 
+/-- The second component of a term of a sum type. -/
 noncomputable def sigmaSndTm {Γ : Ctx} {A : Ty Γ} {B : Ty (ctxExt Γ A)}
     (t : Tm Γ (SigmaTy A B)) :
     Tm Γ (fun γ => B ⟨γ, (sigmaFstTm t) γ⟩) :=
   fun γ => (t γ).2
 
+/-- The product type of a family. -/
 noncomputable def PiTy {Γ : Ctx} (A : Ty Γ) (B : Ty (ctxExt Γ A)) : Ty Γ :=
   fun γ => (a : A γ) → B ⟨γ, a⟩
 
+/-- Lambda abstraction. -/
 noncomputable def piLam {Γ : Ctx} {A : Ty Γ} {B : Ty (ctxExt Γ A)}
     (body : Tm (ctxExt Γ A) B) : Tm Γ (PiTy A B) :=
   fun γ a => body ⟨γ, a⟩
 
+/-- Application. -/
 noncomputable def piApp {Γ : Ctx} {A : Ty Γ} {B : Ty (ctxExt Γ A)}
     (f : Tm Γ (PiTy A B)) (a : Tm Γ A) : Tm Γ (fun γ => B ⟨γ, a γ⟩) :=
   fun γ => f γ (a γ)
 
+/-- The step that reduces the first component of a pair of paths. -/
 noncomputable def sigmaFstBetaStep {A : Type u} {B : A → Type u}
     {a₁ a₂ : A} {b₁ : B a₁} {b₂ : B a₂}
     (p : Path a₁ a₂)
@@ -220,6 +246,7 @@ noncomputable def sigmaFstBetaStep {A : Type u} {B : A → Type u}
       (Path.stepChain (A := A) p.toEq) :=
   Step.sigma_fst_beta (A := A) (B := B) p q
 
+/-- The step that reduces the second component of a pair of paths. -/
 noncomputable def sigmaSndBetaStep {A : Type u} {B : A → Type u}
     {a₁ a₂ : A} {b₁ : B a₁} {b₂ : B a₂}
     (p : Path a₁ a₂)
@@ -233,12 +260,14 @@ noncomputable def sigmaSndBetaStep {A : Type u} {B : A → Type u}
         q.toEq) :=
   Step.sigma_snd_beta (A₀ := A) (B := B) p q
 
+/-- The step that rebuilds a path in a sum type from its two components. -/
 noncomputable def sigmaEtaStep {A : Type u} {B : A → Type u}
     {a₁ a₂ : A} {b₁ : B a₁} {b₂ : B a₂}
     (p : Path (Sigma.mk a₁ b₁) (Sigma.mk a₂ b₂)) :
     RwStep (A := Sigma B) (Path.sigmaMk (B := B) (Path.sigmaFst (B := B) p) (Path.sigmaSnd (B := B) p)) p :=
   Step.sigma_eta p
 
+/-- The first component of a pair of paths, up to `RwEq`. -/
 noncomputable def sigmaFstBetaRwEq {A : Type u} {B : A → Type u}
     {a₁ a₂ : A} {b₁ : B a₁} {b₂ : B a₂}
     (p : Path a₁ a₂)
@@ -247,6 +276,7 @@ noncomputable def sigmaFstBetaRwEq {A : Type u} {B : A → Type u}
       (Path.stepChain (A := A) p.toEq) :=
   RwEq.step (sigmaFstBetaStep p q)
 
+/-- The second component of a pair of paths, up to `RwEq`. -/
 noncomputable def sigmaSndBetaRwEq {A : Type u} {B : A → Type u}
     {a₁ a₂ : A} {b₁ : B a₁} {b₂ : B a₂}
     (p : Path a₁ a₂)
@@ -260,27 +290,32 @@ noncomputable def sigmaSndBetaRwEq {A : Type u} {B : A → Type u}
         q.toEq) :=
   RwEq.step (sigmaSndBetaStep p q)
 
+/-- A path in a sum type is the pair of its components, up to `RwEq`. -/
 noncomputable def sigmaEtaRwEq {A : Type u} {B : A → Type u}
     {a₁ a₂ : A} {b₁ : B a₁} {b₂ : B a₂}
     (p : Path (Sigma.mk a₁ b₁) (Sigma.mk a₂ b₂)) :
     RwEq (Path.sigmaMk (B := B) (Path.sigmaFst (B := B) p) (Path.sigmaSnd (B := B) p)) p :=
   RwEq.step (sigmaEtaStep p)
 
+/-- The step that reduces the path from function extensionality, applied at a point. -/
 noncomputable def piBetaStep {α β : Type u} {f g : α → β}
     (p : ∀ x : α, Path (f x) (g x)) (a : α) :
     RwStep (A := β) (Path.app (Path.lamCongr p) a) (p a) := by
   simpa [Path.app] using (Step.fun_app_beta (A := β) (α := α) p a)
 
+/-- The step that rebuilds a path of functions from its values. -/
 noncomputable def piEtaStep {α β : Type u} {f g : α → β}
     (p : Path f g) :
     RwStep (A := (α → β)) (Path.lamCongr (fun x => Path.app p x)) p :=
   Step.fun_eta (α := α) (β := β) (p := p)
 
+/-- The path from function extensionality, applied at a point, up to `RwEq`. -/
 noncomputable def piBetaRwEq {α β : Type u} {f g : α → β}
     (p : ∀ x : α, Path (f x) (g x)) (a : α) :
     RwEq (Path.app (Path.lamCongr p) a) (p a) :=
   RwEq.step (piBetaStep p a)
 
+/-- A path of functions is determined by its values, up to `RwEq`. -/
 noncomputable def piEtaRwEq {α β : Type u} {f g : α → β}
     (p : Path f g) :
     RwEq (Path.lamCongr (fun x => Path.app p x)) p :=

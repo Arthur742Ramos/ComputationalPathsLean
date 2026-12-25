@@ -29,9 +29,12 @@ open scoped Topology
 
 noncomputable section
 
+/-- Loop traces of the rose. -/
 abbrev RoseTrace := Trace GeometricRose.loopA GeometricRose.loopB
+/-- The presentation of the rose: two generators and no relations. -/
 abbrev rosePresentation := presentation GeometricRose.loopA GeometricRose.loopB
 
+/-- The element of the free group for a signed letter. -/
 def letterValue (s : Label × Bool) : G :=
   cond s.2 (FreeGroup.of s.1) (FreeGroup.of s.1)⁻¹
 

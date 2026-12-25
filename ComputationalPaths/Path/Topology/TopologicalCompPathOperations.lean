@@ -47,25 +47,32 @@ variable {A : Type u} [TopologicalSpace A]
   {Step : Type v} [TopologicalSpace Step]
   (S : ContinuousGeometricStepSystem A Step)
 
+/-- The realization of the first trace, as a continuous map. -/
 noncomputable def leftTraceMap (c : TotalComposable A Step S) : C(unitInterval, A) :=
   (GeometricTrace.realize c.left.trace).toContinuousMap
 
+/-- The realization of the second trace, as a continuous map. -/
 noncomputable def rightTraceMap (c : TotalComposable A Step S) : C(unitInterval, A) :=
   (GeometricTrace.realize c.right.trace).toContinuousMap
 
+/-- The first geometric path, as a continuous map. -/
 def leftGeometricMap (c : TotalComposable A Step S) : C(unitInterval, A) :=
   c.left.geometric.toContinuousMap
 
+/-- The second geometric path, as a continuous map. -/
 def rightGeometricMap (c : TotalComposable A Step S) : C(unitInterval, A) :=
   c.right.geometric.toContinuousMap
 
+/-- The length of the first trace. -/
 def leftTraceLength (c : TotalComposable A Step S) : Nat :=
   GeometricTrace.traceLength c.left.trace
 
+/-- The length of the second trace. -/
 def rightTraceLength (c : TotalComposable A Step S) : Nat :=
   GeometricTrace.traceLength c.right.trace
 
 /-! A direct multi-step computational witness in this phase's carrier. -/
+/-- Two reflexive computational paths at the length of the first trace, composed. -/
 noncomputable def composableTraceLoopCertificate
     (c : TotalComposable A Step S) :
     ComputationalPaths.Path (leftTraceLength S c) (leftTraceLength S c) :=
@@ -79,6 +86,7 @@ abbrev Observation :=
     (C(unitInterval, A) × (C(unitInterval, A) ×
       (C(unitInterval, A) × C(unitInterval, A))))))))
 
+/-- The observable coordinates of a composable pair: ends, trace lengths and the four maps. -/
 noncomputable def observation (c : TotalComposable A Step S) : Observation (A := A) :=
   (c.src, (c.mid, (c.tgt, (c.leftTraceLength, (c.rightTraceLength,
     (leftTraceMap S c, (rightTraceMap S c,
@@ -209,15 +217,18 @@ variable {A : Type u} [TopologicalSpace A]
   {Step : Type v} [TopologicalSpace Step]
   (S : ContinuousGeometricStepSystem A Step)
 
+/-- The reflexive path at `a`. -/
 noncomputable def totalRefl (a : A) :
     TotalOpenGeometricCompPath A Step S :=
   ⟨a, a, openRefl S.toGeometricStepSystem a⟩
 
+/-- The composite of a composable pair. -/
 noncomputable def totalTrans (c : TotalComposable A Step S) :
     TotalOpenGeometricCompPath A Step S :=
   ⟨c.src, c.tgt,
     openTrans S.toGeometricStepSystem c.left c.right⟩
 
+/-- The inverse of a path. -/
 noncomputable def totalSymm (p : TotalOpenGeometricCompPath A Step S) :
     TotalOpenGeometricCompPath A Step S :=
   ⟨p.tgt, p.src, openSymm S.toGeometricStepSystem p.path⟩
@@ -373,6 +384,7 @@ structure TopologicalWeakCompPathCertificate
       (p : OpenGeometricCompPath S.toGeometricStepSystem a b) :
       _root_.Path.Homotopic p.geometric (GeometricTrace.realize p.trace)
 
+/-- The certificate, for every continuous step system. -/
 noncomputable def topologicalWeakCompPathCertificate
     {A : Type u} [TopologicalSpace A]
     {Step : Type v} [TopologicalSpace Step]

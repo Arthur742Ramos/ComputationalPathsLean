@@ -19,7 +19,9 @@ namespace ComputationalPaths.Path.Algebra.CertifiedIntegerMatrixPreimage
 open Matrix
 open scoped BigOperators
 
+/-- Integer vectors of length `n`. -/
 abbrev Vec (n : ℕ) := Fin n → ℤ
+/-- Integer matrices with `m` rows and `n` columns. -/
 abbrev Mat (m n : ℕ) := Matrix (Fin m) (Fin n) ℤ
 
 /-- A diagonal image presentation. `T` is the integral quotient of `L*A`
@@ -32,6 +34,7 @@ structure Certificate (m n : ℕ) where
   T : Mat m n
   d : Vec m
 
+/-- The matrix equations that make `c` a certificate for `A`. They can be decided. -/
 def Certificate.Valid {m n : ℕ} (c : Certificate m n) (A : Mat m n) : Prop :=
   c.Linv * c.L = 1 ∧
   c.L * A = diagonal c.d * c.T ∧
@@ -52,9 +55,11 @@ instance {m n : ℕ} (c : Certificate m n) (A : Mat m n) :
     exact Nat.decidableForallFin _
   infer_instance
 
+/-- The target vector in the row coordinates of the certificate. -/
 def Certificate.transformed {m n : ℕ} (c : Certificate m n) (z : Vec m) : Vec m :=
   c.L.mulVec z
 
+/-- Every coordinate of the transformed target is divisible by its modulus. -/
 def Certificate.Feasible {m n : ℕ} (c : Certificate m n) (z : Vec m) : Prop :=
   ∀ i, c.d i ∣ c.transformed z i
 
@@ -62,6 +67,7 @@ instance {m n : ℕ} (c : Certificate m n) (z : Vec m) :
     Decidable (c.Feasible z) :=
   inferInstanceAs (Decidable (∀ i : Fin m, c.d i ∣ c.transformed z i))
 
+/-- The solution that the certificate proposes for the target `z`. -/
 def Certificate.candidate {m n : ℕ} (c : Certificate m n) (z : Vec m) : Vec n :=
   c.R.mulVec (fun i => c.transformed z i / c.d i)
 
@@ -182,6 +188,8 @@ theorem Certificate.firstFailure_some {m n : ℕ} (c : Certificate m n) (z : Vec
   have hf := List.find?_some (p := fun j => decide (¬ c.d j ∣ c.transformed z j)) hi
   exact of_decide_eq_true hf
 
+/-- The answer of `solve`: an invalid certificate, a solution, or a row that rules out a solution.
+-/
 inductive Outcome (m n : ℕ) where
   | invalid
   | solved (x : Vec n)
@@ -197,6 +205,7 @@ def solve {m n : ℕ} (A : Mat m n) (c : Certificate m n) (z : Vec m) : Outcome 
     | some i => .obstructed i
   else .invalid
 
+/-- What each answer of `solve` claims about `A` and `z`. -/
 def Outcome.Correct {m n : ℕ} (A : Mat m n) (c : Certificate m n) (z : Vec m) :
     Outcome m n → Prop
   | .invalid => ¬ c.Valid A

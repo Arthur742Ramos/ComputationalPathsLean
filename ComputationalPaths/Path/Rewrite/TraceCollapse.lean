@@ -43,6 +43,7 @@ noncomputable def stepEmptyTrace {A : Type u} {a b : A} (p : Path a b) :
   Step.fun_app_beta (A := A) (α := PUnit.{u + 1})
     (f := fun _ => a) (g := fun _ => b) (fun _ => p) PUnit.unit
 
+/-- A path is rewrite equivalent to the path with an empty trace and the same proof. -/
 noncomputable def rweqEmptyTrace {A : Type u} {a b : A} (p : Path a b) :
     RwEq (emptyTrace p.proof) p := rweq_of_step (stepEmptyTrace p)
 

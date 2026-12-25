@@ -31,6 +31,7 @@ rises by `c` at Rule 7 (`uniformWeight_symm_trans`).
 
 namespace ComputationalPaths.Path.Rewrite.GroupoidTRS
 
+/-- Expressions for paths: atoms, reflexivity, inverse and composition. -/
 inductive Expr where
   | atom (n : Nat) : Expr
   | refl : Expr
@@ -42,6 +43,7 @@ namespace Expr
 
 /-! ## Measures -/
 
+/-- The number of nodes of an expression. -/
 @[simp] noncomputable def size : Expr → Nat
   | atom _ => 1
   | refl => 1
@@ -50,6 +52,8 @@ namespace Expr
 
 theorem size_pos (e : Expr) : 0 < e.size := by cases e <;> simp <;> omega
 
+/-- The main termination measure. Every rule except associativity decreases it, and associativity
+keeps it. -/
 @[simp] noncomputable def weight : Expr → Nat
   | atom _ => 4
   | refl => 4
@@ -59,6 +63,7 @@ theorem size_pos (e : Expr) : 0 < e.size := by cases e <;> simp <;> omega
 theorem weight_ge_four (e : Expr) : 4 ≤ e.weight := by
   induction e <;> simp_all <;> omega
 
+/-- The second termination measure: associativity decreases it by moving nodes to the right. -/
 @[simp] noncomputable def leftWeight : Expr → Nat
   | atom _ => 0
   | refl => 0
@@ -67,6 +72,7 @@ theorem weight_ge_four (e : Expr) : 4 ≤ e.weight := by
 
 /-! ## Rewrite relation -/
 
+/-- One step of the eight groupoid rules, closed under `symm` and `trans`. -/
 inductive Step : Expr → Expr → Type where
   | symm_refl : Step (.symm .refl) .refl
   | symm_symm (p) : Step (.symm (.symm p)) p
@@ -177,6 +183,7 @@ private theorem natLex_acc : ∀ w l : Nat, Acc NatLex (w, l) := by
 private theorem natLex_wf : WellFounded NatLex :=
   ⟨fun ⟨w, l⟩ => natLex_acc w l⟩
 
+/-- The termination measure: `weight` first, then `leftWeight`. -/
 noncomputable def termMeasure (e : Expr) : Nat × Nat := (e.weight, e.leftWeight)
 
 theorem step_measure_lt {p q : Expr} (h : Step p q) :

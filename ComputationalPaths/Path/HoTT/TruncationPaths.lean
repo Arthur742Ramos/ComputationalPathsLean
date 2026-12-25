@@ -125,7 +125,9 @@ inductive TruncLevel : Type where
   | minus2 : TruncLevel
   | succ : TruncLevel → TruncLevel
 
+/-- The level of propositions. -/
 noncomputable def TruncLevel.minus1 : TruncLevel := TruncLevel.succ TruncLevel.minus2
+/-- The level of sets. -/
 noncomputable def TruncLevel.zero : TruncLevel := TruncLevel.succ TruncLevel.minus1
 
 /-- Being `n`-truncated (HoTT Book, Definition 7.1.1): a type is `(-2)`-truncated if

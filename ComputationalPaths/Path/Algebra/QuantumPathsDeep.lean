@@ -30,9 +30,7 @@ namespace CompPaths.QuantumPaths
 
 open ComputationalPaths (Path)
 
--- ============================================================
--- §1  Amplitudes
--- ============================================================
+/-! ## Amplitudes -/
 
 /-- An element `a + b ζ + c ζ² + d ζ³` of `ℤ[ζ]`, where `ζ⁴ = -1`. -/
 abbrev Amp := Int × Int × Int × Int
@@ -63,9 +61,7 @@ theorem zeta_four (x : Amp) : zeta (zeta (zeta (zeta x))) = scale (-1) x := by
 
 end Amp
 
--- ============================================================
--- §2  Qubit states
--- ============================================================
+/-! ## Qubit states -/
 
 /-- The two amplitudes of a qubit. -/
 abbrev Qubit := Amp × Amp
@@ -88,9 +84,7 @@ def QubitState.vec : QubitState → Qubit
   | .phaseS1 => (.ofInt 0, .zeta (.zeta (.ofInt 1)))
   | .phaseT1 => (.ofInt 0, .zeta (.ofInt 1))
 
--- ============================================================
--- §3  Gates and circuits
--- ============================================================
+/-! ## Gates and circuits -/
 
 /-- One-qubit gates. -/
 inductive Gate where
@@ -229,9 +223,7 @@ theorem HXH_ket0_not_ket1 (n : Int) :
   have h' := congrArg (fun v : Qubit => v.1.1) h
   simp [run, Gate.apply, QubitState.vec, Qubit.scale, Amp.add, Amp.scale, Amp.ofInt] at h'
 
--- ============================================================
--- §4  Single-qubit circuits
--- ============================================================
+/-! ## Single-qubit circuits -/
 
 /-- `H |0⟩ = |+⟩`. -/
 noncomputable def stepH0 : QStep .ket0 .plus := ⟨.H, 1, by decide, Path.stepChain (by decide)⟩
@@ -309,9 +301,7 @@ noncomputable def H_self_inverse : Circuit .plus .ket0 := .single stepHPlus
 /-- X is self-inverse: it takes |1⟩ back to |0⟩. -/
 noncomputable def X_self_inverse : Circuit .ket1 .ket0 := .single stepX10
 
--- ============================================================
--- §5  Two qubits
--- ============================================================
+/-! ## Two qubits -/
 
 /-- The amplitudes of `|00⟩`, `|01⟩`, `|10⟩` and `|11⟩`. -/
 abbrev TwoQubit := Amp × Amp × Amp × Amp
@@ -414,9 +404,7 @@ noncomputable def CNOT_self_inverse_11 : TwoCircuit (.basis .ket1 .ket1) (.basis
 /-- CNOT is its own inverse on every vector. -/
 theorem CNOT_CNOT (v : TwoQubit) : TwoGate.CNOT.apply (TwoGate.CNOT.apply v) = v := rfl
 
--- ============================================================
--- §6  Bell states
--- ============================================================
+/-! ## Bell states -/
 
 /-- `(H ⊗ 1) |00⟩ = |+0⟩`. -/
 noncomputable def stepHxI_00 : TwoStep (.basis .ket0 .ket0) (.basis .plus .ket0) :=
@@ -501,9 +489,7 @@ noncomputable def bell_roundtrip : TwoCircuit (.basis .ket0 .ket0) (.basis .ket0
 /-- The round trip applies four gates. -/
 theorem bell_roundtrip_gates : bell_roundtrip.gates = [.HI, .CNOT, .CNOT, .HI] := rfl
 
--- ============================================================
--- §7  Teleportation
--- ============================================================
+/-! ## Teleportation -/
 
 /-- The amplitudes of three qubits. -/
 abbrev ThreeQubit := Bool → Bool → Bool → Int
@@ -540,9 +526,7 @@ theorem teleportation_needs_correction :
     teleH (teleCNOT (teleInitial fun b => if b then 0 else 1)) false true false ≠ 1 := by
   decide
 
--- ============================================================
--- §8  Spiders
--- ============================================================
+/-! ## Spiders -/
 
 section Spider
 
@@ -569,9 +553,7 @@ theorem spider_not_fused :
 
 end Spider
 
--- ============================================================
--- §9  The three-bit repetition code
--- ============================================================
+/-! ## The three-bit repetition code -/
 
 /-- Encode a bit three times. -/
 def encodeBit (b : Bool) : Bool × Bool × Bool := (b, b, b)

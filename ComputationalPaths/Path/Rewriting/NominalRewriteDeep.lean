@@ -22,31 +22,37 @@ namespace ComputationalPaths.NominalRewriteDeep
 
 open ComputationalPaths
 
--- ==========================================
--- Section 1: Names and permutations
--- ==========================================
+/-! ## Names and permutations -/
 
+/-- Atoms: names that can be bound. -/
 abbrev Atom := Nat
 
+/-- The swap of two atoms. -/
 structure Swap where
   a : Atom
   b : Atom
 deriving DecidableEq, Repr
 
+/-- A permutation of atoms, as a list of swaps. -/
 abbrev Perm := List Swap
 
+/-- Apply a swap to an atom. -/
 def applySwap (s : Swap) (x : Atom) : Atom :=
   if x = s.a then s.b
   else if x = s.b then s.a
   else x
 
+/-- Apply a permutation to an atom, first swap first. -/
 def applyPerm (pi : Perm) (x : Atom) : Atom :=
   pi.foldl (fun acc s => applySwap s acc) x
 
+/-- The identity permutation. -/
 def idPerm : Perm := []
 
+/-- First `pi1`, then `pi2`. -/
 def composePerm (pi1 pi2 : Perm) : Perm := pi1 ++ pi2
 
+/-- The inverse of a permutation: the swaps in the other order. -/
 def inversePerm (pi : Perm) : Perm := pi.reverse
 
 theorem applySwap_invol (s : Swap) (x : Atom) :
@@ -89,10 +95,9 @@ theorem applySwap_comm (a b x : Atom) : applySwap ⟨a, b⟩ x = applySwap ⟨b,
   unfold applySwap
   split <;> split <;> simp_all
 
--- ==========================================
--- Section 2: Nominal terms
--- ==========================================
+/-! ## Nominal terms -/
 
+/-- Nominal terms: atoms, variables, applications, abstractions and a unit. -/
 inductive NomTerm where
   | atom : Atom → NomTerm
   | var  : Nat → NomTerm
@@ -101,6 +106,7 @@ inductive NomTerm where
   | unit : NomTerm
 deriving DecidableEq, Repr
 
+/-- Apply a permutation to every atom of a term. -/
 def permTerm (pi : Perm) : NomTerm → NomTerm
   | NomTerm.atom a   => NomTerm.atom (applyPerm pi a)
   | NomTerm.var n    => NomTerm.var n
@@ -148,10 +154,9 @@ theorem permTerm_swap_swap (a b : Atom) (t : NomTerm) :
   show applySwap ⟨a, b⟩ (applySwap ⟨b, a⟩ x) = x
   rw [applySwap_comm b a, applySwap_invol]
 
--- ==========================================
--- Section 3: Depth and size
--- ==========================================
+/-! ## Depth and size -/
 
+/-- The depth of a term. -/
 def depth : NomTerm → Nat
   | NomTerm.atom _   => 0
   | NomTerm.var _    => 0
@@ -159,6 +164,7 @@ def depth : NomTerm → Nat
   | NomTerm.abs _ t  => 1 + depth t
   | NomTerm.unit     => 0
 
+/-- The number of nodes of a term. -/
 def termSize : NomTerm → Nat
   | NomTerm.atom _   => 1
   | NomTerm.var _    => 1
@@ -184,10 +190,9 @@ theorem size_perm (pi : Perm) (t : NomTerm) :
   | abs _ t ih => simp [permTerm, termSize, ih]
   | unit => rfl
 
--- ==========================================
--- Section 4: Free atoms and freshness
--- ==========================================
+/-! ## Free atoms and freshness -/
 
+/-- The atoms that are not bound in a term. -/
 def freeAtoms : NomTerm → List Atom
   | NomTerm.atom a   => [a]
   | NomTerm.var _    => []
@@ -195,6 +200,7 @@ def freeAtoms : NomTerm → List Atom
   | NomTerm.abs a t  => (freeAtoms t).filter (· != a)
   | NomTerm.unit     => []
 
+/-- An atom is fresh for a term if it is not free in it. -/
 def isFresh (a : Atom) (t : NomTerm) : Prop :=
   a ∉ freeAtoms t
 
@@ -255,9 +261,7 @@ theorem isFresh_perm (pi : Perm) (a : Atom) (t : NomTerm) :
   obtain ⟨x, hx, he⟩ := List.mem_map.mp h
   exact applyPerm_injective pi he ▸ hx
 
--- ==========================================
--- Section 5: Alpha-equivalence
--- ==========================================
+/-! ## Alpha-equivalence -/
 
 /-- Alpha-equivalence. Abstractions of different names `a` and `b` are related
 if `a` is fresh for the body under `b` and the bodies agree after swapping the
@@ -470,9 +474,7 @@ theorem not_alphaEq_swap_free {a b : Atom} (h : a ≠ b) :
   | abs _ _ => exact h rfl
   | absDiff _ hf _ => exact hf (by simp [freeAtoms])
 
--- ==========================================
--- Section 6: Replacing names
--- ==========================================
+/-! ## Replacing names -/
 
 /-- Replaces the free atom `a` by `b`. Binders are not renamed, so `b` can be
 captured. -/
@@ -519,10 +521,9 @@ theorem substAtom_capture {a b c : Atom} (hab : a ≠ b) (hac : a ≠ c) (hbc : 
     | abs _ _ => exact hbc rfl
     | absDiff _ hf _ => exact hf (by simp [freeAtoms])
 
--- ==========================================
--- Section 7: Contexts
--- ==========================================
+/-! ## Contexts -/
 
+/-- Terms with one hole. -/
 inductive NomCtx where
   | hole  : NomCtx
   | appL  : NomCtx → NomTerm → NomCtx
@@ -530,12 +531,14 @@ inductive NomCtx where
   | absC  : Atom → NomCtx → NomCtx
 deriving DecidableEq
 
+/-- Put a term in the hole. -/
 def plug : NomCtx → NomTerm → NomTerm
   | NomCtx.hole,      t => t
   | NomCtx.appL c u,  t => NomTerm.app (plug c t) u
   | NomCtx.appR u c,  t => NomTerm.app u (plug c t)
   | NomCtx.absC a c,  t => NomTerm.abs a (plug c t)
 
+/-- Put a context in the hole of another. -/
 def composeCtx : NomCtx → NomCtx → NomCtx
   | NomCtx.hole,     c2 => c2
   | NomCtx.appL c u, c2 => NomCtx.appL (composeCtx c c2) u
@@ -555,6 +558,7 @@ def plugComposePath (c1 c2 : NomCtx) (t : NomTerm) :
     Path (plug (composeCtx c1 c2) t) (plug c1 (plug c2 t)) :=
   Path.mk [] (plug_compose c1 c2 t)
 
+/-- Apply a permutation to every atom of a context. -/
 def permCtx (pi : Perm) : NomCtx → NomCtx
   | NomCtx.hole     => NomCtx.hole
   | NomCtx.appL c u => NomCtx.appL (permCtx pi c) (permTerm pi u)

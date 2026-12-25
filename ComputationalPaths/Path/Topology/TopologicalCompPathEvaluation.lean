@@ -31,6 +31,7 @@ variable {A : Type u} [TopologicalSpace A]
   {Step : Type v} [TopologicalSpace Step]
   (S : ContinuousGeometricStepSystem A Step)
 
+/-- The bundled paths of a step system. -/
 abbrev TotalPath := TotalOpenGeometricCompPath A Step S
 
 /-- The endpoint map of the total computational-path space. -/
@@ -117,6 +118,7 @@ theorem endpoint_totalRefl (a : A) :
 
 /-! ## A compact phase-four certificate -/
 
+/-- The ends and the two evaluation maps are continuous. -/
 structure TopologicalCompPathEvaluationCertificate where
   endpoint_continuous :
     Continuous (endpoint S : TotalPath S → A × A)
@@ -143,6 +145,7 @@ theorem topologicalCompPathEvaluationCertificate :
   identity_endpoint := endpoint_totalRefl S
 
 /-! A direct multi-step computational witness remains visible at this phase. -/
+/-- Two reflexive computational paths at the start of `p`, composed. -/
 noncomputable def endpointLoopCertificate (p : TotalPath S) :
     ComputationalPaths.Path p.src p.src :=
   ComputationalPaths.Path.trans

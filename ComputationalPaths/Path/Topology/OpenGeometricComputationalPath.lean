@@ -152,6 +152,7 @@ calculus without pretending that an endpoint-changing trace is an equality
 proof in `ComputationalPaths.Path a b`.
 -/
 
+/-- The length of a composite trace is the sum of the lengths. -/
 noncomputable def traceLengthTransPath {a b c : A}
     (p : GeometricTrace S a b) (q : GeometricTrace S b c) :
     ComputationalPaths.Path
@@ -161,6 +162,7 @@ noncomputable def traceLengthTransPath {a b c : A}
     (traceLength p + traceLength q)
   exact ComputationalPaths.Path.refl _
 
+/-- The inverse of a trace has the same length. -/
 noncomputable def traceLengthSymmPath {a b : A}
     (p : GeometricTrace S a b) :
     ComputationalPaths.Path
@@ -168,6 +170,7 @@ noncomputable def traceLengthSymmPath {a b : A}
   change ComputationalPaths.Path (traceLength p) (traceLength p)
   exact ComputationalPaths.Path.refl _
 
+/-- Rebracketing a trace keeps its length. -/
 noncomputable def traceLengthReassociationPath {a b c d : A}
     (p : GeometricTrace S a b) (q : GeometricTrace S b c)
     (r : GeometricTrace S c d) :
@@ -357,6 +360,7 @@ structure OpenGeometricPathCertificate {A : Type u} [TopologicalSpace A]
         (GeometricTrace.traceLength p +
           (GeometricTrace.traceLength q + GeometricTrace.traceLength r))
 
+/-- The certificate, for every step system. -/
 noncomputable def openGeometricPathCertificate
     {A : Type u} [TopologicalSpace A] {Step : Type v}
     (S : GeometricStepSystem A Step) : OpenGeometricPathCertificate S where

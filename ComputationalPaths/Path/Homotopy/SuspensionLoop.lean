@@ -133,14 +133,17 @@ noncomputable def Suspension (X : Type u) : Type u :=
 
 namespace Suspension
 
+/-- The north pole of the suspension. -/
 noncomputable def north : Suspension X :=
   CompPath.Pushout.inl (A := PUnit') (B := PUnit') (C := X)
     (f := fun _ => PUnit'.unit) (g := fun _ => PUnit'.unit) PUnit'.unit
 
+/-- The south pole of the suspension. -/
 noncomputable def south : Suspension X :=
   CompPath.Pushout.inr (A := PUnit') (B := PUnit') (C := X)
     (f := fun _ => PUnit'.unit) (g := fun _ => PUnit'.unit) PUnit'.unit
 
+/-- The path from the north pole to the south pole at a point of `X`. -/
 noncomputable def merid (x : X) : Path (north (X := X)) (south (X := X)) :=
   CompPath.Pushout.glue (A := PUnit') (B := PUnit') (C := X)
     (f := fun _ => PUnit'.unit) (g := fun _ => PUnit'.unit) x

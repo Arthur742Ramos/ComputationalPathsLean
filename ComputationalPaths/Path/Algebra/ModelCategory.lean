@@ -45,9 +45,7 @@ open ComputationalPaths.Path.Homotopy.NerveRealization (SmallCatData SmallFuncto
 
 universe u v
 
--- ============================================================================
--- § 1. Retracts and isomorphisms
--- ============================================================================
+/-! ## Retracts and isomorphisms -/
 
 /-- `f` is a retract of `g`. -/
 def IsRetract (C : SmallCatData.{u}) {a b x y : C.Obj} (f : C.Hom a b) (g : C.Hom x y) : Prop :=
@@ -59,9 +57,7 @@ def IsRetract (C : SmallCatData.{u}) {a b x y : C.Obj} (f : C.Hom a b) (g : C.Ho
 def IsIso (C : SmallCatData.{u}) {a b : C.Obj} (f : C.Hom a b) : Prop :=
   ∃ g : C.Hom b a, C.comp f g = C.id a ∧ C.comp g f = C.id b
 
--- ============================================================================
--- § 2. Lifting property
--- ============================================================================
+/-! ## Lifting property -/
 
 /-- i has the left lifting property against p: every commuting square has a filler. -/
 def LiftsAgainst (C : SmallCatData.{u}) {a b x y : C.Obj} (i : C.Hom a b) (p : C.Hom x y) :
@@ -69,9 +65,7 @@ def LiftsAgainst (C : SmallCatData.{u}) {a b x y : C.Obj} (i : C.Hom a b) (p : C
   ∀ (top : C.Hom a x) (bottom : C.Hom b y), C.comp top p = C.comp i bottom →
     ∃ h : C.Hom b x, C.comp i h = top ∧ C.comp h p = bottom
 
--- ============================================================================
--- § 3. Model category data
--- ============================================================================
+/-! ## Model category data -/
 
 /-- A model structure on a small category: three classes of morphisms with two-of-three, closure
 under retracts, lifting and factorization.  Finite limits and colimits are not part of the
@@ -111,9 +105,11 @@ structure ModelCat where
     ∃ (m : cat.Obj) (i : cat.Hom a m) (q : cat.Hom m b),
       isCof i ∧ isWeq i ∧ isFib q ∧ cat.comp i q = f
 
+/-- A trivial fibration: a fibration that is a weak equivalence. -/
 def ModelCat.isTrivFib (mc : ModelCat.{u}) {a b : mc.cat.Obj} (f : mc.cat.Hom a b) : Prop :=
   mc.isFib f ∧ mc.isWeq f
 
+/-- A trivial cofibration: a cofibration that is a weak equivalence. -/
 def ModelCat.isTrivCof (mc : ModelCat.{u}) {a b : mc.cat.Obj} (f : mc.cat.Hom a b) : Prop :=
   mc.isCof f ∧ mc.isWeq f
 
@@ -196,9 +192,7 @@ theorem arrow_not_all :
   obtain ⟨a, b, f, hf⟩ := key _ hC
   exact hf (isIso_of_trivCof_fib mc f ⟨(h f).2.2, (h f).1⟩ (h f).2.1)
 
--- ============================================================================
--- § 4. Two-of-three property
--- ============================================================================
+/-! ## Two-of-three property -/
 
 /-- Two composable maps and their composite.  By two-of-three, if two of the three are weak
 equivalences, then so is the third. -/
@@ -223,9 +217,7 @@ theorem two_of_three_zero_g {mc : ModelCat.{u}} (tot : TwoOfThree mc)
   rw [tot.compose_eq]
   exact propext ⟨mc.weq_cancel_right _ _ hg, fun hf => mc.weq_comp _ _ hf hg⟩
 
--- ============================================================================
--- § 5. Retract argument
--- ============================================================================
+/-! ## Retract argument -/
 
 /-- If `p = i q` and `i` lifts against `p`, then `p` is a retract of `q`. -/
 theorem isRetract_of_lifts {C : SmallCatData.{u}} {a b m : C.Obj} {p : C.Hom a b}
@@ -271,9 +263,7 @@ theorem iso_mem (mc : ModelCat.{u}) {a b : mc.cat.Obj} (f : mc.cat.Hom a b)
   exact mc.cof_retract f i ⟨mc.cat.id a, mc.cat.id a, r, q, mc.cat.id_comp _, h2,
     h1.trans (mc.cat.id_comp i).symm, hc.trans (mc.cat.id_comp f).symm⟩ hi
 
--- ============================================================================
--- § 6. Cylinder objects and homotopy
--- ============================================================================
+/-! ## Cylinder objects and homotopy -/
 
 /-- Cylinder object: two maps into it that have the same weak equivalence as a common retraction.
 That the two maps form a cofibration out of the coproduct isn't asked for. -/
@@ -348,9 +338,7 @@ theorem HomotopyRel.weq_iff {mc : ModelCat.{u}} (hr : HomotopyRel mc) :
   exact ⟨fun h => mc.weq_comp _ _ h1 (mc.weq_cancel_left _ _ h0 h),
     fun h => mc.weq_comp _ _ h0 (mc.weq_cancel_left _ _ h1 h)⟩
 
--- ============================================================================
--- § 7. Quillen adjunction
--- ============================================================================
+/-! ## Quillen adjunction -/
 
 /-- A Quillen pair between model categories: a functor `left` that preserves cofibrations and
 trivial cofibrations, a functor `right`, and an adjunction given by natural bijections of
@@ -449,9 +437,7 @@ noncomputable def quillen_adj_zero_path (a : mc.cat.Obj) :
 
 end QuillenPaths
 
--- ============================================================================
--- § 8. Derived functors
--- ============================================================================
+/-! ## Derived functors -/
 
 /-- An object is cofibrant if maps out of it lift along trivial fibrations.  If there is an
 initial object, this says that the map from it is a cofibration, by the dual of
@@ -532,9 +518,7 @@ theorem swap_not_derived
   rw [h0, h1] at h
   exact absurd h (by decide)
 
--- ============================================================================
--- § 9. Cofibrant generation
--- ============================================================================
+/-! ## Cofibrant generation -/
 
 /-- A model category is cofibrantly generated by two families of maps: the trivial fibrations are
 the maps against which the first family lifts, and the fibrations those against which the
@@ -553,9 +537,7 @@ structure CofibrantlyGenerated (mc : ModelCat.{u}) where
   fib_iff : ∀ {x y} (p : mc.cat.Hom x y),
     mc.isFib p ↔ ∀ j, LiftsAgainst mc.cat (genTrivCof j) p
 
--- ============================================================================
--- § 10. Path objects
--- ============================================================================
+/-! ## Path objects -/
 
 /-- Path object (dual to cylinder): two maps out of it with a weak equivalence as common
 section.  That the two maps form a fibration into the product isn't asked for. -/

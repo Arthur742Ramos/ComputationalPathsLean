@@ -25,6 +25,7 @@ variable {A : Type u} [TopologicalSpace A] {Step : Type v} [TopologicalSpace Ste
   {S : ContinuousGeometricStepSystem A Step} {T : ContinuousGeometricStepSystem A Step'}
   {P : ScopedGeometricRewritePresentation S} {Q : ScopedGeometricRewritePresentation T}
 
+/-- Apply an interpretation of words to a bundled path. -/
 noncomputable def mapRaw (M : ScopedWordInterpretation P Q)
     (p : ScopedRawPath (S := S)) : ScopedRawPath (S := T) :=
   ⟨p.src, p.tgt, EqualSlotTopology.canonicalSection (M.substitution.mapTrace p.trace)⟩
@@ -65,6 +66,7 @@ theorem continuous_flatSensitive_mapRaw (M : ScopedWordInterpretation P Q)
     EqualSlotTopology.canonicalSection, EqualSlotTopology.totalObservation] using
     hword.prodMk (hs.prodMk (ht.prodMk (hlength.prodMk (hmap.prodMk hmap))))
 
+/-- The induced map on classes of bundled paths. -/
 noncomputable def globalQuotientMap (M : ScopedWordInterpretation P Q) : ScopedClass P → ScopedClass Q :=
   Quotient.map M.mapRaw (fun _ _ h => M.mapRaw_equivalent h)
 
@@ -124,6 +126,7 @@ noncomputable def flatSensitiveGlobalHomeomorph
     continuous_toFun := M.continuous_flatSensitive_globalQuotientMap hM
     continuous_invFun := N.continuous_flatSensitive_globalQuotientMap hN }
 
+/-- Apply an interpretation of words to a composable pair. -/
 noncomputable def mapRawPair (M : ScopedWordInterpretation P Q)
     (p : LiteralWord.WordPair.Raw (S := S)) : LiteralWord.WordPair.Raw (S := T) :=
   ⟨(M.mapRaw p.1.1, M.mapRaw p.1.2), p.2⟩
@@ -142,6 +145,7 @@ theorem continuous_flatSensitive_mapRawPair (M : ScopedWordInterpretation P Q)
   exact (h.comp (continuous_fst.comp continuous_subtype_val)).prodMk
     (h.comp (continuous_snd.comp continuous_subtype_val))
 
+/-- The induced map on classes of composable pairs. -/
 noncomputable def finalPairMap (M : ScopedWordInterpretation P Q) :
     Quotient (LiteralWord.WordPair.rawSetoid P) → Quotient (LiteralWord.WordPair.rawSetoid Q) :=
   Quotient.map M.mapRawPair (fun _ _ h => ⟨M.mapRaw_equivalent h.1, M.mapRaw_equivalent h.2⟩)
@@ -151,6 +155,7 @@ noncomputable def finalLeft (P : ScopedGeometricRewritePresentation S) :
     Quotient (LiteralWord.WordPair.rawSetoid P) → ScopedClass P :=
   Quotient.lift (fun p => scopedQuotientMk P p.1.1) (fun _ _ h => Quotient.sound h.1)
 
+/-- The second class of a class of composable pairs. -/
 noncomputable def finalRight (P : ScopedGeometricRewritePresentation S) :
     Quotient (LiteralWord.WordPair.rawSetoid P) → ScopedClass P :=
   Quotient.lift (fun p => scopedQuotientMk P p.1.2) (fun _ _ h => Quotient.sound h.2)

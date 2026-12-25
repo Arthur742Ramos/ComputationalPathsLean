@@ -34,10 +34,12 @@ structure NormalizedContractibleOperad where
 
 namespace NormalizedContractibleOperad
 
+/-- The monad of an operad. -/
 noncomputable def monad (P : NormalizedContractibleOperad.{u}) : CategoryTheory.Monad GlobularSet.{u} :=
   letI := P.monoid
   P.collection.operadMonad
 
+/-- The map from the monad of an operad to the pasting monad, given by arities. -/
 noncomputable def arityMonadHom (P : NormalizedContractibleOperad.{u}) :
     CategoryTheory.MonadHom P.monad Pasting.pastingMonad :=
   letI := P.monoid
@@ -175,12 +177,14 @@ theorem cancelLeft_operadic_boundary {A : Type u} {a b : A} (p : Path a b) :
   rw [NativeOperadic.compose_paths, identity_objects]
   exact ⟨rfl, rfl⟩
 
+/-- The operad of evaluation operations on the native tower of `A`, with its contraction. -/
 noncomputable def operad (A : Type u) : NormalizedContractibleOperad.{u + 1} where
   collection := NativeOperadic.collection A
   monoid := Endomorphism.operad (NativeTower.globular A)
   contraction := Endomorphism.nativeContraction A
   objectUnique := inferInstanceAs (Unique PUnit)
 
+/-- The weak omega-category of `A`: the operad `operad A` acting on the native tower. -/
 noncomputable def category (A : Type u) : GlobularWeakCategory.{u + 1} where
   operad := operad A
   algebra := Endomorphism.algebra (NativeTower.globular A)
@@ -237,9 +241,11 @@ noncomputable def pathComponentsEquiv {A : Type u} (a b : A) :
   left_inv p := Quotient.inductionOn p (fun _ => Quotient.sound (QuotientPathInduction.rweq_total _ _))
   right_inv _ := Subsingleton.elim _ _
 
+/-- The loops at a cell, one dimension up. -/
 def LoopCell {A : Type u} (n : Nat) (a : NativeTower.Cell A n) :=
   { p : NativeTower.Cell A (n + 1) // NativeTower.source p = a ∧ NativeTower.target p = a }
 
+/-- Two loops are related if a cell of the next dimension joins them. -/
 def LoopRelated {A : Type u} {n : Nat} {a : NativeTower.Cell A n} (p q : LoopCell n a) : Prop :=
   ∃ h : NativeTower.Cell A (n + 2), NativeTower.source h = p.val ∧ NativeTower.target h = q.val
 
@@ -248,6 +254,7 @@ theorem loopRelated_total {A : Type u} {n : Nat} {a : NativeTower.Cell A n} (p q
   ⟨NativeTower.fillPositive p.val q.val (p.property.1.trans q.property.1.symm)
     (p.property.2.trans q.property.2.symm), NativeTower.fillPositive_boundary _ _ _ _⟩
 
+/-- The relation `LoopRelated`, as a setoid. -/
 def loopSetoid {A : Type u} (n : Nat) (a : NativeTower.Cell A n) : Setoid (LoopCell n a) where
   r := LoopRelated
   iseqv := ⟨fun p => loopRelated_total p p, fun {_ _} _ => loopRelated_total _ _,

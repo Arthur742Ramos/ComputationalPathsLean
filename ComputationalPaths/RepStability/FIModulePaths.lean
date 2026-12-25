@@ -144,6 +144,7 @@ noncomputable def comp_assoc_path {n m k l : Nat}
     Path (comp (comp f g) h) (comp f (comp g h)) :=
   Path.stepChain (comp_assoc f g h)
 
+/-- The path `comp_assoc_path`, composed with the reflexive path, reduces to itself. -/
 noncomputable def comp_assoc_path_rweq {n m k l : Nat}
     (f : FIHom n m) (g : FIHom m k) (h : FIHom k l) :
     RwEq
@@ -214,6 +215,7 @@ noncomputable def actionId_step (n : Nat) (x : V n) :
       (F.actionIdPath n x) :=
   Path.Step.trans_refl_right (F.actionIdPath n x)
 
+/-- The path `actionIdPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def actionId_rweq (n : Nat) (x : V n) :
     RwEq
       (Path.trans (F.actionIdPath n x) (Path.refl x))
@@ -227,6 +229,8 @@ noncomputable def stabilizationNaturality_step {n m : Nat} (f : FIHom n m) (x : 
       (F.stabilizationNaturalityPath f x) :=
   Path.Step.trans_refl_left (F.stabilizationNaturalityPath f x)
 
+/-- The reflexive path, composed with `stabilizationNaturalityPath`, reduces to
+`stabilizationNaturalityPath`. -/
 noncomputable def stabilizationNaturality_rweq {n m : Nat} (f : FIHom n m) (x : V n) :
     RwEq
       (Path.trans (Path.refl (F.stabilize m (F.action f x))) (F.stabilizationNaturalityPath f x))
@@ -241,6 +245,7 @@ noncomputable def eventualStability_step (n : Nat) (hn : F.stableRange ≤ n) (x
       (F.eventualStabilityPath n hn x y h) :=
   Path.Step.trans_refl_right (F.eventualStabilityPath n hn x y h)
 
+/-- The path `eventualStabilityPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def eventualStability_rweq (n : Nat) (hn : F.stableRange ≤ n) (x y : V n)
     (h : Path (F.stabilize n x) (F.stabilize n y)) :
     RwEq
@@ -255,6 +260,8 @@ noncomputable def eventualStability_twoStepPath (n : Nat) (hn : F.stableRange �
   F.eventualStabilityPath n hn x y
     (F.eventualStabilityPath (n + 1) (Nat.le_trans hn (Nat.le_succ n)) _ _ h)
 
+/-- The path `eventualStability_twoStepPath`, composed with the reflexive path, reduces to itself.
+-/
 noncomputable def eventualStability_twoStep_rweq (n : Nat) (hn : F.stableRange ≤ n) (x y : V n)
     (h : Path (F.stabilize (n + 1) (F.stabilize n x)) (F.stabilize (n + 1) (F.stabilize n y))) :
     RwEq
@@ -262,6 +269,7 @@ noncomputable def eventualStability_twoStep_rweq (n : Nat) (hn : F.stableRange �
       (F.eventualStability_twoStepPath n hn x y h) :=
   rweq_cmpA_refl_right (F.eventualStability_twoStepPath n hn x y h)
 
+/-- The inverse of `eventualStability_twoStepPath`, composed with it, is trivial. -/
 noncomputable def eventualStability_twoStep_cancel_rweq (n : Nat) (hn : F.stableRange ≤ n)
     (x y : V n)
     (h : Path (F.stabilize (n + 1) (F.stabilize n x)) (F.stabilize (n + 1) (F.stabilize n y))) :
@@ -280,6 +288,7 @@ noncomputable def stabilizationIdBridgePath (n : Nat) (x : V n) :
     (Path.congrArg (F.stabilize n) (F.actionIdPath n x))
     (Path.symm (F.actionIdPath (n + 1) (F.stabilize n x)))
 
+/-- The inverse of `stabilizationIdBridgePath`, composed with it, is trivial. -/
 noncomputable def stabilizationIdBridge_cancel_rweq (n : Nat) (x : V n) :
     RwEq
       (Path.trans
@@ -288,6 +297,7 @@ noncomputable def stabilizationIdBridge_cancel_rweq (n : Nat) (x : V n) :
       (Path.refl (F.action (FIHom.id (n + 1)) (F.stabilize n x))) :=
   rweq_cmpA_inv_left (F.stabilizationIdBridgePath n x)
 
+/-- The inverse of `actionCompPath`, composed with it, is trivial. -/
 noncomputable def actionComposite_cancel_rweq {n m k : Nat}
     (f : FIHom n m) (g : FIHom m k) (x : V n) :
     RwEq

@@ -88,6 +88,7 @@ structure Terminal (C : Cat.{u,v}) where
   bang : (A : C.Obj) → C.Hom A one
   unique : ∀ {A : C.Obj} (f : C.Hom A one), f = bang A
 
+/-- A morphism to the terminal object is the canonical one. -/
 noncomputable def terminal_unique_path (T : Terminal C) {A : C.Obj} (f : C.Hom A T.one) :
     Path f (T.bang A) :=
   eq_chain (T.unique f)
@@ -96,6 +97,7 @@ theorem terminal_unique_path_toEq (T : Terminal C) {A : C.Obj} (f : C.Hom A T.on
     (terminal_unique_path T f).toEq = T.unique f := by
   simp
 
+/-- Any two morphisms to the terminal object are connected by a path. -/
 noncomputable def terminal_morphisms_equal (T : Terminal C) {A : C.Obj}
     (f g : C.Hom A T.one) : Path f g :=
   Path.trans (terminal_unique_path T f) (Path.symm (terminal_unique_path T g))
@@ -209,6 +211,7 @@ theorem SubobjectClassifier.pullback_condition (Ω : SubobjectClassifier C T)
     C.comp (T.bang A) Ω.true_arrow = C.comp m (Ω.chi m hm) :=
   (Ω.isPullback m hm).comm.symm
 
+/-- The square that classifies a subobject commutes. -/
 noncomputable def subobj_pullback_path (Ω : SubobjectClassifier C T)
     {A B : C.Obj} (m : C.Hom A B) (hm : IsMono m) :
     Path (C.comp (T.bang A) Ω.true_arrow) (C.comp m (Ω.chi m hm)) :=
@@ -476,14 +479,17 @@ theorem imp_true_true : L.imp_ Ω.true_arrow Ω.true_arrow = Ω.true_arrow := by
 
 end InternalLogic
 
+/-- `true ∧ true` is `true`. -/
 noncomputable def and_idempotent_path (L : InternalLogic C T Ω) :
     Path (L.and_ Ω.true_arrow Ω.true_arrow) Ω.true_arrow :=
   eq_chain L.and_idempotent
 
+/-- `true ∨ true` is `true`. -/
 noncomputable def or_absorb_true_path (L : InternalLogic C T Ω) :
     Path (L.or_ Ω.true_arrow Ω.true_arrow) Ω.true_arrow :=
   eq_chain L.or_absorb_true
 
+/-- `true ⇒ true` is `true`. -/
 noncomputable def imp_true_true_path (L : InternalLogic C T Ω) :
     Path (L.imp_ Ω.true_arrow Ω.true_arrow) Ω.true_arrow :=
   eq_chain L.imp_true_true
@@ -571,6 +577,7 @@ theorem singleton_mem (P : PowerObject C T Ω) (A : C.Obj) :
 
 end PowerObject
 
+/-- Evaluating the transpose of `φ` gives `φ`. -/
 noncomputable def eval_transpose_path {A B : C.Obj} (φ : C.Hom (P.products.prod B A) Ω.Ω) :
     Path (C.comp (P.products.map (P.transpose φ) (C.id A)) (P.eval A)) φ :=
   eq_chain (P.eval_transpose φ)
@@ -670,6 +677,7 @@ noncomputable def mb_formula_interp_path (φ : MB.Formula) :
     Path (MB.interpFormula φ) (MB.interpFormula φ) :=
   Path.refl (MB.interpFormula φ)
 
+/-- The formula `true` is interpreted as the arrow `true`. -/
 noncomputable def mb_true_interp_path :
     Path (MB.interpFormula MB.trueFormula) Ω.true_arrow :=
   eq_chain MB.true_interp
@@ -832,18 +840,22 @@ theorem distribute (a b c : HA.carrier) :
 
 end HeytingAlgebra
 
+/-- Meet is commutative. -/
 noncomputable def heyting_meet_comm_path (HA : HeytingAlgebra) (a b : HA.carrier) :
     Path (HA.meet_ a b) (HA.meet_ b a) :=
   eq_chain (HA.meet_comm a b)
 
+/-- Join is commutative. -/
 noncomputable def heyting_join_comm_path (HA : HeytingAlgebra) (a b : HA.carrier) :
     Path (HA.join_ a b) (HA.join_ b a) :=
   eq_chain (HA.join_comm a b)
 
+/-- The top element is a unit for meet. -/
 noncomputable def heyting_meet_top_path (HA : HeytingAlgebra) (a : HA.carrier) :
     Path (HA.meet_ a HA.top_) a :=
   eq_chain (HA.meet_top a)
 
+/-- The bottom element is a unit for join. -/
 noncomputable def heyting_join_bot_path (HA : HeytingAlgebra) (a : HA.carrier) :
     Path (HA.join_ a HA.bot_) a :=
   eq_chain (HA.join_bot a)
@@ -1477,19 +1489,23 @@ def LogicalFunctor.id (E : Cat.{u,v}) (TE : Terminal E) (ΩE : SubobjectClassifi
 variable {E F : Cat.{u,v}} {TE : Terminal E} {TF : Terminal F}
          {ΩE : SubobjectClassifier E TE} {ΩF : SubobjectClassifier F TF}
 
+/-- A logical functor preserves identities. -/
 noncomputable def logical_preserves_id_path (LF : LogicalFunctor E F TE TF ΩE ΩF) (A : E.Obj) :
     Path (LF.mapHom (E.id A)) (F.id (LF.mapObj A)) :=
   eq_chain (LF.preserves_id A)
 
+/-- A logical functor preserves composition. -/
 noncomputable def logical_preserves_comp_path (LF : LogicalFunctor E F TE TF ΩE ΩF)
     {A B D : E.Obj} (f : E.Hom A B) (g : E.Hom B D) :
     Path (LF.mapHom (E.comp f g)) (F.comp (LF.mapHom f) (LF.mapHom g)) :=
   eq_chain (LF.preserves_comp f g)
 
+/-- A logical functor preserves the terminal object. -/
 noncomputable def logical_preserves_terminal_path (LF : LogicalFunctor E F TE TF ΩE ΩF) :
     Path (LF.mapObj TE.one) TF.one :=
   eq_chain LF.preserves_terminal
 
+/-- A logical functor preserves the subobject classifier. -/
 noncomputable def logical_preserves_omega_path (LF : LogicalFunctor E F TE TF ΩE ΩF) :
     Path (LF.mapObj ΩE.Ω) ΩF.Ω :=
   eq_chain LF.preserves_omega

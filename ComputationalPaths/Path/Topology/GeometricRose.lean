@@ -29,9 +29,12 @@ open ConcreteCircleWinding
 
 noncomputable section
 
+/-- The circle. -/
 abbrev Circle := TopologicalCircle
+/-- Two disjoint circles. -/
 abbrev Raw := Circle ⊕ Circle
 
+/-- The base points of the two circles. -/
 def rawBase : Raw → Prop := Sum.elim (· = 0) (· = 0)
 
 /-- The only cross-component identification is the pair of basepoints. -/
@@ -51,15 +54,20 @@ def gluedSetoid : Setoid Raw where
         · exact Or.inr ⟨hp, hq⟩
         · exact Or.inr ⟨hp, hr⟩
 
+/-- The rose: two circles with their base points identified. -/
 abbrev Rose := Quotient gluedSetoid
 
+/-- The quotient map to the rose. -/
 def project : Raw → Rose := Quotient.mk gluedSetoid
 
 theorem project_isQuotientMap : IsQuotientMap project := isQuotientMap_quotient_mk'
 theorem continuous_project : Continuous project := continuous_quotient_mk'
 
+/-- The left circle in the rose. -/
 def leftInclude (x : Circle) : Rose := project (.inl x)
+/-- The right circle in the rose. -/
 def rightInclude (x : Circle) : Rose := project (.inr x)
+/-- The point that the two circles share. -/
 def base : Rose := leftInclude 0
 
 theorem continuous_leftInclude : Continuous leftInclude := continuous_project.comp continuous_inl
@@ -87,7 +95,9 @@ instance : PathConnectedSpace Rose where
   nonempty := ⟨base⟩
   joined p q := (joined_base p).symm.trans (joined_base q)
 
+/-- Keep the left circle and send the right one to the base point. -/
 def leftRaw : Raw → Circle := Sum.elim id (fun _ => 0)
+/-- Keep the right circle and send the left one to the base point. -/
 def rightRaw : Raw → Circle := Sum.elim (fun _ => 0) id
 
 private theorem leftRaw_respects {p q : Raw} (h : gluedSetoid.r p q) : leftRaw p = leftRaw q := by
@@ -100,7 +110,9 @@ private theorem rightRaw_respects {p q : Raw} (h : gluedSetoid.r p q) : rightRaw
   · rfl
   · cases p <;> cases q <;> simp_all [rawBase, rightRaw]
 
+/-- The retraction of the rose onto the left circle. -/
 def leftRetract : Rose → Circle := Quotient.lift leftRaw (fun _ _ h => leftRaw_respects h)
+/-- The retraction of the rose onto the right circle. -/
 def rightRetract : Rose → Circle := Quotient.lift rightRaw (fun _ _ h => rightRaw_respects h)
 
 theorem continuous_leftRetract : Continuous leftRetract := by
@@ -158,6 +170,7 @@ theorem star_eq_images (U V : Set Circle) (hU : (0 : Circle) ∈ U) (hV : (0 : C
 /-- A concrete ambient geometric model: the two coordinate circles in a torus. -/
 abbrev Axes := {z : Circle × Circle // z.1 = 0 ∨ z.2 = 0}
 
+/-- The rose as the two axes in the product of two circles. -/
 def toAxes (r : Rose) : Axes :=
   ⟨(leftRetract r, rightRetract r), by
     induction r using Quotient.ind with
@@ -213,7 +226,9 @@ def axesHomeomorph : Rose ≃ₜ Axes :=
 
 instance : T2Space Rose := axesHomeomorph.symm.t2Space
 
+/-- The left circle without the base point. -/
 def leftPuncture : Set Rose := leftInclude '' {x : Circle | x ≠ 0}
+/-- The right circle without the base point. -/
 def rightPuncture : Set Rose := rightInclude '' {x : Circle | x ≠ 0}
 
 theorem leftPuncture_eq : leftPuncture = {r : Rose | leftRetract r ≠ 0} := by
@@ -264,8 +279,10 @@ theorem isOpen_rightPuncture : IsOpen rightPuncture := by
   rw [rightPuncture_eq]
   exact isOpen_compl_singleton.preimage continuous_rightRetract
 
+/-- The punctured circle is homeomorphic to the punctured left circle of the rose. -/
 def leftPuncturedHomeomorph : {x : Circle | x ≠ 0} ≃ₜ leftPuncture :=
   leftInclude_isEmbedding.homeomorphImage _
+/-- The punctured circle is homeomorphic to the punctured right circle of the rose. -/
 def rightPuncturedHomeomorph : {x : Circle | x ≠ 0} ≃ₜ rightPuncture :=
   rightInclude_isEmbedding.homeomorphImage _
 
@@ -276,9 +293,11 @@ def puncturedCircleHomeomorph : Set.Ioo (0 : ℝ) 1 ≃ₜ {x : Circle | x ≠ 0
     _root_.zero_add])).trans (e.toHomeomorphSourceTarget.trans
       (Homeomorph.setCongr (by ext x; simp [e, AddCircle.openPartialHomeomorphCoe])))
 
+/-- The punctured left circle is homeomorphic to an open interval. -/
 def leftIntervalChart : Set.Ioo (0 : ℝ) 1 ≃ₜ leftPuncture :=
   puncturedCircleHomeomorph.trans leftPuncturedHomeomorph
 
+/-- The punctured right circle is homeomorphic to an open interval. -/
 def rightIntervalChart : Set.Ioo (0 : ℝ) 1 ≃ₜ rightPuncture :=
   puncturedCircleHomeomorph.trans rightPuncturedHomeomorph
 

@@ -24,16 +24,16 @@ namespace UnificationDeep
 
 open ComputationalPaths
 
--- ============================================================
--- §1  Terms
--- ============================================================
+/-! ## Terms -/
 
+/-- First-order terms: variables, constants and applications. -/
 inductive Tm where
   | var   : Nat → Tm
   | const : String → Tm
   | app   : Tm → Tm → Tm
 deriving DecidableEq, Repr
 
+/-- The number of nodes of a term. -/
 def Tm.size : Tm → Nat
   | .var _    => 1
   | .const _  => 1
@@ -48,6 +48,7 @@ def Tm.occurs (x : Nat) : Tm → Bool
   | .const _  => false
   | .app l r  => l.occurs x || r.occurs x
 
+/-- Whether a term has no variables. -/
 def Tm.isGround : Tm → Bool
   | .var _    => false
   | .const _  => true
@@ -62,14 +63,15 @@ theorem Tm.ground_no_occurs (t : Tm) (x : Nat)
     simp [Tm.isGround, Bool.and_eq_true] at hg
     simp [Tm.occurs, ihl hg.1, ihr hg.2]
 
--- ============================================================
--- §2  Substitutions
--- ============================================================
+/-! ## Substitutions -/
 
+/-- Substitutions: a term for each variable. -/
 def Subst := Nat → Tm
 
+/-- The identity substitution. -/
 def Subst.id : Subst := Tm.var
 
+/-- Apply a substitution to a term. -/
 def applyS (σ : Subst) : Tm → Tm
   | .var n    => σ n
   | .const c  => .const c
@@ -154,20 +156,22 @@ theorem Subst.moreGeneral_trans {σ τ υ : Subst}
   rw [h₂ n, h₁ n]
   exact (applyS_comp ρ₂ ρ₁ (σ n)).toEq.symm
 
--- ============================================================
--- §3  Unification problems
--- ============================================================
+/-! ## Unification problems -/
 
+/-- An equation between two terms. -/
 structure UEq where
   lhs : Tm
   rhs : Tm
 deriving DecidableEq, Repr
 
+/-- A unification problem: a list of equations. -/
 abbrev UProblem := List UEq
 
+/-- A substitution solves an equation if it makes the two sides equal. -/
 def UEq.unifiedBy (e : UEq) (σ : Subst) : Prop :=
   applyS σ e.lhs = applyS σ e.rhs
 
+/-- A substitution solves a problem if it solves every equation. -/
 def UProblem.unifiedBy (P : UProblem) (σ : Subst) : Prop :=
   ∀ e, e ∈ P → e.unifiedBy σ
 
@@ -210,9 +214,7 @@ theorem solutionEquiv_append_left (pre : UProblem) {P Q : UProblem}
   intro σ
   rw [UProblem.unifiedBy_append, UProblem.unifiedBy_append, h σ]
 
--- ============================================================
--- §4  Martelli-Montanari rules
--- ============================================================
+/-! ## Martelli-Montanari rules -/
 
 /-- One rule application, at any position of the problem. -/
 inductive MMStep : UProblem → UProblem → Type where
@@ -231,6 +233,7 @@ inductive MMStep : UProblem → UProblem → Type where
              (pre.map (UEq.subst (Subst.single x t)) ++
                ⟨.var x, t⟩ :: post.map (UEq.subst (Subst.single x t)))
 
+/-- A sequence of rule applications. -/
 inductive MMPath : UProblem → UProblem → Prop where
   | refl (P : UProblem) : MMPath P P
   | step {P Q R : UProblem} : MMStep P Q → MMPath Q R → MMPath P R
@@ -244,9 +247,7 @@ theorem MMPath.trans {P Q R : UProblem}
 theorem MMPath.single {P Q : UProblem} (s : MMStep P Q) : MMPath P Q :=
   MMPath.step s (MMPath.refl _)
 
--- ============================================================
--- §5  The rules keep the unifiers
--- ============================================================
+/-! ## The rules keep the unifiers -/
 
 theorem delete_preserves (t : Tm) (rest : UProblem) (σ : Subst)
     (h : UProblem.unifiedBy (⟨t, t⟩ :: rest) σ) :
@@ -333,9 +334,7 @@ theorem MMPath.solutionEquiv {P Q : UProblem} (p : MMPath P Q) :
   | refl P => exact solutionEquiv_refl P
   | step s _ ih => exact solutionEquiv_trans s.solutionEquiv ih
 
--- ============================================================
--- §6  Solved form and most general unifiers
--- ============================================================
+/-! ## Solved form and most general unifiers -/
 
 /-- Solved form: the left sides are distinct variables, and none of these
 variables occurs on a right side. -/
@@ -413,9 +412,7 @@ theorem MMPath.mgu {P Q : UProblem} (p : MMPath P Q) (h : Q.Solved) :
   ⟨(p.solutionEquiv _).mpr (solvedSubst_mgu h).1,
     fun σ hσ => (solvedSubst_mgu h).2 σ ((p.solutionEquiv σ).mp hσ)⟩
 
--- ============================================================
--- §7  Failure
--- ============================================================
+/-! ## Failure -/
 
 /-- A constant and an application have no unifier. -/
 theorem const_app_no_unifier (c : String) (l r : Tm) (σ : Subst) :
@@ -462,9 +459,7 @@ theorem occurs_no_unifier (x : Nat) (t : Tm) (h : t.occurs x = true)
     · have := size_le_of_occurs σ x l h; omega
     · have := size_le_of_occurs σ x r h; omega
 
--- ============================================================
--- §8  Ground unification
--- ============================================================
+/-! ## Ground unification -/
 
 /-- Ground terms are unified by a substitution exactly when they are equal. -/
 theorem ground_unif_eq (s t : Tm)
@@ -472,10 +467,9 @@ theorem ground_unif_eq (s t : Tm)
     UEq.unifiedBy ⟨s, t⟩ σ ↔ s = t := by
   simp only [UEq.unifiedBy, (applyS_ground σ hs).toEq, (applyS_ground σ ht).toEq]
 
--- ============================================================
--- §9  Size measure
--- ============================================================
+/-! ## Size measure -/
 
+/-- The total number of nodes in a problem. -/
 def sizeSum : UProblem → Nat
   | []      => 0
   | e :: es => e.lhs.size + e.rhs.size + sizeSum es
@@ -485,9 +479,7 @@ theorem decompose_reduces_size (l₁ l₂ r₁ r₂ : Tm) (rest : UProblem) :
     sizeSum (⟨.app l₁ r₁, .app l₂ r₂⟩ :: rest) := by
   simp only [sizeSum, Tm.size]; omega
 
--- ============================================================
--- §10  Example
--- ============================================================
+/-! ## Example -/
 
 /-- `x₀ = x₁, x₁ = a` becomes solved by eliminating `x₁`, so
 `x₀ ↦ a, x₁ ↦ a` is a most general unifier. -/

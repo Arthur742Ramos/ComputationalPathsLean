@@ -29,13 +29,18 @@ open scoped Topology
 
 noncomputable section
 
+/-- The rose with its two generating loops. -/
 abbrev roseSystem := RoseReducedWords.system loopA loopB
+/-- The presentation of the rose: two generators and no relations. -/
 abbrev rosePresentation := RoseReducedWords.presentation loopA loopB
+/-- The group of traces on the two loops of the rose. -/
 abbrev RoseScopedGroup := RoseReducedWords.ScopedGroup loopA loopB
 
+/-- The loop of a signed letter. -/
 def signedLoop (s : SignedStep Label) : _root_.Path base base :=
   Sum.elim roseSystem.realize (fun i => (roseSystem.realize i).symm) s
 
+/-- The winding numbers of a loop around the two circles. -/
 def windingPair (p : _root_.Path base base) : ℤ × ℤ :=
   (windingPath (p.map continuous_leftRetract), windingPath (p.map continuous_rightRetract))
 
@@ -115,6 +120,7 @@ theorem flatObservable_discrete : @DiscreteTopology RoseScopedGroup flatObservab
 theorem flatSensitive_discrete : @DiscreteTopology RoseScopedGroup flatSensitiveTopology := by
   exact LiteralWord.discrete_traceSensitiveQuotient rosePresentation base base
 
+/-- The discrete topology on the free group. -/
 @[reducible] def discreteFreeGroupTopology : TopologicalSpace (FreeGroup Label) := ⊥
 
 /-- Continuity is derived from the proved discrete source and target topologies. -/
@@ -128,6 +134,8 @@ def flatObservableHomeomorph : @Homeomorph RoseScopedGroup (FreeGroup Label)
           continuous_toFun := continuous_of_discreteTopology
           continuous_invFun := continuous_of_discreteTopology }
 
+/-- The group of traces is homeomorphic to the discrete free group, for the trace-sensitive
+topology. -/
 def flatSensitiveHomeomorph : @Homeomorph RoseScopedGroup (FreeGroup Label)
     flatSensitiveTopology discreteFreeGroupTopology := by
   letI := flatSensitiveTopology

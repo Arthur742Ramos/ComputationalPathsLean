@@ -79,6 +79,7 @@ noncomputable def pullbackAssoc_step (U V W : Obj) :
       (S.pullbackAssocPath U V W) :=
   Path.Step.trans_refl_right (S.pullbackAssocPath U V W)
 
+/-- The path `pullbackAssocPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def pullbackAssoc_rweq (U V W : Obj) :
     RwEq
       (Path.trans (S.pullbackAssocPath U V W)
@@ -93,6 +94,7 @@ noncomputable def coverCompose_step (f g : Cover) :
       (S.coverComposePath f g) :=
   Path.Step.trans_refl_left (S.coverComposePath f g)
 
+/-- The reflexive path, composed with `coverComposePath`, reduces to `coverComposePath`. -/
 noncomputable def coverCompose_rweq (f g : Cover) :
     RwEq
       (Path.trans (Path.refl (S.source (S.composeCover f g))) (S.coverComposePath f g))
@@ -107,6 +109,7 @@ noncomputable def restrictionMap_step {U V : Obj} (p : Path U V) :
       (S.restrictionMap p) :=
   Path.Step.trans_refl_right (S.restrictionMap p)
 
+/-- The path `restrictionMap`, composed with the reflexive path, reduces to itself. -/
 noncomputable def restrictionMap_rweq {U V : Obj} (p : Path U V) :
     RwEq
       (Path.trans (S.restrictionMap p)
@@ -114,6 +117,7 @@ noncomputable def restrictionMap_rweq {U V : Obj} (p : Path U V) :
       (S.restrictionMap p) :=
   rweq_of_step (S.restrictionMap_step p)
 
+/-- The inverse of `restrictionPath`, composed with it, is trivial. -/
 noncomputable def restriction_cancel_rweq (U : Obj) :
     RwEq
       (Path.trans (Path.symm (S.restrictionPath U)) (S.restrictionPath U))

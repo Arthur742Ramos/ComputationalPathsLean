@@ -38,9 +38,7 @@ open Path
 
 universe u v w
 
--- ============================================================
--- §1  Path Functor Definition
--- ============================================================
+/-! ## Path Functor Definition -/
 
 /-- A path functor from `A` to `B`: an object map `obj` and a map on paths that
     preserves identities, composites and reversals `symm`.  The path map need not be
@@ -63,9 +61,7 @@ namespace PathFunctor
 
 variable {A : Type u} {B : Type v} {C : Type w}
 
--- ============================================================
--- §2  Canonical Construction from a Function
--- ============================================================
+/-! ## Canonical Construction from a Function -/
 
 /-- Every function `f : A → B` induces a path functor via `congrArg`. -/
 noncomputable def ofFun (f : A → B) : PathFunctor A B where
@@ -111,9 +107,7 @@ noncomputable def id : PathFunctor A A where
     (PathFunctor.id (A := A)).mapPath (Path.refl a) = Path.refl a := by
   simp [PathFunctor.id]
 
--- ============================================================
--- §3  Composition of Path Functors
--- ============================================================
+/-! ## Composition of Path Functors -/
 
 /-- Compose two path functors. -/
 noncomputable def comp (F : PathFunctor A B) (G : PathFunctor B C) : PathFunctor A C where
@@ -143,9 +137,7 @@ noncomputable def comp (F : PathFunctor A B) (G : PathFunctor B C) : PathFunctor
 @[simp] theorem comp_id_obj (F : PathFunctor A B) (a : A) :
     (comp F PathFunctor.id).obj a = F.obj a := rfl
 
--- ============================================================
--- §4  Functoriality of congrArg (the canonical path functor)
--- ============================================================
+/-! ## Functoriality of congrArg (the canonical path functor) -/
 
 /-- `congrArg` preserves reflexivity. -/
 theorem congrArg_refl (f : A → B) (a : A) :
@@ -180,9 +172,7 @@ theorem congrArg_comp' (f : B → C) (g : A → B) {a b : A} (p : Path a b) :
       Path.congrArg f (Path.congrArg g p) :=
   congrArg_comp f g p
 
--- ============================================================
--- §5  Free Path Category on a Graph
--- ============================================================
+/-! ## Free Path Category on a Graph -/
 
 /-- A directed graph: a type of vertices with a type of edges between them. -/
 structure Graph (V : Type u) where
@@ -237,9 +227,7 @@ noncomputable def length : {u v : V} → FreePath G u v → Nat
 
 end FreePath
 
--- ============================================================
--- §6  Universal Property of the Free Path Category
--- ============================================================
+/-! ## Universal Property of the Free Path Category -/
 
 /-- A graph homomorphism from `G` to the underlying graph of computational
     paths on `B`. -/
@@ -285,9 +273,7 @@ theorem FreePath.lift_unique {V : Type u} {G : Graph.{u, v} V} {B : Type w}
   | nil v => exact hnil v
   | cons e p ih => rw [hcons, ih]; rfl
 
--- ============================================================
--- §7  Additional Path Functor Theorems
--- ============================================================
+/-! ## Additional Path Functor Theorems -/
 
 /-- The equality given by a mapped path is the congruence of the original one.  Both are
     proofs of the same equation. -/

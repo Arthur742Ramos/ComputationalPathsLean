@@ -26,9 +26,7 @@ open Path
 
 universe u
 
--- ============================================================================
--- SECTION 1: Basic Clone Infrastructure
--- ============================================================================
+/-! ## Basic Clone Infrastructure -/
 
 /-- An n-ary operation on a type A -/
 noncomputable def NaryOp (A : Type u) (n : Nat) : Type u := (Fin n → A) → A
@@ -50,9 +48,7 @@ structure Clone (A : Type u) where
   closed_super : ∀ {m n : Nat} (f : NaryOp A m) (gs : Fin m → NaryOp A n),
     ops m f → (∀ i, ops n (gs i)) → ops n (superpose f gs)
 
--- ============================================================================
--- SECTION 2: Relations and Polymorphisms
--- ============================================================================
+/-! ## Relations and Polymorphisms -/
 
 /-- An m-ary relation on A -/
 noncomputable def NaryRel (A : Type u) (m : Nat) : Type u := (Fin m → A) → Prop
@@ -94,9 +90,7 @@ theorem pol_has_proj {A : Type u} (rels : (m : Nat) → NaryRel A m → Prop)
     (n : Nat) (i : Fin n) : PolSet rels n (proj n i) :=
   fun _ R _ => proj_preserves i R
 
--- ============================================================================
--- SECTION 3: Galois Connection Pol-Inv
--- ============================================================================
+/-! ## Galois Connection Pol-Inv -/
 
 /-- F ⊆ Pol(Inv(F)) -/
 theorem ops_subset_pol_inv {A : Type u} (ops : (n : Nat) → NaryOp A n → Prop)
@@ -136,9 +130,7 @@ theorem inv_pol_inv {A : Type u} (ops : (n : Nat) → NaryOp A n → Prop)
     InvSet (PolSet (InvSet ops)) m R :=
   fun _ _f hf => hf m R hR
 
--- ============================================================================
--- SECTION 4: The Medial Law
--- ============================================================================
+/-! ## The Medial Law -/
 
 /-- Commutative + associative implies medial law -/
 noncomputable def comm_assoc_medial {A : Type u} (f : A → A → A)
@@ -156,9 +148,7 @@ noncomputable def comm_assoc_medial {A : Type u} (f : A → A → A)
   let step7 := Path.symm (ha a c (f b d))
   Path.trans step1 (Path.trans step6 step7)
 
--- ============================================================================
--- SECTION 5: Maltsev Operations
--- ============================================================================
+/-! ## Maltsev Operations -/
 
 /-- A Maltsev operation -/
 structure MaltsevOp (A : Type u) where
@@ -166,9 +156,7 @@ structure MaltsevOp (A : Type u) where
   left_id : ∀ x y : A, Path (op x y y) x
   right_id : ∀ x y : A, Path (op y y x) x
 
--- ============================================================================
--- SECTION 6: Majority and Near-Unanimity
--- ============================================================================
+/-! ## Majority and Near-Unanimity -/
 
 /-- A majority operation -/
 structure MajorityOp (A : Type u) where
@@ -203,9 +191,7 @@ theorem proj_not_nu {k : Nat} (i : Fin k) : ¬ ∃ nu : NUOp Bool k, nu.op = pro
   rw [h] at h1
   simp [proj] at h1
 
--- ============================================================================
--- SECTION 7: Jónsson Terms
--- ============================================================================
+/-! ## Jónsson Terms -/
 
 /-- Jónsson terms `t₀, …, t₂ₙ`: `t₀(x,y,z) = x`, `t₂ₙ(x,y,z) = z`, `tᵢ(x,y,x) = x` for all `i`,
 and `tᵢ` agrees with `tᵢ₊₁` on `(x,x,z)` for even `i` and on `(x,z,z)` for odd `i`. -/
@@ -244,9 +230,7 @@ theorem projections_not_jonsson :
   rw [h] at h1
   exact absurd h1 (by decide)
 
--- ============================================================================
--- SECTION 8: Boolean Operations
--- ============================================================================
+/-! ## Boolean Operations -/
 
 /-- Boolean operations of arity `n` -/
 abbrev BoolOp (n : Nat) := NaryOp Bool n
@@ -272,9 +256,7 @@ theorem and_monotone : BoolMonotone boolAnd := by
   simp [Bool.and_eq_true] at *
   exact ⟨hle.1 hf.1, hle.2 hf.2⟩
 
--- ============================================================================
--- SECTION 9: Polymorphism Clone Structure
--- ============================================================================
+/-! ## Polymorphism Clone Structure -/
 
 /-- Pol is closed under superposition -/
 theorem pol_clone_super {A : Type u} (rels : (m : Nat) → NaryRel A m → Prop)
@@ -297,9 +279,7 @@ theorem inv_closed_conj {A : Type u} (ops : (n : Nat) → NaryOp A n → Prop)
     ⟨hR n f hf tuples (fun j => (htuples j).1),
      hS n f hf tuples (fun j => (htuples j).2)⟩
 
--- ============================================================================
--- SECTION 10: Clone Lattice Operations
--- ============================================================================
+/-! ## Clone Lattice Operations -/
 
 /-- Clone intersection -/
 noncomputable def cloneInter {A : Type u} (C₁ C₂ : Clone A) : Clone A where
@@ -318,9 +298,7 @@ noncomputable def trivialClone (A : Type u) : Clone A where
     obtain ⟨j, hj⟩ := hgs i
     exact ⟨j, by funext args; simp [superpose, hf]; rw [proj, hj]⟩
 
--- ============================================================================
--- SECTION 11: Idempotent Clone Properties
--- ============================================================================
+/-! ## Idempotent Clone Properties -/
 
 /-- An operation is idempotent -/
 noncomputable def IsIdempotent {A : Type u} {n : Nat} (f : NaryOp A n) : Prop :=
@@ -337,9 +315,7 @@ theorem superpose_idempotent {A : Type u} {m n : Nat}
   rw [this]
   exact hf x
 
--- ============================================================================
--- SECTION 12: Cube Terms
--- ============================================================================
+/-! ## Cube Terms -/
 
 /-- A 2-cube term. The two identities have the value `x`, and each of the three arguments is the
 other variable `y` in at least one of them. This condition on the arguments is the one for cube
@@ -375,9 +351,7 @@ theorem projections_not_cube (ct : CubeTerm Bool) :
   · rw [h] at h1
     exact absurd h1 (by decide)
 
--- ============================================================================
--- SECTION 13: Taylor Operations
--- ============================================================================
+/-! ## Taylor Operations -/
 
 /-- A Taylor operation: it is idempotent, and for each place `i` it satisfies an identity in two
 variables `x`, `y` that has `x` at the place `i` on the left and `y` there on the right. The
@@ -414,9 +388,7 @@ theorem proj_not_taylor {n : Nat} (i : Fin n) : ¬ ∃ t : TaylorOp Bool n, t.op
   rw [h] at h1
   simp [proj, t.lhs_diag, t.rhs_diag] at h1
 
--- ============================================================================
--- SECTION 14: Pixley Operations
--- ============================================================================
+/-! ## Pixley Operations -/
 
 /-- A Pixley operation -/
 structure PixleyOp (A : Type u) where
@@ -430,9 +402,7 @@ noncomputable def pixley_is_maltsev {A : Type u} (p : PixleyOp A) :
     MaltsevOp A :=
   ⟨p.op, p.ax1, p.ax3⟩
 
--- ============================================================================
--- SECTION 15: Clone Homomorphisms
--- ============================================================================
+/-! ## Clone Homomorphisms -/
 
 /-- A clone homomorphism. The map is defined on all operations of `A`, but the laws concern only
 those in `C`. -/

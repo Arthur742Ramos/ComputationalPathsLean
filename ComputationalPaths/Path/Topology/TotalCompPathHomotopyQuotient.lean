@@ -39,30 +39,37 @@ variable {A : Type u} [TopologicalSpace A]
 
 /-! ## Codes for endpoint-varying homotopy classes -/
 
+/-- A homotopy class of paths with its two ends. -/
 abbrev TotalPathCode (A : Type u) [TopologicalSpace A] :=
   Σ a : A, Σ b : A, _root_.Path.Homotopic.Quotient a b
 
+/-- Two composable homotopy classes of paths with their ends. -/
 abbrev ComposableCode (A : Type u) [TopologicalSpace A] :=
   Σ a : A, Σ b : A, Σ c : A,
     (_root_.Path.Homotopic.Quotient a b ×
       _root_.Path.Homotopic.Quotient b c)
 
+/-- The homotopy class of the geometric path, with its ends. -/
 noncomputable def totalCode
     (p : TotalOpenGeometricCompPath A Step S) : TotalPathCode A :=
   ⟨p.src, p.tgt, Quotient.mk' p.geometricPath⟩
 
+/-- The two homotopy classes of a composable pair, with their ends. -/
 noncomputable def composableCode
     (c : TotalComposable A Step S) : ComposableCode A :=
   ⟨c.src, c.mid, c.tgt,
     (Quotient.mk' c.left.geometric, Quotient.mk' c.right.geometric)⟩
 
+/-- The inverse of a homotopy class with ends. -/
 noncomputable def codeSymm : TotalPathCode A → TotalPathCode A
   | ⟨a, b, p⟩ => ⟨b, a, pathQuotientSymm p⟩
 
+/-- The composite of two homotopy classes with ends. -/
 noncomputable def codeTrans : ComposableCode A → TotalPathCode A
   | ⟨a, _, c, pq⟩ =>
       ⟨a, c, _root_.Path.Homotopic.Quotient.trans pq.1 pq.2⟩
 
+/-- The length of a composite trace is the sum of the lengths. -/
 noncomputable def totalTransTraceLengthPath
     (c : TotalComposable A Step S) :
     ComputationalPaths.Path
@@ -75,6 +82,7 @@ noncomputable def totalTransTraceLengthPath
       (TotalComposable.leftTraceLength S c +
         TotalComposable.rightTraceLength S c))
 
+/-- The inverse of a trace has the same length. -/
 noncomputable def totalSymmTraceLengthPath
     (p : TotalOpenGeometricCompPath A Step S) :
     ComputationalPaths.Path
@@ -84,6 +92,7 @@ noncomputable def totalSymmTraceLengthPath
     (GeometricTrace.traceLengthSymmPath p.trace)
     (ComputationalPaths.Path.refl (GeometricTrace.traceLength p.trace))
 
+/-- The reflexive path at `n`, composed with itself, is reflexive. -/
 noncomputable def totalTraceUnitRewrite (n : Nat) :
     ComputationalPaths.Path.RwEq
       (ComputationalPaths.Path.trans
@@ -120,6 +129,7 @@ theorem totalCode_trans
 
 /-! ## The total quotient topology -/
 
+/-- Two bundled paths are equivalent if they have the same ends and homotopic geometric paths. -/
 def totalEquivalent
     (p q : TotalOpenGeometricCompPath A Step S) : Prop :=
   totalCode S p = totalCode S q
@@ -132,9 +142,11 @@ noncomputable instance totalHomotopySetoid :
       symm := fun h => h.symm
       trans := fun h₁ h₂ => h₁.trans h₂ }
 
+/-- The bundled paths up to homotopy. -/
 abbrev TotalHomotopyClass :=
   Quotient (totalHomotopySetoid S)
 
+/-- The class of a bundled path. -/
 noncomputable def totalQuotientMk
     (p : TotalOpenGeometricCompPath A Step S) : TotalHomotopyClass S :=
   Quotient.mk' p
@@ -146,6 +158,7 @@ theorem continuous_totalQuotientMk :
 
 /-! ## Descended endpoint maps -/
 
+/-- The start of a class. -/
 noncomputable def quotientSrc : TotalHomotopyClass S → A :=
   Quotient.lift (fun p : TotalOpenGeometricCompPath A Step S => p.src)
     (by
@@ -153,6 +166,7 @@ noncomputable def quotientSrc : TotalHomotopyClass S → A :=
       change totalCode S p = totalCode S q at h
       exact _root_.congrArg Sigma.fst h)
 
+/-- The end of a class. -/
 noncomputable def quotientTgt : TotalHomotopyClass S → A :=
   Quotient.lift (fun p : TotalOpenGeometricCompPath A Step S => p.tgt)
     (by
@@ -180,9 +194,11 @@ theorem continuous_quotientTgt : Continuous (quotientTgt S) := by
 
 /-! ## Identity and reversal -/
 
+/-- The class of the reflexive path at `a`. -/
 noncomputable def totalQuotientRefl (a : A) : TotalHomotopyClass S :=
   totalQuotientMk S (totalRefl S a)
 
+/-- The inverse of a class. -/
 noncomputable def totalQuotientSymm (p : TotalHomotopyClass S) : TotalHomotopyClass S :=
   Quotient.lift
     (fun p => totalQuotientMk S (totalSymm S p))
@@ -212,6 +228,7 @@ theorem continuous_totalQuotientSymm : Continuous (totalQuotientSymm S :
 
 /-! ## The composable-pair quotient -/
 
+/-- Two composable pairs are equivalent if both components are homotopic. -/
 def composableEquivalent
     (c d : TotalComposable A Step S) : Prop :=
   composableCode S c = composableCode S d
@@ -223,8 +240,10 @@ noncomputable instance composableHomotopySetoid : Setoid (TotalComposable A Step
       symm := fun h => h.symm
       trans := fun h₁ h₂ => h₁.trans h₂ }
 
+/-- The classes of composable pairs. -/
 abbrev ComposableHomotopyClass := Quotient (composableHomotopySetoid S)
 
+/-- The class of a composable pair. -/
 noncomputable def composableQuotientMk (c : TotalComposable A Step S) :
     ComposableHomotopyClass S :=
   Quotient.mk' c
@@ -245,6 +264,7 @@ theorem composableEquivalent_totalTrans
   change composableCode S c = composableCode S d at h
   exact _root_.congrArg (codeTrans (A := A)) h
 
+/-- The composite of a class of composable pairs. -/
 noncomputable def quotientTransFromComposable
     (c : ComposableHomotopyClass S) : TotalHomotopyClass S :=
   Quotient.lift
@@ -269,6 +289,7 @@ theorem continuous_quotientTransFromComposable :
 
 /-! ## A compact phase-twelve certificate -/
 
+/-- The quotient maps, the ends and the operations are continuous. -/
 structure Certificate where
   quotient_projection_continuous : Continuous (totalQuotientMk S)
   source_continuous : Continuous (quotientSrc S)
@@ -294,6 +315,7 @@ structure Certificate where
   source_of_refl : ∀ a, quotientSrc S (totalQuotientRefl S a) = a
   target_of_refl : ∀ a, quotientTgt S (totalQuotientRefl S a) = a
 
+/-- The proof of `Certificate`. -/
 noncomputable def certificate : Certificate S where
   quotient_projection_continuous := continuous_totalQuotientMk S
   source_continuous := continuous_quotientSrc S

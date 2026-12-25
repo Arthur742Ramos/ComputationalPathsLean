@@ -26,6 +26,7 @@ open scoped ContinuousMap Topology
 
 variable {A : Type*} [TopologicalSpace A]
 
+/-- Send a path to the class of its one-step trace. -/
 noncomputable def universalPathClassProjection :
     ContinuousPathStep A → ScopedClass (universalPresentation (A := A)) :=
   scopedQuotientMk (universalPresentation (A := A)) ∘

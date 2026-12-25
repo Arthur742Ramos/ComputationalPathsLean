@@ -55,6 +55,7 @@ theorem rweqProp_of_rweq {A : Type u} {a b : A}
     {p q : Path a b} (h : RwEq p q) : RwEqProp p q :=
   ⟨h⟩
 
+/-- Choose a derivation of `RwEq p q` from the statement that one exists. -/
 noncomputable def rweq_of_rweqProp {A : Type u} {a b : A}
     {p q : Path a b} (h : RwEqProp p q) : RwEq p q :=
   Classical.choice h
@@ -67,12 +68,15 @@ noncomputable instance {A : Type u} {a b : A} {p q : Path a b} :
     Coe (RwEqProp p q) (RwEq p q) where
   coe h := rweq_of_rweqProp h
 
+/-- Rewrite equivalence is reflexive. -/
 noncomputable def rweq_refl (p : Path a b) : RwEq p p :=
   RwEq.refl p
 
+/-- One rewrite step gives a rewrite equivalence. -/
 noncomputable def rweq_of_step {p q : Path a b} (h : Step p q) : RwEq p q :=
   RwEq.step h
 
+/-- Rewrite equivalence is symmetric. -/
 noncomputable def rweq_symm {p q : Path a b} (h : RwEq p q) : RwEq q p :=
   match h with
   | RwEq.refl _ => RwEq.refl _
@@ -80,10 +84,12 @@ noncomputable def rweq_symm {p q : Path a b} (h : RwEq p q) : RwEq q p :=
   | RwEq.symm h => h
   | RwEq.trans h1 h2 => RwEq.trans (rweq_symm h2) (rweq_symm h1)
 
+/-- Rewrite equivalence is transitive. -/
 noncomputable def rweq_trans {p q r : Path a b} (h1 : RwEq p q) (h2 : RwEq q r) :
     RwEq p r :=
   RwEq.trans h1 h2
 
+/-- Composition preserves rewrite equivalence in its first argument. -/
 noncomputable def rweq_trans_congr_left {p p' : Path a b} (q : Path b c)
     (h : RwEq p p') : RwEq (trans p q) (trans p' q) := by
   induction h with
@@ -92,6 +98,7 @@ noncomputable def rweq_trans_congr_left {p p' : Path a b} (q : Path b c)
   | symm _ ih => exact RwEq.symm ih
   | trans _ _ ih1 ih2 => exact RwEq.trans ih1 ih2
 
+/-- Composition preserves rewrite equivalence in its second argument. -/
 noncomputable def rweq_trans_congr_right (p : Path a b) {q q' : Path b c}
     (h : RwEq q q') : RwEq (trans p q) (trans p q') := by
   induction h with
@@ -100,6 +107,7 @@ noncomputable def rweq_trans_congr_right (p : Path a b) {q q' : Path b c}
   | symm _ ih => exact RwEq.symm ih
   | trans _ _ ih1 ih2 => exact RwEq.trans ih1 ih2
 
+/-- Composition preserves rewrite equivalence in both arguments. -/
 noncomputable def rweq_trans_congr {p p' : Path a b} {q q' : Path b c}
     (hp : RwEq p p') (hq : RwEq q q') :
     RwEq (trans p q) (trans p' q') :=
@@ -129,6 +137,7 @@ theorem normalizeForm_eq_of_rweq {p q : Path a b} (h : RwEq p q) :
   cases hnorm
   simp
 
+/-- Equal paths are rewrite equivalent. -/
 noncomputable def rweq_of_eq {A : Type u} {a b : A}
     {p q : Path a b} (h : p = q) : RwEq p q := by
   cases h
@@ -159,6 +168,7 @@ variable {A : Type u} {B : Type u}
 statement mirrors `rw_of_rw` from `Rw.lean` and underpins the downstream
 `Context`/`BiContext` congruence lemmas. -/
 
+/-- A map of paths that preserves steps preserves rewrite equivalence. -/
 noncomputable def rweq_of_rweq (F : RewriteLift A B)
   {a b : A} {p q : Path (A := A) a b}
   (h : RwEq p q) :
@@ -191,6 +201,7 @@ noncomputable def rweq_context_map_of_rweq {A : Type u} {B : Type u}
       (A := A) (B := B) (F := F)
       (p := p) (q := q) h
 
+/-- A binary context preserves rewrite equivalence in its first argument. -/
 noncomputable def rweq_biContext_mapLeft_of_rweq
   {A : Type u} {B : Type u} {C : Type u}
   (K : BiContext A B C) {a₁ a₂ : A} (b : B)
@@ -206,6 +217,7 @@ noncomputable def rweq_biContext_mapLeft_of_rweq
       (A := A) (B := C) (F := F)
       (p := p) (q := q) h
 
+/-- A binary context preserves rewrite equivalence in its second argument. -/
 noncomputable def rweq_biContext_mapRight_of_rweq
   {A : Type u} {B : Type u} {C : Type u}
   (K : BiContext A B C) (a : A) {b₁ b₂ : B}
@@ -221,6 +233,7 @@ noncomputable def rweq_biContext_mapRight_of_rweq
       (A := B) (B := C) (F := F)
       (p := p) (q := q) h
 
+/-- `mapLeft f` preserves rewrite equivalence. -/
 noncomputable def rweq_mapLeft_of_rweq {B : Type u} {C : Type u}
   (f : A → B → C) {a₁ a₂ : A} (b : B)
   {p q : Path a₁ a₂} (h : RwEq p q) :
@@ -233,6 +246,7 @@ noncomputable def rweq_mapLeft_of_rweq {B : Type u} {C : Type u}
     rweq_context_map_of_rweq (A := A) (B := C)
       (Ctx := Ctx) (p := p) (q := q) h
 
+/-- `mapRight f` preserves rewrite equivalence. -/
 noncomputable def rweq_mapRight_of_rweq {B : Type u} {C : Type u}
   (f : A → B → C) (a : A) {b₁ b₂ : B}
   {p q : Path b₁ b₂} (h : RwEq p q) :
@@ -245,12 +259,14 @@ noncomputable def rweq_mapRight_of_rweq {B : Type u} {C : Type u}
     rweq_context_map_of_rweq (A := B) (B := C)
       (Ctx := Ctx) (p := p) (q := q) h
 
+/-- `congrArg f` commutes with composition. -/
 noncomputable def rweq_congrArg_trans {B : Type v}
     {a b c : A} (f : A → B) (p : Path a b) (q : Path b c) :
     RwEq (Path.congrArg f (Path.trans p q))
       (Path.trans (Path.congrArg f p) (Path.congrArg f q)) :=
   rweq_of_eq (Path.congrArg_trans (f := f) (p := p) (q := q))
 
+/-- `congrArg f` commutes with inverses. -/
 noncomputable def rweq_congrArg_symm {B : Type v}
     {a b : A} (f : A → B) (p : Path a b) :
     RwEq (Path.congrArg f (Path.symm p))
@@ -328,6 +344,7 @@ noncomputable def rweq_congrArg_const {B : Type u} (b : B)
                       ih)
       simpa [Path.congrArg] using this
 
+/-- `mapLeft f` commutes with composition. -/
 noncomputable def rweq_mapLeft_trans {B : Type v} {C : Type w}
     {a1 a2 a3 : A} (f : A → B → C)
     (p : Path a1 a2) (q : Path a2 a3) (b : B) :
@@ -335,6 +352,7 @@ noncomputable def rweq_mapLeft_trans {B : Type v} {C : Type w}
       (Path.trans (Path.mapLeft f p b) (Path.mapLeft f q b)) :=
   rweq_of_eq (Path.mapLeft_trans (f := f) (p := p) (q := q) (b := b))
 
+/-- `mapLeft f` commutes with inverses. -/
 noncomputable def rweq_mapLeft_symm {B : Type v} {C : Type w}
     {a1 a2 : A} (f : A → B → C)
     (p : Path a1 a2) (b : B) :
@@ -342,11 +360,13 @@ noncomputable def rweq_mapLeft_symm {B : Type v} {C : Type w}
       (Path.symm (Path.mapLeft f p b)) :=
   rweq_of_eq (Path.mapLeft_symm (f := f) (p := p) (b := b))
 
+/-- `mapLeft f` sends a reflexive path to a reflexive path. -/
 noncomputable def rweq_mapLeft_refl {B : Type v} {C : Type w}
     (f : A → B → C) (a : A) (b : B) :
     RwEq (Path.mapLeft f (Path.refl a) b) (Path.refl (f a b)) :=
   rweq_of_eq (Path.mapLeft_refl (f := f) (a := a) (b := b))
 
+/-- `mapLeft f` sends a one-step path to a one-step path. -/
 noncomputable def rweq_mapLeft_ofEq {B : Type v} {C : Type w}
     (f : A → B → C) {a₁ a₂ : A} (h : a₁ = a₂) (b : B) :
     RwEq (Path.mapLeft (A := A) (B := B) (C := C) f
@@ -356,6 +376,7 @@ noncomputable def rweq_mapLeft_ofEq {B : Type v} {C : Type w}
   rweq_of_eq (by
     simp [Path.mapLeft, Path.stepChain, Path.congrArg, List.map])
 
+/-- `mapRight f` commutes with composition. -/
 noncomputable def rweq_mapRight_trans {B : Type v} {C : Type w}
     {b1 b2 b3 : B} (f : A → B → C)
     (a : A) (p : Path b1 b2) (q : Path b2 b3) :
@@ -363,11 +384,13 @@ noncomputable def rweq_mapRight_trans {B : Type v} {C : Type w}
       (Path.trans (Path.mapRight f a p) (Path.mapRight f a q)) :=
   rweq_of_eq (Path.mapRight_trans (f := f) (a := a) (p := p) (q := q))
 
+/-- `mapRight f` sends a reflexive path to a reflexive path. -/
 noncomputable def rweq_mapRight_refl {B : Type v} {C : Type w}
     (f : A → B → C) (a : A) (b : B) :
     RwEq (Path.mapRight f a (Path.refl b)) (Path.refl (f a b)) :=
   rweq_of_eq (Path.mapRight_refl (f := f) (a := a) (b := b))
 
+/-- `mapRight f` sends a one-step path to a one-step path. -/
 noncomputable def rweq_mapRight_ofEq {B : Type v} {C : Type w}
     (f : A → B → C) (a : A) {b₁ b₂ : B} (h : b₁ = b₂) :
     RwEq (Path.mapRight (A := A) (B := B) (C := C) f a
@@ -377,6 +400,8 @@ noncomputable def rweq_mapRight_ofEq {B : Type v} {C : Type w}
   rweq_of_eq (by
     simp [Path.mapRight, Path.stepChain, Path.congrArg, List.map])
 
+/-- `map2 f` of two composites: first all moves in the first argument, then all moves in the second.
+-/
 noncomputable def rweq_map2_trans
     {A₁ : Type u} {B : Type u}
     {a1 a2 a3 : A₁} {b1 b2 b3 : B}
@@ -397,12 +422,14 @@ noncomputable def rweq_map2_trans
     (Path.map2_trans (A := A₁) (B := B) (C := A) (f := f)
       (p1 := p1) (p2 := p2) (q1 := q1) (q2 := q2))
 
+/-- `map2 f` of two reflexive paths is reflexive. -/
 noncomputable def rweq_map2_refl
     {A₁ : Type u} {B : Type u} (f : A₁ → B → A) (a : A₁) (b : B) :
     RwEq (Path.map2 (A := A₁) (B := B) (C := A) f
         (Path.refl a) (Path.refl b)) (Path.refl (f a b)) :=
   rweq_of_eq (Path.map2_refl (A := A₁) (B := B) (C := A) (f := f) (a := a) (b := b))
 
+/-- `mapRight f` commutes with inverses. -/
 noncomputable def rweq_mapRight_symm {B : Type v} {C : Type w}
     {b1 b2 : B} (f : A → B → C)
     (a : A) (p : Path b1 b2) :
@@ -410,6 +437,7 @@ noncomputable def rweq_mapRight_symm {B : Type v} {C : Type w}
       (Path.symm (Path.mapRight f a p)) :=
   rweq_of_eq (Path.mapRight_symm (f := f) (a := a) (p := p))
 
+/-- A binary dependent context preserves rewrite equivalence in its first argument. -/
 noncomputable def rweq_depBiContext_map2_left_of_rweq
   {A : Type u} {B : Type u} {C : A → B → Type u}
   (K : DepBiContext A B C) {a₁ a₂ : A} {b₁ b₂ : B}
@@ -425,6 +453,7 @@ noncomputable def rweq_depBiContext_map2_left_of_rweq
   | symm _ ih => exact RwEq.symm ih
   | trans _ _ ih₁ ih₂ => exact RwEq.trans ih₁ ih₂
 
+/-- A binary dependent context preserves rewrite equivalence in its second argument. -/
 noncomputable def rweq_depBiContext_map2_right_of_rweq
   {A : Type u} {B : Type u} {C : A → B → Type u}
   (K : DepBiContext A B C) {a₁ a₂ : A} {b₁ b₂ : B}
@@ -440,6 +469,7 @@ noncomputable def rweq_depBiContext_map2_right_of_rweq
   | symm _ ih => exact RwEq.symm ih
   | trans _ _ ih₁ ih₂ => exact RwEq.trans ih₁ ih₂
 
+/-- A binary dependent context preserves rewrite equivalence in both arguments. -/
 noncomputable def rweq_depBiContext_map2_of_rweq
   {A : Type u} {B : Type u} {C : A → B → Type u}
   (K : DepBiContext A B C) {a₁ a₂ : A} {b₁ b₂ : B}
@@ -451,6 +481,7 @@ noncomputable def rweq_depBiContext_map2_of_rweq
   · exact rweq_depBiContext_map2_left_of_rweq K r hp
   · exact rweq_depBiContext_map2_right_of_rweq K q hq
 
+/-- `map2 f` preserves rewrite equivalence in both arguments. -/
 noncomputable def rweq_map2_of_rweq {A : Type u} {B : Type u} {C : Type u}
   (f : A → B → C) {a₁ a₂ : A} {b₁ b₂ : B}
   {p q : Path a₁ a₂} {r s : Path b₁ b₂}
@@ -461,6 +492,7 @@ noncomputable def rweq_map2_of_rweq {A : Type u} {B : Type u} {C : Type u}
     (rweq_mapLeft_of_rweq f b₁ hp)
     (rweq_mapRight_of_rweq f a₂ hq)
 
+/-- `trans r (map C p)` is the left substitution of `p` after `r`. -/
 noncomputable def rweq_context_subst_left_beta
     {A : Type u} {B : Type u}
     (C : Context A B) {x : B} {a₁ a₂ : A}
@@ -470,6 +502,7 @@ noncomputable def rweq_context_subst_left_beta
   rweq_of_step
     (Step.context_subst_left_beta (A := A) (B := B) C r p)
 
+/-- A right substitution with a reflexive end is a left substitution once composed with `r`. -/
 noncomputable def rweq_context_subst_left_of_right
     {A : Type u} {B : Type u}
     (C : Context A B) {x : B} {a₁ a₂ : A}
@@ -481,6 +514,7 @@ noncomputable def rweq_context_subst_left_of_right
   rweq_of_step
     (Step.context_subst_left_of_right (A := A) (B := B) C r p)
 
+/-- A left substitution followed by `t` is `r` followed by a right substitution. -/
 noncomputable def rweq_context_subst_left_assoc
     {A : Type u} {B : Type u}
     (C : Context A B) {x : B} {a₁ a₂ : A} {y : B}
@@ -493,6 +527,7 @@ noncomputable def rweq_context_subst_left_assoc
   rweq_of_step
     (Step.context_subst_left_assoc (A := A) (B := B) C r p t)
 
+/-- Composition after a right substitution can be moved inside it. -/
 noncomputable def rweq_context_subst_right_assoc
     {A : Type u} {B : Type u}
     (C : Context A B) {a₁ a₂ : A} {y z : B}
@@ -504,6 +539,7 @@ noncomputable def rweq_context_subst_right_assoc
   rweq_of_step
     (Step.context_subst_right_assoc (A := A) (B := B) C p t u)
 
+/-- A dependent context preserves rewrite equivalence. -/
 noncomputable def rweq_depContext_map_of_rweq
     {A : Type u} {B : A → Type u}
     (C : DepContext A B) {a₁ a₂ : A}
@@ -518,6 +554,8 @@ noncomputable def rweq_depContext_map_of_rweq
   | symm _ ih => exact RwEq.symm ih
   | trans _ _ ih₁ ih₂ => exact RwEq.trans ih₁ ih₂
 
+/-- Transporting `r` along `p` and composing with the image of `p` is a dependent left substitution.
+-/
 noncomputable def rweq_depContext_subst_left_beta
     {A : Type u} {B : A → Type u}
     (C : DepContext A B) {a₁ a₂ : A} {x : B a₁}
@@ -530,6 +568,8 @@ noncomputable def rweq_depContext_subst_left_beta
   rweq_of_step
     (Step.depContext_subst_left_beta (A := A) (B := B) C r p)
 
+/-- A dependent left substitution followed by `t` is `r`, transported, followed by a right
+substitution. -/
 noncomputable def rweq_depContext_subst_left_assoc
     {A : Type u} {B : A → Type u}
     (C : DepContext A B) {a₁ a₂ : A} {x : B a₁} {y : B a₂}
@@ -544,6 +584,7 @@ noncomputable def rweq_depContext_subst_left_assoc
   rweq_of_step
     (Step.depContext_subst_left_assoc (A := A) (B := B) C r p t)
 
+/-- The image of `p` followed by `t` is a dependent right substitution. -/
 noncomputable def rweq_depContext_subst_right_beta
     {A : Type u} {B : A → Type u}
     (C : DepContext A B) {a₁ a₂ : A} {y : B a₂}
@@ -555,6 +596,7 @@ noncomputable def rweq_depContext_subst_right_beta
   rweq_of_step
     (Step.depContext_subst_right_beta (A := A) (B := B) C p t)
 
+/-- Composition after a dependent right substitution can be moved inside it. -/
 noncomputable def rweq_depContext_subst_right_assoc
     {A : Type u} {B : A → Type u}
     (C : DepContext A B) {a₁ a₂ : A} {y z : B a₂}
@@ -568,6 +610,7 @@ noncomputable def rweq_depContext_subst_right_assoc
   rweq_of_step
     (Step.depContext_subst_right_assoc (A := A) (B := B) C p t u)
 
+/-- Dependent left substitution along a reflexive path does nothing. -/
 noncomputable def rweq_depContext_subst_left_refl_right
     {A : Type u} {B : A → Type u}
     (C : DepContext A B) {a : A} {x : B a}
@@ -577,6 +620,7 @@ noncomputable def rweq_depContext_subst_left_refl_right
   rweq_of_step
     (Step.depContext_subst_left_refl_right (A := A) (B := B) C r)
 
+/-- Dependent left substitution of `p` after a reflexive path is the image of `p`. -/
 noncomputable def rweq_depContext_subst_left_refl_left
     {A : Type u} {B : A → Type u}
     (C : DepContext A B) {a₁ a₂ : A}
@@ -587,6 +631,7 @@ noncomputable def rweq_depContext_subst_left_refl_left
   rweq_of_step
     (Step.depContext_subst_left_refl_left (A := A) (B := B) C p)
 
+/-- Dependent right substitution along a reflexive path does nothing. -/
 noncomputable def rweq_depContext_subst_right_refl_left
     {A : Type u} {B : A → Type u}
     (C : DepContext A B) {a : A} {y : B a}
@@ -596,6 +641,7 @@ noncomputable def rweq_depContext_subst_right_refl_left
   rweq_of_step
     (Step.depContext_subst_right_refl_left (A := A) (B := B) C r)
 
+/-- Dependent right substitution of `p` before a reflexive path is the image of `p`. -/
 noncomputable def rweq_depContext_subst_right_refl_right
     {A : Type u} {B : A → Type u}
     (C : DepContext A B) {a₁ a₂ : A}
@@ -606,6 +652,7 @@ noncomputable def rweq_depContext_subst_right_refl_right
   rweq_of_step
     (Step.depContext_subst_right_refl_right (A := A) (B := B) C p)
 
+/-- An inner dependent left substitution along a reflexive path can be dropped. -/
 noncomputable def rweq_depContext_subst_left_idempotent
     {A : Type u} {B : A → Type u}
     (C : DepContext A B) {a₁ a₂ : A} {x : B a₁}
@@ -616,6 +663,7 @@ noncomputable def rweq_depContext_subst_left_idempotent
   rweq_of_step
     (Step.depContext_subst_left_idempotent (A := A) (B := B) C r p)
 
+/-- An inner dependent right substitution along a reflexive path can be dropped. -/
 noncomputable def rweq_depContext_subst_right_cancel_inner
     {A : Type u} {B : A → Type u}
     (C : DepContext A B) {a₁ a₂ : A} {y : B a₂}
@@ -627,6 +675,7 @@ noncomputable def rweq_depContext_subst_right_cancel_inner
   rweq_of_step
     (Step.depContext_subst_right_cancel_inner (A := A) (B := B) C p t)
 
+/-- A binary dependent context with its second argument fixed preserves rewrite equivalence. -/
 noncomputable def rweq_depBiContext_mapLeft_of_rweq
   {A : Type u} {B : Type u} {C : A → B → Type u}
     (K : DepBiContext A B C) {a₁ a₂ : A} (b : B)
@@ -645,6 +694,7 @@ noncomputable def rweq_depBiContext_mapLeft_of_rweq
       (C := DepBiContext.fixRight (A := A) (B := B) (C := C) K b)
       (p := p) (q := q) (h := h)
 
+/-- A binary dependent context with its first argument fixed preserves rewrite equivalence. -/
 noncomputable def rweq_depBiContext_mapRight_of_rweq
   {A : Type u} {B : Type u} {C : A → B → Type u}
     (K : DepBiContext A B C) (a : A) {b₁ b₂ : B}
@@ -665,6 +715,7 @@ noncomputable def rweq_depBiContext_mapRight_of_rweq
 
 
 
+/-- The one-step path for transport along `refl` is rewrite equivalent to `refl`. -/
 noncomputable def rweq_transport_refl_beta
     {A : Type u} {B : A → Type u}
     {a : A} (x : B a) :
@@ -678,14 +729,17 @@ noncomputable def rweq_transport_refl_beta
       (Path.refl x) :=
   rweq_of_step (Step.transport_refl_beta (A := A) (B := B) (a := a) x)
 
+/-- Rule `sr` as an equivalence: the inverse of `refl` is `refl`. -/
 noncomputable def rweq_sr {A : Type u} (a : A) :
     RwEq (Path.symm (Path.refl a)) (Path.refl a) :=
   rweq_of_step (Step.symm_refl (A := A) a)
 
+/-- Rule `ss` as an equivalence: the inverse of the inverse is the path itself. -/
 noncomputable def rweq_ss {A : Type u} {a b : A} (p : Path a b) :
     RwEq (Path.symm (Path.symm p)) p :=
   rweq_of_step (Step.symm_symm (A := A) (p := p))
 
+/-- Rule `tt` as an equivalence: composition is associative. -/
 noncomputable def rweq_tt {A : Type u} {a b c d : A}
     (p : Path a b) (q : Path b c) (r : Path c d) :
     RwEq (Path.trans (Path.trans p q) r)
@@ -693,26 +747,31 @@ noncomputable def rweq_tt {A : Type u} {a b c d : A}
   rweq_of_step (Step.trans_assoc (A := A) (a := a) (b := b)
     (c := c) (d := d) p q r)
 
+/-- `refl` is a left unit for composition. -/
 noncomputable def rweq_cmpA_refl_left {A : Type u} {a b : A}
     (p : Path a b) :
     RwEq (Path.trans (Path.refl a) p) p :=
   rweq_of_step (Step.trans_refl_left (A := A) (a := a) (b := b) p)
 
+/-- `refl` is a right unit for composition. -/
 noncomputable def rweq_cmpA_refl_right {A : Type u} {a b : A}
     (p : Path a b) :
     RwEq (Path.trans p (Path.refl b)) p :=
   rweq_of_step (Step.trans_refl_right (A := A) (a := a) (b := b) p)
 
+/-- A path followed by its inverse is `refl`. -/
 noncomputable def rweq_cmpA_inv_right {A : Type u} {a b : A}
     (p : Path a b) :
     RwEq (Path.trans p (Path.symm p)) (Path.refl a) :=
   rweq_of_step (Step.trans_symm (A := A) (a := a) (b := b) p)
 
+/-- The inverse of a path followed by the path is `refl`. -/
 noncomputable def rweq_cmpA_inv_left {A : Type u} {a b : A}
     (p : Path a b) :
     RwEq (Path.trans (Path.symm p) p) (Path.refl b) :=
   rweq_of_step (Step.symm_trans (A := A) (a := a) (b := b) p)
 
+/-- `mapLeft f` preserves rewrite equivalence, by induction on the derivation. -/
 noncomputable def rweq_mapLeft_congr
     {B : Type u} (f : A → B → A)
     {a₁ a₂ : A} (b : B)
@@ -729,6 +788,7 @@ noncomputable def rweq_mapLeft_congr
         (rweq_mapLeft_congr (f := f) (b := b) h₁)
         (rweq_mapLeft_congr (f := f) (b := b) h₂)
 
+/-- `mapRight f` preserves rewrite equivalence, by induction on the derivation. -/
 noncomputable def rweq_mapRight_congr
     (f : A → A → A) (a : A) {b₁ b₂ : A}
     {p q : Path b₁ b₂} (h : RwEq p q) :
@@ -744,6 +804,7 @@ noncomputable def rweq_mapRight_congr
         (rweq_mapRight_congr (f := f) (a := a) h₁)
         (rweq_mapRight_congr (f := f) (a := a) h₂)
 
+/-- `symm` preserves rewrite equivalence. -/
 noncomputable def rweq_symm_congr {p q : Path a b}
     (h : RwEq p q) : RwEq (Path.symm p) (Path.symm q) :=
   match h with
@@ -755,6 +816,7 @@ noncomputable def rweq_symm_congr {p q : Path a b}
 
 
 
+/-- `map2 f p q` is `mapRight` followed by `mapLeft`, the other order from its definition. -/
 noncomputable def rweq_map2_subst
     {A₁ : Type u} {B : Type u}
     {a1 a2 : A₁} {b1 b2 : B}
@@ -768,6 +830,7 @@ noncomputable def rweq_map2_subst
         (Path.mapLeft (A := A₁) (B := B) (C := A) f p b2)) :=
   rweq_of_step (Step.map2_subst f p q)
 
+/-- `map2 f` commutes with inverses. -/
 noncomputable def rweq_map2_symm
     {A₁ : Type u} {B : Type u}
     {a1 a2 : A₁} {b1 b2 : B}
@@ -785,6 +848,7 @@ noncomputable def rweq_map2_symm
     Path.map2_symm (A := A₁) (B := B) (C := A) f p q
   exact rweq_trans h (rweq_of_eq h2.symm)
 
+/-- The first projection of a path of pairs is its first component. -/
 noncomputable def rweq_prod_fst_beta {A : Type u} {B : Type u}
     {a1 a2 : A} {b1 b2 : B}
     (p : Path a1 a2) (q : Path b1 b2) :
@@ -792,6 +856,7 @@ noncomputable def rweq_prod_fst_beta {A : Type u} {B : Type u}
         (Path.map2 (A := A) (B := B) (C := Prod A B) Prod.mk p q)) p :=
   rweq_of_step (Step.prod_fst_beta (B := B) p q)
 
+/-- The second projection of a path of pairs is its second component. -/
 noncomputable def rweq_prod_snd_beta {B : Type u} {A : Type u}
     {a1 a2 : B} {b1 b2 : A}
     (p : Path a1 a2) (q : Path b1 b2) :
@@ -799,6 +864,7 @@ noncomputable def rweq_prod_snd_beta {B : Type u} {A : Type u}
         (Path.map2 (A := B) (B := A) (C := Prod B A) Prod.mk p q)) q :=
   rweq_of_step (Step.prod_snd_beta (B := B) p q)
 
+/-- The recursor of pairs, applied to a path of pairs, is `map2`. -/
 noncomputable def rweq_prod_rec_beta {α β : Type u} {A : Type u}
     (f : α → β → A)
     {a1 a2 : α} {b1 b2 : β}
@@ -809,6 +875,8 @@ noncomputable def rweq_prod_rec_beta {α β : Type u} {A : Type u}
       (Path.map2 (A := α) (B := β) (C := A) f p q) :=
   rweq_of_step (Step.prod_rec_beta (α := α) (β := β) (f := f) p q)
 
+/-- The first projection of a path of dependent pairs is the one-step path of its first component.
+-/
 noncomputable def rweq_sigma_fst_beta {A : Type u} {B : A → Type u}
     {a1 a2 : A} {b1 : B a1} {b2 : B a2}
     (p : Path a1 a2)
@@ -819,6 +887,7 @@ noncomputable def rweq_sigma_fst_beta {A : Type u} {B : A → Type u}
       (Path.stepChain (A := A) p.toEq) :=
   rweq_of_step (Step.sigma_fst_beta (A := A) (B := B) p q)
 
+/-- The second projection of a path of dependent pairs is a one-step path. -/
 noncomputable def rweq_sigma_snd_beta {A : Type u} {B : A → Type u}
     {a1 a2 : A} {b1 : B a1} {b2 : B a2}
     (p : Path a1 a2)
@@ -843,9 +912,11 @@ theorem rweqProp_of_rw {p q : Path a b} (h : Rw p q) : RwEqProp p q := by
         match ih with
         | ⟨ih'⟩ => rweqProp_of_rweq (RwEq.trans ih' (RwEq.step step))
 
+/-- A sequence of rewrite steps gives a rewrite equivalence. -/
 noncomputable def rweq_of_rw {p q : Path a b} (h : Rw p q) : RwEq p q :=
   Classical.choice (rweqProp_of_rw h)
 
+/-- A path of dependent pairs is the pair of its projections. -/
 noncomputable def rweq_sigma_eta {A : Type u} {B : A → Type u}
     {a1 a2 : A} {b1 : B a1} {b2 : B a2}
     (p : Path (A := Sigma B) ⟨a1, b1⟩ ⟨a2, b2⟩) :
@@ -853,6 +924,7 @@ noncomputable def rweq_sigma_eta {A : Type u} {B : A → Type u}
   classical
   exact rweq_of_rw (rw_sigma_eta (A := A) (B := B) (p := p))
 
+/-- `apd f` sends a reflexive path to a reflexive path. -/
 noncomputable def rweq_apd_refl {A : Type u} {B : A → Type u}
     (f : ∀ x : A, B x) (a : A) :
     RwEq
@@ -860,6 +932,7 @@ noncomputable def rweq_apd_refl {A : Type u} {B : A → Type u}
       (Path.refl (f a)) :=
   RwEq.step (Step.apd_refl (A := A) (B := B) f a)
 
+/-- Case analysis on the image of a path under `Sum.inl` gives the left branch. -/
 noncomputable def rweq_sum_rec_inl_beta {α β : Type u} {A : Type u}
     {a1 a2 : α} (f : α → A) (g : β → A) (p : Path a1 a2) :
     RwEq
@@ -868,6 +941,7 @@ noncomputable def rweq_sum_rec_inl_beta {α β : Type u} {A : Type u}
       (Path.congrArg f p) :=
   rweq_of_step (Step.sum_rec_inl_beta (α := α) (β := β) (f := f) (g := g) p)
 
+/-- Case analysis on the image of a path under `Sum.inr` gives the right branch. -/
 noncomputable def rweq_sum_rec_inr_beta {α β : Type u} {A : Type u}
     {b1 b2 : β} (f : α → A) (g : β → A) (p : Path b1 b2) :
     RwEq
@@ -876,6 +950,7 @@ noncomputable def rweq_sum_rec_inr_beta {α β : Type u} {A : Type u}
       (Path.congrArg g p) :=
   rweq_of_step (Step.sum_rec_inr_beta (α := α) (β := β) (f := f) (g := g) p)
 
+/-- Evaluating a pointwise path of functions at `a` gives the path at `a`. -/
 noncomputable def rweq_fun_app_beta {α : Type u}
     {f g : α → A} (p : ∀ x : α, Path (f x) (g x)) (a : α) :
     RwEq
@@ -884,12 +959,14 @@ noncomputable def rweq_fun_app_beta {α : Type u}
       (p a) :=
   rweq_of_step (Step.fun_app_beta (α := α) p a)
 
+/-- A path between functions is the pointwise path of its evaluations. -/
 noncomputable def rweq_fun_eta {α β : Type u}
     {f g : α → β} (p : Path f g) :
     RwEq (Path.lamCongr (fun x => Path.app p x)) p := by
   classical
   exact rweq_of_rw (rw_fun_eta (α := α) (β := β) (p := p))
 
+/-- `lamCongr` preserves pointwise rewrite equivalence. -/
 noncomputable def rweq_lamCongr_of_rweq {A : Type u} {B : Type v}
     {f g : A → B}
     {p q : ∀ x : A, Path (f x) (g x)}
@@ -908,6 +985,7 @@ noncomputable def rweq_lamCongr_of_rweq {A : Type u} {B : Type v}
   cases hx
   exact RwEq.refl _
 
+/-- `lamCongr` sends pointwise rewriting to a rewrite equivalence. -/
 noncomputable def rweq_lamCongr_of_rw {A : Type u} {B : Type v}
     {f g : A → B}
     {p q : ∀ x : A, Path (f x) (g x)}
@@ -916,18 +994,22 @@ noncomputable def rweq_lamCongr_of_rw {A : Type u} {B : Type v}
   rweq_lamCongr_of_rweq (A := A) (B := B) (f := f) (g := g)
     (p := p) (q := q) (h := fun x => rweq_of_rw (h x))
 
+/-- Rewriting followed by a rewrite equivalence. -/
 noncomputable def rw_congr_rweq {p q r : Path a b}
     (hpq : Rw p q) (hqr : RwEq q r) : RwEq p r :=
   rweq_trans (rweq_of_rw hpq) hqr
 
+/-- A rewrite equivalence followed by rewriting. -/
 noncomputable def rweq_congr_rw {p q r : Path a b}
     (hpq : RwEq p q) (hqr : Rw q r) : RwEq p r :=
   rweq_trans hpq (rweq_of_rw hqr)
 
+/-- The inverse of a composite is the composite of the inverses in the other order. -/
 noncomputable def rweq_symm_trans_congr {p : Path a b} {q : Path b c} :
     RwEq (symm (trans p q)) (trans (symm q) (symm p)) :=
   rweq_of_rw (rw_symm_trans_congr (p := p) (q := q))
 
+/-- A path of pairs is the pair of its projections. -/
 noncomputable def rweq_prod_eta {α β : Type u}
     {a₁ a₂ : α} {b₁ b₂ : β}
     (p : Path (A := Prod α β) (a₁, b₁) (a₂, b₂)) :
@@ -935,6 +1017,7 @@ noncomputable def rweq_prod_eta {α β : Type u}
   classical
   exact rweq_of_rw (rw_prod_eta (α := α) (β := β) (p := p))
 
+/-- A dependent pair of reflexive paths is reflexive. -/
 noncomputable def rweq_sigmaMk_refl {A : Type u} {B : A → Type u}
     (a : A) (b : B a) :
     RwEq
@@ -959,6 +1042,7 @@ noncomputable def rweq_sigmaMk_refl {A : Type u} {B : A → Type u}
   cases hsnd
   exact h
 
+/-- The first projection of `prodMk p q` is `p`. -/
 noncomputable def rweq_fst_prodMk {α β : Type u}
     {a₁ a₂ : α} {b₁ b₂ : β}
     (p : Path a₁ a₂) (q : Path b₁ b₂) :
@@ -966,6 +1050,7 @@ noncomputable def rweq_fst_prodMk {α β : Type u}
   classical
   exact rweq_of_rw (rw_prod_fst_beta (p := p) (q := q))
 
+/-- The second projection of `prodMk p q` is `q`. -/
 noncomputable def rweq_snd_prodMk {α β : Type u}
     {a₁ a₂ : α} {b₁ b₂ : β}
     (p : Path a₁ a₂) (q : Path b₁ b₂) :
@@ -973,6 +1058,7 @@ noncomputable def rweq_snd_prodMk {α β : Type u}
   classical
   exact rweq_of_rw (rw_prod_snd_beta (p := p) (q := q))
 
+/-- Mapping `g` and `h` over a pair of paths maps each component. -/
 noncomputable def rweq_congrArg_prod_map {α β α' β' : Type u}
     (g : α → α') (h : β → β')
     {a₁ a₂ : α} {b₁ b₂ : β}

@@ -130,6 +130,7 @@ theorem ofTrace_iff {a b : A} (p q : GeometricTrace S.toGeometricStepSystem a b)
     exact (Word.normalization P p).trans ((toTrace P h).trans (Word.normalization P q).symm)
   · exact ofTrace P
 
+/-- The equivalence of words with fixed ends, as a setoid. -/
 def setoid (a b : A) : Setoid (Word S.toGeometricStepSystem a b) where
   r := WordRwEq P
   iseqv := ⟨refl, symm, trans⟩

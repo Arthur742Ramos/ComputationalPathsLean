@@ -24,9 +24,7 @@ namespace CompPaths.AlgebraicTheories
 
 open ComputationalPaths (Path)
 
--- ============================================================
--- §1  Finite products
--- ============================================================
+/-! ## Finite products -/
 
 /-- Objects of the finite-product category. -/
 inductive FPObj where
@@ -110,9 +108,7 @@ theorem FPMor.swap_ne_id :
 theorem FPMor.no_point_of_empty : FPMor .term (.fin 0) → False :=
   fun f => (f.eval ()).elim0
 
--- ============================================================
--- §2  Signatures and terms
--- ============================================================
+/-! ## Signatures and terms -/
 
 /-- A one-sorted signature. -/
 structure Sig where
@@ -173,9 +169,7 @@ theorem var_ne_app (x : V) (o : S.Op) (ts : Fin (S.arity o) → Term S V) :
 
 end Term
 
--- ============================================================
--- §3  Algebras and the free algebra
--- ============================================================
+/-! ## Algebras and the free algebra -/
 
 /-- An algebra of a signature on `X`. -/
 structure Algebra (S : Sig) (X : Type) where
@@ -233,9 +227,7 @@ theorem Algebra.eval_unique (A : Algebra S X) (ρ : V → X) (f : Term S V → X
     refine (hf o ts).trans ?_
     simp only [Algebra.eval, ih]
 
--- ============================================================
--- §4  Algebras of the term monad
--- ============================================================
+/-! ## Algebras of the term monad -/
 
 /-- An algebra of the term monad. -/
 structure MonadAlgebra (S : Sig) (X : Type) where
@@ -284,9 +276,7 @@ theorem algebraEquiv (S : Sig) (X : Type) :
       ∀ M : MonadAlgebra S X, M.toAlgebra.toMonad = M :=
   ⟨Algebra.toMonad_toAlgebra, MonadAlgebra.toAlgebra_toMonad⟩
 
--- ============================================================
--- §5  Theories and derivations
--- ============================================================
+/-! ## Theories and derivations -/
 
 /-- A set of equations between terms with variables in `Nat`. -/
 abbrev Axioms (S : Sig) := Term S Nat → Term S Nat → Prop
@@ -357,9 +347,7 @@ theorem Derives.var_iff [DecidableEq V] {Ax : Axioms S} {A : Algebra S X} (hA : 
   · rintro rfl
     exact .refl _
 
--- ============================================================
--- §6  Monoids, commutative monoids and groups
--- ============================================================
+/-! ## Monoids, commutative monoids and groups -/
 
 /-- The operations of a group.  The theory of monoids uses the first two. -/
 inductive GroupOp where

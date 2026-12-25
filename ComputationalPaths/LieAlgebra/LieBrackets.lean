@@ -53,6 +53,7 @@ noncomputable section
 
 /-! ## Lie Algebra Rewrite Steps -/
 
+/-- The rewrite steps that this file uses: units, inverses and associativity. -/
 inductive LieStep {A : Type u} :
     {a b : A} → Path a b → Path a b → Type (u + 1) where
   | right_unit {a b : A} (p : Path a b) :
@@ -66,6 +67,7 @@ inductive LieStep {A : Type u} :
   | assoc {a b c d : A} (p : Path a b) (q : Path b c) (r : Path c d) :
       LieStep (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r))
 
+/-- A `LieStep` as a step of the full rewrite system. -/
 noncomputable def LieStep.toStep {A : Type u} {a b : A} {p q : Path a b}
     (s : LieStep p q) : Step p q :=
   match s with
@@ -75,6 +77,7 @@ noncomputable def LieStep.toStep {A : Type u} {a b : A} {p q : Path a b}
   | .inverse_cancel_left p => Step.symm_trans p
   | .assoc p q r => Step.trans_assoc p q r
 
+/-- A `LieStep` gives an equivalence of paths. -/
 noncomputable def rweq_of_lie_step {A : Type u} {a b : A}
     {p q : Path a b} (s : LieStep p q) : RwEq p q :=
   rweq_of_step (LieStep.toStep s)
@@ -108,19 +111,19 @@ variable {A : Type u} (L : LieBracketData A)
 
 /-! ### Basic bracket identities (theorems 1-10) -/
 
-/-- Theorem 1: bracket with zero on the left. -/
+/-- Bracket with zero on the left. -/
 noncomputable def bracket_zero_left (x : A) : Path (L.bracket L.zero x) L.zero :=
   L.bracketZeroLeft x
 
-/-- Theorem 2: bracket with zero on the right. -/
+/-- Bracket with zero on the right. -/
 noncomputable def bracket_zero_right (x : A) : Path (L.bracket x L.zero) L.zero :=
   L.bracketZeroRight x
 
-/-- Theorem 3: antisymmetry of the bracket. -/
+/-- Antisymmetry of the bracket. -/
 noncomputable def bracket_antisym (x y : A) : Path (L.bracket x y) (L.neg (L.bracket y x)) :=
   L.antisymPath x y
 
-/-- Theorem 4: self-bracket vanishes via antisymmetry. -/
+/-- Self-bracket vanishes via antisymmetry. -/
 noncomputable def bracket_self_zero (x : A)
     (hNeg : Path (L.neg L.zero) L.zero)
     (hSelf : Path (L.bracket x x) (L.neg (L.bracket x x)))
@@ -132,37 +135,37 @@ noncomputable def bracket_self_zero (x : A)
     (Path.congrArg (L.add (L.bracket x x)) hSelf)
     (L.negInv (L.bracket x x))
 
-/-- Theorem 5: Jacobi identity as a path. -/
+/-- Jacobi identity as a path. -/
 noncomputable def jacobi_identity (x y z : A) :
     Path (L.add (L.add (L.bracket x (L.bracket y z)) (L.bracket y (L.bracket z x)))
                 (L.bracket z (L.bracket x y))) L.zero :=
   L.jacobiPath x y z
 
-/-- Theorem 6: right unit for bracket composition path. -/
+/-- Right unit for bracket composition path. -/
 noncomputable def bracket_right_unit_rweq (x y : A) :
     RwEq (Path.trans (L.antisymPath x y) (Path.refl _))
          (L.antisymPath x y) :=
   rweq_of_lie_step (LieStep.right_unit _)
 
-/-- Theorem 7: left unit for bracket composition path. -/
+/-- Left unit for bracket composition path. -/
 noncomputable def bracket_left_unit_rweq (x y : A) :
     RwEq (Path.trans (Path.refl _) (L.antisymPath x y))
          (L.antisymPath x y) :=
   rweq_of_lie_step (LieStep.left_unit _)
 
-/-- Theorem 8: inverse cancel for antisymmetry path. -/
+/-- Inverse cancel for antisymmetry path. -/
 noncomputable def antisym_cancel_rweq (x y : A) :
     RwEq (Path.trans (L.antisymPath x y) (Path.symm (L.antisymPath x y)))
          (Path.refl _) :=
   rweq_of_lie_step (LieStep.inverse_cancel _)
 
-/-- Theorem 9: Jacobi left unit. -/
+/-- The reflexive path, composed with the Jacobi path, reduces to it. -/
 noncomputable def jacobi_left_unit_rweq (x y z : A) :
     RwEq (Path.trans (Path.refl _) (L.jacobiPath x y z))
          (L.jacobiPath x y z) :=
   rweq_of_lie_step (LieStep.left_unit _)
 
-/-- Theorem 10: Jacobi right unit. -/
+/-- The Jacobi path, composed with the reflexive path, reduces to itself. -/
 noncomputable def jacobi_right_unit_rweq (x y z : A) :
     RwEq (Path.trans (L.jacobiPath x y z) (Path.refl _))
          (L.jacobiPath x y z) :=
@@ -173,53 +176,53 @@ noncomputable def jacobi_right_unit_rweq (x y z : A) :
 /-- Adjoint action: ad(x)(y) = [x,y]. -/
 noncomputable def ad (x : A) : A → A := L.bracket x
 
-/-- Theorem 11: ad zero is zero. -/
+/-- The adjoint map of zero is zero. -/
 noncomputable def ad_zero (y : A) : Path (L.ad L.zero y) L.zero :=
   L.bracketZeroLeft y
 
-/-- Theorem 12: ad applied to zero. -/
+/-- The adjoint map sends zero to zero. -/
 noncomputable def ad_at_zero (x : A) : Path (L.ad x L.zero) L.zero :=
   L.bracketZeroRight x
 
-/-- Theorem 13: ad antisymmetry path. -/
+/-- The adjoint map is antisymmetric. -/
 noncomputable def ad_antisym (x y : A) : Path (L.ad x y) (L.neg (L.ad y x)) :=
   L.antisymPath x y
 
-/-- Theorem 14: composition of ad paths via Jacobi. -/
+/-- The Jacobi identity in terms of the adjoint map. -/
 noncomputable def ad_jacobi (x y z : A) :
     Path (L.add (L.add (L.ad x (L.ad y z)) (L.ad y (L.ad z x)))
                 (L.ad z (L.ad x y))) L.zero :=
   L.jacobiPath x y z
 
-/-- Theorem 15: ad zero right unit. -/
+/-- The path `ad_zero`, composed with the reflexive path, reduces to itself. -/
 noncomputable def ad_zero_right_unit (y : A) :
     RwEq (Path.trans (L.ad_zero y) (Path.refl _))
          (L.ad_zero y) :=
   rweq_of_lie_step (LieStep.right_unit _)
 
-/-- Theorem 16: ad zero left unit. -/
+/-- The reflexive path, composed with `ad_zero`, reduces to `ad_zero`. -/
 noncomputable def ad_zero_left_unit (y : A) :
     RwEq (Path.trans (Path.refl _) (L.ad_zero y))
          (L.ad_zero y) :=
   rweq_of_lie_step (LieStep.left_unit _)
 
-/-- Theorem 17: ad inverse cancel. -/
+/-- The path `ad_zero`, composed with its inverse, is trivial. -/
 noncomputable def ad_inverse_cancel (y : A) :
     RwEq (Path.trans (L.ad_zero y) (Path.symm (L.ad_zero y)))
          (Path.refl _) :=
   rweq_of_lie_step (LieStep.inverse_cancel _)
 
-/-- Theorem 18: congruence of ad along paths. -/
+/-- The adjoint map respects paths in its first argument. -/
 noncomputable def ad_congr {x₁ x₂ : A} (p : Path x₁ x₂) (y : A) :
     Path (L.ad x₁ y) (L.ad x₂ y) :=
   Path.congrArg (fun t => L.bracket t y) p
 
-/-- Theorem 19: ad congruence on second argument. -/
+/-- The adjoint map respects paths in its second argument. -/
 noncomputable def ad_congr_right (x : A) {y₁ y₂ : A} (q : Path y₁ y₂) :
     Path (L.ad x y₁) (L.ad x y₂) :=
   Path.congrArg (L.bracket x) q
 
-/-- Theorem 20: ad congruence composition. -/
+/-- The adjoint map respects a composite of paths in its first argument. -/
 noncomputable def ad_congr_trans {x₁ x₂ x₃ : A} (p : Path x₁ x₂) (q : Path x₂ x₃) (y : A) :
     Path (L.ad x₁ y) (L.ad x₃ y) :=
   Path.trans (L.ad_congr p y) (L.ad_congr q y)
@@ -369,56 +372,58 @@ noncomputable def killAdInvariant (x y z : A) :
     Path (K.kill L (L.bracket x y) z + K.kill L y (L.bracket x z)) 0 :=
   Path.stepChain (K.killAdInvariantProof L x y z)
 
+/-- The Killing form is zero if its first argument is. -/
 noncomputable def killZeroLeft (x : A) : Path (K.kill L L.zero x) 0 :=
   Path.stepChain (by rw [kill, K.adMatrix_zero, Matrix.zero_mul, Matrix.trace_zero])
 
+/-- The Killing form is zero if its second argument is. -/
 noncomputable def killZeroRight (x : A) : Path (K.kill L x L.zero) 0 :=
   Path.stepChain (by rw [kill, K.adMatrix_zero, Matrix.mul_zero, Matrix.trace_zero])
 
-/-- Theorem 21: Killing form symmetry. -/
+/-- The Killing form is symmetric. -/
 noncomputable def kill_symm (x y : A) : Path (K.kill L x y) (K.kill L y x) :=
   K.killSymm L x y
 
-/-- Theorem 22: Killing form ad-invariance. -/
+/-- The Killing form is invariant under the adjoint map. -/
 noncomputable def kill_ad_inv (x y z : A) :
     Path (K.kill L (L.bracket x y) z + K.kill L y (L.bracket x z)) 0 :=
   K.killAdInvariant L x y z
 
-/-- Theorem 23: Killing form with zero left. -/
+/-- The Killing form is zero if its first argument is. -/
 noncomputable def kill_zero_left (x : A) : Path (K.kill L L.zero x) 0 :=
   K.killZeroLeft L x
 
-/-- Theorem 24: Killing form with zero right. -/
+/-- The Killing form is zero if its second argument is. -/
 noncomputable def kill_zero_right (x : A) : Path (K.kill L x L.zero) 0 :=
   K.killZeroRight L x
 
-/-- Theorem 25: Killing symmetry right unit. -/
+/-- The path `killSymm`, composed with the reflexive path, reduces to itself. -/
 noncomputable def kill_symm_right_unit (x y : A) :
     RwEq (Path.trans (K.killSymm L x y) (Path.refl _))
          (K.killSymm L x y) :=
   rweq_of_lie_step (LieStep.right_unit _)
 
-/-- Theorem 26: Killing symmetry inverse cancel. -/
+/-- The path `killSymm`, composed with its inverse, is trivial. -/
 noncomputable def kill_symm_inverse_cancel (x y : A) :
     RwEq (Path.trans (K.killSymm L x y) (Path.symm (K.killSymm L x y)))
          (Path.refl _) :=
   rweq_of_lie_step (LieStep.inverse_cancel _)
 
-/-- Theorem 27: Killing form double symmetry roundtrip. -/
+/-- Killing form double symmetry roundtrip. -/
 noncomputable def kill_double_symm (x y : A) : Path (K.kill L x y) (K.kill L x y) :=
   Path.trans (K.killSymm L x y) (K.killSymm L y x)
 
-/-- Theorem 28: Killing form congruence left. -/
+/-- The Killing form respects paths in its first argument. -/
 noncomputable def kill_congr_left {x₁ x₂ : A} (p : Path x₁ x₂) (y : A) :
     Path (K.kill L x₁ y) (K.kill L x₂ y) :=
   Path.congrArg (fun t => K.kill L t y) p
 
-/-- Theorem 29: Killing form congruence right. -/
+/-- The Killing form respects paths in its second argument. -/
 noncomputable def kill_congr_right (x : A) {y₁ y₂ : A} (q : Path y₁ y₂) :
     Path (K.kill L x y₁) (K.kill L x y₂) :=
   Path.congrArg (K.kill L x) q
 
-/-- Theorem 30: Killing form congruence both arguments. -/
+/-- Killing form congruence both arguments. -/
 noncomputable def kill_congr {x₁ x₂ y₁ y₂ : A} (p : Path x₁ x₂) (q : Path y₁ y₂) :
     Path (K.kill L x₁ y₁) (K.kill L x₂ y₂) :=
   Path.trans (Path.congrArg (fun t => K.kill L t y₁) p) (Path.congrArg (K.kill L x₂) q)
@@ -454,25 +459,25 @@ namespace IdealData
 
 variable (I : L.IdealData)
 
-/-- Theorem 31: zero is in the ideal. -/
+/-- Zero is in the ideal. -/
 theorem ideal_has_zero : I.isIdeal L.zero := I.idealZero
 
-/-- Theorem 32: bracket of ideal element stays in ideal. -/
+/-- Bracket of ideal element stays in ideal. -/
 theorem ideal_bracket_closed (x y : A) (hx : I.isIdeal x) :
     I.isIdeal (L.bracket x y) :=
   I.idealBracket x y hx
 
-/-- Theorem 33: negation preserves ideal membership. -/
+/-- Negation preserves ideal membership. -/
 theorem ideal_neg_closed (x : A) (hx : I.isIdeal x) :
     I.isIdeal (L.neg x) :=
   I.idealNeg x hx
 
-/-- Theorem 34: addition preserves ideal membership. -/
+/-- Addition preserves ideal membership. -/
 theorem ideal_add_closed (x y : A) (hx : I.isIdeal x) (hy : I.isIdeal y) :
     I.isIdeal (L.add x y) :=
   I.idealClosed x y hx hy
 
-/-- Theorem 35: right bracket with ideal element via antisymmetry. -/
+/-- Right bracket with ideal element via antisymmetry. -/
 theorem ideal_bracket_right (x y : A) (hy : I.isIdeal y)
     (hNeg : ∀ z, I.isIdeal z → I.isIdeal (L.neg z)) :
     I.isIdeal (L.bracket x y) := by
@@ -497,32 +502,32 @@ variable (S : L.SolvableData)
 /-- Step `k` of the derived series. -/
 def derived (_ : L.SolvableData) (k : Nat) : A → Prop := Derived L k
 
-/-- Theorem 36: the derived series starts with the whole algebra. -/
+/-- The derived series starts with the whole algebra. -/
 theorem derived_zero_id (x : A) : S.derived L 0 x := .all x
 
 /-- The bracket of two elements of a step is in the next step. -/
 theorem derivedSucc (k : Nat) {x y : A} (hx : S.derived L k x) (hy : S.derived L k y) :
     S.derived L (k + 1) (L.bracket x y) := .bracket hx hy
 
-/-- Theorem 37: the last step is zero, right unit. -/
+/-- The path `terminates`, composed with the reflexive path, reduces to itself. -/
 noncomputable def derived_zero_right_unit (x : A) (hx : S.derived L S.length x) :
     RwEq (Path.trans (S.terminates x hx) (Path.refl _))
          (S.terminates x hx) :=
   rweq_of_lie_step (LieStep.right_unit _)
 
-/-- Theorem 38: the last step is zero, inverse cancel. -/
+/-- The last step is zero, inverse cancel. -/
 noncomputable def derived_zero_inverse_cancel (x : A) (hx : S.derived L S.length x) :
     RwEq (Path.trans (S.terminates x hx) (Path.symm (S.terminates x hx)))
          (Path.refl _) :=
   rweq_of_lie_step (LieStep.inverse_cancel _)
 
-/-- Theorem 39: the last step is zero, left unit. -/
+/-- The reflexive path, composed with `terminates`, reduces to `terminates`. -/
 noncomputable def derived_zero_left_unit (x : A) (hx : S.derived L S.length x) :
     RwEq (Path.trans (Path.refl _) (S.terminates x hx))
          (S.terminates x hx) :=
   rweq_of_lie_step (LieStep.left_unit _)
 
-/-- Theorem 40: membership in a step goes along paths. -/
+/-- Membership in a step goes along paths. -/
 theorem derived_congr (k : Nat) {x₁ x₂ : A} (p : Path x₁ x₂) (h : S.derived L k x₁) :
     S.derived L k x₂ := p.toEq ▸ h
 
@@ -605,76 +610,78 @@ theorem root_ne_zero (i : R.index) : R.root i ≠ L.zero := by
   have h2 : R.coroot i L.zero = 0 := map_zero (R.corootHom L i)
   omega
 
+/-- The weight of zero is zero. -/
 noncomputable def weightZero (i : R.index) : Path (R.weight L i L.zero) 0 :=
   letI := L.group
   Path.stepChain (map_zero (R.corootHom L i))
 
+/-- A reflection fixes zero. -/
 noncomputable def reflectZero (i : R.index) : Path (R.reflect L i L.zero) L.zero :=
   Path.stepChain (by
     let _ := L.group
     show (0 : A) + (-R.weight L i L.zero) • R.root i = 0
     rw [(R.weightZero L i).toEq, neg_zero, zero_smul, add_zero])
 
-/-- Theorem 41: reflection is involutive. -/
+/-- A reflection is its own inverse. -/
 noncomputable def reflect_invol (i : R.index) (x : A) : Path (R.reflect L i (R.reflect L i x)) x :=
   R.reflectPath L i x
 
-/-- Theorem 42: weight of zero is zero. -/
+/-- The weight of zero is zero. -/
 noncomputable def weight_zero (i : R.index) : Path (R.weight L i L.zero) 0 :=
   R.weightZero L i
 
-/-- Theorem 43: reflect of zero is zero. -/
+/-- A reflection fixes zero. -/
 noncomputable def reflect_zero (i : R.index) : Path (R.reflect L i L.zero) L.zero :=
   R.reflectZero L i
 
-/-- Theorem 44: reflection involution right unit. -/
+/-- The path `reflectPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def reflect_invol_right_unit (i : R.index) (x : A) :
     RwEq (Path.trans (R.reflectPath L i x) (Path.refl _))
          (R.reflectPath L i x) :=
   rweq_of_lie_step (LieStep.right_unit _)
 
-/-- Theorem 45: reflection involution left unit. -/
+/-- The reflexive path, composed with `reflectPath`, reduces to `reflectPath`. -/
 noncomputable def reflect_invol_left_unit (i : R.index) (x : A) :
     RwEq (Path.trans (Path.refl _) (R.reflectPath L i x))
          (R.reflectPath L i x) :=
   rweq_of_lie_step (LieStep.left_unit _)
 
-/-- Theorem 46: reflection involution inverse cancel. -/
+/-- Reflection involution inverse cancel. -/
 noncomputable def reflect_invol_inverse_cancel (i : R.index) (x : A) :
     RwEq (Path.trans (R.reflectPath L i x) (Path.symm (R.reflectPath L i x)))
          (Path.refl _) :=
   rweq_of_lie_step (LieStep.inverse_cancel _)
 
-/-- Theorem 47: reflection congruence. -/
+/-- A reflection respects paths. -/
 noncomputable def reflect_congr (i : R.index) {x₁ x₂ : A} (p : Path x₁ x₂) :
     Path (R.reflect L i x₁) (R.reflect L i x₂) :=
   Path.congrArg (R.reflect L i) p
 
-/-- Theorem 48: weight congruence. -/
+/-- The weight respects paths. -/
 noncomputable def weight_congr (i : R.index) {x₁ x₂ : A} (p : Path x₁ x₂) :
     Path (R.weight L i x₁) (R.weight L i x₂) :=
   Path.congrArg (R.weight L i) p
 
-/-- Theorem 49: double reflect congruence. -/
+/-- A reflection applied twice respects paths. -/
 noncomputable def reflect_double_congr (i : R.index) {x₁ x₂ : A} (p : Path x₁ x₂) :
     Path (R.reflect L i (R.reflect L i x₁)) (R.reflect L i (R.reflect L i x₂)) :=
   Path.congrArg (fun t => R.reflect L i (R.reflect L i t)) p
 
-/-- Theorem 50: reflect involution roundtrip path. -/
+/-- A reflection applied four times is the identity. -/
 noncomputable def reflect_roundtrip (i : R.index) (x : A) :
     Path (R.reflect L i (R.reflect L i (R.reflect L i (R.reflect L i x)))) x :=
   Path.trans
     (Path.congrArg (R.reflect L i) (R.reflectPath L i (R.reflect L i x)))
     (R.reflectPath L i x)
 
-/-- Theorem 51: reflect zero roundtrip. -/
+/-- A reflection applied twice fixes zero. -/
 noncomputable def reflect_zero_roundtrip (i : R.index) :
     Path (R.reflect L i (R.reflect L i L.zero)) L.zero :=
   Path.trans
     (Path.congrArg (R.reflect L i) (R.reflectZero L i))
     (R.reflectZero L i)
 
-/-- Theorem 52: weight zero right unit. -/
+/-- The path `weightZero`, composed with the reflexive path, reduces to itself. -/
 noncomputable def weight_zero_right_unit (i : R.index) :
     RwEq (Path.trans (R.weightZero L i) (Path.refl _))
          (R.weightZero L i) :=
@@ -716,12 +723,15 @@ def mul (x y : U.U) : U.U := x * y
 /-- The unit. -/
 def one : U.U := 1
 
+/-- Multiplication in the enveloping algebra is associative. -/
 noncomputable def mulAssoc (x y z : U.U) :
     Path (U.mul L (U.mul L x y) z) (U.mul L x (U.mul L y z)) := Path.stepChain (mul_assoc x y z)
 
+/-- The unit is a left unit in the enveloping algebra. -/
 noncomputable def mulOneLeft (x : U.U) : Path (U.mul L (U.one L) x) x :=
   Path.stepChain (one_mul x)
 
+/-- The unit is a right unit in the enveloping algebra. -/
 noncomputable def mulOneRight (x : U.U) : Path (U.mul L x (U.one L)) x :=
   Path.stepChain (mul_one x)
 
@@ -731,64 +741,64 @@ noncomputable def embedBracket (x y : A) :
       (U.mul L (U.embed x) (U.embed y) - U.mul L (U.embed y) (U.embed x)) :=
   Path.stepChain (U.embedLie.2 x y)
 
-/-- Theorem 53: UEA multiplication is associative path. -/
+/-- UEA multiplication is associative path. -/
 noncomputable def uea_assoc (x y z : U.U) :
     Path (U.mul L (U.mul L x y) z) (U.mul L x (U.mul L y z)) :=
   U.mulAssoc L x y z
 
-/-- Theorem 54: UEA left unit. -/
+/-- The unit is a left unit in the enveloping algebra. -/
 noncomputable def uea_one_left (x : U.U) : Path (U.mul L (U.one L) x) x :=
   U.mulOneLeft L x
 
-/-- Theorem 55: UEA right unit. -/
+/-- The unit is a right unit in the enveloping algebra. -/
 noncomputable def uea_one_right (x : U.U) : Path (U.mul L x (U.one L)) x :=
   U.mulOneRight L x
 
-/-- Theorem 56: UEA embed bracket relation. -/
+/-- The embedding sends the bracket to the commutator. -/
 noncomputable def uea_embed_bracket (x y : A) :
     Path (U.embed (L.bracket x y))
       (U.mul L (U.embed x) (U.embed y) - U.mul L (U.embed y) (U.embed x)) :=
   U.embedBracket L x y
 
-/-- Theorem 57: UEA assoc right unit coherence. -/
+/-- The path `mulAssoc`, composed with the reflexive path, reduces to itself. -/
 noncomputable def uea_assoc_right_unit (x y z : U.U) :
     RwEq (Path.trans (U.mulAssoc L x y z) (Path.refl _))
          (U.mulAssoc L x y z) :=
   rweq_of_lie_step (LieStep.right_unit _)
 
-/-- Theorem 58: UEA assoc left unit coherence. -/
+/-- The reflexive path, composed with `mulAssoc`, reduces to `mulAssoc`. -/
 noncomputable def uea_assoc_left_unit (x y z : U.U) :
     RwEq (Path.trans (Path.refl _) (U.mulAssoc L x y z))
          (U.mulAssoc L x y z) :=
   rweq_of_lie_step (LieStep.left_unit _)
 
-/-- Theorem 59: UEA assoc inverse cancel. -/
+/-- The path `mulAssoc`, composed with its inverse, is trivial. -/
 noncomputable def uea_assoc_inverse_cancel (x y z : U.U) :
     RwEq (Path.trans (U.mulAssoc L x y z) (Path.symm (U.mulAssoc L x y z)))
          (Path.refl _) :=
   rweq_of_lie_step (LieStep.inverse_cancel _)
 
-/-- Theorem 60: UEA mul congruence left. -/
+/-- Multiplication respects paths in its first argument. -/
 noncomputable def uea_mul_congr_left {x₁ x₂ : U.U} (p : Path x₁ x₂) (y : U.U) :
     Path (U.mul L x₁ y) (U.mul L x₂ y) :=
   Path.congrArg (fun t => U.mul L t y) p
 
-/-- Theorem 61: UEA mul congruence right. -/
+/-- Multiplication respects paths in its second argument. -/
 noncomputable def uea_mul_congr_right (x : U.U) {y₁ y₂ : U.U} (q : Path y₁ y₂) :
     Path (U.mul L x y₁) (U.mul L x y₂) :=
   Path.congrArg (U.mul L x) q
 
-/-- Theorem 62: UEA mul congruence both. -/
+/-- Multiplication respects paths in both arguments. -/
 noncomputable def uea_mul_congr {x₁ x₂ y₁ y₂ : U.U} (p : Path x₁ x₂) (q : Path y₁ y₂) :
     Path (U.mul L x₁ y₁) (U.mul L x₂ y₂) :=
   Path.trans (Path.congrArg (fun t => U.mul L t y₁) p) (Path.congrArg (U.mul L x₂) q)
 
-/-- Theorem 63: embed congruence. -/
+/-- The embedding respects paths. -/
 noncomputable def embed_congr {x₁ x₂ : A} (p : Path x₁ x₂) :
     Path (U.embed x₁) (U.embed x₂) :=
   Path.congrArg U.embed p
 
-/-- Theorem 64: UEA fourfold associativity. -/
+/-- A product of four elements can be bracketed from the right. -/
 noncomputable def uea_assoc_four (x y z w : U.U) :
     Path (U.mul L (U.mul L (U.mul L x y) z) w) (U.mul L x (U.mul L y (U.mul L z w))) :=
   Path.trans
@@ -886,6 +896,7 @@ variable (C : L.CartanData)
 into weight spaces. -/
 def weightDecomp (_ : L.CartanData) (h x : A) : A := L.bracket h x
 
+/-- The bracket of a Cartan element with zero is zero. -/
 noncomputable def weightDecompZero (h : A) (_ : C.isCartan h) :
     Path (C.weightDecomp L h L.zero) L.zero := L.bracketZeroRight h
 
@@ -928,59 +939,59 @@ theorem weightSpace_bracket {χ ψ : A → Int} {x y : A} (hx : C.WeightSpace L 
   rw [map_zsmul, map_zsmul, add_smul]
   rfl
 
-/-- Theorem 65: Cartan elements commute. -/
+/-- Cartan elements commute. -/
 noncomputable def cartan_comm (x y : A) (hx : C.isCartan x) (hy : C.isCartan y) :
     Path (L.bracket x y) L.zero :=
   C.cartanComm x y hx hy
 
-/-- Theorem 66: zero is Cartan. -/
+/-- Zero is Cartan. -/
 theorem cartan_has_zero : C.isCartan L.zero := C.cartanZero
 
-/-- Theorem 67: weight decomposition of zero. -/
+/-- A Cartan element sends zero to zero. -/
 noncomputable def weight_decomp_zero (h : A) (hh : C.isCartan h) :
     Path (C.weightDecomp L h L.zero) L.zero :=
   C.weightDecompZero L h hh
 
-/-- Theorem 68: Cartan comm right unit. -/
+/-- The path `cartanComm`, composed with the reflexive path, reduces to itself. -/
 noncomputable def cartan_comm_right_unit (x y : A) (hx : C.isCartan x) (hy : C.isCartan y) :
     RwEq (Path.trans (C.cartanComm x y hx hy) (Path.refl _))
          (C.cartanComm x y hx hy) :=
   rweq_of_lie_step (LieStep.right_unit _)
 
-/-- Theorem 69: Cartan comm inverse cancel. -/
+/-- The path `cartanComm`, composed with its inverse, is trivial. -/
 noncomputable def cartan_comm_inverse_cancel (x y : A) (hx : C.isCartan x) (hy : C.isCartan y) :
     RwEq (Path.trans (C.cartanComm x y hx hy) (Path.symm (C.cartanComm x y hx hy)))
          (Path.refl _) :=
   rweq_of_lie_step (LieStep.inverse_cancel _)
 
-/-- Theorem 70: weight decomposition congruence. -/
+/-- The action of a Cartan element respects paths. -/
 noncomputable def weight_decomp_congr (h : A) {x₁ x₂ : A} (p : Path x₁ x₂) :
     Path (C.weightDecomp L h x₁) (C.weightDecomp L h x₂) :=
   Path.congrArg (C.weightDecomp L h) p
 
-/-- Theorem 71: weight decomposition congruence on Cartan element. -/
+/-- Weight decomposition congruence on Cartan element. -/
 noncomputable def weight_decomp_congr_left {h₁ h₂ : A} (p : Path h₁ h₂) (x : A) :
     Path (C.weightDecomp L h₁ x) (C.weightDecomp L h₂ x) :=
   Path.congrArg (fun t => C.weightDecomp L t x) p
 
-/-- Theorem 72: weight decomposition congruence both. -/
+/-- Weight decomposition congruence both. -/
 noncomputable def weight_decomp_congr_both {h₁ h₂ x₁ x₂ : A} (p : Path h₁ h₂) (q : Path x₁ x₂) :
     Path (C.weightDecomp L h₁ x₁) (C.weightDecomp L h₂ x₂) :=
   Path.trans (Path.congrArg (fun t => C.weightDecomp L t x₁) p) (Path.congrArg (C.weightDecomp L h₂) q)
 
-/-- Theorem 73: Cartan comm left unit. -/
+/-- The reflexive path, composed with `cartanComm`, reduces to `cartanComm`. -/
 noncomputable def cartan_comm_left_unit (x y : A) (hx : C.isCartan x) (hy : C.isCartan y) :
     RwEq (Path.trans (Path.refl _) (C.cartanComm x y hx hy))
          (C.cartanComm x y hx hy) :=
   rweq_of_lie_step (LieStep.left_unit _)
 
-/-- Theorem 74: weight decomp zero right unit. -/
+/-- The path `weightDecompZero`, composed with the reflexive path, reduces to itself. -/
 noncomputable def weight_decomp_zero_right_unit (h : A) (hh : C.isCartan h) :
     RwEq (Path.trans (C.weightDecompZero L h hh) (Path.refl _))
          (C.weightDecompZero L h hh) :=
   rweq_of_lie_step (LieStep.right_unit _)
 
-/-- Theorem 75: weight decomp zero inverse cancel. -/
+/-- The path `weightDecompZero`, composed with its inverse, is trivial. -/
 noncomputable def weight_decomp_zero_inverse_cancel (h : A) (hh : C.isCartan h) :
     RwEq (Path.trans (C.weightDecompZero L h hh) (Path.symm (C.weightDecompZero L h hh)))
          (Path.refl _) :=
@@ -1010,27 +1021,27 @@ variable {A : Type u} {B : Type v}
 variable {LA : LieBracketData A} {LB : LieBracketData B}
 variable (φ : LieHomData A B LA LB)
 
-/-- Theorem 76: hom preserves zero. -/
+/-- A homomorphism preserves zero. -/
 noncomputable def hom_zero : Path (φ.hom LA.zero) LB.zero :=
   φ.homZero
 
-/-- Theorem 77: hom preserves bracket. -/
+/-- A homomorphism preserves the bracket. -/
 noncomputable def hom_bracket (x y : A) :
     Path (φ.hom (LA.bracket x y)) (LB.bracket (φ.hom x) (φ.hom y)) :=
   φ.homBracket x y
 
-/-- Theorem 78: hom congruence. -/
+/-- A homomorphism respects paths. -/
 noncomputable def hom_congr {x₁ x₂ : A} (p : Path x₁ x₂) :
     Path (φ.hom x₁) (φ.hom x₂) :=
   Path.congrArg φ.hom p
 
-/-- Theorem 79: hom bracket right unit. -/
+/-- The path `homBracket`, composed with the reflexive path, reduces to itself. -/
 noncomputable def hom_bracket_right_unit (x y : A) :
     RwEq (Path.trans (φ.homBracket x y) (Path.refl _))
          (φ.homBracket x y) :=
   rweq_of_lie_step (LieStep.right_unit _)
 
-/-- Theorem 80: hom zero inverse cancel. -/
+/-- The path `homZero`, composed with its inverse, is trivial. -/
 noncomputable def hom_zero_inverse_cancel :
     RwEq (Path.trans φ.homZero (Path.symm φ.homZero))
          (Path.refl _) :=

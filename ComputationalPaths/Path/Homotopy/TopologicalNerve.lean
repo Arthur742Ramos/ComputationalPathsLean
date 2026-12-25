@@ -44,6 +44,7 @@ namespace TopologicalNerve
 
 universe u
 
+/-- The characteristic map of a simplex, as a morphism of spaces. -/
 noncomputable def realizeSimplexHom
     {X : SSet.{u}} {n : SimplexCategory}
     (σ : X.obj (op n)) :
@@ -51,6 +52,7 @@ noncomputable def realizeSimplexHom
   (SSet.toTopSimplex.inv.app n ≫
     SSet.toTop.map (SSet.yonedaEquiv.symm σ))
 
+/-- The characteristic map of a simplex, as a continuous map. -/
 noncomputable def realizeSimplex
     {X : SSet.{u}} {n : SimplexCategory}
     (σ : X.obj (op n)) :
@@ -77,13 +79,16 @@ theorem realizeSimplexHom_naturality
     Equiv.apply_symm_apply]
   rfl
 
+/-- The point of the topological 0-simplex. -/
 noncomputable def zeroTopPoint : ⦋0⦌.toTopObj :=
   SimplexCategory.toTopObj.ofCoords 1 (by simp [SimplexCategory.toType_apply])
 
+/-- The point of the lifted topological 0-simplex. -/
 noncomputable def zeroSimplexPoint :
     SimplexCategory.toTop.{u}.obj ⦋0⦌ :=
   (TopCat.of ⦋0⦌.toTopObj).uliftFunctorObjHomeo zeroTopPoint
 
+/-- The point of the topological 1-simplex at time `t`, starting at vertex `0`. -/
 noncomputable def edgeParameter (t : unitInterval) :
     SimplexCategory.toTop.{u}.obj ⦋1⦌ :=
   (TopCat.of ⦋1⦌.toTopObj).uliftFunctorObjHomeo
@@ -123,6 +128,7 @@ theorem edgeParameter_one :
   rw [unitInterval.symm_symm, hz, stdSimplex.map_vertex, Homeomorph.symm_apply_eq]
   exact stdSimplexHomeomorphUnitInterval_one.symm
 
+/-- The path along the topological 1-simplex from vertex `0` to vertex `1`. -/
 noncomputable def edgeParameterPath :
     _root_.Path
       (SimplexCategory.toTop.{u}.map
@@ -134,6 +140,7 @@ noncomputable def edgeParameterPath :
   source' := edgeParameter_zero
   target' := edgeParameter_one
 
+/-- The vertex `i` of a topological simplex. -/
 noncomputable def simplexVertexPoint
     {n : SimplexCategory} (i : ToType n) :
     SimplexCategory.toTop.{u}.obj n :=
@@ -180,6 +187,7 @@ theorem simplexEdge_target
           zeroSimplexPoint
   rw [← ConcreteCategory.comp_apply, ← SimplexCategory.toTop.map_comp, hf]
 
+/-- The path along an edge of a topological simplex. -/
 noncomputable def simplexEdgePath
     {n : SimplexCategory} (f : ⦋1⦌ ⟶ n) :
     _root_.Path
@@ -190,6 +198,7 @@ noncomputable def simplexEdgePath
       (simplexEdge_source f).symm
       (simplexEdge_target f).symm
 
+/-- The path along the edge from `0` to `1` of the triangle. -/
 noncomputable def simplexTriangleEdge01 :
     _root_.Path
       (simplexVertexPoint (n := ⦋2⦌) 0)
@@ -197,6 +206,7 @@ noncomputable def simplexTriangleEdge01 :
   simplexEdgePath (SimplexCategory.mkOfLe
     (0 : Fin 3) (1 : Fin 3) (by decide))
 
+/-- The path along the edge from `1` to `2` of the triangle. -/
 noncomputable def simplexTriangleEdge12 :
     _root_.Path
       (simplexVertexPoint (n := ⦋2⦌) 1)
@@ -204,6 +214,7 @@ noncomputable def simplexTriangleEdge12 :
   simplexEdgePath (SimplexCategory.mkOfLe
     (1 : Fin 3) (2 : Fin 3) (by decide))
 
+/-- The path along the edge from `0` to `2` of the triangle. -/
 noncomputable def simplexTriangleEdge02 :
     _root_.Path
       (simplexVertexPoint (n := ⦋2⦌) 0)
@@ -211,6 +222,7 @@ noncomputable def simplexTriangleEdge02 :
   simplexEdgePath (SimplexCategory.mkOfLe
     (0 : Fin 3) (2 : Fin 3) (by decide))
 
+/-- The straight-line homotopy between two paths in a topological simplex. -/
 noncomputable def topSimplexPathHomotopy
     {n : SimplexCategory}
     {x y : SimplexCategory.toTop.{u}.obj n}
@@ -252,16 +264,19 @@ noncomputable def topSimplexPathHomotopy
       rw [p.target, q.target, ← add_smul]
       simp
 
+/-- The first two edges of the triangle, one after the other, are homotopic to the third. -/
 noncomputable def simplexTriangleCompositionHomotopy :
     (simplexTriangleEdge01.trans simplexTriangleEdge12).Homotopy
       simplexTriangleEdge02 :=
   topSimplexPathHomotopy _ _
 
+/-- The point of the realization at a vertex. -/
 noncomputable def realizedVertex
     {X : SSet.{u}} (x : X _⦋0⦌) :
     SSet.toTop.obj X :=
   realizeSimplex x zeroSimplexPoint
 
+/-- The path in the realization along an edge. -/
 noncomputable def realizedEdge
     {X : SSet.{u}} (e : X _⦋1⦌) :
     _root_.Path
@@ -309,10 +324,12 @@ theorem nerve_mk₁_target
       ComposableArrows.mk₀ y :=
   ComposableArrows.ext₀ rfl
 
+/-- The point of the realized nerve at an object. -/
 noncomputable def nerveVertex (x : C) :
     SSet.toTop.obj (CategoryTheory.nerve C) :=
   realizedVertex (ComposableArrows.mk₀ x)
 
+/-- The path in the realized nerve along an arrow. -/
 noncomputable def nerveEdge
     {x y : C} (f : x ⟶ y) :
     _root_.Path (nerveVertex x) (nerveVertex y) :=
@@ -521,6 +538,7 @@ theorem map_simplexTriangleEdge02_apply
   rw [nerve_mk₂_edge02] at h
   exact h
 
+/-- The paths of two arrows, one after the other, are homotopic to the path of the composite. -/
 noncomputable def nerveEdge_comp_homotopy
     {x y z : C} (f : x ⟶ y) (g : y ⟶ z) :
     (nerveEdge f).trans (nerveEdge g) |>.Homotopy
@@ -573,6 +591,7 @@ noncomputable def nerveEdge_comp_homotopy
 
 attribute [local instance] _root_.Path.Homotopic.setoid
 
+/-- The functor from a category to the fundamental groupoid of its realized nerve. -/
 noncomputable def nerveRealizationFunctor :
     C ⥤ FundamentalGroupoid
       (SSet.toTop.obj (CategoryTheory.nerve C)) where

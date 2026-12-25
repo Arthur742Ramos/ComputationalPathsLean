@@ -40,6 +40,7 @@ variable {A : Type u} [TopologicalSpace A]
 
 /-! ## Extensional codes for quotient arrows -/
 
+/-- The arrow of a homotopy class. -/
 noncomputable def quotientCode
     (p : TotalHomotopyClass S) : TotalPathCode A :=
   Quotient.lift (totalCode S) (by
@@ -103,31 +104,39 @@ theorem quotientTgt_quotientTransOnProduct (pq : ComposablePair S) :
 
 /-! ## Canonical composable pairs -/
 
+/-- The pair of an identity and `p`. -/
 noncomputable def leftUnitPair (p : TotalHomotopyClass S) : ComposablePair S :=
   ⟨(totalQuotientRefl S (quotientSrc S p), p), by rfl⟩
 
+/-- The pair of `p` and an identity. -/
 noncomputable def rightUnitPair (p : TotalHomotopyClass S) : ComposablePair S :=
   ⟨(p, totalQuotientRefl S (quotientTgt S p)), by rfl⟩
 
+/-- The pair of `p` and its inverse. -/
 noncomputable def rightInversePair (p : TotalHomotopyClass S) : ComposablePair S :=
   ⟨(p, totalQuotientSymm S p),
     (quotientSrc_totalQuotientSymm S p).symm⟩
 
+/-- The pair of the inverse of `p` and `p`. -/
 noncomputable def leftInversePair (p : TotalHomotopyClass S) : ComposablePair S :=
   ⟨(totalQuotientSymm S p, p), quotientTgt_totalQuotientSymm S p⟩
 
+/-- `leftUnitPair`, with the quotient topology. -/
 noncomputable def strongLeftUnitPair (p : TotalHomotopyClass S) :
     StrongComposablePair S :=
   ⟨leftUnitPair S p⟩
 
+/-- `rightUnitPair`, with the quotient topology. -/
 noncomputable def strongRightUnitPair (p : TotalHomotopyClass S) :
     StrongComposablePair S :=
   ⟨rightUnitPair S p⟩
 
+/-- `rightInversePair`, with the quotient topology. -/
 noncomputable def strongRightInversePair (p : TotalHomotopyClass S) :
     StrongComposablePair S :=
   ⟨rightInversePair S p⟩
 
+/-- `leftInversePair`, with the quotient topology. -/
 noncomputable def strongLeftInversePair (p : TotalHomotopyClass S) :
     StrongComposablePair S :=
   ⟨leftInversePair S p⟩
@@ -258,6 +267,7 @@ theorem quotientTransOnStrongPair_leftInverse (p : TotalHomotopyClass S) :
 
 /-! ## Associativity -/
 
+/-- Three composable homotopy classes. -/
 structure ComposableTriple where
   first : TotalHomotopyClass S
   second : TotalHomotopyClass S
@@ -265,28 +275,34 @@ structure ComposableTriple where
   first_second : quotientTgt S first = quotientSrc S second
   second_third : quotientTgt S second = quotientSrc S third
 
+/-- The first two classes of a triple. -/
 noncomputable def tripleFirstPair (t : ComposableTriple S) : ComposablePair S :=
   ⟨(t.first, t.second), t.first_second⟩
 
+/-- The last two classes of a triple. -/
 noncomputable def tripleSecondPair (t : ComposableTriple S) : ComposablePair S :=
   ⟨(t.second, t.third), t.second_third⟩
 
+/-- The composite of the first two classes, paired with the third. -/
 noncomputable def tripleLeftAssociatedPair (t : ComposableTriple S) :
     ComposablePair S :=
   ⟨(quotientTransOnProduct S (tripleFirstPair S t), t.third), by
     rw [quotientTgt_quotientTransOnProduct]
     exact t.second_third⟩
 
+/-- The first class, paired with the composite of the last two. -/
 noncomputable def tripleRightAssociatedPair (t : ComposableTriple S) :
     ComposablePair S :=
   ⟨(t.first, quotientTransOnProduct S (tripleSecondPair S t)), by
     rw [quotientSrc_quotientTransOnProduct]
     exact t.first_second⟩
 
+/-- `tripleLeftAssociatedPair`, with the quotient topology. -/
 noncomputable def strongTripleLeftAssociatedPair (t : ComposableTriple S) :
     StrongComposablePair S :=
   ⟨tripleLeftAssociatedPair S t⟩
 
+/-- `tripleRightAssociatedPair`, with the quotient topology. -/
 noncomputable def strongTripleRightAssociatedPair (t : ComposableTriple S) :
     StrongComposablePair S :=
   ⟨tripleRightAssociatedPair S t⟩
@@ -374,6 +390,8 @@ theorem quotientTransOnStrongPair_assoc (t : ComposableTriple S) :
 
 /-! ## Unconditional topological groupoid certificate -/
 
+/-- The homotopy classes form a topological groupoid when composable pairs have the quotient
+topology. -/
 structure UnconditionalTopologicalGroupoidCertificate where
   source_continuous : Continuous (quotientSrc S)
   target_continuous : Continuous (quotientTgt S)
@@ -413,6 +431,7 @@ structure UnconditionalTopologicalGroupoidCertificate where
         (ComputationalPaths.Path.refl n))
       (ComputationalPaths.Path.refl n)
 
+/-- The proof of `UnconditionalTopologicalGroupoidCertificate`. -/
 noncomputable def unconditionalTopologicalGroupoidCertificate :
     UnconditionalTopologicalGroupoidCertificate S where
   source_continuous := continuous_quotientSrc S

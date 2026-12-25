@@ -252,6 +252,8 @@ private theorem whiskerFun_end
   simp [whiskerFun, hc0, hc1, whisker_end_right epsilon he,
     beta.extend_one]
 
+/-- The path that spends time `epsilon` on `alpha`, follows `gamma`, and spends time `epsilon` on
+`beta`. -/
 noncomputable def whiskerPath
     {X : Type*} [TopologicalSpace X]
     (epsilon : I) (he : (0 : I) < epsilon)

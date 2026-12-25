@@ -23,6 +23,7 @@ variable {A : Type u} [TopologicalSpace A] {Step : Type v} [TopologicalSpace Ste
 
 namespace Word
 
+/-- The topology on words that comes from their lists of letters. -/
 @[reducible] noncomputable def tupleTopology (a b : A) :
     TopologicalSpace (Word S.toGeometricStepSystem a b) :=
   TopologicalSpace.induced toFlatWord inferInstance
@@ -74,6 +75,7 @@ def strataEquiv : TotalWord S ≃ Strata.TotalWord S where
 @[reducible] noncomputable def coproductTopology : TopologicalSpace (TotalWord S) :=
   @TopologicalSpace.induced _ _ (strataEquiv (S := S)) (Strata.totalWordTopology S)
 
+/-- The start of a word with its list of letters. -/
 def fullCode (w : TotalWord S) : A × FlatWord Step := (w.src, w.word.toFlatWord)
 
 theorem coproductTopology_eq_induced_code :

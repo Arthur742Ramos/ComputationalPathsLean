@@ -34,11 +34,13 @@ namespace Chain
 
 variable {O : Type u} {E : O → O → Type v} {F : O → O → Type w}
 
+/-- Concatenate two chains. -/
 def append {x y z : O} (p : Chain E x y) (q : Chain E y z) : Chain E x z :=
   match p with
   | .nil _ => q
   | .cons e p => .cons e (append p q)
 
+/-- Apply a map to every edge of a chain. -/
 def map (f : {x y : O} → E x y → F x y) {x y : O} : Chain E x y → Chain F x y
   | .nil x => .nil x
   | .cons e p => .cons (f e) (map f p)
@@ -452,6 +454,7 @@ theorem zipOver_grid {O : Type u} {E D B : O → O → Type v}
 
 variable {O : Type u} {E : O → O → Type v} {F : O → O → Type w}
 
+/-- The chain with a single edge. -/
 def single {x y : O} (e : E x y) : Chain E x y := .cons e (.nil y)
 
 theorem append_nil {x y : O} (p : Chain E x y) : p.append (.nil y) = p := by
@@ -1005,11 +1008,13 @@ theorem map_comp {n : Nat} {G H K : GlobularSet.{u}}
     simp only [GlobularSet.Map.hom_comp]
     exact ih (f.hom x y) (g.hom (f.app x) (f.app y)) d
 
+/-- The source of a pasting diagram, one dimension down. -/
 def source : {n : Nat} → {G : GlobularSet.{u}} → Pasting (n + 1) G → Pasting n G
   | 0, _, ⟨a, _, _⟩ => a
   | n + 1, G, ⟨a, b, p⟩ =>
       ⟨a, b, p.map (fun {x y} d => source (n := n) (G := G.hom x y) d)⟩
 
+/-- The target of a pasting diagram, one dimension down. -/
 def target : {n : Nat} → {G : GlobularSet.{u}} → Pasting (n + 1) G → Pasting n G
   | 0, _, ⟨_, b, _⟩ => b
   | n + 1, G, ⟨a, b, p⟩ =>
@@ -1172,6 +1177,7 @@ def globular (G : GlobularSet.{u}) : GlobularSet.{u} where
   source_source := source_source G
   target_source := target_source G
 
+/-- Relabelling along a globular map, as a map of the globular sets of diagrams. -/
 def mapGlobular {G H : GlobularSet.{u}} (f : GlobularSet.Map G H) :
     GlobularSet.Map (globular G) (globular H) where
   app := map f
@@ -1408,6 +1414,7 @@ theorem pullbackComparison_surjective {G H K : GlobularSet.{u}}
   obtain ⟨r, hr, hs⟩ := pullback_pasting_exists f g p.val.1 p.val.2 p.property
   exact ⟨r, Subtype.ext (Prod.ext hr hs)⟩
 
+/-- Diagrams labelled in a pullback are matching pairs of diagrams. -/
 noncomputable def pullbackComparisonEquiv {G H K : GlobularSet.{u}}
     (f : GlobularSet.Map G K) (g : GlobularSet.Map H K) (n : Nat) :
     Pasting n (GlobularSet.pullback f g) ≃
@@ -1509,6 +1516,7 @@ theorem target_identity {n : Nat} (G : GlobularSet.{u}) (c : Pasting n G) :
     exact (Chain.map_map _ _ p).trans
       ((Chain.map_congr _ (fun d => d) (fun {x y} d => ih (G.hom x y) d) p).trans (Chain.map_id p))
 
+/-- The identities of pasting diagrams, with their boundary equations. -/
 def identities (G : GlobularSet.{u}) : GlobularSet.Identities (globular G) where
   identity := identity
   source_identity := source_identity G
@@ -1519,6 +1527,7 @@ type. This is exactly the chain fibre of `Pasting (n+1) G`, not a new carrier. -
 abbrev Horizontal (n : Nat) (G : GlobularSet.{u}) (a b : G.Cell 0) :=
   Chain (fun x y => Pasting n (G.hom x y)) a b
 
+/-- The diagram of a chain with given ends. -/
 def pack {n : Nat} {G : GlobularSet.{u}} {a b : G.Cell 0}
     (p : Horizontal n G a b) : Pasting (n + 1) G := ⟨a, b, p⟩
 
@@ -1798,6 +1807,7 @@ def sourceAt : (k n : Nat) → {G : GlobularSet.{u}} → Pasting (n + k + 1) G �
   | k + 1, n, G, ⟨a, b, p⟩ =>
       ⟨a, b, p.map (fun {x y} e => sourceAt k n (G := G.hom x y) e)⟩
 
+/-- The target of a diagram at dimension `k`. -/
 def targetAt : (k n : Nat) → {G : GlobularSet.{u}} → Pasting (n + k + 1) G → Pasting k G
   | 0, _, _, ⟨_, b, _⟩ => b
   | k + 1, n, G, ⟨a, b, p⟩ =>
@@ -2185,6 +2195,7 @@ def dropSource : (k n : Nat) → {G : GlobularSet.{u}} →
   | k + 1, n, G, ⟨a, b, p⟩ =>
       ⟨a, b, p.map (fun {x y} e => dropSource k n (G := G.hom x y) e)⟩
 
+/-- The target of a diagram, with its dimension written as `n + k + 1`. -/
 def dropTarget : (k n : Nat) → {G : GlobularSet.{u}} →
     Pasting ((n + 1) + k + 1) G → Pasting (n + k + 1) G
   | 0, _, _, p => target p
@@ -2433,10 +2444,12 @@ inductive Cut : Nat → Type where
   | bottom {n : Nat} : Cut (n + 1)
   | lift {n : Nat} : Cut n → Cut (n + 1)
 
+/-- The dimension of the boundary that a cut composes along. -/
 def Cut.height : {n : Nat} → Cut n → Nat
   | _, .bottom => 0
   | _, .lift c => c.height + 1
 
+/-- The cut at dimension `k` for cells of dimension `n + k + 1`. -/
 def Cut.at : (k n : Nat) → Cut (n + k + 1)
   | 0, _ => .bottom
   | k + 1, n => .lift (Cut.at k n)
@@ -2499,6 +2512,7 @@ def source : {n : Nat} → (c : Cut n) → (G : GlobularSet.{u}) → G.Cell n �
   | _, .bottom, G, p => G.sourceZero p
   | _, .lift c, G, p => source c G.shift p
 
+/-- The target of a cell at the dimension of a cut. -/
 def target : {n : Nat} → (c : Cut n) → (G : GlobularSet.{u}) → G.Cell n → G.Cell c.height
   | _, .bottom, G, p => G.targetZero p
   | _, .lift c, G, p => target c G.shift p
@@ -2613,11 +2627,13 @@ structure Preserves {G H : GlobularSet.{u}} (C : CutOperations G) (D : CutOperat
 def Pair {G : GlobularSet.{u}} (_C : CutOperations G) {n : Nat} (c : Cut n) :=
   { p : G.Cell n × G.Cell n // CutBoundary.target c G p.1 = CutBoundary.source c G p.2 }
 
+/-- Apply a globular map to both cells of a composable pair. -/
 def pairMap {G H : GlobularSet.{u}} (C : CutOperations G) (D : CutOperations H)
     (f : GlobularSet.Map G H) {n : Nat} (c : Cut n) (p : C.Pair c) : D.Pair c :=
   ⟨(f.app p.val.1, f.app p.val.2), (CutBoundary.target_map c f p.val.1).trans
     ((_root_.congrArg f.app p.property).trans (CutBoundary.source_map c f p.val.2).symm)⟩
 
+/-- Compose a composable pair. -/
 def composePair {G : GlobularSet.{u}} (C : CutOperations G) {n : Nat} (c : Cut n)
     (p : C.Pair c) : G.Cell n := C.compose c p.val.1 p.val.2 p.property
 
@@ -2632,16 +2648,19 @@ structure Cartesian {G H : GlobularSet.{u}} (C : CutOperations G) (D : CutOperat
     f.app p = D.composePair c q →
     ∃! r : C.Pair c, C.composePair c r = p ∧ pairMap C D f c r = q
 
+/-- Composing with a unit on the right does nothing. -/
 def RightUnital {G : GlobularSet.{u}} (C : CutOperations G) : Prop :=
   ∀ {n} (c : Cut n) (p : G.Cell n),
     C.compose c p (C.unit c (CutBoundary.target c G p))
       (C.source_unit c (CutBoundary.target c G p)).symm = p
 
+/-- Composing with a unit on the left does nothing. -/
 def LeftUnital {G : GlobularSet.{u}} (C : CutOperations G) : Prop :=
   ∀ {n} (c : Cut n) (p : G.Cell n),
     C.compose c (C.unit c (CutBoundary.source c G p)) p
       (C.target_unit c (CutBoundary.source c G p)) = p
 
+/-- Composition along each cut is associative. -/
 def Associative {G : GlobularSet.{u}} (C : CutOperations G) : Prop :=
   ∀ {n} (c : Cut n) (p q r : G.Cell n) hpq hqr hl hr,
     C.compose c (C.compose c p q hpq) r hl = C.compose c p (C.compose c q r hqr) hr
@@ -2781,6 +2800,7 @@ theorem Cartesian.unit_lift_hom {G H : GlobularSet.{u}} {C : CutOperations G} {D
   intro s hs
   exact Subtype.ext (hu s.val ⟨_root_.congrArg Subtype.val hs.1, _root_.congrArg Subtype.val hs.2⟩)
 
+/-- A composable pair in a hom set is a composable pair one dimension up. -/
 def homPairVal {G : GlobularSet.{u}} (C : CutOperations G) (a b : G.Cell 0)
     {n : Nat} (c : Cut n) (p : (C.hom a b).Pair c) : C.Pair (.lift c) :=
   ⟨(p.val.1.val, p.val.2.val), (CutBoundary.target_hom c G p.val.1).trans
@@ -2850,10 +2870,12 @@ theorem Cut.height_at (k n : Nat) : (Cut.at k n).height = k := by
   | zero => rfl
   | succ k ih => exact _root_.congrArg Nat.succ ih
 
+/-- The source of a diagram at the dimension of a cut. -/
 def cutSource : {n : Nat} → (c : Cut n) → {G : GlobularSet.{u}} → Pasting n G → Pasting c.height G
   | _, .bottom, _, ⟨a, _, _⟩ => a
   | _, .lift c, G, ⟨a, b, p⟩ => ⟨a, b, p.map (fun {x y} e => cutSource c (G := G.hom x y) e)⟩
 
+/-- The target of a diagram at the dimension of a cut. -/
 def cutTarget : {n : Nat} → (c : Cut n) → {G : GlobularSet.{u}} → Pasting n G → Pasting c.height G
   | _, .bottom, _, ⟨_, b, _⟩ => b
   | _, .lift c, G, ⟨a, b, p⟩ => ⟨a, b, p.map (fun {x y} e => cutTarget c (G := G.hom x y) e)⟩
@@ -2882,6 +2904,7 @@ theorem canonical_target_eq_cutTarget {n : Nat} (c : Cut n) {G : GlobularSet.{u}
     exact (CutBoundary.target_chain c (fun x y => globular (G.hom x y)) p).trans
       (_root_.congrArg pack (Chain.map_congr _ _ (fun e => ih e) p))
 
+/-- Compose two diagrams along a cut where their boundaries agree. -/
 noncomputable def cutCompose {n : Nat} (c : Cut n) {G : GlobularSet.{u}}
     (p q : Pasting n G) (h : cutTarget c p = cutSource c q) : Pasting n G := by
   induction c generalizing G with
@@ -3354,6 +3377,7 @@ def cutPairMap {n : Nat} (c : Cut n) {G H : GlobularSet.{u}}
   ⟨(map f p.val.1, map f p.val.2), (cutTarget_map c f p.val.1).trans
     ((_root_.congrArg (map f) p.property).trans (cutSource_map c f p.val.2).symm)⟩
 
+/-- Compose a pair of diagrams that match along a cut. -/
 noncomputable def cutPairCompose {n : Nat} (c : Cut n) {G : GlobularSet.{u}}
     (p : CutPair c G) : Pasting n G := cutCompose c p.val.1 p.val.2 p.property
 
@@ -3618,6 +3642,7 @@ def cutOperationsPairToCutPair {n : Nat} (c : Cut n) {G : GlobularSet.{u}}
   ⟨p.val, (canonical_target_eq_cutTarget c p.val.1).symm.trans
     (p.property.trans (canonical_source_eq_cutSource c p.val.2))⟩
 
+/-- A pair of diagrams that match along a cut is a composable pair for `cutOperations`. -/
 def cutPairToCutOperationsPair {n : Nat} (c : Cut n) {G : GlobularSet.{u}}
     (p : CutPair c G) : (cutOperations G).Pair c :=
   ⟨p.val, (canonical_target_eq_cutTarget c p.val.1).trans
@@ -3698,6 +3723,7 @@ def Cut.restrict : {n : Nat} → (c d : Cut n) → Below c d → Cut d.height
   | _, .lift _, .bottom, h => nomatch h
   | _, .lift c, .lift d, h => .lift (restrict c d (by cases h; assumption))
 
+/-- The lower of two cuts, as a cut of the boundary at the higher one. -/
 abbrev Cut.Below.restrict {n : Nat} {c d : Cut n} (h : Below c d) : Cut d.height := Cut.restrict c d h
 
 theorem Cut.Below.restrict_height {n : Nat} {c d : Cut n} (h : Below c d) :
@@ -3761,6 +3787,7 @@ theorem Cut.raise_up {n : Nat} (c : Cut n) : Raise c c.up := by
 theorem Cut.height_up {n : Nat} (c : Cut n) : c.up.height = c.height :=
   c.raise_up.height_eq.symm
 
+/-- The highest cut: composition along the adjacent boundary. -/
 def Cut.top : (n : Nat) → Cut (n + 1)
   | 0 => .bottom
   | n + 1 => .lift (top n)
@@ -4198,11 +4225,13 @@ structure HorizontalComposition (H : GlobularSet.{u}) where
   target_mul : ∀ {n a b c} (p : (H.hom a b).Cell (n + 1)) (q : (H.hom b c).Cell (n + 1)),
     (H.hom a c).target (mul p q) = mul ((H.hom a b).target p) ((H.hom b c).target q)
 
+/-- The unit loop at an object, for composition along objects. -/
 def CutOperations.horizontalUnit {H : GlobularSet.{u}} (C : CutOperations H)
     (n : Nat) (a : H.Cell 0) : (H.hom a a).Cell n :=
   ⟨C.unit (.bottom : Cut (n + 1)) a,
     C.source_unit (.bottom : Cut (n + 1)) a, C.target_unit (.bottom : Cut (n + 1)) a⟩
 
+/-- Composition along objects, on hom sets. -/
 def CutOperations.horizontalMul {H : GlobularSet.{u}} (C : CutOperations H)
     {n : Nat} {a b c : H.Cell 0} (p : (H.hom a b).Cell n) (q : (H.hom b c).Cell n) :
     (H.hom a c).Cell n :=
@@ -4393,9 +4422,11 @@ theorem CutOperations.UnitCompatible.inContext {H K : GlobularSet.{u}} {C : CutO
   | root => exact U
   | hom h a b ih => exact ih.hom a b
 
+/-- Horizontal compositions on every iterated hom set of `H`. -/
 abbrev RecursiveComposition (H : GlobularSet.{u}) :=
   ∀ {K : GlobularSet.{u}}, HomContext H K → HorizontalComposition K
 
+/-- Compatible cut operations give horizontal compositions on every iterated hom set. -/
 def CutOperations.recursive {H : GlobularSet.{u}} (C : CutOperations H) (L : C.Compatible) :
     RecursiveComposition H := fun h => (C.inContext h).horizontal (L.inContext h)
 
@@ -4412,6 +4443,7 @@ theorem recursiveComposition_right_unit (G : GlobularSet.{u}) {K : GlobularSet.{
 
 namespace HorizontalComposition
 
+/-- Compose all cells in a chain, from the right. -/
 def fold {H : GlobularSet.{u}} (C : HorizontalComposition H) {n : Nat} {a b : H.Cell 0} :
     Chain (fun x y => (H.hom x y).Cell n) a b → (H.hom a b).Cell n
   | .nil a => C.unit n a
@@ -4716,6 +4748,7 @@ theorem target_evaluate {H : GlobularSet.{u}} (C : RecursiveComposition H)
     exact Chain.mapAlong_natural _ _ _ _ _ (fun {x y} e =>
       ih (h.hom (f.app x) (f.app y)) (f.hom x y) e) p
 
+/-- Evaluation of labelled diagrams, as a globular map. -/
 def evaluateGlobular {H : GlobularSet.{u}} (C : RecursiveComposition H)
     {G K : GlobularSet.{u}} (h : HomContext H K) (f : GlobularSet.Map G K) :
     GlobularSet.Map (globular G) K where
@@ -5141,6 +5174,7 @@ def packFibre {G : GlobularSet.{u}} {n : Nat} {a b : G.Cell 0}
     (p : Horizontal n G a b) : ((globular G).hom a b).Cell n :=
   ⟨pack p, sourceZero_pack p, targetZero_pack p⟩
 
+/-- Read a diagram with ends `a` and `b` as a chain from `a` to `b`. -/
 def unpackFibre {G : GlobularSet.{u}} {n : Nat} {a b : G.Cell 0}
     (p : ((globular G).hom a b).Cell n) : Horizontal n G a b := by
   rcases p with ⟨⟨c, d, p⟩, hc, hd⟩
@@ -5521,6 +5555,7 @@ theorem flatten_map_singleton {G : GlobularSet.{u}} {n : Nat} (p : Pasting n G) 
   exact hp.trans ((_root_.congrArg (fun f => evaluate (recursiveComposition G) .root f p) he).trans
     (evaluate_singletonLabels p))
 
+/-- The unit of the pasting monad: a cell is sent to the diagram that it labels alone. -/
 def singletonNatTrans : CategoryTheory.NatTrans (CategoryTheory.Functor.id GlobularSet.{u}) pastingFunctor where
   app := singletonGlobular
   naturality {_X _Y} f := (singleton_natural f).symm
@@ -5627,6 +5662,7 @@ namespace AdjacentIdentities
   cases h
   rfl
 
+/-- The iterated identity on a cell, from dimension `n` up to dimension `m`. -/
 def extend {G : GlobularSet.{u}} (I : AdjacentIdentities G) {n m : Nat}
     (h : n ≤ m) (p : G.Cell n) : G.Cell m := Nat.leRecOn h I.identity p
 
@@ -5792,6 +5828,7 @@ structure CutCompositions (G : GlobularSet.{u}) where
   cases h
   rfl
 
+/-- Cut operations from compositions and adjacent identities. -/
 def CutCompositions.withIdentities {G : GlobularSet.{u}} (D : CutCompositions G)
     (I : AdjacentIdentities G) : CutOperations G where
   compose := D.compose
@@ -5841,6 +5878,7 @@ namespace StrictPresentation
   cases hc
   rfl
 
+/-- The cut operations of a strict presentation. -/
 def operations {G : GlobularSet.{u}} (S : StrictPresentation G) : CutOperations G :=
   S.compositions.withIdentities S.identities
 
@@ -6076,6 +6114,7 @@ theorem identity_unit (C : CutModel.{u}) {n : Nat} (c : Cut n)
   rw [ht] at he
   exact he
 
+/-- The `k`-fold iterated identity on a cell. -/
 noncomputable def identityIter (C : CutModel.{u}) {n : Nat} :
     (k : Nat) → C.carrier.Cell n → C.carrier.Cell (n + k)
   | 0, p => p
@@ -6106,6 +6145,7 @@ theorem unit_identityIter (C : CutModel.{u}) {n : Nat} (k : Nat)
       _ = C.identity (C.identityIter (k + 1) q) := _root_.congrArg C.identity (ih d hd r hr)
       _ = C.identityIter (k + 1 + 1) q := rfl
 
+/-- The adjacent identities of a cut model. -/
 noncomputable def adjacentIdentities (C : CutModel.{u}) : AdjacentIdentities C.carrier where
   identity := C.identity
   source_identity := C.source_identity
@@ -6143,6 +6183,7 @@ theorem adjacent_cutUnit (C : CutModel.{u}) {n : Nat} (c : Cut n) (p : C.carrier
     C.adjacentIdentities.cutUnit c p = C.operations.unit c p :=
   C.adjacent_extend_cut c.height_lt c rfl p p HEq.rfl
 
+/-- The compositions of a cut model, without its units. -/
 def compositions (C : CutModel.{u}) : CutCompositions C.carrier where
   compose := C.operations.compose
   source_compose := C.operations.source_compose
@@ -6157,6 +6198,7 @@ theorem operations_recovered (C : CutModel.{u}) :
   · funext n c p
     exact C.adjacent_cutUnit c p
 
+/-- The strict presentation of a cut model. -/
 noncomputable def strictPresentation (C : CutModel.{u}) : StrictPresentation C.carrier where
   identities := C.adjacentIdentities
   compositions := C.compositions
@@ -6198,6 +6240,7 @@ end StrictPresentation
 
 namespace CutModel
 
+/-- A map of cut models: a globular map that preserves compositions and units. -/
 structure Hom (C D : CutModel.{u}) where
   map : GlobularSet.Map C.carrier D.carrier
   preserves : CutOperations.Preserves C.operations D.operations map
@@ -6214,10 +6257,12 @@ theorem Hom.identity {C D : CutModel.{u}} (f : Hom C D) {n : Nat} (p : C.carrier
   cases h
   rfl
 
+/-- The identity map of a cut model. -/
 def Hom.id (C : CutModel.{u}) : Hom C C where
   map := GlobularSet.Map.id C.carrier
   preserves := ⟨fun _ _ _ _ _ => rfl, fun _ _ => rfl⟩
 
+/-- The composite of two maps of cut models. -/
 def Hom.comp {C D E : CutModel.{u}} (f : Hom C D) (g : Hom D E) : Hom C E where
   map := GlobularSet.Map.comp g.map f.map
   preserves := by
@@ -6239,6 +6284,7 @@ instance : CategoryTheory.Category CutModel.{u} where
   comp_id _f := Hom.ext _ _ rfl
   assoc _f _g _h := Hom.ext _ _ rfl
 
+/-- A cut model is an algebra for the pasting monad. -/
 noncomputable def algebra (C : CutModel.{u}) : CategoryTheory.Monad.Algebra pastingMonad :=
   cutOperationsAlgebra C.operations C.compatible C.leftUnital C.rightUnital
     C.associative C.interchange C.unitIdempotent C.unitCompatible
@@ -6254,6 +6300,7 @@ noncomputable def algebraMap {C D : CutModel.{u}} (f : Hom C D) :
     exact (preserves_evaluation C.operations D.operations C.compatible D.compatible
       f.map f.preserves p).symm
 
+/-- The functor from cut models to algebras for the pasting monad. -/
 noncomputable def algebraFunctor :
     CategoryTheory.Functor CutModel.{u} (CategoryTheory.Monad.Algebra pastingMonad) where
   obj := algebra
@@ -6338,16 +6385,19 @@ noncomputable def free (G : GlobularSet.{u}) : CutModel.{u} where
   unitIdempotent := cutOperations_unitIdempotent G
   unitCompatible := cutOperations_unitCompatible G
 
+/-- The functor that forgets the operations of a cut model. -/
 def forget : CategoryTheory.Functor CutModel.{u} GlobularSet.{u} where
   obj C := C.carrier
   map f := f.map
 
+/-- The free cut model on a globular set, as a functor. -/
 noncomputable def freeFunctor : CategoryTheory.Functor GlobularSet.{u} CutModel.{u} where
   obj := free
   map f := ⟨mapGlobular f, mapGlobular_preserves f⟩
   map_id G := Hom.ext _ _ (pastingFunctor.map_id G)
   map_comp f g := Hom.ext _ _ (pastingFunctor.map_comp f g)
 
+/-- Extend a globular map to a map from the free cut model. -/
 noncomputable def extend {G : GlobularSet.{u}} (C : CutModel.{u})
     (f : GlobularSet.Map G C.carrier) : Hom (free G) C where
   map := evaluateGlobular (C.operations.recursive C.compatible) .root f
@@ -6417,10 +6467,13 @@ structure StrictModel where
 
 namespace StrictModel
 
+/-- The cut model of a strict model. -/
 def toCut (S : StrictModel.{u}) : CutModel.{u} := S.presentation.toCutModel
 
+/-- The strict model of a cut model. -/
 noncomputable def ofCut (C : CutModel.{u}) : StrictModel.{u} := ⟨C.carrier, C.strictPresentation⟩
 
+/-- A map of strict models: a globular map that preserves compositions and adjacent identities. -/
 structure Hom (S T : StrictModel.{u}) where
   map : GlobularSet.Map S.carrier T.carrier
   compose : ∀ {n} (c : Cut n) (p q : S.carrier.Cell n) h h',
@@ -6435,11 +6488,13 @@ structure Hom (S T : StrictModel.{u}) where
   cases h
   rfl
 
+/-- The identity map of a strict model. -/
 def Hom.id (S : StrictModel.{u}) : Hom S S where
   map := GlobularSet.Map.id S.carrier
   compose _ _ _ _ _ := rfl
   identity _ := rfl
 
+/-- The composite of two maps of strict models. -/
 def Hom.comp {S T U : StrictModel.{u}} (f : Hom S T) (g : Hom T U) : Hom S U where
   map := GlobularSet.Map.comp g.map f.map
   compose c p q h h' := by
@@ -6457,29 +6512,34 @@ instance : CategoryTheory.Category StrictModel.{u} where
   comp_id _f := Hom.ext _ _ rfl
   assoc _f _g _h := Hom.ext _ _ rfl
 
+/-- A map of strict models preserves the iterated units too, so it is a map of cut models. -/
 def Hom.toCut {S T : StrictModel.{u}} (f : Hom S T) : CutModel.Hom S.toCut T.toCut where
   map := f.map
   preserves.compose := f.compose
   preserves.unit c p :=
     S.presentation.identities.map_extend T.presentation.identities f.map f.identity c.height_lt.le p
 
+/-- A map of cut models is a map of strict models. -/
 noncomputable def homOfCut {C D : CutModel.{u}} (f : CutModel.Hom C D) : Hom (ofCut C) (ofCut D) where
   map := f.map
   compose := f.preserves.compose
   identity := f.identity
 
+/-- The functor from strict models to cut models. -/
 def toCutFunctor : CategoryTheory.Functor StrictModel.{u} CutModel.{u} where
   obj := toCut
   map := Hom.toCut
   map_id _S := CutModel.Hom.ext _ _ rfl
   map_comp _f _g := CutModel.Hom.ext _ _ rfl
 
+/-- The functor from cut models to strict models. -/
 noncomputable def ofCutFunctor : CategoryTheory.Functor CutModel.{u} StrictModel.{u} where
   obj := ofCut
   map := homOfCut
   map_id _C := Hom.ext _ _ rfl
   map_comp _f _g := Hom.ext _ _ rfl
 
+/-- A cut model is isomorphic to the one built from its strict model. -/
 noncomputable def unitIso (C : CutModel.{u}) : CategoryTheory.Iso C (toCut (ofCut C)) where
   hom.map := GlobularSet.Map.id C.carrier
   hom.preserves := by
@@ -6494,6 +6554,7 @@ noncomputable def unitIso (C : CutModel.{u}) : CategoryTheory.Iso C (toCut (ofCu
   hom_inv_id := CutModel.Hom.ext _ _ rfl
   inv_hom_id := CutModel.Hom.ext _ _ rfl
 
+/-- A strict model is isomorphic to the one built from its cut model. -/
 noncomputable def counitIso (S : StrictModel.{u}) : CategoryTheory.Iso (ofCut S.toCut) S where
   hom.map := GlobularSet.Map.id S.carrier
   hom.compose _ _ _ _ _ := rfl
@@ -6519,12 +6580,15 @@ noncomputable def equivalence : CategoryTheory.Equivalence CutModel.{u} StrictMo
     rfl)
   functor_unitIso_comp C := Hom.ext _ _ rfl
 
+/-- The free strict model on a globular set, as a functor. -/
 noncomputable def freeFunctor : CategoryTheory.Functor GlobularSet.{u} StrictModel.{u} :=
   CutModel.freeFunctor.comp ofCutFunctor
 
+/-- The functor that forgets the operations of a strict model. -/
 def forget : CategoryTheory.Functor StrictModel.{u} GlobularSet.{u} :=
   toCutFunctor.comp CutModel.forget
 
+/-- The free strict model is left adjoint to the forgetful functor. -/
 noncomputable def freeForgetAdjunction : CategoryTheory.Adjunction freeFunctor forget :=
   CutModel.freeForgetAdjunction.comp equivalence.toAdjunction
 
@@ -6571,6 +6635,7 @@ def terminal : GlobularSet.{u} where
   source_source _ := rfl
   target_source _ := rfl
 
+/-- The unique map to the terminal globular set. -/
 def terminalMap (G : GlobularSet.{u}) : Map G terminal.{u} where
   app _ := PUnit.unit
   source_app _ := rfl
@@ -6641,9 +6706,11 @@ theorem shape_map {G H : GlobularSet.{u}} (f : GlobularSet.Map G H)
 def application (C : GlobularCollection.{u}) (G : GlobularSet.{u}) : GlobularSet.{u} :=
   GlobularSet.pullback C.arity (shape G)
 
+/-- The operation of a labelled operation. -/
 def operation (C : GlobularCollection.{u}) (G : GlobularSet.{u}) :
     GlobularSet.Map (C.application G) C.operations := GlobularSet.pullbackFst C.arity (shape G)
 
+/-- The input diagram of a labelled operation. -/
 def inputs (C : GlobularCollection.{u}) (G : GlobularSet.{u}) :
     GlobularSet.Map (C.application G) (Pasting.globular G) := GlobularSet.pullbackSnd C.arity (shape G)
 
@@ -6654,6 +6721,7 @@ def map (C : GlobularCollection.{u}) {G H : GlobularSet.{u}} (f : GlobularSet.Ma
   source_app p := Subtype.ext (Prod.ext rfl ((Pasting.mapGlobular f).source_app p.val.2))
   target_app p := Subtype.ext (Prod.ext rfl ((Pasting.mapGlobular f).target_app p.val.2))
 
+/-- A collection as a functor on globular sets. -/
 def functor (C : GlobularCollection.{u}) : CategoryTheory.Functor GlobularSet.{u} GlobularSet.{u} where
   obj := C.application
   map := C.map
@@ -6772,6 +6840,7 @@ def atTerminal (C : GlobularCollection.{u}) :
   source_app p := Subtype.ext (Prod.ext rfl (C.arity.source_app p))
   target_app p := Subtype.ext (Prod.ext rfl (C.arity.target_app p))
 
+/-- Applying a collection to the terminal globular set gives back its operations. -/
 def applicationTerminalIso (C : GlobularCollection.{u}) :
     CategoryTheory.Iso (C.application GlobularSet.terminal) C.operations where
   hom := C.operation GlobularSet.terminal
@@ -6796,6 +6865,7 @@ def identity : GlobularCollection.{u} where
   operations := GlobularSet.terminal
   arity := Pasting.singletonGlobular GlobularSet.terminal
 
+/-- A cell as an application of the identity collection. -/
 def identityApplicationIn (G : GlobularSet.{u}) :
     GlobularSet.Map G (identity.application G) where
   app p := ⟨⟨PUnit.unit, Pasting.singleton p⟩,
@@ -6812,6 +6882,7 @@ theorem identityApplication_lift (G : GlobularSet.{u}) :
   intro n p
   exact p.property.symm
 
+/-- The cell in an application of the identity collection. -/
 noncomputable def identityApplicationOut (G : GlobularSet.{u}) :
     GlobularSet.Map (identity.application G) G := (identityApplication_lift G).choose
 
@@ -6819,6 +6890,7 @@ theorem identityApplicationOut_inputs (G : GlobularSet.{u}) :
     GlobularSet.Map.comp (Pasting.singletonGlobular G) (identityApplicationOut G) = identity.inputs G :=
   (identityApplication_lift G).choose_spec.1.1
 
+/-- Applying the identity collection does nothing, up to isomorphism. -/
 noncomputable def identityApplicationIso (G : GlobularSet.{u}) :
     CategoryTheory.Iso (identity.application G) G where
   hom := identityApplicationOut G
@@ -6864,6 +6936,7 @@ def substitutionOperation (C D : GlobularCollection.{u}) (G : GlobularSet.{u}) :
     GlobularSet.Map (C.application (D.application G)) (C.application D.operations) :=
   C.map (D.operation G)
 
+/-- The input diagram of a nested application, flattened. -/
 noncomputable def substitutionInputs (C D : GlobularCollection.{u}) (G : GlobularSet.{u}) :
     GlobularSet.Map (C.application (D.application G)) (Pasting.globular G) :=
   GlobularSet.Map.comp (Pasting.flattenGlobular G)
@@ -6986,6 +7059,8 @@ noncomputable def substitutionComparisonInverse (C D : GlobularCollection.{u}) (
         (_root_.congrArg ((C.substitute D).application G).target
           (C.substitutionComparison_unique_lift D G p).choose_spec.1))
 
+/-- Applying a substitution of collections is applying one collection after the other, up to
+isomorphism. -/
 noncomputable def substitutionComparisonIso (C D : GlobularCollection.{u}) (G : GlobularSet.{u}) :
     CategoryTheory.Iso (C.application (D.application G)) ((C.substitute D).application G) where
   hom := C.substitutionComparison D G
@@ -7014,10 +7089,12 @@ structure Hom (C D : GlobularCollection.{u}) where
 
 namespace Hom
 
+/-- The identity map of a collection. -/
 def id (C : GlobularCollection.{u}) : Hom C C where
   operations := GlobularSet.Map.id C.operations
   arity := rfl
 
+/-- The composite of two maps of collections. -/
 def comp {C D E : GlobularCollection.{u}} (g : Hom D E) (f : Hom C D) : Hom C E where
   operations := GlobularSet.Map.comp g.operations f.operations
   arity := by
@@ -7051,6 +7128,7 @@ theorem application_natural {C D : GlobularCollection.{u}} (f : Hom C D)
   intro n p
   rfl
 
+/-- A map of collections as a natural transformation. -/
 def transformation {C D : GlobularCollection.{u}} (f : Hom C D) :
     CategoryTheory.NatTrans C.functor D.functor where
   app := f.application
@@ -7151,6 +7229,7 @@ theorem substitute_comparison {C D E F : GlobularCollection.{u}} (f : Hom C E) (
       (((Pasting.map_comp (g.application G) (F.inputs G) p.val.2).trans
         (_root_.congrArg (fun k => Pasting.map k p.val.2) (g.application_inputs G))).symm)
 
+/-- The left unit law for substitution, as a map. -/
 noncomputable def leftUnit (C : GlobularCollection.{u}) : Hom (identity.substitute C) C where
   operations := identityApplicationOut C.operations
   arity := by
@@ -7165,6 +7244,7 @@ noncomputable def leftUnit (C : GlobularCollection.{u}) : Hom (identity.substitu
         ((Pasting.map_singleton C.arity ((identityApplicationOut C.operations).app p)).symm.trans
           (_root_.congrArg (Pasting.map C.arity) hp))))
 
+/-- The inverse of `leftUnit`. -/
 def leftUnitInv (C : GlobularCollection.{u}) : Hom C (identity.substitute C) where
   operations := identityApplicationIn C.operations
   arity := by
@@ -7173,6 +7253,7 @@ def leftUnitInv (C : GlobularCollection.{u}) : Hom C (identity.substitute C) whe
     exact (_root_.congrArg (Pasting.flattenGlobular GlobularSet.terminal).app
       (Pasting.map_singleton C.arity p)).trans (Pasting.flatten_singleton (C.arity.app p))
 
+/-- The right unit law for substitution, as a map. -/
 def rightUnit (C : GlobularCollection.{u}) : Hom (C.substitute identity) C where
   operations := C.operation GlobularSet.terminal
   arity := by
@@ -7180,6 +7261,7 @@ def rightUnit (C : GlobularCollection.{u}) : Hom (C.substitute identity) C where
     intro n p
     exact p.property.trans ((shape_terminal p.val.2).trans (Pasting.flatten_map_singleton p.val.2).symm)
 
+/-- The inverse of `rightUnit`. -/
 def rightUnitInv (C : GlobularCollection.{u}) : Hom C (C.substitute identity) where
   operations := C.atTerminal
   arity := by
@@ -7233,6 +7315,7 @@ noncomputable def associateInv (C D E : GlobularCollection.{u}) :
         (Pasting.map_comp (D.inputs E.operations)
           (GlobularSet.Map.comp (Pasting.flattenGlobular GlobularSet.terminal) (Pasting.mapGlobular E.arity)) p.val.2)
 
+/-- Reassociate substitution from left nesting to right nesting. -/
 noncomputable def associate (C D E : GlobularCollection.{u}) :
     Hom ((C.substitute D).substitute E) (C.substitute (D.substitute E)) where
   operations := C.substitutionComparisonInverse D E.operations
@@ -7344,6 +7427,7 @@ theorem pentagon_inv (A B C D : GlobularCollection.{u}) :
 
 end Hom
 
+/-- Globular collections and their maps form a category. -/
 instance : CategoryTheory.Category.{u} GlobularCollection.{u} where
   Hom := Hom
   id := Hom.id
@@ -7361,6 +7445,7 @@ noncomputable def leftUnitIso (C : GlobularCollection.{u}) :
   hom_inv_id := Hom.ext (identityApplicationIso C.operations).hom_inv_id
   inv_hom_id := Hom.ext (identityApplicationIso C.operations).inv_hom_id
 
+/-- Substituting the identity collection into a collection does nothing, up to isomorphism. -/
 def rightUnitIso (C : GlobularCollection.{u}) :
     CategoryTheory.Iso (C.substitute identity) C where
   hom := Hom.rightUnit C
@@ -7368,6 +7453,7 @@ def rightUnitIso (C : GlobularCollection.{u}) :
   hom_inv_id := Hom.ext C.applicationTerminalIso.hom_inv_id
   inv_hom_id := Hom.ext C.applicationTerminalIso.inv_hom_id
 
+/-- Substitution of collections is associative, up to isomorphism. -/
 noncomputable def associatorIso (C D E : GlobularCollection.{u}) :
     CategoryTheory.Iso ((C.substitute D).substitute E) (C.substitute (D.substitute E)) where
   hom := Hom.associate C D E
@@ -7377,6 +7463,7 @@ noncomputable def associatorIso (C D E : GlobularCollection.{u}) :
 
 open CategoryTheory
 
+/-- Substitution preserves isomorphisms. -/
 noncomputable def substituteIso {A B C D : GlobularCollection.{u}} (f : A ≅ B) (g : C ≅ D) :
     A.substitute C ≅ B.substitute D where
   hom := Hom.substitute f.hom g.hom
@@ -7446,6 +7533,7 @@ noncomputable def operadUnit (C : GlobularCollection.{u}) [MonObj C] (G : Globul
     GlobularSet.Map G (C.application G) :=
   GlobularSet.Map.comp ((MonObj.one (X := C)).application G) (identityApplicationIn G)
 
+/-- The multiplication of the monad of an operad: flatten, then multiply the operations. -/
 noncomputable def operadMul (C : GlobularCollection.{u}) [MonObj C] (G : GlobularSet.{u}) :
     GlobularSet.Map (C.application (C.application G)) (C.application G) :=
   GlobularSet.Map.comp ((MonObj.mul (X := C)).application G) (C.substitutionComparison C G)
@@ -7470,11 +7558,13 @@ theorem operadMul_natural (C : GlobularCollection.{u}) [MonObj C] {G H : Globula
       ((MonObj.mul (X := C)).application_natural f)
   exact (_root_.congrArg ((MonObj.mul (X := C)).application H).app hc).trans hm
 
+/-- The unit of the monad of an operad, as a natural transformation. -/
 noncomputable def operadUnitTransformation (C : GlobularCollection.{u}) [MonObj C] :
     NatTrans (Functor.id GlobularSet.{u}) C.functor where
   app := C.operadUnit
   naturality {_X _Y} f := C.operadUnit_natural f
 
+/-- The multiplication of the monad of an operad, as a natural transformation. -/
 noncomputable def operadMulTransformation (C : GlobularCollection.{u}) [MonObj C] :
     NatTrans (Functor.comp C.functor C.functor) C.functor where
   app := C.operadMul
@@ -7728,6 +7818,7 @@ theorem evalPathChain_bind {A : Type u}
     exact (evalPathChain_append (f e) (p.bind f)).trans
       (_root_.congrArg (Path.trans (evalPathChain (f e))) ih)
 
+/-- The associativity step for paths, as a rewrite equivalence. -/
 noncomputable def pathChainAssoc {A : Type u} {a b c d : A}
     (p : Path a b) (q : Path b c) (r : Path c d) :
     RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=

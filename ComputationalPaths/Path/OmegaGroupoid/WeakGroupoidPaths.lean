@@ -29,32 +29,41 @@ namespace WeakLayer
 
 variable {X : Type u}
 
+/-- The cells of a type: its computational paths. -/
 abbrev Cell (x y : X) : Type u := Path x y
 
+/-- The identity cell. -/
 @[simp] noncomputable def id (x : X) : Cell x x := Path.refl x
 
+/-- Composition of cells. -/
 @[simp] noncomputable def comp {x y z : X} (p : Cell x y) (q : Cell y z) : Cell x z :=
   Path.trans p q
 
+/-- The inverse of a cell. -/
 @[simp] noncomputable def inv {x y : X} (p : Cell x y) : Cell y x :=
   Path.symm p
 
+/-- Composition is associative, up to rewrite equivalence. -/
 noncomputable def assoc {x y z w : X} (p : Cell x y) (q : Cell y z) (r : Cell z w) :
     RwEq (comp (comp p q) r) (comp p (comp q r)) :=
   rweq_tt p q r
 
+/-- The identity is a left unit, up to rewrite equivalence. -/
 noncomputable def id_left {x y : X} (p : Cell x y) :
     RwEq (comp (id x) p) p :=
   rweq_cmpA_refl_left p
 
+/-- The identity is a right unit, up to rewrite equivalence. -/
 noncomputable def id_right {x y : X} (p : Cell x y) :
     RwEq (comp p (id y)) p :=
   rweq_cmpA_refl_right p
 
+/-- The inverse followed by the cell is the identity, up to rewrite equivalence. -/
 noncomputable def inv_left {x y : X} (p : Cell x y) :
     RwEq (comp (inv p) p) (id y) :=
   rweq_cmpA_inv_left p
 
+/-- A cell followed by its inverse is the identity, up to rewrite equivalence. -/
 noncomputable def inv_right {x y : X} (p : Cell x y) :
     RwEq (comp p (inv p)) (id x) :=
   rweq_cmpA_inv_right p
@@ -98,26 +107,32 @@ section Levels
 
 variable {A : Type u}
 
+/-- Paths between points. -/
 abbrev Cell1 (a b : A) : Type u := WeakLayer.Cell (X := A) a b
 
+/-- Paths between paths. -/
 abbrev Cell2 {a b : A} (p q : Cell1 a b) : Type u :=
   WeakLayer.Cell (X := Cell1 a b) p q
 
+/-- Paths between paths between paths. -/
 abbrev Cell3 {a b : A} {p q : Cell1 a b} (α β : Cell2 p q) : Type u :=
   WeakLayer.Cell (X := Cell2 p q) α β
 
+/-- Composition of paths is associative, up to rewrite equivalence. -/
 noncomputable def level1_groupoid {a b c d : A}
     (p : Cell1 a b) (q : Cell1 b c) (r : Cell1 c d) :
     RwEq (WeakLayer.comp (WeakLayer.comp p q) r)
       (WeakLayer.comp p (WeakLayer.comp q r)) :=
   WeakLayer.assoc p q r
 
+/-- Composition of paths between paths is associative, up to rewrite equivalence. -/
 noncomputable def level2_groupoid {a b : A} {p q r s : Cell1 a b}
     (α : Cell2 p q) (β : Cell2 q r) (γ : Cell2 r s) :
     RwEq (WeakLayer.comp (WeakLayer.comp α β) γ)
       (WeakLayer.comp α (WeakLayer.comp β γ)) :=
   WeakLayer.assoc α β γ
 
+/-- Composition of paths one dimension further up is associative, up to rewrite equivalence. -/
 noncomputable def level3_groupoid {a b : A} {p q : Cell1 a b} {α β γ δ : Cell2 p q}
     (φ : Cell3 α β) (ψ : Cell3 β γ) (χ : Cell3 γ δ) :
     RwEq (WeakLayer.comp (WeakLayer.comp φ ψ) χ)

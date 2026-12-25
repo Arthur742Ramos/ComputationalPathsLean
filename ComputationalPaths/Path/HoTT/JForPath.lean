@@ -32,9 +32,7 @@ universe u v w
 
 variable {A : Type u}
 
-/-! ========================================================================
-    § 1. J-ELIMINATOR FOR PATH
-    ======================================================================== -/
+/-! ## J-eliminator for `Path` -/
 
 /-- **J for Path**: The motive depends on `y` and `a = y` (the proof field).
 J operates at the proof level; it cannot see the step structure. -/
@@ -61,9 +59,7 @@ theorem J_endpoint_irrel {a : A} (C : (y : A) → Sort v) (c : C a)
   cases p with | mk _ hp => cases q with | mk _ hq =>
     cases hp; cases hq; rfl
 
-/-! ========================================================================
-    § 2. J COMPUTATION RULE (DETAILED)
-    ======================================================================== -/
+/-! ## J computation rule (detailed) -/
 
 /-- J on a path built from rfl reduces regardless of steps. -/
 theorem J_comp_mk_rfl {a : A} (C : (y : A) → a = y → Sort v)
@@ -77,9 +73,7 @@ theorem J_step_irrel {a : A} (C : (y : A) → a = y → Sort v) (c : C a rfl)
   cases p with | mk _ hp => cases q with | mk _ hq =>
     cases hp; cases hq; rfl
 
-/-! ========================================================================
-    § 3. DERIVE TRANSPORT / CONGRARG / SYMM / TRANS FROM J
-    ======================================================================== -/
+/-! ## Derive transport / congrArg / symm / trans from J -/
 
 /-- **Transport derived from J**. -/
 noncomputable def J_transport {B : A → Sort v} {a y : A} (p : Path a y) (x : B a) : B y :=
@@ -127,9 +121,7 @@ theorem J_trans_eq {a b c : A} (p : Path a b) (q : Path b c) :
   cases p with | mk sp hp => cases q with | mk sq hq =>
     cases hp; cases hq; rfl
 
-/-! ========================================================================
-    § 4. NON-UIP WITNESS: TWO DISTINCT PATHS
-    ======================================================================== -/
+/-! ## Non-UIP witness: two distinct paths -/
 
 /-- The reflexive path (empty step list). -/
 noncomputable def witness_refl (a : A) : Path a a := refl a
@@ -164,9 +156,7 @@ theorem path_space_not_subsingleton (a : A) : ¬ Subsingleton (Path a a) := by
   intro ⟨h⟩
   exact absurd (h (witness_refl a) (witness_step a)) (non_uip_witness a)
 
-/-! ========================================================================
-    § 5. K FAILS FOR PATH
-    ======================================================================== -/
+/-! ## K fails for `Path` -/
 
 /-- Assuming K (all loops = refl), all loops equal each other (UIP). -/
 theorem K_implies_UIP (K : ∀ (a : A) (p : Path a a), p = refl a) :
@@ -194,9 +184,7 @@ theorem J_consistent_with_nonUIP {a : A}
     (C : (y : A) → a = y → Sort v) (c : C a rfl) :
     J C c (witness_refl a) = J C c (witness_step a) := rfl
 
-/-! ========================================================================
-    § 6. TWO-LEVEL STRUCTURE
-    ======================================================================== -/
+/-! ## Two-level structure -/
 
 /-- Level 0→1: Multiple distinct paths exist (non-UIP). -/
 theorem level_01_proof_relevant (a : A) :
@@ -233,9 +221,7 @@ theorem path_refines_eq {a b : A} (p q : Path a b) :
     p.proof = q.proof ∧ (p.steps ≠ q.steps → p ≠ q) :=
   ⟨Subsingleton.elim _ _, fun hne heq => hne (_root_.congrArg Path.steps heq)⟩
 
-/-! ========================================================================
-    § 7. HoTT OPERATIONS ARE PATH OPERATIONS
-    ======================================================================== -/
+/-! ## HoTT operations are path operations -/
 
 /-- **ap = congrArg**. -/
 noncomputable def ap {B : Type v} (f : A → B) {a b : A} (p : Path a b) : Path (f a) (f b) :=
@@ -277,9 +263,7 @@ noncomputable def hott_concat {a b c : A} (p : Path a b) (q : Path b c) : Path a
 theorem hott_concat_eq {a b c : A} (p : Path a b) (q : Path b c) :
     hott_concat p q = trans p q := rfl
 
-/-! ========================================================================
-    § 8. TRANSPORT COMPUTATION RULES FROM J
-    ======================================================================== -/
+/-! ## Transport computation rules from J -/
 
 theorem transport_refl_J {B : A → Sort v} {a : A} (x : B a) :
     J_transport (refl a) x = x := rfl
@@ -294,9 +278,7 @@ theorem transport_symm_J {B : A → Sort v} {a b : A}
     J_transport (symm p) (J_transport p x) = x := by
   simp [J_transport_eq]; exact transport_symm_left p x
 
-/-! ========================================================================
-    § 9. APDT (DEPENDENT APPLICATION) FROM J
-    ======================================================================== -/
+/-! ## `apd` (dependent application) from J -/
 
 theorem J_apd {B : A → Sort v} (f : ∀ x, B x) {a y : A} (p : Path a y) :
     J_transport p (f a) = f y := by
@@ -305,9 +287,7 @@ theorem J_apd {B : A → Sort v} (f : ∀ x, B x) {a y : A} (p : Path a y) :
 theorem J_apd_refl {B : A → Sort v} (f : ∀ x, B x) (a : A) :
     J_apd f (refl a) = rfl := rfl
 
-/-! ========================================================================
-    § 10. BASED PATH SPACE
-    ======================================================================== -/
+/-! ## Based path space -/
 
 /-- Based path space using Path. -/
 noncomputable def BasedPathSpace (a : A) := (y : A) × Path a y
@@ -331,9 +311,7 @@ theorem bps_not_contractible (a : A) :
     exact Sigma.mk.inj this |>.2 |> eq_of_heq
   exact absurd h2.symm (non_uip_witness a)
 
-/-! ========================================================================
-    § 11. PATH SPACE IS RICH: INFINITELY MANY PATHS
-    ======================================================================== -/
+/-! ## Infinitely many paths -/
 
 /-- Path with exactly n steps. -/
 noncomputable def path_n_steps (a : A) : Nat → Path a a
@@ -361,9 +339,7 @@ theorem infinite_loop_space (a : A) :
     ∀ n m : Nat, n ≠ m → path_n_steps a n ≠ path_n_steps a m :=
   path_n_steps_injective a
 
-/-! ========================================================================
-    § 12. J CANNOT DISTINGUISH PATHS
-    ======================================================================== -/
+/-! ## J cannot distinguish paths -/
 
 /-- J gives the same result on any two paths with same endpoints. -/
 theorem J_cannot_distinguish {a b : A}
@@ -379,9 +355,7 @@ theorem J_same_on_distinct {a : A}
 theorem yet_paths_differ (a : A) :
     witness_refl a ≠ witness_step a := non_uip_witness a
 
-/-! ========================================================================
-    § 13. GROUPOID LAWS AS GENUINE RwEq (Path level, LND_EQ-TRS)
-    ======================================================================== -/
+/-! ## Groupoid laws up to `RwEq` -/
 
 /-- Left unit as a genuine rewrite between distinct paths: `refl ⬝ p ⤳ p`. -/
 noncomputable def J_left_unit {a b : A} (p : Path a b) :
@@ -403,9 +377,7 @@ noncomputable def J_left_inv {a b : A} (p : Path a b) :
 noncomputable def J_right_inv {a b : A} (p : Path a b) :
     RwEq (trans p (symm p)) (refl a) := rweq_cmpA_inv_right p
 
-/-! ========================================================================
-    § 14. TRANSPORT IS PATH-INDEPENDENT
-    ======================================================================== -/
+/-! ## Transport is path-independent -/
 
 theorem transport_path_independent {B : A → Sort v} {a b : A}
     (p q : Path a b) (x : B a) : transport p x = transport q x :=
@@ -415,12 +387,12 @@ theorem transport_respects_step_equiv {B : A → Sort v} {a b : A}
     (p q : Path a b) (x : B a) (_h : p.steps ≠ q.steps) :
     transport p x = transport q x := two_level_coherence p q x
 
-/-! ========================================================================
-    § 15. ENCODE-DECODE
-    ======================================================================== -/
+/-! ## Encode-decode -/
 
+/-- The code of a path: an equality of its ends. -/
 noncomputable def PathCode (a : A) (y : A) : Prop := a = y
 theorem path_encode {a y : A} (p : Path a y) : PathCode a y := p.proof
+/-- The path of a code. -/
 noncomputable def path_decode {a y : A} (c : PathCode a y) : Path a y := ofEq c
 
 /-- Encode-decode round trip computes: `path_encode (path_decode c)` unfolds to
@@ -432,10 +404,9 @@ theorem path_encode_decode {a y : A} (c : PathCode a y) :
 theorem path_decode_encode {a y : A} (p : Path a y) :
     path_decode (path_encode p) = ofEq p.proof := rfl
 
-/-! ========================================================================
-    § 16. FIBRATION STRUCTURE
-    ======================================================================== -/
+/-! ## Fibration structure -/
 
+/-- The map between two fibers along a path. -/
 noncomputable def fiber_map {B : A → Type v} {a b : A} (p : Path a b) : B a → B b :=
   transport p
 
@@ -450,9 +421,7 @@ theorem fiber_map_right_inv {B : A → Type v} {a b : A}
 theorem fiber_map_refl {B : A → Type v} {a : A} (x : B a) :
     fiber_map (refl a) x = x := transport_refl x
 
-/-! ========================================================================
-    § 17. J IS CANONICAL
-    ======================================================================== -/
+/-! ## J is canonical -/
 
 /-- J is canonical: it gives the same result regardless of which path. -/
 theorem J_is_canonical {a : A} (C : (y : A) → a = y → Sort v) (c : C a rfl)
@@ -462,9 +431,7 @@ theorem J_is_canonical {a : A} (C : (y : A) → a = y → Sort v) (c : C a rfl)
 theorem J_agrees_on_refl {a : A} (C : (y : A) → a = y → Sort v) (c : C a rfl) :
     J C c (refl a) = c := rfl
 
-/-! ========================================================================
-    § 18. NATURALITY OF TRANSPORT
-    ======================================================================== -/
+/-! ## Naturality of transport -/
 
 theorem transport_natural {B C : A → Type v}
     (f : ∀ x, B x → C x) {a b : A} (p : Path a b) (u : B a) :
@@ -475,10 +442,9 @@ theorem transport_const_family {B : Type v} {a b : A}
     (p : Path a b) (x : B) :
     transport (D := fun _ => B) p x = x := transport_const p x
 
-/-! ========================================================================
-    § 19. PATH OVER (DEPENDENT PATHS)
-    ======================================================================== -/
+/-! ## Path over (dependent paths) -/
 
+/-- Two elements of fibers are connected over a path if transport sends one to the other. -/
 noncomputable def PathOver {B : A → Sort v} {a b : A} (p : Path a b) (u : B a) (v : B b) : Prop :=
   transport p u = v
 
@@ -503,9 +469,7 @@ theorem pathOver_symm {B : A → Sort v} {a b : A}
       = transport (symm p) (transport p u) := by rw [h]
     _ = u := transport_symm_left p u
 
-/-! ========================================================================
-    § 20. FORGETFUL FUNCTOR: PATH → EQ
-    ======================================================================== -/
+/-! ## The forgetful map from `Path` to `Eq` -/
 
 theorem forgetful_trans {a b c : A} (p : Path a b) (q : Path b c) :
     (trans p q).proof = p.proof.trans q.proof := by
@@ -524,9 +488,7 @@ theorem forgetful_is_functor {a b c : A} (p : Path a b) (q : Path b c) :
     (refl a).proof = @rfl A a :=
   ⟨forgetful_trans p q, forgetful_symm p, forgetful_refl a⟩
 
-/-! ========================================================================
-    § 21. HALF-ADJOINT EQUIVALENCE (TRANSPORT)
-    ======================================================================== -/
+/-! ## Half-adjoint equivalence (transport) -/
 
 theorem transport_triangle {B : A → Sort v} {a b : A}
     (p : Path a b) (x : B a) :
@@ -542,9 +504,7 @@ theorem transport_triangle' {B : A → Sort v} {a b : A}
       = transport p (transport (symm p) y) := transport_trans (symm p) p y
     _ = y := transport_symm_right p y
 
-/-! ========================================================================
-    § 22. K FOR EQ (WORKS) vs K FOR PATH (FAILS)
-    ======================================================================== -/
+/-! ## K holds for `Eq` and fails for `Path` -/
 
 /-- K works for Lean's Eq (because Eq is proof-irrelevant). -/
 theorem K_for_Eq (a : A) (C : a = a → Prop) (c : C rfl) (h : a = a) : C h := by
@@ -556,9 +516,7 @@ theorem K_two_level_summary (a : A) :
     (∀ (h : a = a) (C : a = a → Prop) (_ : C rfl), C h) :=
   ⟨no_streicher_K a, fun h C c => K_for_Eq a C c h⟩
 
-/-! ========================================================================
-    § 23. PATH-LEVEL STRUCTURE IS RICHER THAN EQ-LEVEL
-    ======================================================================== -/
+/-! ## `Path` keeps more than `Eq` -/
 
 /-- Kernel of the forgetful map is nontrivial. -/
 theorem forgetful_kernel_nontrivial (a : A) :
@@ -578,9 +536,7 @@ theorem proof_factoring_motive {a b : A}
   have h' : p.proof = q.proof := rweq_toEq h
   rw [h']
 
-/-! ========================================================================
-    § 24. PAULIN-MOHRING J
-    ======================================================================== -/
+/-! ## Paulin-Mohring J -/
 
 /-- Paulin-Mohring J: fix target, vary source. -/
 noncomputable def J_PM {b : A} (C : (a : A) → a = b → Sort v)
@@ -596,9 +552,7 @@ theorem J_PM_from_J {b : A} (C : (a : A) → a = b → Sort v)
       (show C b (rfl : b = b).symm from c) (symm p) := by
   cases p with | mk steps proof => cases proof; rfl
 
-/-! ========================================================================
-    § 25. THE FUNDAMENTAL THEOREM
-    ======================================================================== -/
+/-! ## The fundamental theorem -/
 
 /-- **The Fundamental Theorem**: J + non-UIP + ¬K are simultaneously consistent.
 
@@ -613,9 +567,7 @@ theorem fundamental_consistency (a : A) :
    fun C c _ p q => J_step_irrel C c p q,
    no_streicher_K a⟩
 
-/-! ========================================================================
-    § 26. CONGRUENCE PRESERVES STEP STRUCTURE
-    ======================================================================== -/
+/-! ## Congruence preserves step structure -/
 
 /-- congrArg at proof level respects rewriting: applying `f` to rewrite-equal
 paths yields the same underlying equality witness.  Certified by the rewrite
@@ -634,9 +586,7 @@ theorem congrArg_step_level {B : Type v} (f : A → B) {a : A} :
   have := _root_.congrArg Path.steps h
   simp [witness_refl, witness_step, refl, congrArg] at this
 
-/-! ========================================================================
-    § 27. CROWN JEWEL SUMMARY
-    ======================================================================== -/
+/-! ## Summary -/
 
 /-- The crown jewel: Path forms a proof-relevant identity type with J but
 without K, sitting in a two-level system. -/

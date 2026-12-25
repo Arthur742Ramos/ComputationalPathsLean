@@ -29,9 +29,7 @@ private theorem plift_heq {p q : Prop} (x : PLift p) (y : PLift q) : HEq x y := 
   subst h
   exact heq_of_eq (Subsingleton.elim x y)
 
--- ============================================================
--- §1  The "Type / Fun / PLift Eq" strict 2-category
--- ============================================================
+/-! ## The "Type / Fun / PLift Eq" strict 2-category -/
 
 /-- Canonical strict 2-category: 0-cells = types, 1-cells = functions,
     2-cells = `PLift (f = g)` (propositional equality lifted to `Type 0`). -/
@@ -80,34 +78,26 @@ theorem eqTwoCat_vcomp_assoc_explicit {A B : Type u} {f g h i : A → B}
   cases γ
   rfl
 
--- Any two elements of `PLift (f = g)` are equal.
+/-- Any two elements of `PLift (f = g)` are equal. -/
 private theorem plift_eq_subsingleton {α : Prop} (a b : PLift α) : a = b := by
   cases a; cases b; congr
 
--- ============================================================
--- §2  HasVcompAssoc — vertical composition is associative
--- ============================================================
+/-! ## HasVcompAssoc — vertical composition is associative -/
 
 noncomputable instance instHasVcompAssoc_EqTwoCat : HasVcompAssoc EqTwoCat.{u} where
   vcomp_assoc := fun _ _ _ => plift_eq_subsingleton _ _
 
--- ============================================================
--- §3  HasHcompFunctorial — hcomp preserves identities
--- ============================================================
+/-! ## HasHcompFunctorial — hcomp preserves identities -/
 
 noncomputable instance instHasHcompFunctorial_EqTwoCat : HasHcompFunctorial EqTwoCat.{u} where
   hcomp_id := fun _ _ => plift_eq_subsingleton _ _
 
--- ============================================================
--- §4  HasInterchange — the interchange law
--- ============================================================
+/-! ## HasInterchange — the interchange law -/
 
 noncomputable instance instHasInterchange_EqTwoCat : HasInterchange EqTwoCat.{u} where
   interchange := fun _ _ _ _ => plift_eq_subsingleton _ _
 
--- ============================================================
--- §5  A commutative monoid as a 2-category
--- ============================================================
+/-! ## A commutative monoid as a 2-category -/
 
 /-- One object, one 1-cell, and the elements of a commutative monoid as 2-cells. -/
 def monoidTwoCat (M : Type u) (mul : M → M → M) (one : M)
@@ -147,9 +137,7 @@ theorem no_wordTwoCat :
   rw [he, he, hα, hβ] at h
   exact absurd h (by decide)
 
--- ============================================================
--- §6  A 2-monad
--- ============================================================
+/-! ## A 2-monad -/
 
 /-- Adding a point, as a 2-monad on types and functions. -/
 noncomputable def optionTwoMonad : TwoMonad EqTwoCat.{u} where

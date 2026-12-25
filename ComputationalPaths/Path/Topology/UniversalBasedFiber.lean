@@ -48,6 +48,7 @@ theorem continuous_fromBasedPathClass :
     (continuousPathStepSystem A)).comp
       (continuous_universalOpenSection (A := A))
 
+/-- The classes of loops at `x` are homeomorphic to the loop quotient. -/
 noncomputable def universalBasedFiberHomeomorph :
     UniversalClass (A := A) (a := x) (b := x) ≃ₜ
       QuotientFundamentalGroup.LoopQuot A x where

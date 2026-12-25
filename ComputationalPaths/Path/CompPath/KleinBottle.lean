@@ -52,23 +52,27 @@ inductive KleinBottleExpr : KleinBottleCompPath → KleinBottleCompPath → Type
 
 /-! ## Loop powers -/
 
+/-- The loop `a` repeated `n` times. -/
 @[simp] noncomputable def kleinBottleLoopAExprPow :
     Nat → KleinBottleExpr kleinBottleBase kleinBottleBase
   | 0 => KleinBottleExpr.refl kleinBottleBase
   | Nat.succ n =>
       KleinBottleExpr.trans (kleinBottleLoopAExprPow n) KleinBottleExpr.loopA
 
+/-- The loop `b` repeated `n` times. -/
 @[simp] noncomputable def kleinBottleLoopBExprPow :
     Nat → KleinBottleExpr kleinBottleBase kleinBottleBase
   | 0 => KleinBottleExpr.refl kleinBottleBase
   | Nat.succ n =>
       KleinBottleExpr.trans (kleinBottleLoopBExprPow n) KleinBottleExpr.loopB
 
+/-- The loop `a` to an integer power. -/
 @[simp] noncomputable def kleinBottleLoopAExprZPow :
     Int → KleinBottleExpr kleinBottleBase kleinBottleBase
   | Int.ofNat n => kleinBottleLoopAExprPow n
   | Int.negSucc n => KleinBottleExpr.symm (kleinBottleLoopAExprPow (Nat.succ n))
 
+/-- The loop `b` to an integer power. -/
 @[simp] noncomputable def kleinBottleLoopBExprZPow :
     Int → KleinBottleExpr kleinBottleBase kleinBottleBase
   | Int.ofNat n => kleinBottleLoopBExprPow n
@@ -76,6 +80,7 @@ inductive KleinBottleExpr : KleinBottleCompPath → KleinBottleCompPath → Type
 
 /-! ## Parity and semidirect product encoding -/
 
+/-- Whether a natural number is odd. -/
 noncomputable def natParity : Nat → Bool
   | 0 => false
   | Nat.succ n => !natParity n
@@ -84,6 +89,7 @@ noncomputable def natParity : Nat → Bool
 
 @[simp] theorem natParity_succ (n : Nat) : natParity (Nat.succ n) = !natParity n := rfl
 
+/-- Whether an integer is odd. -/
 noncomputable def kleinBottleParity : Int → Bool
   | Int.ofNat n => natParity n
   | Int.negSucc n => natParity (Nat.succ n)
@@ -94,6 +100,7 @@ noncomputable def kleinBottleParity : Int → Bool
 @[simp] theorem kleinBottleParity_negSucc (n : Nat) :
     kleinBottleParity (Int.negSucc n) = natParity (Nat.succ n) := rfl
 
+/-- The action of `ℤ` on `ℤ` by sign: `m` acts as `n ↦ (-1)^m n`. -/
 noncomputable def kleinBottleAct (m n : Int) : Int :=
   if kleinBottleParity m then -n else n
 
@@ -113,14 +120,17 @@ noncomputable def kleinBottleAct (m n : Int) : Int :=
 @[simp] theorem kleinBottleAct_zero_exp (n : Int) : kleinBottleAct 0 n = n := by
   simp [kleinBottleAct, kleinBottleParity, natParity]
 
+/-- Multiplication on `ℤ × ℤ` twisted by `kleinBottleAct`: the semidirect product `ℤ ⋊ ℤ`. -/
 noncomputable def kleinBottleMul : (Int × Int) → (Int × Int) → (Int × Int)
   | (m, n), (m', n') => (m + m', kleinBottleAct m' n + n')
 
+/-- The inverse for `kleinBottleMul`. -/
 noncomputable def kleinBottleInv : (Int × Int) → (Int × Int)
   | (m, n) => (-m, -kleinBottleAct m n)
 
 /-! ## Encoding loop expressions -/
 
+/-- The winding numbers of a loop expression, in `ℤ × ℤ` with the twisted multiplication. -/
 noncomputable def kleinBottleEncodeExpr' :
     KleinBottleExpr kleinBottleBase kleinBottleBase → Int × Int := by
   intro p
@@ -322,6 +332,7 @@ abbrev kleinBottlePiOne : Type u :=
 
 /-! ## pi_1(K) equiv Z x Z (semidirect presentation) -/
 
+/-- The presentation quotient of the Klein bottle is in bijection with `ℤ × ℤ`. -/
 noncomputable def kleinBottlePiOneEquivIntProd :
     SimpleEquiv kleinBottlePiOne (Int × Int) where
   toFun := kleinBottleEncode
@@ -333,8 +344,10 @@ noncomputable def kleinBottlePiOneEquivIntProd :
 
 /-! ## Compatibility aliases -/
 
+/-- The Klein bottle. -/
 abbrev KleinBottle : Type u := KleinBottleCompPath.{u}
 
+/-- The base point of the Klein bottle. -/
 @[simp] noncomputable abbrev kleinBottleBasepoint : KleinBottle := kleinBottleBase
 
 end CompPath

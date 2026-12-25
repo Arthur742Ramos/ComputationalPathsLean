@@ -38,6 +38,7 @@ universe u v
 
 /-! ## Group structure packaging -/
 
+/-- A bijection that respects multiplication and the unit. -/
 structure GroupIso (G : Type u) (H : Type v)
     (mulG : G → G → G) (oneG : G)
     (mulH : H → H → H) (oneH : H) : Type (max u v) where
@@ -45,6 +46,7 @@ structure GroupIso (G : Type u) (H : Type v)
   map_mul : ∀ x y : G, equiv.toFun (mulG x y) = mulH (equiv.toFun x) (equiv.toFun y)
   map_one : equiv.toFun oneG = oneH
 
+/-- The inverse of a class of loops of the circle. -/
 noncomputable def circlePiOneInv : circlePiOne → circlePiOne :=
   Quot.lift
     (fun p => Quot.mk _ (CircleCompPathExpr.symm p))
@@ -64,10 +66,12 @@ Raw loop powers built by explicit `Path.trans` chains.
 Each power is literally a chain of `Path.trans` applications — this is
 the computational path, not an integer. -/
 
+/-- The loop of the circle repeated `n` times. -/
 @[simp] noncomputable def circleLoopPowNat : Nat → Path circleBase circleBase
   | 0 => Path.refl circleBase
   | Nat.succ n => Path.trans (circleLoopPowNat n) circleLoop
 
+/-- The loop of the circle to an integer power. -/
 @[simp] noncomputable def circleLoopPowInt : Int → Path circleBase circleBase
   | Int.ofNat n => circleLoopPowNat n
   | Int.negSucc n => Path.symm (circleLoopPowNat (Nat.succ n))
@@ -141,10 +145,12 @@ noncomputable def circleLoopPowInt_cancel_left (z : Int) :
 
 /-! ### (3) Eckmann-Hilton interchange via Step.map2_subst -/
 
+/-- A loop in the first coordinate of the product of two circles. -/
 noncomputable def circleHorizontalAxis (p : Path (A := Circle.{0}) circleBase circleBase) :
     Path (A := Circle.{0} × Circle.{0}) (circleBase, circleBase) (circleBase, circleBase) :=
   Path.mapLeft (A := Circle.{0}) (B := Circle.{0}) (C := Circle.{0} × Circle.{0}) Prod.mk p circleBase
 
+/-- A loop in the second coordinate of the product of two circles. -/
 noncomputable def circleVerticalAxis (q : Path (A := Circle.{0}) circleBase circleBase) :
     Path (A := Circle.{0} × Circle.{0}) (circleBase, circleBase) (circleBase, circleBase) :=
   Path.mapRight (A := Circle.{0}) (B := Circle.{0}) (C := Circle.{0} × Circle.{0}) Prod.mk circleBase q
@@ -167,6 +173,7 @@ noncomputable def circleInterchangeStep
     Step.map2_subst
       (A := Circle.{0} × Circle.{0}) (A₁ := Circle.{0}) (B := Circle.{0}) (f := Prod.mk) (p := p) (q := q)
 
+/-- Loops in different coordinates commute up to `RwEq`. -/
 noncomputable def circleInterchangeRwEq
     (p q : Path (A := Circle.{0}) circleBase circleBase) :
     RwEq
@@ -320,6 +327,7 @@ theorem circlePiOne_eq_iff_windingNumber_eq (x y : circlePiOne) :
 
 /-! ## Group isomorphism package -/
 
+/-- The presentation quotient of the circle is isomorphic to the integers as a group. -/
 noncomputable def circlePiOneGroupIsoInt :
     GroupIso circlePiOne.{0} Int circlePiOneMul circlePiOneOne (· + ·) 0 where
   equiv := circleCompPathPiOneEquivInt.{0}

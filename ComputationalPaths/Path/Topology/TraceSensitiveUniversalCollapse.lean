@@ -59,12 +59,17 @@ noncomputable def traceSensitiveHomeomorph_of_complete_section
     realize choose hrealize hchoose
     (fun p => Quotient.sound (H (hgeometry p)))
 
+/-- The step system whose generators are all paths of `A`. -/
 noncomputable abbrev UniversalSystem := continuousPathStepSystem A
+/-- The presentation that relates traces with homotopic realizations. -/
 noncomputable abbrev UniversalPresentation := universalPresentation (A := A)
+/-- The bundled paths of the universal step system. -/
 abbrev UniversalRaw :=
   TotalOpenGeometricCompPath A (ContinuousPathStep A) (UniversalSystem (A := A))
+/-- The classes of the universal presentation. -/
 abbrev UniversalClass := ScopedClass (UniversalPresentation (A := A))
 
+/-- The quotient topology that comes from the trace-sensitive topology. -/
 @[instance_reducible]
 noncomputable def traceSensitiveScopedClassTopology
     (P : ScopedGeometricRewritePresentation (continuousPathStepSystem A)) :
@@ -74,6 +79,7 @@ noncomputable def traceSensitiveScopedClassTopology
     (TotalOpenGeometricCompPath.traceSensitiveTopologicalSpace
       (continuousPathStepSystem A))
 
+/-- The quotient topology that comes from the observable topology. -/
 @[instance_reducible]
 noncomputable def observableScopedClassTopology
     (P : ScopedGeometricRewritePresentation (continuousPathStepSystem A)) :
@@ -81,10 +87,12 @@ noncomputable def observableScopedClassTopology
   TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
     (scopedSetoid P) inferInstance
 
+/-- A path as a one-step trace. -/
 noncomputable def universalTraceSensitiveChoice
     (γ : ContinuousPathStep A) : UniversalRaw (A := A) :=
   ⟨γ 0, γ 1, continuousPathStep γ⟩
 
+/-- The geometric path of a bundled path. -/
 noncomputable def universalChosenGeometricPath
     (p : UniversalRaw (A := A)) : ContinuousPathStep A :=
   p.geometricMap (continuousPathStepSystem A)
@@ -148,6 +156,7 @@ theorem universalTraceSensitiveChoice_factor
     TotalOpenGeometricCompPath.geometricMap]
   rfl
 
+/-- For the universal presentation the two quotient topologies agree. -/
 noncomputable def universalTraceSensitiveHomeomorph :
     @Homeomorph (UniversalClass (A := A)) (UniversalClass (A := A))
       (traceSensitiveScopedClassTopology (A := A)

@@ -184,6 +184,7 @@ private theorem PrimitiveProductRule.sound
         productGeometricStepSystem] using
         (productInterchange_sound (S.realize e) (T.realize f))
 
+/-- The product presentation where only single steps of the two factors commute. -/
 noncomputable def primitiveProductPresentation
     (P : ScopedGeometricRewritePresentation S)
     (Q : ScopedGeometricRewritePresentation T) :
@@ -262,6 +263,7 @@ theorem primitiveInterchangeTrace
       exact squareInverseRight (primitiveProductPresentation P Q)
         _ _ _ _ ih
 
+/-- The identity map from the full product presentation to the primitive one. -/
 noncomputable def fullToPrimitivePresentationMap
     (P : ScopedGeometricRewritePresentation S)
     (Q : ScopedGeometricRewritePresentation T) :
@@ -282,6 +284,7 @@ noncomputable def fullToPrimitivePresentationMap
     | interchangeTrace p q =>
         exact primitiveInterchangeTrace P Q p q
 
+/-- The identity map from the primitive product presentation to the full one. -/
 noncomputable def primitiveToFullPresentationMap
     (P : ScopedGeometricRewritePresentation S)
     (Q : ScopedGeometricRewritePresentation T) :

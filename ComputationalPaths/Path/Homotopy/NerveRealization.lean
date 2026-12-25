@@ -95,6 +95,7 @@ noncomputable def comp_assoc_path {a b c d : C.Obj}
     Path (C.comp (C.comp f g) h) (C.comp f (C.comp g h)) :=
   Path.stepChain (C.comp_assoc f g h)
 
+/-- The left unit path of a category cancels with its inverse. -/
 noncomputable def id_comp_cancel_rweq {a b : C.Obj} (f : C.Hom a b) :
     RwEq
       (Path.trans (Path.symm (id_comp_path (C := C) f)) (id_comp_path (C := C) f))
@@ -102,6 +103,7 @@ noncomputable def id_comp_cancel_rweq {a b : C.Obj} (f : C.Hom a b) :
   rweq_of_step
     (Step.symm_trans (A := C.Hom a b) (p := id_comp_path (C := C) f))
 
+/-- The right unit path of a category cancels with its inverse. -/
 noncomputable def comp_id_cancel_rweq {a b : C.Obj} (f : C.Hom a b) :
     RwEq
       (Path.trans (comp_id_path (C := C) f) (Path.symm (comp_id_path (C := C) f)))
@@ -109,6 +111,7 @@ noncomputable def comp_id_cancel_rweq {a b : C.Obj} (f : C.Hom a b) :
   rweq_of_step
     (Step.trans_symm (A := C.Hom a b) (p := comp_id_path (C := C) f))
 
+/-- The associativity path of a category cancels with its inverse. -/
 noncomputable def comp_assoc_cancel_rweq {a b c d : C.Obj}
     (f : C.Hom a b) (g : C.Hom b c) (h : C.Hom c d) :
     RwEq
@@ -639,6 +642,7 @@ noncomputable def comp_inv_path {a b : G.Obj} (f : G.Hom a b) :
     Path (G.comp f (G.inv f)) (G.id a) :=
   Path.stepChain (G.comp_inv f)
 
+/-- The left inverse path of a groupoid cancels with its inverse. -/
 noncomputable def inv_comp_cancel_rweq {a b : G.Obj} (f : G.Hom a b) :
     RwEq
       (Path.trans (Path.symm (inv_comp_path (G := G) f)) (inv_comp_path (G := G) f))
@@ -646,6 +650,7 @@ noncomputable def inv_comp_cancel_rweq {a b : G.Obj} (f : G.Hom a b) :
   rweq_of_step
     (Step.symm_trans (A := G.Hom b b) (p := inv_comp_path (G := G) f))
 
+/-- The right inverse path of a groupoid cancels with its inverse. -/
 noncomputable def comp_inv_cancel_rweq {a b : G.Obj} (f : G.Hom a b) :
     RwEq
       (Path.trans (comp_inv_path (G := G) f) (Path.symm (comp_inv_path (G := G) f)))

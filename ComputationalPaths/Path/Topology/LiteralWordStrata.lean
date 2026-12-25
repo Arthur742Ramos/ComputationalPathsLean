@@ -210,6 +210,7 @@ def Compatible (n : Nat) (f : Fin (n + 1) → SignedStep Step) : Prop :=
   ∀ i : Fin n, signedTgt S.toGeometricStepSystem (f i.castSucc) =
     signedSrc S.toGeometricStepSystem (f i.succ)
 
+/-- Words with `n + 1` letters, as functions whose neighbouring letters fit together. -/
 abbrev Positive (n : Nat) :=
   {f : Fin (n + 1) → SignedStep Step // Compatible S n f}
 
@@ -223,10 +224,12 @@ instance stratumTopology (n : Nat) : TopologicalSpace (Stratum S n) := by
   | zero => exact inferInstanceAs (TopologicalSpace (ULift.{v} A))
   | succ n => exact inferInstanceAs (TopologicalSpace (ULift.{u} (Positive S n)))
 
+/-- The start of a word with `n` letters. -/
 def source : (n : Nat) → Stratum S n → A
   | 0, a => a.down
   | _ + 1, f => signedSrc S.toGeometricStepSystem (f.down.1 0)
 
+/-- The end of a word with `n` letters. -/
 def target : (n : Nat) → Stratum S n → A
   | 0, a => a.down
   | n + 1, f => signedTgt S.toGeometricStepSystem (f.down.1 (Fin.last n))
@@ -294,6 +297,7 @@ theorem fits_target {a b : A} (n : Nat) (f : Fin (n + 1) → SignedStep Step)
         exact hh.2
       simpa using ih (fun i : Fin (n + 1) => f i.succ) ht
 
+/-- Read an element of the `n`-th stratum as a word. -/
 def toWord : (n : Nat) → (x : Stratum S n) →
     Word S.toGeometricStepSystem (source S n x) (target S n x)
   | 0, a => .nil a.down
@@ -334,6 +338,7 @@ theorem continuous_flatRealize_map (n : Nat) :
       (GeometricTrace.flatRealize (toWord S n x).toTrace).toContinuousMap) :=
   ContinuousMap.continuous_of_continuous_uncurry _ (continuous_flatRealize_family S n)
 
+/-- Words of any length, as the disjoint union of the strata. -/
 abbrev Total := Σ n, Stratum S n
 
 theorem continuous_total_flatRealize :
@@ -345,6 +350,7 @@ theorem continuous_total_flatRealize :
 /-- All endpoint-indexed literal words, retaining their endpoints. -/
 abbrev TotalWord := Σ a : A, Σ b : A, Word S.toGeometricStepSystem a b
 
+/-- A word of any length with its two ends. -/
 def toTotalWord (x : Total S) : TotalWord S :=
   ⟨source S x.1 x.2, target S x.1 x.2, toWord S x.1 x.2⟩
 
@@ -406,6 +412,7 @@ noncomputable def totalWordEquiv : Total S ≃ TotalWord S :=
 @[reducible] noncomputable def totalWordTopology : TopologicalSpace (TotalWord S) :=
   TopologicalSpace.induced (totalWordEquiv S).symm inferInstance
 
+/-- The space of words is the disjoint union of the strata. -/
 noncomputable def totalWordHomeomorph :
     @Homeomorph (Total S) (TotalWord S) inferInstance (totalWordTopology S) := by
   letI := totalWordTopology S
@@ -426,8 +433,10 @@ theorem continuous_totalWord_flatRealize :
   exact _root_.congrArg (fun p : TotalWord S =>
     (GeometricTrace.flatRealize p.2.2.toTrace).toContinuousMap) hp'.symm
 
+/-- The words with no letters are the points of the space. -/
 def zeroHomeomorph : Stratum S 0 ≃ₜ A := Homeomorph.ulift
 
+/-- The words with `n + 1` letters, without the change of universe. -/
 def positiveHomeomorph (n : Nat) : Stratum S (n + 1) ≃ₜ Positive S n := Homeomorph.ulift
 
 theorem toWord_toFlatWord_positive (n : Nat) (x : Stratum S (n + 1)) :
@@ -490,6 +499,7 @@ theorem inducing_totalCode : Topology.IsInducing (totalCode S) := by
     change (toWord S x.1 x.2).length = n ↔ x.1 = n
     rw [toWord_length]
 
+/-- The start of a word and its letters. -/
 def totalWordCode (p : TotalWord S) : A × FlatWord Step := (p.1, p.2.2.toFlatWord)
 
 theorem inducing_totalWordCode :

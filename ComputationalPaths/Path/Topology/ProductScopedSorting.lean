@@ -29,6 +29,7 @@ variable {X : Type u} [TopologicalSpace X]
   {S : ContinuousGeometricStepSystem X StepX}
   {T : ContinuousGeometricStepSystem Y StepY}
 
+/-- The steps of a product trace in the first factor. -/
 noncomputable def productTraceLeft :
     {a b : X × Y} →
       GeometricTrace (ProductSystem S T).toGeometricStepSystem a b →
@@ -39,6 +40,7 @@ noncomputable def productTraceLeft :
   | _, _, .trans p q => .trans (productTraceLeft p) (productTraceLeft q)
   | _, _, .symm p => .symm (productTraceLeft p)
 
+/-- The steps of a product trace in the second factor. -/
 noncomputable def productTraceRight :
     {a b : X × Y} →
       GeometricTrace (ProductSystem S T).toGeometricStepSystem a b →
@@ -49,6 +51,7 @@ noncomputable def productTraceRight :
   | _, _, .trans p q => .trans (productTraceRight p) (productTraceRight q)
   | _, _, .symm p => .symm (productTraceRight p)
 
+/-- The steps in the first factor, followed by the steps in the second. -/
 noncomputable def productSortedTrace
     {a b : X × Y}
     (p : GeometricTrace (ProductSystem S T).toGeometricStepSystem a b) :

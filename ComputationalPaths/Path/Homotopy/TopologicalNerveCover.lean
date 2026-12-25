@@ -341,6 +341,7 @@ theorem nerveCoverLiftSimplex_eq_of_project_eq_vertex_eq (x : K)
 
 /-! ## Core-face stars and their lifted sheets -/
 
+/-- A vertex of the face that collapses to the first vertex of the core. -/
 noncomputable def coreFaceIndex
     {k n : ℕ} {c : (CategoryTheory.nerve K) _⦋k⦌}
     {t : (CategoryTheory.nerve K) _⦋n⦌}
@@ -866,6 +867,7 @@ structure NerveCoreSheetRepresentative (x : K)
 
 namespace NerveCoreSheetRepresentative
 
+/-- The point of the realized covering space that a representative stands for. -/
 noncomputable def realized
     {x : K} {k : ℕ}
     {c : (CategoryTheory.nerve K) _⦋k⦌}

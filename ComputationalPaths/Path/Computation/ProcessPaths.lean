@@ -62,30 +62,30 @@ noncomputable def parPath {S : Type u} {l₁ l₂ r₁ r₂ : S}
 
 /-! ## Basic Process Theorems -/
 
-/-- 1. Complement is an involution. -/
+/-- Two complements of an action cancel. -/
 noncomputable def act_comp_comp {L : Type u} (a : Act L) :
     Path (Act.comp (Act.comp a)) a := by
   cases a <;> exact Path.refl _
 
-/-- 2. Tau is self-complementary. -/
+/-- Tau is self-complementary. -/
 noncomputable def tau_self_comp {L : Type u} :
     Path (Act.comp (Act.tau (L := L))) Act.tau :=
   Path.refl _
 
-/-- 3. Parallel composition of reflexive paths is reflexive. -/
+/-- Parallel composition of reflexive paths is reflexive. -/
 theorem parPath_refl {S : Type u} (s₁ s₂ : S) :
     parPath (Path.refl s₁) (Path.refl s₂) =
       Path.refl (ParState.mk s₁ s₂) := by
   simp [parPath]
 
-/-- 4. Parallel composition respects path symmetry. -/
+/-- Parallel composition respects path symmetry. -/
 theorem parPath_symm {S : Type u} {l₁ l₂ r₁ r₂ : S}
     (pl : Path l₁ l₂) (pr : Path r₁ r₂) :
     (parPath pl pr).toEq.symm = (parPath (pl.symm) (pr.symm)).toEq := by
   cases pl with | mk sl eql => cases pr with | mk sr eqr =>
   cases eql; cases eqr; rfl
 
-/-- 5. Parallel composition respects path transitivity. -/
+/-- Parallel composition respects path transitivity. -/
 theorem parPath_trans {S : Type u} {l₁ l₂ l₃ r₁ r₂ r₃ : S}
     (pl₁ : Path l₁ l₂) (pl₂ : Path l₂ l₃)
     (pr₁ : Path r₁ r₂) (pr₂ : Path r₂ r₃) :
@@ -95,19 +95,19 @@ theorem parPath_trans {S : Type u} {l₁ l₂ l₃ r₁ r₂ r₃ : S}
   cases pr₁ with | mk s3 e3 => cases pr₂ with | mk s4 e4 =>
   cases e1; cases e2; cases e3; cases e4; rfl
 
-/-- 6. A path of the left component gives a path of pairs that keeps the right one. -/
+/-- A path of the left component gives a path of pairs that keeps the right one. -/
 noncomputable def parPath_left {S : Type u} {l₁ l₂ r : S}
     (pl : Path l₁ l₂) :
     Path (ParState.mk l₁ r) (ParState.mk l₂ r) :=
   Path.congrArg (fun l => ParState.mk l r) pl
 
-/-- 7. A path of the right component gives a path of pairs that keeps the left one. -/
+/-- A path of the right component gives a path of pairs that keeps the left one. -/
 noncomputable def parPath_right {S : Type u} {l r₁ r₂ : S}
     (pr : Path r₁ r₂) :
     Path (ParState.mk l r₁) (ParState.mk l r₂) :=
   Path.congrArg (fun r => ParState.mk l r) pr
 
-/-- 8. Parallel path decomposes into left then right. -/
+/-- Parallel path decomposes into left then right. -/
 theorem parPath_decompose {S : Type u} {l₁ l₂ r₁ r₂ : S}
     (pl : Path l₁ l₂) (pr : Path r₁ r₂) :
     (parPath pl pr).toEq =
@@ -117,17 +117,17 @@ theorem parPath_decompose {S : Type u} {l₁ l₂ r₁ r₂ : S}
 
 /-! ## Trace Semantics -/
 
-/-- 9. Empty trace is left identity for append. -/
+/-- Empty trace is left identity for append. -/
 noncomputable def trace_nil_left {L : Type u} (t : List (Act L)) :
     Path ([] ++ t) t :=
   Path.refl t
 
-/-- 10. Empty trace is right identity for append. -/
+/-- Empty trace is right identity for append. -/
 noncomputable def trace_nil_right {L : Type u} (t : List (Act L)) :
     Path (t ++ []) t := by
   exact Path.mk [Step.mk _ _ (List.append_nil t)] (List.append_nil t)
 
-/-- 11. Trace concatenation is associative. -/
+/-- Trace concatenation is associative. -/
 noncomputable def trace_assoc {L : Type u} (t₁ t₂ t₃ : List (Act L)) :
     Path (t₁ ++ t₂ ++ t₃) (t₁ ++ (t₂ ++ t₃)) :=
   Path.mk [Step.mk _ _ (List.append_assoc t₁ t₂ t₃)] (List.append_assoc t₁ t₂ t₃)
@@ -143,7 +143,7 @@ structure Bisim {L S : Type u} (lts : ProcLTS L S) (R : S → S → Prop) where
   sim_back  : ∀ s₁ s₂ (a : Act L) s₂', R s₁ s₂ → lts.trans s₂ a s₂' →
     ∃ s₁', lts.trans s₁ a s₁' ∧ R s₁' s₂'
 
-/-- 12. Identity relation is always a bisimulation. -/
+/-- Identity relation is always a bisimulation. -/
 theorem id_bisim {L S : Type u} (lts : ProcLTS L S) :
     Bisim lts (fun s₁ s₂ => s₁ = s₂) := by
   constructor
@@ -275,17 +275,17 @@ theorem mapLTS_simulation {L S₁ S₂ : Type u} (f : S₁ → S₂) (lts : Proc
     Simulation lts (mapLTS f lts) (fun s t => f s = t) :=
   ⟨fun s _ _ s' heq ht => ⟨f s', ⟨s, s', heq, rfl, ht⟩, rfl⟩⟩
 
-/-- 13. The reflexive path at a state.  For bisimulations see `id_bisim`. -/
+/-- The reflexive path at a state.  For bisimulations see `id_bisim`. -/
 noncomputable def bisim_refl_path {S : Type u} (s : S) :
     Path s s :=
   Path.refl s
 
-/-- 14. The inverse of a path between states.  For bisimulations see `Bisim.converse`. -/
+/-- The inverse of a path between states.  For bisimulations see `Bisim.converse`. -/
 noncomputable def bisim_symm_path {S : Type u} {s₁ s₂ : S} (p : Path s₁ s₂) :
     Path s₂ s₁ :=
   p.symm
 
-/-- 15. The composite of paths between states.  For bisimulations see `Bisim.comp`. -/
+/-- The composite of paths between states.  For bisimulations see `Bisim.comp`. -/
 noncomputable def bisim_trans_path {S : Type u} {s₁ s₂ s₃ : S}
     (p : Path s₁ s₂) (q : Path s₂ s₃) : Path s₁ s₃ :=
   p.trans q
@@ -301,7 +301,7 @@ noncomputable def restrictTrace {L : Type u} [DecidableEq L] (l : L) (t : List (
     | .recv l' => l' != l
     | .tau     => true)
 
-/-- 16. Deleting actions from the empty trace gives the empty trace. -/
+/-- Deleting actions from the empty trace gives the empty trace. -/
 noncomputable def restrict_nil {L : Type u} [DecidableEq L] (l : L) :
     Path (restrictTrace l ([] : List (Act L))) [] :=
   Path.refl []
@@ -316,14 +316,14 @@ noncomputable def relabelAct {L : Type u} (f : L → L) : Act L → Act L
 noncomputable def relabelTrace {L : Type u} (f : L → L) (t : List (Act L)) : List (Act L) :=
   t.map (relabelAct f)
 
-/-- 17. Relabeling preserves trace length. -/
+/-- Relabeling preserves trace length. -/
 noncomputable def relabel_length {L : Type u} (f : L → L) (t : List (Act L)) :
     Path (relabelTrace f t).length t.length := by
   unfold relabelTrace
   have h : (List.map (relabelAct f) t).length = t.length := List.length_map (relabelAct f)
   exact ⟨[Step.mk _ _ h], h⟩
 
-/-- 18. Relabeling distributes over concatenation. -/
+/-- Relabeling distributes over concatenation. -/
 noncomputable def relabel_concat {L : Type u} (f : L → L) (t₁ t₂ : List (Act L)) :
     Path (relabelTrace f (t₁ ++ t₂))
          (relabelTrace f t₁ ++ relabelTrace f t₂) := by
@@ -332,43 +332,43 @@ noncomputable def relabel_concat {L : Type u} (f : L → L) (t₁ t₂ : List (A
            List.map (relabelAct f) t₁ ++ List.map (relabelAct f) t₂ := List.map_append ..
   exact ⟨[Step.mk _ _ h], h⟩
 
-/-- 19. Relabeling empty trace gives empty. -/
+/-- Relabeling the empty trace gives the empty trace. -/
 noncomputable def relabel_nil {L : Type u} (f : L → L) :
     Path (relabelTrace f ([] : List (Act L))) [] :=
   Path.refl []
 
-/-- 20. Congruence for `restrictTrace` over paths. -/
+/-- Congruence for `restrictTrace` over paths. -/
 noncomputable def restrict_congruence {L : Type u} [DecidableEq L]
     (l : L) {t₁ t₂ : List (Act L)} (p : Path t₁ t₂) :
     Path (restrictTrace l t₁) (restrictTrace l t₂) :=
   Path.congrArg (restrictTrace l) p
 
-/-- 21. Congruence for `relabelTrace` over paths. -/
+/-- Congruence for `relabelTrace` over paths. -/
 noncomputable def relabel_congruence {L : Type u} (f : L → L)
     {t₁ t₂ : List (Act L)} (p : Path t₁ t₂) :
     Path (relabelTrace f t₁) (relabelTrace f t₂) :=
   Path.congrArg (relabelTrace f) p
 
-/-- 22. Trace concat congruence on left. -/
+/-- Concatenation respects paths in the first trace. -/
 noncomputable def traceConcat_congrLeft {L : Type u}
     {t₁ t₁' : List (Act L)} (p : Path t₁ t₁') (t₂ : List (Act L)) :
     Path (t₁ ++ t₂) (t₁' ++ t₂) :=
   Path.congrArg (fun t => t ++ t₂) p
 
-/-- 23. Trace concat congruence on right. -/
+/-- Concatenation respects paths in the second trace. -/
 noncomputable def traceConcat_congrRight {L : Type u}
     (t₁ : List (Act L)) {t₂ t₂' : List (Act L)} (p : Path t₂ t₂') :
     Path (t₁ ++ t₂) (t₁ ++ t₂') :=
   Path.congrArg (fun t => t₁ ++ t) p
 
-/-- 24. Symmetry of parPath inverts both components at toEq level. -/
+/-- Symmetry of parPath inverts both components at toEq level. -/
 theorem parPath_symm_toEq {S : Type u} {l₁ l₂ r₁ r₂ : S}
     (pl : Path l₁ l₂) (pr : Path r₁ r₂) :
     (parPath pl pr).symm.toEq = (parPath (pl.symm) (pr.symm)).toEq := by
   cases pl with | mk sl eql => cases pr with | mk sr eqr =>
   cases eql; cases eqr; rfl
 
-/-- 25. Transport along a parallel path is transport along the left component and then the
+/-- Transport along a parallel path is transport along the left component and then the
 right one. -/
 theorem parPath_transport {S : Type u} (D : ParState S → Type u)
     {l₁ l₂ r₁ r₂ : S}

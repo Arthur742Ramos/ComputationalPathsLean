@@ -53,10 +53,12 @@ noncomputable instance instHasCirclePiOneEncode : HasCirclePiOneEncode where
 @[simp] noncomputable def circlePiOneEncode' [HasCirclePiOneEncode] : circlePiOne → Int :=
   HasCirclePiOneEncode.encode
 
+/-- Encoding the loop decoded from `z` gives `z`, for any encoding. -/
 noncomputable def circlePiOneEncode_circleDecode' [HasCirclePiOneEncode] (z : Int) :
     Path (circlePiOneEncode' (circleDecode z)) z :=
   HasCirclePiOneEncode.encode_circleDecode z
 
+/-- Decoding the encoding of a class gives the class, for any encoding. -/
 noncomputable def circleDecode_circlePiOneEncode' [HasCirclePiOneEncode] (x : circlePiOne) :
     Path (circleDecode (circlePiOneEncode' x)) x :=
   HasCirclePiOneEncode.circleDecode_encode x
@@ -71,6 +73,7 @@ noncomputable def circlePiOneEquivInt :
     SimpleEquiv circlePiOne Int :=
   circleCompPathPiOneEquivInt
 
+/-- Encoding the loop decoded from `z` gives `z`. -/
 noncomputable def circlePiOneEncode_decode (z : Int) :
     Path (circlePiOneEncode (circleDecode z)) z :=
   Path.stepChain (circlePiOneEncode_circleDecode z)

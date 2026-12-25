@@ -249,8 +249,10 @@ end Tm
 abbrev Agree {X Y Z : Type u} (f : X → Z) (g : Y → Z) : Type u :=
   { x : X × Y // f x.1 = g x.2 }
 
+/-- The first component. -/
 abbrev Agree.fst {X Y Z : Type u} {f : X → Z} {g : Y → Z} (x : Agree f g) : X := x.1.1
 
+/-- The second component. -/
 abbrev Agree.snd {X Y Z : Type u} {f : X → Z} {g : Y → Z} (x : Agree f g) : Y := x.1.2
 
 namespace Tm

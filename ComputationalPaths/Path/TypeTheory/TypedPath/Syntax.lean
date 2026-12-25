@@ -350,29 +350,40 @@ def Conv (a b : Tm G Γ A) : Prop := Nonempty (Comp a b)
 
 namespace Comp
 
+/-- The first projection of a pair computes to its first component. -/
 abbrev fstBeta (a : Tm G Γ A) (b : Tm G Γ B) : Comp (Tm.pair a b).fst a := ⟨.fstBeta a b, trivial⟩
 
+/-- The second projection of a pair computes to its second component. -/
 abbrev sndBeta (a : Tm G Γ A) (b : Tm G Γ B) : Comp (Tm.pair a b).snd b := ⟨.sndBeta a b, trivial⟩
 
+/-- A term of product type computes to the pair of its projections. -/
 abbrev pairEta (a : Tm G Γ (.prod A B)) : Comp a (.pair a.fst a.snd) := ⟨.pairEta a, trivial⟩
 
+/-- An abstraction applied to `a` computes to the body with `a` substituted. -/
 abbrev beta (b : Tm G (A :: Γ) B) (a : Tm G Γ A) : Comp (.app (.lam b) a) (b.subst (inst a)) :=
   ⟨.beta b a rfl, trivial⟩
 
+/-- A term of function type computes to its eta expansion. -/
 abbrev eta (f : Tm G Γ (.arr A B)) : Comp f (.lam (.app (f.ren wk) (.var .zero))) :=
   ⟨.eta f rfl, trivial⟩
 
+/-- The empty computation. -/
 abbrev refl (a : Tm G Γ A) : Comp a a := ⟨.refl a, trivial⟩
 
+/-- The inverse of a computation. -/
 abbrev symm {a b : Tm G Γ A} (h : Comp a b) : Comp b a := ⟨h.1.symm, h.2⟩
 
+/-- The composite of two computations. -/
 abbrev trans {a b c : Tm G Γ A} (h : Comp a b) (h' : Comp b c) : Comp a c :=
   ⟨h.1.trans h'.1, h.2, h'.2⟩
 
+/-- Compute under a first projection. -/
 abbrev fst {a b : Tm G Γ (.prod A B)} (h : Comp a b) : Comp a.fst b.fst := ⟨h.1.fst, h.2⟩
 
+/-- Compute under a second projection. -/
 abbrev snd {a b : Tm G Γ (.prod A B)} (h : Comp a b) : Comp a.snd b.snd := ⟨h.1.snd, h.2⟩
 
+/-- Compute in both parts of an application. -/
 abbrev app {f g : Tm G Γ (.arr A B)} {a b : Tm G Γ A} (h : Comp f g) (h' : Comp a b) :
     Comp (.app f a) (.app g b) :=
   ⟨h.1.app h'.1, h.2, h'.2⟩

@@ -25,6 +25,7 @@ namespace ScopedGeometricRewrite
 open scoped ContinuousMap Topology
 open ConcreteCircleWinding
 
+/-- The topology that sees the trace letter by letter, and the geometric loop. -/
 @[reducible] noncomputable def circleLoopTraceSensitiveTopology :
     TopologicalSpace CircleOpenLoop :=
   TopologicalSpace.induced
@@ -47,6 +48,7 @@ theorem continuous_circleLoopTraceSensitive_to_observable :
     (@Continuous.comp CircleOpenLoop _ _ circleLoopTraceSensitiveTopology
       inferInstance inferInstance _ _ hsnd h)
 
+/-- The loop with its standard trace: one step labelled by its winding number. -/
 noncomputable def circleChosenTrace
     (γ : _root_.Path (0 : TopologicalCircle) 0) : CircleOpenLoop :=
   circleStandardOpenLoop (ConcreteCircleWinding.windingPath γ)
@@ -66,6 +68,7 @@ theorem circleChosenTrace_equivalent (p : CircleOpenLoop) :
     circleLoopEquivalent (circleChosenTrace p.geometric) p :=
   ConcreteCircleWinding.standardLoop_homotopic p.geometric
 
+/-- The two topologies on loops give the same quotient topology on the classes. -/
 noncomputable def circleLoopTraceSensitiveHomeomorph :
     @Homeomorph CircleLoopClass CircleLoopClass
       (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology

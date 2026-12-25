@@ -107,7 +107,7 @@ structure PathClosedSubuniv where
   inSub : Type u → Prop
   pathClosed : {A : Type u} → inSub A → (a b : A) → inSub (PathRwQuot A a b)
 
-/-- 1. **The path classes of a modal type are modal** (HoTT Book, Section 7.7).  The two
+/-- **The path classes of a modal type are modal** (HoTT Book, Section 7.7).  The two
 constant maps at `a` and `b` agree on the unit, so they agree on all of
 `modal (PathRwQuot A a b)`. -/
 theorem modal_path_closed (M : Modality) (A : Type u) (hA : IsModalType M A)
@@ -122,11 +122,11 @@ def Modality.toPathClosedSubuniv (M : Modality) : PathClosedSubuniv where
   inSub := IsModalType M
   pathClosed := modal_path_closed M _
 
-/-- 2. If `A` is modal, the identity map on `A` factors through the modality. -/
+/-- If `A` is modal, the identity map on `A` factors through the modality. -/
 noncomputable def modal_id_factor (M : Modality) (A : Type u) (hA : M.isModal A) :
     A → A := M.ext hA id ∘ M.unit
 
-/-- 3. The factored map is the identity. -/
+/-- The factored map is the identity. -/
 theorem modal_id_factor_proof (M : Modality) (A : Type u) (hA : M.isModal A) (a : A) :
     modal_id_factor M A hA a = a :=
   (M.ext_unit hA id a).proof
@@ -151,15 +151,15 @@ fiber has exactly one element.  Such maps are the bijections. -/
 def IsConnectedMap {A B : Type u} (f : A → B) : Prop :=
   ∀ b : B, IsConnected { a : A // ∃ _ : Path (f a) b, True }
 
-/-- 4. A connected type is inhabited. -/
+/-- A connected type is inhabited. -/
 theorem connected_inhabited {A : Type u} (h : IsConnected A) : Nonempty A :=
   h.inhab
 
-/-- 5. In a connected type, all points are path-connected. -/
+/-- In a connected type, all points are path-connected. -/
 theorem connected_path {A : Type u} (h : IsConnected A) (a b : A) :
     Nonempty (Path a b) := h.pathConn a b
 
-/-- 6. Product of connected types is connected. -/
+/-- Product of connected types is connected. -/
 theorem connected_prod {A : Type u} {B : Type v}
     (hA : IsConnected A) (hB : IsConnected B) :
     IsConnected (A × B) where
@@ -206,51 +206,51 @@ noncomputable def idModality : Modality.{u} where
   ext_unit := fun _ f a => Path.refl (f a)
   ext_unique := fun _ _ _ h x => Path.stepChain (h x)
 
-/-- 7. Prop-truncation modality unit is surjective on inhabited types. -/
+/-- Prop-truncation modality unit is surjective on inhabited types. -/
 theorem propTrunc_unit_surj (A : Type) [Nonempty A] (t : PLift (Nonempty A)) :
     ∃ a : A, propTruncModality.unit a = t := by
   obtain ⟨⟨a⟩⟩ := t
   exact ⟨a, rfl⟩
 
-/-- 8. Prop-truncation of a proposition is equivalent. -/
+/-- Prop-truncation of a proposition is equivalent. -/
 theorem propTrunc_of_prop {A : Type} (_h : ∀ a b : A, a = b)
     (a₁ a₂ : PLift (Nonempty A)) : a₁ = a₂ :=
   Subsingleton.elim _ _
 
-/-- 9. The set-truncation modality preserves path-level structure. -/
+/-- The set-truncation modality preserves path-level structure. -/
 theorem setTrunc_path_level (A : Type u) (_h : ∀ (a b : A) (p q : a = b), p = q) :
     ∀ (a b : A) (p q : Path a b), p.proof = q.proof :=
   fun _ _ _ _ => Subsingleton.elim _ _
 
 /-! ## Modal operators and path interaction -/
 
-/-- 10. Applying a modality unit commutes with path trans at proof level. -/
+/-- Applying a modality unit commutes with path trans at proof level. -/
 theorem modal_unit_trans_proof (M : Modality) {A : Type u} {a b c : A}
     (p : Path a b) (q : Path b c) :
     (Path.congrArg M.unit (Path.trans p q)).proof =
       (Path.trans (Path.congrArg M.unit p) (Path.congrArg M.unit q)).proof := by
   simp
 
-/-- 11. Applying modality unit commutes with symm at proof level. -/
+/-- Applying modality unit commutes with symm at proof level. -/
 theorem modal_unit_symm_proof (M : Modality) {A : Type u} {a b : A}
     (p : Path a b) :
     (Path.congrArg M.unit (Path.symm p)).proof =
       (Path.symm (Path.congrArg M.unit p)).proof := by
   simp
 
-/-- 12. Unit preserves refl path. -/
+/-- Unit preserves refl path. -/
 theorem modal_unit_refl (M : Modality) {A : Type u} (a : A) :
     Path.congrArg M.unit (Path.refl a) = Path.refl (M.unit a) := by
   simp [Path.congrArg, Path.refl]
 
-/-- 13. Double application of unit on path. -/
+/-- Double application of unit on path. -/
 theorem modal_double_unit_proof (M : Modality) {A : Type u} {a b : A}
     (p : Path a b) :
     (Path.congrArg M.unit (Path.congrArg M.unit p)).proof =
       _root_.congrArg M.unit (_root_.congrArg M.unit p.proof) := by
   simp
 
-/-- 14. For a modal type, the extension of the identity is inverse to the unit on the
+/-- For a modal type, the extension of the identity is inverse to the unit on the
 other side as well. -/
 theorem modal_ext_id_proof (M : Modality) {A : Type u} (hA : M.isModal A) (x : M.modal A) :
     M.unit (M.ext hA id x) = x :=
@@ -288,7 +288,7 @@ noncomputable def propTruncAccessible : AccessibleModality.{0} where
         obtain ⟨k, hk⟩ := (h ()).extend (fun b => if b then x else y)
         exact (hk true).symm.trans (hk false)⟩
 
-/-- 15. Generator maps compose with unit. -/
+/-- The unit on the source of a generator. -/
 noncomputable def accessible_gen_unit (M : AccessibleModality) (g : M.generators) :
     (M.genMap g).2.1 → M.modal (M.genMap g).2.1 :=
   M.unit
@@ -346,13 +346,13 @@ theorem propTruncModality_not_lex (L : LexModality.{0}) :
   obtain ⟨⟨p⟩⟩ := x
   exact Bool.noConfusion p.2
 
-/-- 16. In a lex modality, modal unit on a path type factors correctly. -/
+/-- In a lex modality, modal unit on a path type factors correctly. -/
 theorem lex_path_factor (M : LexModality) {A : Type u} {a b : A}
     (p : Path a b) :
     (Path.congrArg M.unit p).proof = _root_.congrArg M.unit p.proof := by
   simp
 
-/-- 17. Lex modality preserves path composition structure. -/
+/-- Lex modality preserves path composition structure. -/
 theorem lex_trans_factor (M : LexModality) {A : Type u} {a b c : A}
     (p : Path a b) (q : Path b c) :
     (Path.congrArg M.unit (Path.trans p q)).proof =
@@ -368,12 +368,12 @@ structure Factorisation {A B : Type u} (f : A → B) where
   right : mid → B
   commutes : ∀ a, Path (right (left a)) (f a)
 
-/-- 18. The two factors compose to the map. -/
+/-- The two factors compose to the map. -/
 theorem factorisation_coherent {A B : Type u} {f : A → B}
     (F : Factorisation f) : F.right ∘ F.left = f :=
   funext fun a => (F.commutes a).proof
 
-/-- 19. Identity factorisation through A itself. -/
+/-- Identity factorisation through A itself. -/
 noncomputable def idFactorisation {A B : Type u} (f : A → B) :
     Factorisation f where
   mid := A
@@ -381,7 +381,7 @@ noncomputable def idFactorisation {A B : Type u} (f : A → B) :
   right := f
   commutes := fun a => Path.refl (f a)
 
-/-- 20. Identity factorisation commutes is trivially refl. -/
+/-- Identity factorisation commutes is trivially refl. -/
 theorem idFactorisation_refl {A B : Type u} (f : A → B) (a : A) :
     (idFactorisation f).commutes a = Path.refl (f a) := rfl
 
@@ -390,7 +390,7 @@ theorem idFactorisation_refl {A B : Type u} (f : A → B) (a : A) :
 The induction principle, which extends such a section to `modal A` for a family of modal
 types, is `modalInd`. -/
 
-/-- 22. A section over the image of the unit commutes with transport. -/
+/-- A section over the image of the unit commutes with transport. -/
 theorem modal_induction_transport (M : Modality) {A : Type u}
     {P : M.modal A → Type v}
     (h : ∀ a : A, P (M.unit a))
@@ -402,18 +402,18 @@ theorem modal_induction_transport (M : Modality) {A : Type u}
 
 /-! ## Σ-types and modalities -/
 
-/-- 23. Modal unit distributes over Sigma at proof level. -/
+/-- Modal unit distributes over Sigma at proof level. -/
 theorem modal_sigma_unit (M : Modality) {A : Type u} {B : A → Type u}
     (ab : Σ a, B a) :
     M.unit ab = M.unit ⟨ab.1, ab.2⟩ := rfl
 
-/-- 24. Path in Σ-type from component paths (fst projection). -/
+/-- Path in Σ-type from component paths (fst projection). -/
 noncomputable def sigma_path_fst {A : Type u} {B : A → Type u}
     {x y : Σ a, B a} (p : Path x.1 y.1)
     (_q : Path (Path.transport p x.2) y.2) :
     Path x.1 y.1 := p
 
-/-- 25. The fst-projection of a sigma path recovers the first component. -/
+/-- The fst-projection of a sigma path recovers the first component. -/
 theorem sigma_path_fst_proof {A : Type u} {B : A → Type u}
     {x y : Σ a, B a} (p : Path x.1 y.1)
     (q : Path (Path.transport p x.2) y.2) :
@@ -426,12 +426,12 @@ structure DPath {A : Type u} (B : A → Type v) {a₁ a₂ : A}
     (p : Path a₁ a₂) (b₁ : B a₁) (b₂ : B a₂) where
   overProof : Path.transport p b₁ = b₂
 
-/-- 26. Reflexive dependent path. -/
+/-- Reflexive dependent path. -/
 theorem DPath.drefl {A : Type u} {B : A → Type v} {a : A} (b : B a) :
     DPath B (Path.refl a) b b where
   overProof := by simp [Path.transport]
 
-/-- 27. Dependent path symmetry. -/
+/-- Dependent path symmetry. -/
 theorem DPath.dsymm {A : Type u} {B : A → Type v} {a₁ a₂ : A}
     {p : Path a₁ a₂} {b₁ : B a₁} {b₂ : B a₂}
     (dp : DPath B p b₁ b₂) : DPath B (Path.symm p) b₂ b₁ where
@@ -441,7 +441,7 @@ theorem DPath.dsymm {A : Type u} {B : A → Type v} {a₁ a₂ : A}
     simp only [Path.transport] at dp ⊢
     exact dp.overProof.symm
 
-/-- 28. Dependent path transitivity. -/
+/-- Dependent path transitivity. -/
 theorem DPath.dtrans {A : Type u} {B : A → Type v} {a₁ a₂ a₃ : A}
     {p : Path a₁ a₂} {q : Path a₂ a₃}
     {b₁ : B a₁} {b₂ : B a₂} {b₃ : B a₃}
@@ -454,7 +454,7 @@ theorem DPath.dtrans {A : Type u} {B : A → Type v} {a₁ a₂ a₃ : A}
     simp only [Path.transport] at dp dq ⊢
     exact dp.overProof.trans dq.overProof
 
-/-- 29. Drefl is a left identity for dtrans at proof level. -/
+/-- Drefl is a left identity for dtrans at proof level. -/
 theorem dpath_trans_drefl_left {A : Type u} {B : A → Type v} {a₁ a₂ : A}
     {p : Path a₁ a₂} {b₁ : B a₁} {b₂ : B a₂}
     (dp : DPath B p b₁ b₂) :
@@ -462,7 +462,7 @@ theorem dpath_trans_drefl_left {A : Type u} {B : A → Type v} {a₁ a₂ : A}
   obtain ⟨_, proof⟩ := p; subst proof
   simp only [Path.transport]
 
-/-- 30. Drefl is a right identity for dtrans at proof level. -/
+/-- Drefl is a right identity for dtrans at proof level. -/
 theorem dpath_trans_drefl_right {A : Type u} {B : A → Type v} {a₁ a₂ : A}
     {p : Path a₁ a₂} {b₁ : B a₁} {b₂ : B a₂}
     (dp : DPath B p b₁ b₂) :
@@ -476,13 +476,13 @@ theorem dpath_trans_drefl_right {A : Type u} {B : A → Type v} {a₁ a₂ : A}
 def IsSeparated (M : Modality) (A : Type u) : Prop :=
   ∀ (a b : A), M.isModal (PathRwQuot A a b)
 
-/-- 31. Modal implies separated. -/
+/-- Modal implies separated. -/
 theorem modal_implies_separated (M : Modality) (A : Type u)
     (h : M.isModal A) : IsSeparated M A :=
   fun a b => (isModal_iff_isModalType M _).2
     (modal_path_closed M A ((isModal_iff_isModalType M A).1 h) a b)
 
-/-- 32. Separated types are closed under products. -/
+/-- Separated types are closed under products. -/
 theorem separated_prod (M : Modality) {A B : Type u}
     (hA : IsSeparated M A) (hB : IsSeparated M B) :
     IsSeparated M (A × B) :=
@@ -494,21 +494,21 @@ theorem separated_prod (M : Modality) {A B : Type u}
 
 /-! ## CongrArg chains for modality proofs -/
 
-/-- 33. Triple congrArg through unit. -/
+/-- Triple congrArg through unit. -/
 theorem triple_congrArg_unit (M : Modality) {A : Type u} {a b c d : A}
     (p : Path a b) (q : Path b c) (r : Path c d) :
     Path.congrArg M.unit (Path.trans (Path.trans p q) r) =
       Path.congrArg M.unit (Path.trans p (Path.trans q r)) := by
   rw [Path.trans_assoc]
 
-/-- 34. CongrArg preserves symm-trans cancellation. -/
+/-- CongrArg preserves symm-trans cancellation. -/
 theorem congrArg_symm_trans_cancel (M : Modality) {A : Type u} {a b : A}
     (p : Path a b) :
     (Path.trans (Path.congrArg M.unit (Path.symm p))
                 (Path.congrArg M.unit p)).proof = rfl := by
   simp
 
-/-- 35. CongrArg preserves trans-symm cancellation. -/
+/-- CongrArg preserves trans-symm cancellation. -/
 theorem congrArg_trans_symm_cancel (M : Modality) {A : Type u} {a b : A}
     (p : Path a b) :
     (Path.trans (Path.congrArg M.unit p)
@@ -559,20 +559,20 @@ theorem Localisation.equiv_embed {S : Type u → Prop} {A : Type u}
     (L L' : Localisation S A) (a : A) : L.equiv L' (L.embed a) = L'.embed a :=
   (L.extend_embed L'.isLocal L'.embed a).proof
 
-/-- 36. Localisation embedding is path-compatible. -/
+/-- Localisation embedding is path-compatible. -/
 theorem localisation_embed_path {S : Type u → Prop} {A : Type u}
     (L : Localisation S A) {a b : A} (p : Path a b) :
     (Path.congrArg L.embed p).proof = _root_.congrArg L.embed p.proof := by
   simp
 
-/-- 37. Localisation embedding preserves trans. -/
+/-- Localisation embedding preserves trans. -/
 theorem localisation_embed_trans {S : Type u → Prop} {A : Type u}
     (L : Localisation S A) {a b c : A} (p : Path a b) (q : Path b c) :
     Path.congrArg L.embed (Path.trans p q) =
       Path.trans (Path.congrArg L.embed p) (Path.congrArg L.embed q) := by
   simp [Path.congrArg, Path.trans, List.map_append]
 
-/-- 38. Localisation embedding preserves symm. -/
+/-- Localisation embedding preserves symm. -/
 theorem localisation_embed_symm {S : Type u → Prop} {A : Type u}
     (L : Localisation S A) {a b : A} (p : Path a b) :
     Path.congrArg L.embed (Path.symm p) =
@@ -581,12 +581,12 @@ theorem localisation_embed_symm {S : Type u → Prop} {A : Type u}
 
 /-! ## Path algebra in modal context -/
 
-/-- 39. Modal unit applied twice to same element gives equal paths. -/
+/-- Modal unit applied twice to same element gives equal paths. -/
 theorem modal_unit_eq_paths (M : Modality) {A : Type u} (a : A) :
     Path.congrArg M.unit (Path.refl a) = Path.refl (M.unit a) := by
   simp [Path.congrArg, Path.refl]
 
-/-- 40. Four-fold trans through unit is coherent. -/
+/-- Four-fold trans through unit is coherent. -/
 theorem modal_fourfold_trans (M : Modality) {A : Type u} {a b c d e : A}
     (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
     (Path.congrArg M.unit (Path.trans (Path.trans (Path.trans p q) r) s)).proof =
@@ -595,7 +595,7 @@ theorem modal_fourfold_trans (M : Modality) {A : Type u} {a b c d e : A}
 
 /-! ## Modality and equivalences -/
 
-/-- 41. If `f` is an equivalence and `A` is modal, then `B` is modal.  Only the half
+/-- If `f` is an equivalence and `A` is modal, then `B` is modal.  Only the half
 `f (g b) = b` is used: retracts of modal types are modal. -/
 theorem modal_transfer (M : Modality) {A B : Type u}
     (f : A → B) (g : B → A)
@@ -606,7 +606,7 @@ theorem modal_transfer (M : Modality) {A B : Type u}
   M.isModal_of_leftInverse (fun x => f (M.ext hA g x))
     (fun b => (_root_.congrArg f (M.ext_unit hA g b).proof).trans (retr b).proof)
 
-/-- 42. Equivalence-induced path in modal type. -/
+/-- Equivalence-induced path in modal type. -/
 noncomputable def equiv_modal_path (_M : Modality) {A B : Type u}
     (f : A → B) (g : B → A)
     (_sect : ∀ a, Path (g (f a)) a)
@@ -614,7 +614,7 @@ noncomputable def equiv_modal_path (_M : Modality) {A B : Type u}
     (b : B) : Path (f (g b)) b :=
   retr b
 
-/-- 43. In a modal type, a path between the units of two points comes from a path between
+/-- In a modal type, a path between the units of two points comes from a path between
 the points. -/
 theorem modal_path_decompose (M : Modality) {A : Type u} (hA : M.isModal A) {a b : A}
     (p : Path (M.unit a) (M.unit b)) : Nonempty (Path a b) :=
@@ -623,7 +623,7 @@ theorem modal_path_decompose (M : Modality) {A : Type u} (hA : M.isModal A) {a b
 
 /-! ## Contractibility and modalities -/
 
-/-- 44. Contractible types are modal for every modality. -/
+/-- Contractible types are modal for every modality. -/
 theorem contr_modal_proof (M : Modality) {A : Type u} (h : IsContr A) : M.isModal A :=
   M.isModal_of_leftInverse (fun _ => h.center) (fun a => (h.contr a).proof)
 
@@ -705,11 +705,11 @@ theorem modalInd (M : Modality) {A : Type u} {P : M.modal A → Type u}
     rfl
   exact key _ _ (ht a)
 
-/-- 45. The path space of a contractible type: paths have equal proofs. -/
+/-- The path space of a contractible type: paths have equal proofs. -/
 theorem contr_path_eq_proof {A : Type u} (_h : IsContr A) (a b : A)
     (p q : Path a b) : p.proof = q.proof := proof_irrel _ _
 
-/-- 46. In contractible type, all dpaths over refl are equal. -/
+/-- In contractible type, all dpaths over refl are equal. -/
 theorem contr_dpath_eq {A : Type u} {B : A → Type v}
     (_hA : IsContr A) {a : A} (b₁ b₂ : B a)
     (dp₁ dp₂ : DPath B (Path.refl a) b₁ b₂) :
@@ -722,17 +722,17 @@ theorem contr_dpath_eq {A : Type u} {B : A → Type v}
 noncomputable def pushforwardModal (_M : Modality) (f : A → B) {a : A} :
     Path (f a) (f a) := Path.refl (f a)
 
-/-- 47. Pushforward refl has empty steps. -/
+/-- Pushforward refl has empty steps. -/
 theorem pushforward_refl_steps (M : Modality) (f : A → B) {a : A} :
     (pushforwardModal M f (a := a)).steps = [] := rfl
 
-/-- 48. Pushforward preserves proof. -/
+/-- Pushforward preserves proof. -/
 theorem pushforward_refl_proof (M : Modality) (f : A → B) {a : A} :
     (pushforwardModal M f (a := a)).proof = rfl := rfl
 
 /-! ## Uniqueness of modality structure -/
 
-/-- 49. Two modalities with the same modal types have equivalent modal operators, by an
+/-- Two modalities with the same modal types have equivalent modal operators, by an
 equivalence that respects the units. -/
 theorem modal_unit_unique_image (M₁ M₂ : Modality)
     (h : ∀ B : Type u, M₁.isModal B ↔ M₂.isModal B) (A : Type u) :
@@ -746,7 +746,7 @@ theorem modal_unit_unique_image (M₁ M₂ : Modality)
       extend_unique := fun hB => M₂.ext_unique ((h _).1 hB) }
   ⟨(M₁.localisation A).equiv L₂, (M₁.localisation A).equiv_embed L₂⟩
 
-/-- 50. Path.trans is associative for congrArg chains (modal context). -/
+/-- Path.trans is associative for congrArg chains (modal context). -/
 theorem modal_congrArg_assoc (M : Modality) {A : Type u} {a b c d : A}
     (p : Path a b) (q : Path b c) (r : Path c d) :
     Path.congrArg M.unit (Path.trans (Path.trans p q) r) =

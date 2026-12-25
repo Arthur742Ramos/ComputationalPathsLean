@@ -27,6 +27,7 @@ namespace TraceSensitiveSeparation
 open Set
 open scoped Topology
 
+/-- Two generators with the same geometric loop. -/
 inductive Generator
   | e
   | f
@@ -54,6 +55,7 @@ theorem oneLetter_e_ne_f : oneLetter Generator.e ≠ oneLetter Generator.f := by
 /-- The observable code keeps only the common one-letter length. -/
 abbrev ObservableCode := Nat × PUnit
 
+/-- The observable coordinates of a generator, which do not depend on it. -/
 def observableCode (_ : Generator) : ObservableCode :=
   (1, PUnit.unit)
 
@@ -61,8 +63,10 @@ theorem observableCode_e_eq_f :
     observableCode Generator.e = observableCode Generator.f := by
   rfl
 
+/-- The discrete topology on the generators. -/
 @[reducible] def traceTopology : TopologicalSpace Generator := ⊥
 
+/-- The indiscrete topology on the generators. -/
 @[reducible] def observableTopology : TopologicalSpace Generator := ⊤
 
 instance : TopologicalSpace Generator := traceTopology
@@ -116,12 +120,14 @@ def duplicateSignedCount :
   | _, _, .trans p q => duplicateSignedCount p + duplicateSignedCount q
   | _, _, .symm p => -duplicateSignedCount p
 
+/-- The exponents of a signed letter. -/
 def signedLetterCount : SignedStep Generator → ℤ × ℤ
   | .inl Generator.e => (1, 0)
   | .inl Generator.f => (0, 1)
   | .inr Generator.e => (-1, 0)
   | .inr Generator.f => (0, -1)
 
+/-- The exponent sums of a word. -/
 def flatSignedCount (w : FlatWord Generator) : ℤ × ℤ :=
   ∑ i : Fin w.1, signedLetterCount (w.2 i)
 
@@ -214,6 +220,7 @@ theorem duplicateSignedCount_cast
   cases hb
   rfl
 
+/-- The exponent sums of a class of bundled paths. -/
 noncomputable def duplicateClassCount :
     ScopedClass duplicateCirclePresentation → ℤ × ℤ :=
   Quotient.lift (fun p => duplicateSignedCount p.trace) (by
@@ -244,12 +251,14 @@ theorem continuous_duplicateClassCount_traceSensitive :
   apply Continuous.quotient_lift
   exact continuous_duplicateSignedCount_traceSensitive
 
+/-- The standard loop with one of the two generators as its trace. -/
 noncomputable def duplicateOpenLoop (g : Generator) :
     OpenGeometricCompPath duplicateCircleSystem.toGeometricStepSystem 0 0 :=
   { trace := .single g
     geometric := ConcreteCircleWinding.standardLoop 1
     coherent := _root_.Path.Homotopic.refl _ }
 
+/-- `duplicateOpenLoop` as a bundled path. -/
 noncomputable def duplicateRawLoop (g : Generator) :
     ScopedRawPath (S := duplicateCircleSystem) :=
   ⟨0, 0, duplicateOpenLoop g⟩
@@ -301,6 +310,7 @@ theorem duplicateObservable_mem_iff
       (duplicateRawLoop Generator.f) ∈ U
   rw [duplicateObservation_eq]
 
+/-- The quotient topology that comes from the trace-sensitive topology. -/
 @[reducible] noncomputable def duplicateTraceQuotientTopology :
     TopologicalSpace (ScopedClass duplicateCirclePresentation) :=
   TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
@@ -308,6 +318,7 @@ theorem duplicateObservable_mem_iff
     (TotalOpenGeometricCompPath.traceSensitiveTopologicalSpace
       duplicateCircleSystem)
 
+/-- The quotient topology that comes from the observable topology. -/
 @[reducible] noncomputable def duplicateObservableQuotientTopology :
     TopologicalSpace (ScopedClass duplicateCirclePresentation) :=
   TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
@@ -398,6 +409,7 @@ theorem not_continuous_observable_to_trace :
       simpa using this
     simp [U] at hf
 
+/-- The reflexive path at `n`, composed with itself, is reflexive. -/
 noncomputable def unitRewrite (n : Nat) :
     ComputationalPaths.Path.RwEq
       (ComputationalPaths.Path.trans
@@ -408,6 +420,7 @@ noncomputable def unitRewrite (n : Nat) :
     (ComputationalPaths.Path.Step.trans_refl_right
       (ComputationalPaths.Path.refl n))
 
+/-- The trace-sensitive topology separates the two generators and the observable one does not. -/
 structure Certificate.{u_1} where
   trace_separates : oneLetter Generator.e ≠ oneLetter Generator.f
   observable_forgets : observableCode.{u_1} Generator.e = observableCode Generator.f
@@ -422,6 +435,7 @@ structure Certificate.{u_1} where
         (ComputationalPaths.Path.refl n))
       (ComputationalPaths.Path.refl n)
 
+/-- The proof of `Certificate`. -/
 noncomputable def certificate : Certificate where
   trace_separates := oneLetter_e_ne_f
   observable_forgets := observableCode_e_eq_f

@@ -25,6 +25,7 @@ universe u v
 
 namespace AssocRwEq
 
+/-- Multiply a trace by a fixed factor on the right. -/
 def congrLeft {α : Type u} {x x' : FreeMagma α}
     (p : AssocRwEq x x') (y : FreeMagma α) : AssocRwEq (x * y) (x' * y) :=
   match p with
@@ -33,6 +34,7 @@ def congrLeft {α : Type u} {x x' : FreeMagma α}
   | .symm p => .symm (congrLeft p y)
   | .trans p q => .trans (congrLeft p y) (congrLeft q y)
 
+/-- Multiply a trace by a fixed factor on the left. -/
 def congrRight {α : Type u} (x : FreeMagma α)
     {y y' : FreeMagma α} (p : AssocRwEq y y') : AssocRwEq (x * y) (x * y') :=
   match p with
@@ -156,6 +158,7 @@ structure CoherentPeak {α : Type u} {x y z : FreeMagma α}
 
 namespace CoherentPeak
 
+/-- Swap the two sides of a coherent peak. -/
 def flip {α : Type u} {x y z : FreeMagma α}
     {p : AssocStep x y} {q : AssocStep x z} (h : CoherentPeak p q) : CoherentPeak q p :=
   ⟨h.target, h.right, h.left, .symm h.cell⟩
@@ -230,15 +233,18 @@ namespace AssocSeq
 
 variable {α : Type u} {w x y z : FreeMagma α}
 
+/-- The trace of a sequence of steps. -/
 def toTrace {x y : FreeMagma α} : AssocSeq x y → AssocRwEq x y
   | .nil _ => .refl _
   | .cons p q => .trans (.step p) q.toTrace
 
+/-- Concatenate two sequences of steps. -/
 def append {x y z : FreeMagma α} (p : AssocSeq x y) (q : AssocSeq y z) : AssocSeq x z :=
   match p with
   | .nil _ => q
   | .cons s p => .cons s (p.append q)
 
+/-- The trace of a concatenation is the composite of the traces, up to a higher cell. -/
 def appendCell {x y z : FreeMagma α} (p : AssocSeq x y) (q : AssocSeq y z) :
     AssocHigher (.trans p.toTrace q.toTrace) (p.append q).toTrace :=
   match p, q with
@@ -246,11 +252,13 @@ def appendCell {x y z : FreeMagma α} (p : AssocSeq x y) (q : AssocSeq y z) :
   | .cons s p, q => .trans (.assoc (.step s) p.toTrace q.toTrace)
       (.comp (.refl (.step s)) (appendCell p q))
 
+/-- Write a reduction as a sequence of steps. -/
 def ofReduces {x y : FreeMagma α} : AssocReduces x y → AssocSeq x y
   | .refl _ => .nil _
   | .step s => .cons s (.nil _)
   | .trans p q => (ofReduces p).append (ofReduces q)
 
+/-- A reduction and its sequence of steps have the same trace, up to a higher cell. -/
 def flattenCell {x y : FreeMagma α} (p : AssocReduces x y) : AssocHigher p.toRwEq (ofReduces p).toTrace :=
   match p with
   | .refl _ => .refl _

@@ -504,11 +504,14 @@ end FunctorCoherence
 
 section Examples
 
+/-- Monoidal expressions with natural numbers as atoms. -/
 abbrev NExpr := MonExpr Nat
 
+/-- The example `(1 ⊗ 2) ⊗ 3`. -/
 def ex_left : NExpr :=
   MonExpr.tensor (MonExpr.tensor (MonExpr.atom 1) (MonExpr.atom 2)) (MonExpr.atom 3)
 
+/-- The example `1 ⊗ (2 ⊗ 3)`. -/
 def ex_right : NExpr :=
   MonExpr.tensor (MonExpr.atom 1) (MonExpr.tensor (MonExpr.atom 2) (MonExpr.atom 3))
 

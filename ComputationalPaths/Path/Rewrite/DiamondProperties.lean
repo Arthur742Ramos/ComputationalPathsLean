@@ -39,6 +39,7 @@ universe u v
 
 /-! ## Abstract Reflexive-Transitive Closure -/
 
+/-- The reflexive-transitive closure of a relation. -/
 inductive RTC' {α : Type u} (R : α → α → Prop) : α → α → Prop
   | refl' (a : α) : RTC' R a a
   | step {a b c : α} : R a b → RTC' R b c → RTC' R a c
@@ -75,6 +76,7 @@ end RTC'
 
 /-! ## Symmetric-Reflexive-Transitive Closure -/
 
+/-- The equivalence closure of a relation, as chains of forward and backward steps. -/
 inductive STC {α : Type u} (R : α → α → Prop) : α → α → Prop
   | refl_stc (a : α) : STC R a a
   | fwd {a b c : α} : R a b → STC R b c → STC R a c
@@ -112,11 +114,17 @@ section Defs
 
 variable {α : Type u} (R : α → α → Prop)
 
+/-- Every one-step peak can be joined by one step on each side. -/
 noncomputable def Diamond : Prop := ∀ a b c, R a b → R a c → ∃ d, R b d ∧ R c d
+/-- Every one-step peak can be joined by finitely many steps. -/
 noncomputable def LocallyConfluent : Prop := ∀ a b c, R a b → R a c → ∃ d, RTC' R b d ∧ RTC' R c d
+/-- Every peak of finitely many steps can be joined. -/
 noncomputable def Confluent : Prop := ∀ a b c, RTC' R a b → RTC' R a c → ∃ d, RTC' R b d ∧ RTC' R c d
+/-- A peak of one step against finitely many steps can be joined. -/
 noncomputable def SemiConfluent : Prop := ∀ a b c, R a b → RTC' R a c → ∃ d, RTC' R b d ∧ RTC' R c d
+/-- Any two elements related by the equivalence closure have a common reduct. -/
 noncomputable def ChurchRosser : Prop := ∀ a b, STC R a b → ∃ d, RTC' R a d ∧ RTC' R b d
+/-- No step starts at `a`. -/
 noncomputable def IsNF (a : α) : Prop := ∀ b, ¬ R a b
 
 end Defs

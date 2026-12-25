@@ -30,24 +30,31 @@ open ConcreteCircleWinding
 
 attribute [local instance] _root_.Path.Homotopic.setoid
 
+/-- The torus, as a product of two circles. -/
 abbrev Carrier : Type := TopologicalCircle × TopologicalCircle
 
+/-- The base point of the torus. -/
 noncomputable abbrev base : Carrier := (0, 0)
 
+/-- The loops of the torus at the base point. -/
 abbrev Loop : Type := _root_.Path base base
 
+/-- The first coordinate of a loop. -/
 noncomputable def coordinateFst (γ : Loop) :
     _root_.Path (0 : TopologicalCircle) 0 :=
   γ.map ContinuousMap.fst.continuous
 
+/-- The second coordinate of a loop. -/
 noncomputable def coordinateSnd (γ : Loop) :
     _root_.Path (0 : TopologicalCircle) 0 :=
   γ.map ContinuousMap.snd.continuous
 
+/-- The loop that winds `m` times in the first coordinate and `n` times in the second. -/
 noncomputable def standardLoop (m n : ℤ) : Loop :=
   (ConcreteCircleWinding.standardLoop m).prod
     (ConcreteCircleWinding.standardLoop n)
 
+/-- The pair of winding numbers of a loop. -/
 noncomputable def winding (γ : Loop) : ℤ × ℤ :=
   (windingPath (coordinateFst γ), windingPath (coordinateSnd γ))
 
@@ -157,14 +164,17 @@ theorem winding_identity :
         rfl]
     exact windingPath_refl
 
+/-- The loop that winds `m` times in the first coordinate and rests in the second. -/
 noncomputable def firstFactorLoop (m : ℤ) : Loop :=
   (ConcreteCircleWinding.standardLoop m).prod
     (_root_.Path.refl (0 : TopologicalCircle))
 
+/-- The loop that winds `n` times in the second coordinate and rests in the first. -/
 noncomputable def secondFactorLoop (n : ℤ) : Loop :=
   (_root_.Path.refl (0 : TopologicalCircle)).prod
     (ConcreteCircleWinding.standardLoop n)
 
+/-- First `m` turns in the first coordinate, then `n` turns in the second. -/
 noncomputable def sequentialLoop (m n : ℤ) : Loop :=
   (firstFactorLoop m).trans (secondFactorLoop n)
 
@@ -227,9 +237,11 @@ theorem standardLoop_homotopic_sequentialLoop (m n : ℤ) :
   simpa only [winding_sequentialLoop] using
     (standardLoop_homotopic (sequentialLoop m n))
 
+/-- The loops of the torus up to homotopy. -/
 abbrev LoopQuot : Type :=
   _root_.Path.Homotopic.Quotient base base
 
+/-- The winding numbers of a homotopy class. -/
 noncomputable def encode : LoopQuot → ℤ × ℤ :=
   Quotient.lift winding (fun _ _ h => winding_eq_of_homotopic h)
 
@@ -249,6 +261,7 @@ theorem encode_trans (x y : LoopQuot) :
           change winding (γ.trans δ) = _
           exact winding_trans γ δ
 
+/-- The class of the standard loop with given winding numbers. -/
 noncomputable def decode (z : ℤ × ℤ) : LoopQuot :=
   Quotient.mk' (standardLoop z.1 z.2)
 
@@ -263,6 +276,7 @@ theorem decode_encode (x : LoopQuot) :
   intro γ
   exact Quotient.sound (standardLoop_homotopic γ)
 
+/-- The loops of the torus up to homotopy are in bijection with `ℤ × ℤ`. -/
 noncomputable def equivIntProd : LoopQuot ≃ (ℤ × ℤ) where
   toFun := encode
   invFun := decode

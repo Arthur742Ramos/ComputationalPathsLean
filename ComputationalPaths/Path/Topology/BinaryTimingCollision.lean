@@ -21,6 +21,7 @@ namespace ComputationalPaths.Path.GeometricTopology.BinaryTimingCollision
 
 open scoped Topology
 
+/-- The labels of three generating loops. -/
 inductive Label
   | a | b | c
   deriving DecidableEq
@@ -30,6 +31,7 @@ instance : DiscreteTopology Label := discreteTopology_bot Label
 
 variable {X : Type*} [TopologicalSpace X] {x : X}
 
+/-- Three loops at `x`: `a` runs along `α` once, `b` twice and `c` three times. -/
 noncomputable def system (α : _root_.Path x x) :
     ContinuousGeometricStepSystem X Label where
   src := fun _ => x
@@ -42,6 +44,7 @@ noncomputable def system (α : _root_.Path x x) :
   continuous_tgt := continuous_const
   continuous_realize := continuous_of_discreteTopology
 
+/-- The presentation with these generators and no relations. -/
 noncomputable def presentation (α : _root_.Path x x) :
     ScopedGeometricRewritePresentation (system α) where
   rule := fun {_ _} _ _ => False
@@ -49,10 +52,12 @@ noncomputable def presentation (α : _root_.Path x x) :
     intro _ _ _ _ h
     exact False.elim h
 
+/-- The trace `(a b) b`. -/
 noncomputable def leftTrace (α : _root_.Path x x) :
     GeometricTrace (system α).toGeometricStepSystem x x :=
   .trans (.trans (.single .a) (.single .b)) (.single .b)
 
+/-- The trace `c (a a)`. -/
 noncomputable def rightTrace (α : _root_.Path x x) :
     GeometricTrace (system α).toGeometricStepSystem x x :=
   .trans (.single .c) (.trans (.single .a) (.single .a))
@@ -90,10 +95,12 @@ theorem countC_invariant (α : _root_.Path x x)
   | symm_refl a => simp [countC]
   | symm_comp p q => simp [countC]
 
+/-- The trace `(a b) b` with its own realization. -/
 noncomputable def leftRaw (α : _root_.Path x x) : ScopedRawPath (S := system α) :=
   ⟨x, x, ⟨leftTrace α, GeometricTrace.realize (leftTrace α),
     _root_.Path.Homotopic.refl _⟩⟩
 
+/-- The trace `c (a a)`, which has the same realization. -/
 noncomputable def rightRaw (α : _root_.Path x x) : ScopedRawPath (S := system α) :=
   ⟨x, x, ⟨rightTrace α, GeometricTrace.realize (leftTrace α),
     by rw [realize_eq]⟩⟩

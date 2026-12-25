@@ -31,6 +31,8 @@ universe u v u' v'
 
 /-! ## Morphisms of continuous step systems -/
 
+/-- A map of step systems: a continuous map of spaces and a continuous map of labels that respect
+ends and realization. -/
 structure ContinuousGeometricStepSystemMap
     {A : Type u} [TopologicalSpace A]
     {Step : Type v} [TopologicalSpace Step]
@@ -58,6 +60,7 @@ variable {A : Type u} [TopologicalSpace A]
 /-! Endpoint casts are kept explicit so trace transport does not discard the
 endpoint equations supplied by a system morphism. -/
 
+/-- Change the ends of a trace along equalities. -/
 noncomputable def castTrace
     {a b a' b' : A} (ha : a' = a) (hb : b' = b)
     (t : GeometricTrace S.toGeometricStepSystem a b) :
@@ -84,6 +87,7 @@ theorem castTrace_realize
 
 /-! ## Trace transport -/
 
+/-- Apply a map of step systems to every step of a trace. -/
 noncomputable def mapTrace (M : ContinuousGeometricStepSystemMap S T)
     {a b : A} : GeometricTrace S.toGeometricStepSystem a b →
       GeometricTrace T.toGeometricStepSystem (M.map a) (M.map b)
@@ -158,6 +162,7 @@ theorem mapTrace_realize (M : ContinuousGeometricStepSystemMap S T)
 
 /-! ## Transport of open and total paths -/
 
+/-- Apply a map of step systems to a trace and to its geometric path. -/
 noncomputable def mapOpen (M : ContinuousGeometricStepSystemMap S T)
     {a b : A} (p : OpenGeometricCompPath S.toGeometricStepSystem a b) :
     OpenGeometricCompPath T.toGeometricStepSystem (M.map a) (M.map b) :=
@@ -226,6 +231,7 @@ theorem continuous_mapOpen (M : ContinuousGeometricStepSystemMap S T)
         (continuous_open_geometric S.toGeometricStepSystem))
   exact htrace.prodMk hgeom
 
+/-- Apply a map of step systems to a bundled path. -/
 noncomputable def mapTotal (M : ContinuousGeometricStepSystemMap S T)
     (p : TotalOpenGeometricCompPath A Step S) :
     TotalOpenGeometricCompPath B Step' T :=
@@ -334,6 +340,7 @@ theorem mapOpen_symm (M : ContinuousGeometricStepSystemMap S T)
 
 /-! ## A compact functoriality certificate -/
 
+/-- The properties of `mapTotal` proved in this file. -/
 structure Certificate (M : ContinuousGeometricStepSystemMap S T) where
   total_continuous : Continuous (mapTotal M)
   trace_length_preserved : ∀ (p : TotalOpenGeometricCompPath A Step S),
@@ -361,6 +368,7 @@ structure Certificate (M : ContinuousGeometricStepSystemMap S T) where
     mapOpen M (openSymm S.toGeometricStepSystem p) =
       openSymm T.toGeometricStepSystem (mapOpen M p)
 
+/-- The properties of `mapTotal`, for every map of step systems. -/
 noncomputable def certificate (M : ContinuousGeometricStepSystemMap S T) :
     Certificate M where
   total_continuous := continuous_mapTotal M

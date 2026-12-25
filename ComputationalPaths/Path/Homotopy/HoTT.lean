@@ -163,6 +163,7 @@ noncomputable def transportEq (p : x = y) (u : P x) : P y :=
       (h := rfl) (x := u)
   simpa [transportEq] using this
 
+/-- Leibniz's principle: equal elements satisfy the same predicates. -/
 noncomputable def leibnizEq {x y : A} (p : x = y) : P x → P y :=
   fun hx => transportEq (P := P) (p := p) (u := hx)
 
@@ -240,6 +241,7 @@ variable {f : A → B}
 
 end IsEquiv
 
+/-- The identity map is an equivalence. -/
 @[simp] noncomputable def IsEquiv.refl (A : Type u) :
     IsEquiv (fun x : A => x) where
   toQuasiInverse :=

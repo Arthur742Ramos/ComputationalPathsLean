@@ -49,30 +49,35 @@ namespace ComputationalPaths.InfinityCategoryPaths
 
 universe u v w
 
--- ============================================================
--- PART I: Foundational Path Algebra
--- ============================================================
+/-! ## Foundational Path Algebra -/
 
+/-- One step between two points: a trivial step, or an arrow between two different points. -/
 inductive CStep (α : Type u) : α → α → Type u where
   | refl (a : α) : CStep α a a
   | arrow {a b : α} : (a ≠ b) → CStep α a b
 
+/-- Lists of steps. -/
 inductive CPath (α : Type u) : α → α → Type u where
   | nil (a : α) : CPath α a a
   | cons {a b c : α} : CStep α a b → CPath α b c → CPath α a c
 
+/-- Composition of lists of steps. -/
 noncomputable def pTrans {α : Type u} {a b c : α} : CPath α a b → CPath α b c → CPath α a c
   | CPath.nil _, q => q
   | CPath.cons s p', q => CPath.cons s (pTrans p' q)
 
+/-- The inverse of a step. -/
 noncomputable def pSymmStep {α : Type u} {a b : α} : CStep α a b → CStep α b a
   | CStep.refl a => CStep.refl a
   | CStep.arrow h => CStep.arrow (Ne.symm h)
 
+/-- The inverse of a list of steps. -/
 noncomputable def pSymm {α : Type u} {a b : α} : CPath α a b → CPath α b a
   | CPath.nil a => CPath.nil a
   | CPath.cons s p => pTrans (pSymm p) (CPath.cons (pSymmStep s) (CPath.nil _))
 
+/-- Apply a function to a list of steps. An arrow whose ends have the same image becomes a trivial
+step. -/
 noncomputable def pCongrArg {α : Type u} {β : Type v} [DecidableEq β] (f : α → β) {a b : α} :
     CPath α a b → CPath β (f a) (f b)
   | CPath.nil _ => CPath.nil (f _)
@@ -82,17 +87,18 @@ noncomputable def pCongrArg {α : Type u} {β : Type v} [DecidableEq β] (f : α
       cast (by rw [heq]) (pCongrArg f p)
     else CPath.cons (CStep.arrow heq) (pCongrArg f p)
 
+/-- A step as a list of length one. -/
 noncomputable def stepToPath {α : Type u} {a b : α} (s : CStep α a b) : CPath α a b :=
   CPath.cons s (CPath.nil _)
 
+/-- The number of steps. -/
 noncomputable def pathLen {α : Type u} {a b : α} : CPath α a b → Nat
   | CPath.nil _ => 0
   | CPath.cons _ p => 1 + pathLen p
 
--- ============================================================
--- PART II: Simplicial Types
--- ============================================================
+/-! ## Simplicial Types -/
 
+/-- An `n`-simplex: `n + 1` natural numbers, with a list of steps for each edge. -/
 structure Simplex (n : Nat) where
   vertices : Fin (n + 1) → Nat
   edges : (i j : Fin (n + 1)) → i.val < j.val → CPath Nat (vertices i) (vertices j)
@@ -130,6 +136,7 @@ def SSet.discrete (X : Type u) : SSet.{u} where
   face_degen_gt := fun _ _ _ _ => rfl
   degen_degen := fun _ _ _ _ => rfl
 
+/-- A map of simplicial sets: it commutes with faces and degeneracies. -/
 structure SMap (X : SSet.{u}) (Y : SSet.{v}) where
   mapCells : {n : Nat} → X.cells n → Y.cells n
   comm_face : {n : Nat} → (k : Fin (n + 2)) → (σ : X.cells (n + 1)) →
@@ -137,6 +144,7 @@ structure SMap (X : SSet.{u}) (Y : SSet.{v}) where
   comm_degen : {n : Nat} → (k : Fin (n + 1)) → (σ : X.cells n) →
     mapCells (X.degen k σ) = Y.degen k (mapCells σ)
 
+/-- The identity map. -/
 def SMap.id (X : SSet) : SMap X X where
   mapCells := fun σ => σ
   comm_face := fun _ _ => rfl
@@ -305,19 +313,21 @@ abbrev SSet.stdSimplex (n : Nat) : SSet.{0} := SSet.nerve (Fin (n + 1))
 /-- The edge from `0` to `1` in `Δ¹`. -/
 def SSet.arrow : (SSet.stdSimplex 1).cells 1 := ⟨fun t => t, monotone_id⟩
 
--- ============================================================
--- PART III: Horns and Horn Fillers
--- ============================================================
+/-! ## Horns and Horn Fillers -/
 
+/-- The `k`-th horn: all faces of an `n`-simplex except the `k`-th. -/
 structure Horn (n : Nat) (k : Fin (n + 1)) where
   faces : (j : Fin (n + 1)) → j ≠ k → Simplex (n - 1)
 
+/-- A horn is inner if the missing face is neither the first nor the last. -/
 noncomputable def isInnerHorn (n : Nat) (k : Fin (n + 1)) : Prop :=
   0 < k.val ∧ k.val < n
 
 noncomputable instance isInnerHornDec (n : Nat) (k : Fin (n + 1)) : Decidable (isInnerHorn n k) :=
   inferInstanceAs (Decidable (_ ∧ _))
 
+/-- A horn with an `n`-simplex. Nothing says that the simplex has the faces of the horn; the
+condition on fillers is in `HasInnerHornFillers`. -/
 structure HornFiller (n : Nat) (k : Fin (n + 1)) where
   horn : Horn n k
   filler : Simplex n
@@ -365,22 +375,29 @@ theorem discrete_hasAllHornFillers (X : Type u) : HasAllHornFillers (SSet.discre
   · subst h; rfl
   · exact key j j₀ hj h₀ h
 
--- ============================================================
--- PART IV: Quasi-Categories
--- ============================================================
+/-! ## Quasi-Categories -/
 
+/-- A quasi-category: a simplicial set in which every inner horn has a filler. -/
 structure QCat where
   under : SSet.{u}
   innerFill : HasInnerHornFillers under
 
+/-- The objects: the vertices. -/
 noncomputable def QCat.Obj (C : QCat.{u}) : Type u := C.under.cells 0
+/-- The morphisms: the edges. -/
 noncomputable def QCat.Mor (C : QCat.{u}) : Type u := C.under.cells 1
+/-- The 2-cells: the triangles. -/
 noncomputable def QCat.TwoCell (C : QCat.{u}) : Type u := C.under.cells 2
+/-- The 3-cells: the tetrahedra. -/
 noncomputable def QCat.ThreeCell (C : QCat.{u}) : Type u := C.under.cells 3
+/-- The simplices of dimension `n`. -/
 noncomputable def QCat.Cell (C : QCat.{u}) (n : Nat) : Type u := C.under.cells n
 
+/-- The source of a morphism. -/
 noncomputable def QCat.src (C : QCat) (f : C.Mor) : C.Obj := C.under.face ⟨1, by omega⟩ f
+/-- The target of a morphism. -/
 noncomputable def QCat.tgt (C : QCat) (f : C.Mor) : C.Obj := C.under.face ⟨0, by omega⟩ f
+/-- The identity morphism of an object. -/
 noncomputable def QCat.idMor (C : QCat) (x : C.Obj) : C.Mor := C.under.degen ⟨0, by omega⟩ x
 
 /-- An equivalence `f : x → y` with inverse `g`: a triangle with sides `f`, `g` and the
@@ -430,14 +447,14 @@ def symm : C.Equiv where
 
 end QCat.Equiv
 
--- ============================================================
--- PART V: Kan Complexes and ∞-Groupoids
--- ============================================================
+/-! ## Kan Complexes and ∞-Groupoids -/
 
+/-- A Kan complex: a simplicial set in which every horn has a filler. -/
 structure KanCx where
   under : SSet.{u}
   kanCond : HasAllHornFillers under
 
+/-- A Kan complex is a quasi-category. -/
 def KanCx.toQCat (K : KanCx) : QCat where
   under := K.under
   innerFill := fun n k _ => K.kanCond n k
@@ -498,9 +515,7 @@ def isInfGroupoid (C : QCat) : Prop :=
     (∃ (g' : C.Mor) (σ : C.TwoCell),
       C.under.face 2 σ = g' ∧ C.under.face 0 σ = f ∧ C.under.face 1 σ = C.idMor (C.tgt f))
 
--- ============================================================
--- PART X: ∞-Limits and Colimits
--- ============================================================
+/-! ## ∞-Limits and Colimits -/
 
 namespace FaceSet
 
@@ -1006,6 +1021,7 @@ theorem QCat.fill_three_two (C : QCat.{u}) (α β γ : C.TwoCell)
       · exact h13)
   exact ⟨ω, hω 0 (by decide), hω 1 (by decide), hω 3 (by decide)⟩
 
+/-- Two morphisms where the first ends at the source of the second. -/
 structure ComposablePair (C : QCat) where
   first : C.Mor
   second : C.Mor
@@ -1077,6 +1093,7 @@ noncomputable def QCat.compositionSystem (C : QCat.{u}) :
     · exact (C.under.face_face 0 1 (by decide) ω).trans ((_root_.congrArg _ h0).trans α1)
     · exact (C.under.face_face 1 1 (by decide) ω).trans ((_root_.congrArg _ h1).trans β1)
 
+/-- The simplices of dimension `n`, as higher morphisms. -/
 def HigherMor (C : QCat.{u}) (n : Nat) : Type u := C.under.cells n
 
 /-- A small category. -/
@@ -1671,6 +1688,7 @@ structure CatFibration (C D : QCat) where
     D.src f = map.mapCells x →
       ∃ g : C.Mor, C.under.IsEquivalence g ∧ C.src g = x ∧ map.mapCells g = f
 
+/-- A map of simplicial sets that is injective in every dimension. -/
 structure SMono (X Y : SSet) where
   map : SMap X Y
   injective : {n : Nat} → ∀ (a b : X.cells n), map.mapCells a = map.mapCells b → a = b
@@ -2112,6 +2130,7 @@ def ofData (S : Path.Homotopy.KanComplex.SSetData.{u})
 
 end SSet
 
+/-- A diagram in `C` of the shape of `J`. -/
 structure QDiagram (J C : QCat) where
   map : SMap J.under C.under
 
@@ -2173,14 +2192,23 @@ namespace QPullback
 
 variable {C : QCat.{u}} (P : QPullback C)
 
+/-- The top edge of the pullback square. -/
 def top : C.Mor := P.square.top
+/-- The right edge of the pullback square. -/
 def right : C.Mor := P.square.right
+/-- The left edge of the pullback square. -/
 def left : C.Mor := P.square.left
+/-- The bottom edge of the pullback square. -/
 def bottom : C.Mor := P.square.bottom
+/-- The upper left corner of the pullback square. -/
 noncomputable def ul : C.Obj := C.src P.top
+/-- The upper right corner of the pullback square. -/
 noncomputable def ur : C.Obj := C.tgt P.top
+/-- The lower left corner of the pullback square. -/
 noncomputable def ll : C.Obj := C.tgt P.left
+/-- The lower right corner of the pullback square. -/
 noncomputable def lr : C.Obj := C.tgt P.right
+/-- The upper triangle of the pullback square. -/
 def witness : C.TwoCell := P.square.upper
 
 end QPullback
@@ -2189,14 +2217,23 @@ namespace QPushout
 
 variable {C : QCat.{u}} (P : QPushout C)
 
+/-- The top edge of the pushout square. -/
 def top : C.Mor := P.square.top
+/-- The right edge of the pushout square. -/
 def right : C.Mor := P.square.right
+/-- The left edge of the pushout square. -/
 def left : C.Mor := P.square.left
+/-- The bottom edge of the pushout square. -/
 def bottom : C.Mor := P.square.bottom
+/-- The upper left corner of the pushout square. -/
 noncomputable def ul : C.Obj := C.src P.top
+/-- The upper right corner of the pushout square. -/
 noncomputable def ur : C.Obj := C.tgt P.top
+/-- The lower left corner of the pushout square. -/
 noncomputable def ll : C.Obj := C.tgt P.left
+/-- The lower right corner of the pushout square. -/
 noncomputable def lr : C.Obj := C.tgt P.right
+/-- The upper triangle of the pushout square. -/
 def witness : C.TwoCell := P.square.upper
 
 end QPushout
@@ -2213,9 +2250,7 @@ theorem FaceSet.Square.corners {S : FaceSet.{u}} (Q : S.Square) :
   · refine (S.face_face 0 0 (by decide) Q.lower).symm.trans ?_
     exact (_root_.congrArg _ h.symm).trans (S.face_face 0 0 (by decide) Q.upper)
 
--- ============================================================
--- PART XI: Presentable ∞-Categories
--- ============================================================
+/-! ## Presentable ∞-Categories -/
 
 /-- A quasi-category with a number, and no condition that relates them.
 
@@ -2368,9 +2403,7 @@ def zeroTStr : TStr zeroStableCat where
       exact ⟨Q, hQ, rfl, rfl, rfl, rfl⟩
     ⟨(), (), (), trivial, trivial, h, h⟩
 
--- ============================================================
--- PART XII: Homotopy Theory
--- ============================================================
+/-! ## Homotopy Theory -/
 
 /-- The homotopy category of `C`: the objects of `C`, and morphisms up to homotopy. -/
 structure HoCat (C : QCat.{u}) where
@@ -2478,9 +2511,7 @@ def DerivedFun.trivial {C : QCat.{u}} {D : QCat.{v}} (F : SMap C.under D.under) 
   total := F
   factors := SMap.NatEquiv.refl F
 
--- ============================================================
--- PART XIII: ∞-Operads and Higher Algebra
--- ============================================================
+/-! ## ∞-Operads and Higher Algebra -/
 
 namespace SMap
 
@@ -2554,6 +2585,7 @@ def assocMor (x y z : M.under.Obj) : M.under.Mor :=
 /-- The unitors of an object. -/
 def leftUnitMor (x : M.under.Obj) : M.under.Mor := M.leftUnitor.forward.component x
 
+/-- The right unitor of an object. -/
 def rightUnitMor (x : M.under.Obj) : M.under.Mor := M.rightUnitor.forward.component x
 
 /-- The braiding of two objects. -/
@@ -2646,6 +2678,7 @@ abbrev assocMor (x y z : M.under.Obj) : M.under.Mor := M.toSymMonData.assocMor x
 /-- The unitors of an object. -/
 abbrev leftUnitMor (x : M.under.Obj) : M.under.Mor := M.toSymMonData.leftUnitMor x
 
+/-- The right unitor of an object. -/
 abbrev rightUnitMor (x : M.under.Obj) : M.under.Mor := M.toSymMonData.rightUnitMor x
 
 /-- The braiding of two objects. -/
@@ -2901,77 +2934,55 @@ theorem counit_at (x : R.subcat.Obj) :
 
 end ReflSubcat
 
--- ============================================================
--- PART XIV: Path Theorems (1-35)
--- ============================================================
+/-! ## Path Theorems (1-35) -/
 
 namespace InfCatThm
 
--- 1
 theorem path_refl (α : Type u) (a : α) : pathLen (CPath.nil a) = 0 := rfl
--- 2
 theorem step_length (α : Type u) (a b : α) (s : CStep α a b) :
     pathLen (stepToPath s) = 1 := rfl
--- 3
 theorem pTrans_nil_left {α : Type u} {a b : α} (p : CPath α a b) :
     pTrans (CPath.nil a) p = p := rfl
--- 4
 theorem pTrans_nil_right {α : Type u} {a b : α} (p : CPath α a b) :
     pTrans p (CPath.nil b) = p := by
   induction p with
   | nil _ => rfl
   | cons s p' ih => simp [pTrans, ih]
--- 5
 theorem pathLen_pTrans {α : Type u} {a b c : α} (p : CPath α a b) (q : CPath α b c) :
     pathLen (pTrans p q) = pathLen p + pathLen q := by
   induction p with
   | nil _ => simp [pTrans, pathLen]
   | cons s p' ih => simp [pTrans, pathLen, ih]; omega
--- 6
 theorem pSymm_nil {α : Type u} (a : α) : pSymm (CPath.nil a) = CPath.nil a := rfl
--- 7
 theorem pCongrArg_nil {α : Type u} {β : Type v} [DecidableEq β] (f : α → β) (a : α) :
     pCongrArg f (CPath.nil a) = CPath.nil (f a) := rfl
--- 8
 theorem id_mor_def (C : QCat) (x : C.Obj) :
     C.idMor x = C.under.degen ⟨0, by omega⟩ x := rfl
--- 9
 theorem kan_is_quasi (K : KanCx) : K.toQCat.under = K.under := rfl
--- 11
 theorem inner_horn_2_1 : isInnerHorn 2 ⟨1, by omega⟩ := by
   simp [isInnerHorn]
--- 12
 theorem horn_0_not_inner (n : Nat) (h : n ≥ 1) : ¬ isInnerHorn n ⟨0, by omega⟩ := by
   simp [isInnerHorn]
--- 13
 theorem horn_n_not_inner (n : Nat) (h : n ≥ 1) : ¬ isInnerHorn n ⟨n, by omega⟩ := by
   simp [isInnerHorn]
--- 14
 theorem pTrans_assoc {α : Type u} {a b c d : α}
     (p : CPath α a b) (q : CPath α b c) (r : CPath α c d) :
     pTrans (pTrans p q) r = pTrans p (pTrans q r) := by
   induction p with
   | nil _ => rfl
   | cons s p' ih => simp [pTrans, ih]
--- 15
 theorem stepToPath_def {α : Type u} {a b : α} (s : CStep α a b) :
     stepToPath s = CPath.cons s (CPath.nil _) := rfl
--- 16
 theorem refl_step_len (α : Type u) (a : α) :
     pathLen (stepToPath (CStep.refl a)) = 1 := rfl
--- 17
 theorem pathLen_nonneg {α : Type u} {a b : α} (p : CPath α a b) :
     0 ≤ pathLen p := Nat.zero_le _
--- 18
 theorem inner_horn_exists (n : Nat) (h : n ≥ 2) :
     ∃ (k : Fin (n + 1)), isInnerHorn n k := by
   refine ⟨⟨1, by omega⟩, ?_⟩
   simp [isInnerHorn]; omega
--- 19
 theorem simplex_0_verts : Fin (0 + 1) = Fin 1 := rfl
--- 20
 theorem simplex_1_verts : Fin (1 + 1) = Fin 2 := rfl
--- 21
 theorem simplex_2_verts : Fin (2 + 1) = Fin 3 := rfl
 -- 22
 /-- The `n + 2` faces of the standard simplex `Δⁿ⁺¹` are pairwise different. -/
@@ -2983,48 +2994,33 @@ theorem num_faces (n : Nat) : Function.Injective fun i : Fin (n + 2) =>
   by_contra hij
   obtain ⟨t, ht⟩ := Fin.exists_succAbove_eq hij
   exact Fin.succAbove_ne i t ((_root_.congrFun h' t).trans ht)
--- 23
 theorem path_cons_len {α : Type u} {a b c : α} (s : CStep α a b) (p : CPath α b c) :
     pathLen (CPath.cons s p) = 1 + pathLen p := rfl
--- 24
 theorem double_pTrans {α : Type u} {a b c d e : α}
     (p : CPath α a b) (q : CPath α b c) (r : CPath α c d) (s : CPath α d e) :
     pTrans (pTrans (pTrans p q) r) s = pTrans p (pTrans q (pTrans r s)) := by
   rw [pTrans_assoc, pTrans_assoc]
--- 25
 theorem pSymm_step_len {α : Type u} {a b : α} (s : CStep α a b) :
     pathLen (stepToPath (pSymmStep s)) = 1 := rfl
--- 26
 theorem qcat_obj_type (C : QCat) : C.Obj = C.under.cells 0 := rfl
--- 27
 theorem qcat_mor_type (C : QCat) : C.Mor = C.under.cells 1 := rfl
--- 28
 theorem higher_mor_0 (C : QCat) : HigherMor C 0 = C.Obj := rfl
--- 29
 theorem higher_mor_1 (C : QCat) : HigherMor C 1 = C.Mor := rfl
--- 30
 theorem higher_mor_2 (C : QCat) : HigherMor C 2 = C.TwoCell := rfl
--- 31
 theorem pTrans_len_ge_right {α : Type u} {a b c : α} (p : CPath α a b) (q : CPath α b c) :
     pathLen (pTrans p q) ≥ pathLen q := by rw [pathLen_pTrans]; omega
--- 32
 theorem pTrans_len_ge_left {α : Type u} {a b c : α} (p : CPath α a b) (q : CPath α b c) :
     pathLen (pTrans p q) ≥ pathLen p := by rw [pathLen_pTrans]; omega
--- 33
 theorem no_inner_horn_1 : ∀ (k : Fin 2), ¬ isInnerHorn 1 k := by
   intro k; simp [isInnerHorn]; omega
--- 34
 theorem unique_inner_horn_2 : ∀ (k : Fin 3), isInnerHorn 2 k → k = ⟨1, by omega⟩ := by
   intro k; unfold isInnerHorn; simp; intro h1 h2; ext; omega
--- 35
 theorem inner_horns_3 : ∀ (k : Fin 4), isInnerHorn 3 k → k.val = 1 ∨ k.val = 2 := by
   intro k; unfold isInnerHorn; simp; intro h1 h2; omega
 
 end InfCatThm
 
--- ============================================================
--- PART XV: More Theorems (36-70)
--- ============================================================
+/-! ## More Theorems (36-70) -/
 
 namespace MoreThm
 
@@ -3040,29 +3036,24 @@ theorem inner_horn_count (n : Nat) (h : n ≥ 2) :
     exact ⟨⟨k.val - 1, by omega⟩, Fin.ext (by change k.val - 1 + 1 = k.val; omega)⟩
   · rintro ⟨i, rfl⟩
     exact ⟨Nat.succ_pos _, by change i.val + 1 < n; omega⟩
--- 37
 theorem pTrans_single_steps {α : Type u} {a b c : α} (s1 : CStep α a b) (s2 : CStep α b c) :
     pathLen (pTrans (stepToPath s1) (stepToPath s2)) = 2 := by
   simp [stepToPath, pTrans, pathLen]
--- 38
 theorem triple_pTrans_len {α : Type u} {a b c d : α}
     (p : CPath α a b) (q : CPath α b c) (r : CPath α c d) :
     pathLen (pTrans (pTrans p q) r) = pathLen p + pathLen q + pathLen r := by
   rw [InfCatThm.pathLen_pTrans, InfCatThm.pathLen_pTrans]
--- 40
 theorem two_cell_is_2 (C : QCat) : C.TwoCell = C.under.cells 2 := rfl
--- 41: a genuine two-step computational path 0 ⤳ 1 ⤳ 2 in the CPath model has
--- length two (the composite-witness "2-cell" is modelled by a length-2 trace).
+/-- A genuine two-step computational path 0 ⤳ 1 ⤳ 2 in the CPath model has length two (the
+composite-witness "2-cell" is modelled by a length-2 trace). -/
 theorem comp_model_two_step_len (C : QCat) (w : CompWitness C) :
     pathLen (pTrans
       (stepToPath (CStep.arrow (show (0 : Nat) ≠ 1 by decide)))
       (stepToPath (CStep.arrow (show (1 : Nat) ≠ 2 by decide)))) = 2 := by
   simp [stepToPath, pTrans, pathLen]
--- 44
 theorem nil_unit {α : Type u} {a b : α} (p : CPath α a b) :
     pTrans (CPath.nil a) p = p ∧ pTrans p (CPath.nil b) = p :=
   ⟨InfCatThm.pTrans_nil_left p, InfCatThm.pTrans_nil_right p⟩
--- 45
 theorem concat_len_strict {α : Type u} {a b c : α}
     (p : CPath α a b) (q : CPath α b c) (hp : pathLen p > 0) (hq : pathLen q > 0) :
     pathLen (pTrans p q) > 1 := by rw [InfCatThm.pathLen_pTrans]; omega
@@ -3074,47 +3065,38 @@ theorem simplex_face_count (n : Nat) (i j : Fin (n + 2)) :
   · rintro ⟨t, rfl⟩
     exact Fin.succAbove_ne i t
   · exact fun h => Fin.exists_succAbove_eq h
--- 47
 theorem pTrans_cons_decomp {α : Type u} {a b c d : α}
     (s : CStep α a b) (p : CPath α b c) (q : CPath α c d) :
     pTrans (CPath.cons s p) q = CPath.cons s (pTrans p q) := rfl
--- 48
 theorem len_mono_prefix {α : Type u} {a b c : α}
     (p : CPath α a b) (q : CPath α b c) :
     pathLen p ≤ pathLen (pTrans p q) := by rw [InfCatThm.pathLen_pTrans]; omega
--- 49
 theorem len_mono_suffix {α : Type u} {a b c : α}
     (p : CPath α a b) (q : CPath α b c) :
     pathLen q ≤ pathLen (pTrans p q) := by rw [InfCatThm.pathLen_pTrans]; omega
--- 50
 theorem inner_horn_3_1 : isInnerHorn 3 ⟨1, by omega⟩ := by
   simp [isInnerHorn]
--- 51
 theorem inner_horn_3_2 : isInnerHorn 3 ⟨2, by omega⟩ := by
   simp [isInnerHorn]
--- 52
 theorem inner_horn_4_2 : isInnerHorn 4 ⟨2, by omega⟩ := by
   simp [isInnerHorn]
--- 53
 theorem inner_horn_4_3 : isInnerHorn 4 ⟨3, by omega⟩ := by
   simp [isInnerHorn]
--- 54
 theorem four_step_len {α : Type u} {a b c d e : α}
     (s1 : CStep α a b) (s2 : CStep α b c) (s3 : CStep α c d) (s4 : CStep α d e) :
     pathLen (pTrans (stepToPath s1) (pTrans (stepToPath s2)
       (pTrans (stepToPath s3) (stepToPath s4)))) = 4 := by
   simp [stepToPath, pTrans, pathLen]
--- 55
 theorem kan_to_quasi_cells (K : KanCx) (n : Nat) :
     K.toQCat.under.cells n = K.under.cells n := rfl
--- 56: a genuine strict inequality on the accessibility rank (distinct sides).
+/-- A genuine strict inequality on the accessibility rank (distinct sides). -/
 theorem accessible_rank_lt_succ (C : AccessibleCat) : C.kappa < C.kappa + 1 :=
   Nat.lt_succ_self _
 -- 57
 /-- Every small diagram in a `PresentableCat` has a colimit. -/
 theorem presentable_cocomp (C : PresentableCat.{u}) (K : SSet.{u}) (p : SMap K C.under.under) :
     ∃ c : K.Cocone C.under.under, c.diagram 0 = p ∧ c.IsColimit := C.cocomplete K p
--- 57a: every object has an edge to the zero object and an edge from it.
+/-- Every object has an edge to the zero object and an edge from it. -/
 theorem stable_zero_edges (C : StableCat) (x : C.under.Obj) :
     (∃ f : C.under.Mor, C.under.src f = x ∧ C.under.tgt f = C.zero) ∧
     (∃ f : C.under.Mor, C.under.src f = C.zero ∧ C.under.tgt f = x) := by
@@ -3123,60 +3105,45 @@ theorem stable_zero_edges (C : StableCat) (x : C.under.Obj) :
     exact ⟨σ, hσ 1, hσ 0⟩
   · obtain ⟨σ, hσ⟩ := C.zero_initial 0 (fun j : Fin 2 => if j = 0 then C.zero else x) trivial rfl
     exact ⟨σ, hσ 0, hσ 1⟩
--- 58: the reflexive `CPath` loop at the zero object has length zero (a genuine
--- computing fact about the path model, not a reflexive `X = X` stub).
+/-- The reflexive `CPath` loop at the zero object has length zero (a genuine computing fact about
+the path model, not a reflexive `X = X` stub). -/
 theorem stable_zero_loop_len (C : StableCat) :
     pathLen (CPath.nil C.zero) = 0 := rfl
--- 59
 theorem pTrans_monoid_nil {α : Type u} (a : α) :
     pTrans (CPath.nil a) (CPath.nil a) = CPath.nil a := rfl
--- 60
 theorem five_nil {α : Type u} (a : α) :
     pTrans (CPath.nil a) (pTrans (CPath.nil a)
       (pTrans (CPath.nil a) (pTrans (CPath.nil a) (CPath.nil a)))) = CPath.nil a := rfl
--- 61
 theorem higher_mor_tower (C : QCat) (n : Nat) : HigherMor C n = C.under.cells n := rfl
--- 62
 theorem straighten_fiber (C E : QCat) (p : LeftFib E C) (x : C.Obj) :
     (straighten C E p).onObj x = { e : E.Obj // p.proj.mapCells e = x } := rfl
--- 63
 theorem smap_id_cells (X : SSet) (n : Nat) (σ : X.cells n) :
     (SMap.id X).mapCells σ = σ := rfl
--- 64
 theorem pSymm_refl {α : Type u} (a : α) :
     pSymmStep (CStep.refl a) = CStep.refl a := rfl
--- 65
 theorem en_positive (n : Nat) (C : SymMonCat) (A : EnAlg n C) : n > 0 := A.level
--- 66
 theorem spectrum_levels (E : Spectrum) (n : Nat) :
     (E.spaces n).Obj = (E.spaces n).under.cells 0 := rfl
--- 67
 theorem kan_incl_cells (K : KanCx) (n : Nat) :
     K.toQCat.under.cells n = K.under.cells n := rfl
--- 68
 theorem double_step_assoc {α : Type u} {a b c d : α}
     (s1 : CStep α a b) (s2 : CStep α b c) (s3 : CStep α c d) :
     pTrans (pTrans (stepToPath s1) (stepToPath s2)) (stepToPath s3) =
     pTrans (stepToPath s1) (pTrans (stepToPath s2) (stepToPath s3)) :=
   InfCatThm.pTrans_assoc _ _ _
--- 69
 theorem three_step_len {α : Type u} {a b c d : α}
     (s1 : CStep α a b) (s2 : CStep α b c) (s3 : CStep α c d) :
     pathLen (pTrans (stepToPath s1) (pTrans (stepToPath s2) (stepToPath s3))) = 3 := by
   simp [stepToPath, pTrans, pathLen]
--- 70
 theorem pCongrArg_nil_len {α β : Type} [DecidableEq β] (f : α → β) (a : α) :
     pathLen (pCongrArg f (CPath.nil a)) = 0 := rfl
 
 end MoreThm
 
--- ============================================================
--- PART XVI: Coherence Theorems (71-103)
--- ============================================================
+/-! ## Coherence Theorems (71-103) -/
 
 namespace CoherenceThm
 
--- 71
 theorem straighten_def (C E : QCat) (p : LeftFib E C) :
     (straighten C E p).onObj = fun x => { e : E.Obj // p.proj.mapCells e = x } := rfl
 -- 72
@@ -3187,18 +3154,13 @@ theorem tstr_geq_leq (C : StableCat) (t : TStr C) {x y : C.under.Obj} (hx : t.ge
     C.under.under.FactorsThrough C.zero (C.under.idMor x) :=
   t.orthogonality hx hy h _ (C.under.under.face_degen_succ 0 x)
     (C.under.under.face_degen_self 0 x)
--- 73
 theorem step_pTrans_len {α : Type u} {a b c : α} (s : CStep α a b) (p : CPath α b c) :
     pathLen (pTrans (stepToPath s) p) = 1 + pathLen p := by
   simp [stepToPath, pTrans, pathLen]
--- 74
 theorem id_is_degen (C : QCat) (x : C.Obj) :
     C.idMor x = C.under.degen ⟨0, by omega⟩ x := rfl
--- 75
 theorem pSymm_nil_len {α : Type u} (a : α) : pathLen (pSymm (CPath.nil a)) = 0 := rfl
--- 76
 theorem cell_n (C : QCat) (n : Nat) : C.Cell n = C.under.cells n := rfl
--- 77
 theorem three_cell_is_3 (C : QCat) : C.ThreeCell = C.under.cells 3 := rfl
 -- 80
 /-- Every edge of a Kan complex is invertible: the inverses fill the two outer horns. -/
@@ -3219,40 +3181,29 @@ theorem kan_groupoid (K : KanCx) : isInfGroupoid K.toQCat := by
         obtain rfl : i = 0 := by clear hi; revert i; decide
         exact K.under.face_degen_self 0 (K.under.face 0 f))
     exact ⟨_, σ, rfl, hσ 0 (by decide), hσ 1 (by decide)⟩
--- 81
 theorem nil_cons {α : Type u} {a b c : α} (s : CStep α a b) (p : CPath α b c) :
     pTrans (CPath.nil a) (CPath.cons s p) = CPath.cons s p := rfl
--- 82
 theorem six_nil {α : Type u} (a : α) :
     pTrans (CPath.nil a) (pTrans (CPath.nil a) (pTrans (CPath.nil a)
       (pTrans (CPath.nil a) (pTrans (CPath.nil a) (CPath.nil a))))) = CPath.nil a := rfl
--- 83
 theorem cons_refl_len {α : Type u} {a b : α} (p : CPath α a b) :
     pathLen (CPath.cons (CStep.refl a) p) = 1 + pathLen p := rfl
--- 84
 theorem stepToPath_refl {α : Type u} (a : α) :
     stepToPath (CStep.refl a) = CPath.cons (CStep.refl a) (CPath.nil a) := rfl
--- 85
 theorem step_step_pTrans {α : Type u} {a b c : α} (s1 : CStep α a b) (s2 : CStep α b c) :
     pTrans (stepToPath s1) (stepToPath s2) =
     CPath.cons s1 (CPath.cons s2 (CPath.nil _)) := rfl
--- 86
 theorem inner_horn_5_2 : isInnerHorn 5 ⟨2, by omega⟩ := by
   simp [isInnerHorn]
--- 87
 theorem inner_horn_5_3 : isInnerHorn 5 ⟨3, by omega⟩ := by
   simp [isInnerHorn]
--- 88
 theorem inner_horn_5_4 : isInnerHorn 5 ⟨4, by omega⟩ := by
   simp [isInnerHorn]
--- 89
 theorem pTrans_three_nil_len {α : Type u} (a : α) :
     pathLen (pTrans (CPath.nil a) (pTrans (CPath.nil a) (CPath.nil a))) = 0 := rfl
--- 90
 theorem inner_horn_large (n : Nat) (h : n ≥ 3) :
     isInnerHorn n ⟨2, by omega⟩ := by
   simp [isInnerHorn]; omega
--- 91
 theorem quad_pTrans_len {α : Type u} {a b c d e : α}
     (p : CPath α a b) (q : CPath α b c) (r : CPath α c d) (s : CPath α d e) :
     pathLen (pTrans p (pTrans q (pTrans r s))) =
@@ -3266,28 +3217,23 @@ theorem two_simplex_faces :
     (((SSet.stdSimplex 2).face 1 top).1 0 = 0 ∧ ((SSet.stdSimplex 2).face 1 top).1 1 = 2) ∧
     (((SSet.stdSimplex 2).face 2 top).1 0 = 0 ∧ ((SSet.stdSimplex 2).face 2 top).1 1 = 1) :=
   ⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩
--- 93
 theorem pCongrArg_const {α : Type u} (b : Nat) (a : α) :
     pCongrArg (fun _ => b) (CPath.nil a) = CPath.nil b := rfl
--- 94
 theorem multiple_inner_horns (n : Nat) (h : n ≥ 3) :
     ∃ (k1 k2 : Fin (n + 1)), k1 ≠ k2 ∧ isInnerHorn n k1 ∧ isInnerHorn n k2 := by
   refine ⟨⟨1, by omega⟩, ⟨2, by omega⟩, ?_, ?_, ?_⟩
   · simp [Fin.ext_iff]
   · simp [isInnerHorn]; omega
   · simp [isInnerHorn]; omega
--- 95
 theorem pTrans_right_id_cons {α : Type u} {a b c : α} (s : CStep α a b) (p : CPath α b c) :
     pTrans (CPath.cons s p) (CPath.nil c) = CPath.cons s p :=
   InfCatThm.pTrans_nil_right _
--- 96
 theorem five_step_len {α : Type u} {a b c d e f : α}
     (s1 : CStep α a b) (s2 : CStep α b c) (s3 : CStep α c d)
     (s4 : CStep α d e) (s5 : CStep α e f) :
     pathLen (pTrans (stepToPath s1) (pTrans (stepToPath s2)
       (pTrans (stepToPath s3) (pTrans (stepToPath s4) (stepToPath s5))))) = 5 := by
   simp [stepToPath, pTrans, pathLen]
--- 97
 theorem concat_bound {α : Type u} {a b c : α}
     (p : CPath α a b) (q : CPath α b c) (n m : Nat)
     (hp : pathLen p ≤ n) (hq : pathLen q ≤ m) :
@@ -3299,26 +3245,20 @@ theorem three_cell_assoc (C : QCat) {f g h fg gh x : C.Mor}
     (h₁ : C.under.IsComposite f g fg) (h₂ : C.under.IsComposite g h gh)
     (h₃ : C.under.IsComposite f gh x) : C.under.IsComposite fg h x :=
   C.compositionSystem.assoc_right h₁ h₂ h₃
--- 99
 theorem smap_id_face (X : SSet) (n : Nat) (k : Fin (n + 2)) (σ : X.cells (n + 1)) :
     (SMap.id X).mapCells (X.face k σ) = X.face k ((SMap.id X).mapCells σ) := rfl
--- 100
 theorem smap_id_degen (X : SSet) (n : Nat) (k : Fin (n + 1)) (σ : X.cells n) :
     (SMap.id X).mapCells (X.degen k σ) = X.degen k ((SMap.id X).mapCells σ) := rfl
--- 101: genuine commutativity of the simplex dimension count (distinct sides).
+/-- Genuine commutativity of the simplex dimension count (distinct sides). -/
 theorem simplex_dim_comm (n : Nat) : n + 1 = 1 + n := Nat.add_comm n 1
--- 102
 theorem pathLen_cons_gt {α : Type u} {a b c : α} (s : CStep α a b) (p : CPath α b c) :
     pathLen (CPath.cons s p) > pathLen p := by simp [pathLen]
--- 103
 theorem pTrans_step_left {α : Type u} {a b c : α} (s : CStep α a b) (p : CPath α b c) :
     pTrans (CPath.cons s (CPath.nil b)) p = CPath.cons s p := rfl
 
 end CoherenceThm
 
--- ============================================================
--- PART XVII: Computational-Path Witnesses
--- ============================================================
+/-! ## Computational-Path Witnesses -/
 
 /-- Computational path witnessing the simplicial face-face identity `d_i d_{j+1} = d_j d_i`. -/
 noncomputable def FaceSet.face_face_path (X : FaceSet.{u}) {n : Nat}

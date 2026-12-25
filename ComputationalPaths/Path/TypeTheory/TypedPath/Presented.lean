@@ -186,9 +186,11 @@ theorem Class.mk_eq_iff {v w : G.Vertex} {p q : BasePath G v w} :
     (mk p : R.Class v w) = mk q ↔ BaseEqR R p q :=
   ⟨fun h => Quotient.exact (s := R.setoid v w) h, fun h => Quotient.sound (s := R.setoid v w) h⟩
 
+/-- The inverse of a class. -/
 def Class.symm {v w : G.Vertex} : R.Class v w → R.Class w v :=
   Quotient.lift (fun p => mk p.symm) fun _ _ h => mk_eq_iff.2 (.symm_congr h)
 
+/-- The composite of two classes. -/
 def Class.trans {v w x : G.Vertex} : R.Class v w → R.Class w x → R.Class v x :=
   Quotient.lift₂ (fun p q => mk (p.trans q))
     fun _ _ _ _ h h' => mk_eq_iff.2 (.trans_congr h h')

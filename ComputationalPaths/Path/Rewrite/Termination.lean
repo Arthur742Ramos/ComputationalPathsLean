@@ -49,6 +49,7 @@ A simple measure on paths used for termination arguments.
 
 namespace Path
 
+/-- The number of recorded steps of a path. -/
 @[simp] noncomputable def stepsLength {A : Type u} {a b : A} (p : Path a b) : Nat :=
   p.steps.length
 
@@ -137,6 +138,7 @@ structure Precedence where
 
 namespace Precedence
 
+/-- The numbering by `Rule.rank`. -/
 @[simp] noncomputable def default : Precedence :=
   { rank := Rule.rank }
 
@@ -162,6 +164,7 @@ must be constructed explicitly when needed.
 
 namespace LNDEQ
 
+/-- The rank of the rule that was instantiated. -/
 @[simp] noncomputable def Instantiation.rank (i : Instantiation) : Nat :=
   Rule.rank i.rule
 
@@ -598,20 +601,33 @@ namespace PathTerm
 /-- Terms for path expressions. -/
 abbrev PTerm := FOTerm Sym
 
+/-- The term for an atom. -/
 abbrev tAtom (n : Nat) : PTerm := .app (.atom n) []
+/-- The term for a reflexive path. -/
 abbrev tRefl : PTerm := .app .refl []
+/-- The term for a one-step path. -/
 abbrev tChain : PTerm := .app .chain []
+/-- The term for an inverse. -/
 abbrev tSymm (p : PTerm) : PTerm := .app .symm [p]
+/-- The term for a composite. -/
 abbrev tTrans (p q : PTerm) : PTerm := .app .trans [p, q]
+/-- The term for a pair of paths. -/
 abbrev tPair (p q : PTerm) : PTerm := .app .pair [p, q]
+/-- The term for a dependent pair of paths. -/
 abbrev tSigmaMk (p q : PTerm) : PTerm := .app .sigmaMk [p, q]
+/-- The term for the second projection of a path of dependent pairs. -/
 abbrev tSigmaSnd (p : PTerm) : PTerm := .app .sigmaSnd [p]
+/-- The term for `DepContext.symmMap`, for the context with number `n`. -/
 abbrev tDepSymmMap (n : Nat) (p : PTerm) : PTerm := .app (.depSymmMap n) [p]
+/-- The term for the image of a path under the function `f`. -/
 abbrev tMap (f : FnName) (p : PTerm) : PTerm := .app (.map f) [p]
 /-- `Path.sigmaFst` is `congrArg Sigma.fst`. -/
 abbrev tSigmaFst (p : PTerm) : PTerm := tMap .sigmaFst p
+/-- The term for the image of a path under the dependent context with number `n`. -/
 abbrev tDepMap (n : Nat) (p : PTerm) : PTerm := .app (.depMap n) [p]
+/-- The term for a left substitution in the context `f`. -/
 abbrev tSubstLeft (f : FnName) (r p : PTerm) : PTerm := .app (.substLeft f) [r, p]
+/-- The term for a right substitution in the context `f`. -/
 abbrev tSubstRight (f : FnName) (p t : PTerm) : PTerm := .app (.substRight f) [p, t]
 
 end PathTerm

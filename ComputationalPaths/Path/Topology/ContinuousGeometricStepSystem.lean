@@ -100,6 +100,7 @@ composition.  It records that the new continuous layer still exposes the
 repository's explicit `Path` calculus, rather than being only an external
 topological wrapper.
 -/
+/-- Two reflexive computational paths at the start of `γ`, composed. -/
 noncomputable def continuousPathStepLoopCertificate
     {A : Type u} [TopologicalSpace A] (γ : ContinuousPathStep A) :
     ComputationalPaths.Path (γ 0) (γ 0) :=

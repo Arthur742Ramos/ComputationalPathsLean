@@ -582,6 +582,7 @@ making `RwPlus` reflexive and hence non-well-founded as a relation on
 noncomputable def Terminating : Prop :=
   WellFounded (fun q p : GroupoidTRS.Expr => GroupoidTRS.Expr.StepProp p q)
 
+/-- The groupoid rewrite system on expressions terminates. -/
 class HasTerminationProp : Prop where
   termination_prop : Terminating
 

@@ -32,19 +32,23 @@ universe u
 variable {A : Type u}
 variable {a b c : A}
 
+/-- The reflexive path is a left unit up to `RwEq`. -/
 noncomputable def trans_refl_left (p : Path a b) :
     RwEq (Path.trans (Path.refl a) p) p :=
   rweq_cmpA_refl_left p
 
+/-- The reflexive path is a right unit up to `RwEq`. -/
 noncomputable def trans_refl_right (p : Path a b) :
     RwEq (Path.trans p (Path.refl b)) p :=
   rweq_cmpA_refl_right p
 
+/-- The two ways to bracket `p · refl · q` agree up to `RwEq`. -/
 noncomputable def triangle_identity (p : Path a b) (q : Path b c) :
     RwEq (Path.trans (Path.trans p (Path.refl b)) q)
       (Path.trans p (Path.trans (Path.refl b) q)) :=
   rweq_tt p (Path.refl b) q
 
+/-- The reflexive path in the middle of a composite can be removed. -/
 noncomputable def triangle_identity_unit (p : Path a b) (q : Path b c) :
     RwEq (Path.trans (Path.trans p (Path.refl b)) q) (Path.trans p q) := by
   exact RwEq.trans (triangle_identity p q)

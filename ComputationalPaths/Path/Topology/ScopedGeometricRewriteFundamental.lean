@@ -44,12 +44,15 @@ variable {A : Type u} [TopologicalSpace A]
 
 /-! ## The explicit realized arrow space -/
 
+/-- An arrow of the fundamental groupoid with its two ends. -/
 abbrev FundamentalArrowCode (A : Type u) [TopologicalSpace A] :=
   TotalPathCode A
 
+/-- The arrows of the fundamental groupoid that some bundled path realizes. -/
 abbrev RealizedFundamentalArrow (S : ContinuousGeometricStepSystem A Step) :=
   Set.range (fun p : ScopedRawPath (S := S) => totalCode S p)
 
+/-- The arrow that a bundled path realizes. -/
 noncomputable def realizedFundamentalArrowMk
     (p : ScopedRawPath (S := S)) : RealizedFundamentalArrow S :=
   ⟨totalCode S p, ⟨p, rfl⟩⟩
@@ -85,6 +88,7 @@ theorem totalQuotientMk_isQuotient :
       ScopedRawPath (S := S) → TotalHomotopyClass S) :=
   ⟨⟨rfl⟩, totalQuotientMk_surjective (S := S)⟩
 
+/-- The arrow of a homotopy class. -/
 noncomputable def totalClassToRealizedFundamentalArrow :
     TotalHomotopyClass S → RealizedFundamentalArrow S :=
   Quotient.lift
@@ -100,6 +104,7 @@ noncomputable def totalClassToRealizedFundamentalArrow :
       realizedFundamentalArrowMk (S := S) p :=
   rfl
 
+/-- A homotopy class that realizes a given arrow. -/
 noncomputable def realizedFundamentalArrowToTotalClass :
     RealizedFundamentalArrow S → TotalHomotopyClass S :=
   fun x => totalQuotientMk S (Classical.choose x.property)
@@ -140,6 +145,7 @@ theorem continuous_realizedFundamentalArrowToTotalClass :
     exact realizedFundamentalArrowToTotalClass_mk (S := S) p]
   exact continuous_totalQuotientMk S
 
+/-- The homotopy classes are homeomorphic to the realized arrows. -/
 noncomputable def realizedFundamentalArrowHomeomorph :
     TotalHomotopyClass S ≃ₜ RealizedFundamentalArrow S where
   toEquiv :=
@@ -156,6 +162,7 @@ noncomputable def realizedFundamentalArrowHomeomorph :
 
 /-! ## Direct fundamental-groupoid interpretation -/
 
+/-- Read an arrow as a morphism of Mathlib's fundamental groupoid, with its two ends. -/
 noncomputable def fundamentalGroupoidArrowOfCode
     (c : FundamentalArrowCode A) :
     Σ a : A, Σ b : A,
@@ -164,6 +171,7 @@ noncomputable def fundamentalGroupoidArrowOfCode
   rcases c with ⟨a, b, q⟩
   exact ⟨a, b, q⟩
 
+/-- Read an arrow as a morphism of Mathlib's fundamental groupoid. -/
 noncomputable def fundamentalGroupoidHomOfCode
     (c : FundamentalArrowCode A) :
     FundamentalGroupoid.fromTop (X := TopCat.of A) c.1 ⟶
@@ -171,6 +179,7 @@ noncomputable def fundamentalGroupoidHomOfCode
   rcases c with ⟨a, b, q⟩
   exact q
 
+/-- Read a realized arrow as a morphism of Mathlib's fundamental groupoid, with its two ends. -/
 noncomputable def realizedFundamentalGroupoidArrow
     (x : RealizedFundamentalArrow S) :
     Σ a : A, Σ b : A,
@@ -215,6 +224,7 @@ theorem fundamentalGroupoidArrowOfCode_totalTrans
     fundamentalGroupoidArrowOfCode_totalCode]
   exact TotalOpenGeometricCompPath.fundamentalArrow_totalTrans S c
 
+/-- Two reflexive computational paths at the length of the trace, composed. -/
 noncomputable def realizedFundamentalArrowTraceLengthPath
     (p : ScopedRawPath (S := S)) :
     ComputationalPaths.Path
@@ -224,6 +234,7 @@ noncomputable def realizedFundamentalArrowTraceLengthPath
     (ComputationalPaths.Path.refl (GeometricTrace.traceLength p.trace))
     (ComputationalPaths.Path.refl (GeometricTrace.traceLength p.trace))
 
+/-- The reflexive path at `n`, composed with itself, is reflexive. -/
 noncomputable def realizedFundamentalArrowUnitRewrite (n : Nat) :
     ComputationalPaths.Path.RwEq
       (ComputationalPaths.Path.trans
@@ -256,16 +267,19 @@ theorem realizedFundamentalGroupoidArrow_tgt
 
 /-! ## The presentation-specific realized subgroupoid carrier -/
 
+/-- The arrow of a class under a presentation. -/
 noncomputable def presentationRealizedFundamentalArrow
     (P : ScopedGeometricRewritePresentation S) :
     ScopedClass P → RealizedFundamentalArrow S :=
   fun x => totalClassToRealizedFundamentalArrow (S := S)
     (toGeometricClass P x)
 
+/-- The arrows that the classes of a presentation realize. -/
 abbrev PresentedRealizedFundamentalArrow
     (P : ScopedGeometricRewritePresentation S) :=
   Set.range (presentationRealizedFundamentalArrow P)
 
+/-- The arrow of a class, as an element of `PresentedRealizedFundamentalArrow`. -/
 noncomputable def comparisonToPresentedRealizedFundamentalArrow
     (P : ScopedGeometricRewritePresentation S) :
     ScopedClass P → PresentedRealizedFundamentalArrow P :=
@@ -366,6 +380,7 @@ theorem universalGeometricCompleteness :
   intro p q h
   exact (universalScopedEquivalent_iff_totalEquivalent (A := A)).2 h
 
+/-- For the universal presentation the classes are homeomorphic to the realized arrows. -/
 noncomputable def universalRealizedFundamentalArrowHomeomorph :
     ScopedClass (universalPresentation (A := A)) ≃ₜ
       RealizedFundamentalArrow (continuousPathStepSystem A) :=
@@ -387,6 +402,7 @@ theorem universalRealizedFundamentalArrow_code_surjective :
     ?_⟩
   rfl
 
+/-- In the universal step system every arrow is realized. -/
 noncomputable def universalRealizedFundamentalArrowCodeEquiv :
     RealizedFundamentalArrow (continuousPathStepSystem A) ≃
       FundamentalArrowCode A :=
@@ -395,6 +411,8 @@ noncomputable def universalRealizedFundamentalArrowCodeEquiv :
     ⟨fun _ _ h => Subtype.ext h,
       universalRealizedFundamentalArrow_code_surjective (A := A)⟩
 
+/-- The map from classes to realized arrows is continuous, surjective and compatible with the
+groupoid structure. -/
 structure RealizedFundamentalGroupoidCertificate
     (P : ScopedGeometricRewritePresentation S) where
   arrow_continuous : Continuous (presentationRealizedFundamentalArrow P)
@@ -458,6 +476,7 @@ structure RealizedFundamentalGroupoidCertificate
       fundamentalGroupoidArrowOfCode
         (presentationRealizedFundamentalArrow P x).1
 
+/-- The proof of `RealizedFundamentalGroupoidCertificate`. -/
 noncomputable def realizedFundamentalGroupoidCertificate
     (P : ScopedGeometricRewritePresentation S) :
     RealizedFundamentalGroupoidCertificate P where

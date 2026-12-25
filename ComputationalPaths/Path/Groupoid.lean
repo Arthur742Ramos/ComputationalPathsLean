@@ -61,6 +61,7 @@ noncomputable def identity (A : Type u) : WeakCategory A where
     intro a b p
     exact rw_of_step (Step.trans_refl_right p)
 
+/-- A path with an inverse up to rewriting. -/
 structure IsIso (C : WeakCategory A) {a b : A} (f : Path a b) where
   /-- Candidate inverse path. -/
   inv : Path b a
@@ -169,6 +170,7 @@ noncomputable def quotient (A : Type u) : StrictCategory A where
     intro a b p
     exact Path.stepChain (PathRwQuot.trans_refl_right (A := A) (a := a) (b := b) p)
 
+/-- A class of paths with an inverse. -/
 structure IsIso (C : StrictCategory A) {a b : A}
     (f : PathRwQuot A a b) where
   /-- Candidate inverse morphism. -/

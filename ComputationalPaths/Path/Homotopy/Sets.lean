@@ -96,6 +96,7 @@ noncomputable def inverse_left {a b : A} (p : Path a b) :
     RwEq (Path.trans (Path.symm p) p) (Path.refl b) :=
   rweq_of_step (Step.symm_trans p)
 
+/-- A path composed with its inverse reduces to the reflexive path. -/
 noncomputable def inverse_right {a b : A} (p : Path a b) :
     RwEq (Path.trans p (Path.symm p)) (Path.refl a) :=
   rweq_of_step (Step.trans_symm p)

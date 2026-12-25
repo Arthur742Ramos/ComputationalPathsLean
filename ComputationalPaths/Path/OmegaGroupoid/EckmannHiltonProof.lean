@@ -27,6 +27,7 @@ universe u
 
 noncomputable section
 
+/-- Vertical composition of rewrite equivalences. -/
 @[simp] noncomputable def vcomp {A : Type u} {a b : A} {p q r : Path a b}
     (α : RwEq p q) (β : RwEq q r) : RwEq p r :=
   RwEq.trans α β
@@ -35,16 +36,19 @@ section HComp
 
 variable {A : Type u} {a b c : A}
 
+/-- Whisker a rewrite equivalence by a path on the left. -/
 @[simp] noncomputable def lwhisker
     (p : Path a b) {q q' : Path b c} (β : RwEq q q') :
     RwEq (Path.trans p q) (Path.trans p q') :=
   (OmegaGroupoid.whiskerLeft p (OmegaGroupoid.derivation₂_of_rweq β)).toRwEq
 
+/-- Whisker a rewrite equivalence by a path on the right. -/
 @[simp] noncomputable def rwhisker
     {p p' : Path a b} (α : RwEq p p') (q : Path b c) :
     RwEq (Path.trans p q) (Path.trans p' q) :=
   (OmegaGroupoid.whiskerRight (OmegaGroupoid.derivation₂_of_rweq α) q).toRwEq
 
+/-- Horizontal composition: first `α`, then `β`. -/
 @[simp] noncomputable def hcomp
     {p p' : Path a b} {q q' : Path b c}
     (α : RwEq p p') (β : RwEq q q') :
@@ -52,6 +56,7 @@ variable {A : Type u} {a b c : A}
   (OmegaGroupoid.hcomp (OmegaGroupoid.derivation₂_of_rweq α)
     (OmegaGroupoid.derivation₂_of_rweq β)).toRwEq
 
+/-- Horizontal composition in the other order: first `β`, then `α`. -/
 @[simp] noncomputable def hcomp'
     {p p' : Path a b} {q q' : Path b c}
     (α : RwEq p p') (β : RwEq q q') :
@@ -157,8 +162,10 @@ section EckmannHilton
 
 variable {A : Type u} {a : A}
 
+/-- Loops at the reflexive path, one dimension up. -/
 abbrev TwoLoop (A : Type u) (a : A) := RwEq (Path.refl a) (Path.refl a)
 
+/-- Horizontal composition of two such loops. -/
 @[simp] noncomputable def hcomp_loops (α β : TwoLoop A a) : TwoLoop A a :=
   hcomp α β
 

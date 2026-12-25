@@ -41,49 +41,60 @@ variable {A : Type u}
     (p : Path x y) : Path (f x) (f y) :=
   Path.congrArg f p
 
+/-- One step removes a reflexive path on the left. -/
 noncomputable def concat_left_unit_step {a b : A} (p : Path a b) :
     Path.Step (concat (Path.refl a) p) p := by
   simpa [concat] using (Path.Step.trans_refl_left p)
 
+/-- One step removes a reflexive path on the right. -/
 noncomputable def concat_right_unit_step {a b : A} (p : Path a b) :
     Path.Step (concat p (Path.refl b)) p := by
   simpa [concat] using (Path.Step.trans_refl_right p)
 
+/-- One step moves the brackets of a composite of three paths. -/
 noncomputable def concat_assoc_step {a b c d : A}
     (p : Path a b) (q : Path b c) (r : Path c d) :
     Path.Step (concat (concat p q) r) (concat p (concat q r)) := by
   simpa [concat] using (Path.Step.trans_assoc p q r)
 
+/-- One step cancels a path with its inverse on the right. -/
 noncomputable def concat_inverse_right_step {a b : A} (p : Path a b) :
     Path.Step (concat p (inverse p)) (Path.refl a) := by
   simpa [concat, inverse] using (Path.Step.trans_symm p)
 
+/-- One step cancels a path with its inverse on the left. -/
 noncomputable def concat_inverse_left_step {a b : A} (p : Path a b) :
     Path.Step (concat (inverse p) p) (Path.refl b) := by
   simpa [concat, inverse] using (Path.Step.symm_trans p)
 
+/-- One step turns the inverse of a composite into the composite of the inverses. -/
 noncomputable def inverse_concat_step {a b c : A}
     (p : Path a b) (q : Path b c) :
     Path.Step (inverse (concat p q)) (concat (inverse q) (inverse p)) := by
   simpa [concat, inverse] using (Path.Step.symm_trans_congr p q)
 
+/-- The reflexive path is a left unit. -/
 noncomputable def concat_left_unit_rweq {a b : A} (p : Path a b) :
     RwEq (concat (Path.refl a) p) p :=
   rweq_of_step (concat_left_unit_step p)
 
+/-- The reflexive path is a right unit. -/
 noncomputable def concat_right_unit_rweq {a b : A} (p : Path a b) :
     RwEq (concat p (Path.refl b)) p :=
   rweq_of_step (concat_right_unit_step p)
 
+/-- Composition is associative. -/
 noncomputable def concat_assoc_rweq {a b c d : A}
     (p : Path a b) (q : Path b c) (r : Path c d) :
     RwEq (concat (concat p q) r) (concat p (concat q r)) :=
   rweq_of_step (concat_assoc_step p q r)
 
+/-- The inverse is a right inverse. -/
 noncomputable def concat_inverse_right_rweq {a b : A} (p : Path a b) :
     RwEq (concat p (inverse p)) (Path.refl a) :=
   rweq_of_step (concat_inverse_right_step p)
 
+/-- The inverse is a left inverse. -/
 noncomputable def concat_inverse_left_rweq {a b : A} (p : Path a b) :
     RwEq (concat (inverse p) p) (Path.refl b) :=
   rweq_of_step (concat_inverse_left_step p)
@@ -107,19 +118,23 @@ noncomputable def transportReflPath {a : A} (u : P a) :
     (b := u)
     (Path.transport_refl (A := A) (D := P) (a := a) (x := u))
 
+/-- One step reduces a dependent function on the reflexive path to the reflexive path. -/
 noncomputable def apd_refl_step (f : (x : A) → P x) (a : A) :
     Path.Step (apd (A := A) (P := P) f (Path.refl a)) (Path.refl (f a)) := by
   simpa [apd] using (Path.Step.apd_refl (A := A) (B := P) f a)
 
+/-- One step reduces the path for transport along the reflexive path to the reflexive path. -/
 noncomputable def transport_refl_step {a : A} (u : P a) :
     Path.Step (transportReflPath (A := A) (P := P) u) (Path.refl u) := by
   simpa [transportReflPath] using
     (Path.Step.transport_refl_beta (A := A) (B := P) (a := a) u)
 
+/-- A dependent function sends the reflexive path to the reflexive path. -/
 noncomputable def apd_refl_rweq (f : (x : A) → P x) (a : A) :
     RwEq (apd (A := A) (P := P) f (Path.refl a)) (Path.refl (f a)) :=
   rweq_of_step (apd_refl_step (A := A) (P := P) f a)
 
+/-- The path for transport along the reflexive path is trivial. -/
 noncomputable def transport_refl_rweq {a : A} (u : P a) :
     RwEq (transportReflPath (A := A) (P := P) u) (Path.refl u) :=
   rweq_of_step (transport_refl_step (A := A) (P := P) u)
@@ -134,37 +149,47 @@ variable {A : Type u} {B : Type u} {C : Type u}
 abbrev Homotopy {X : Type u} {Y : Type u} (f g : X → Y) : Type u :=
   (x : X) → Path (f x) (g x)
 
+/-- The reflexive homotopy. -/
 @[simp] noncomputable def hRefl (f : A → B) : Homotopy f f :=
   fun x => Path.refl (f x)
 
+/-- The inverse of a homotopy. -/
 @[simp] noncomputable def hSymm {f g : A → B} (H : Homotopy f g) : Homotopy g f :=
   fun x => inverse (H x)
 
+/-- The composite of two homotopies. -/
 @[simp] noncomputable def hTrans {f g h : A → B}
     (H₁ : Homotopy f g) (H₂ : Homotopy g h) : Homotopy f h :=
   fun x => concat (H₁ x) (H₂ x)
 
+/-- Apply a function after a homotopy. -/
 @[simp] noncomputable def whiskerRight (k : B → C) {f g : A → B}
     (H : Homotopy f g) : Homotopy (fun x => k (f x)) (fun x => k (g x)) :=
   fun x => ap (A := B) k (H x)
 
+/-- Apply a homotopy after a function. -/
 @[simp] noncomputable def whiskerLeft {X : Type u} (h : X → A) {f g : A → B}
     (H : Homotopy f g) : Homotopy (fun x => f (h x)) (fun x => g (h x)) :=
   fun x => H (h x)
 
+/-- One step removes the reflexive homotopy on the left, at each point. -/
 noncomputable def hTrans_left_unit_step {f g : A → B} (H : Homotopy f g) (x : A) :
     Path.Step (hTrans (hRefl f) H x) (H x) := by
   simpa [hTrans, hRefl, concat] using (Path.Step.trans_refl_left (H x))
 
+/-- One step removes the reflexive homotopy on the right, at each point. -/
 noncomputable def hTrans_right_unit_step {f g : A → B} (H : Homotopy f g) (x : A) :
     Path.Step (hTrans H (hRefl g) x) (H x) := by
   simpa [hTrans, hRefl, concat] using (Path.Step.trans_refl_right (H x))
 
+/-- One step moves the brackets of a composite of three homotopies, at each point. -/
 noncomputable def hTrans_assoc_step {f g h k : A → B}
     (H₁ : Homotopy f g) (H₂ : Homotopy g h) (H₃ : Homotopy h k) (x : A) :
     Path.Step (hTrans (hTrans H₁ H₂) H₃ x) (hTrans H₁ (hTrans H₂ H₃) x) := by
   simpa [hTrans, concat] using (Path.Step.trans_assoc (H₁ x) (H₂ x) (H₃ x))
 
+/-- One step reduces the path from function extensionality, applied at `x`, to the homotopy at `x`.
+-/
 noncomputable def homotopy_app_step {f g : A → B} (H : Homotopy f g) (x : A) :
     Path.Step
       (Path.congrArg (fun k : A → B => k x)
@@ -172,11 +197,13 @@ noncomputable def homotopy_app_step {f g : A → B} (H : Homotopy f g) (x : A) :
       (H x) := by
   simpa [Homotopy] using (Path.Step.fun_app_beta (A := B) (f := f) (g := g) H x)
 
+/-- Composition of homotopies is associative at each point. -/
 noncomputable def hTrans_assoc_rweq {f g h k : A → B}
     (H₁ : Homotopy f g) (H₂ : Homotopy g h) (H₃ : Homotopy h k) (x : A) :
     RwEq (hTrans (hTrans H₁ H₂) H₃ x) (hTrans H₁ (hTrans H₂ H₃) x) :=
   rweq_of_step (hTrans_assoc_step H₁ H₂ H₃ x)
 
+/-- The path from function extensionality, applied at `x`, reduces to the homotopy at `x`. -/
 noncomputable def homotopy_app_rweq {f g : A → B} (H : Homotopy f g) (x : A) :
     RwEq
       (Path.congrArg (fun k : A → B => k x)

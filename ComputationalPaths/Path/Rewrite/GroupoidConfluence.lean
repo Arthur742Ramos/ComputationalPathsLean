@@ -74,6 +74,8 @@ Rules 1–8: `symm_refl`, `symm_symm`, `trans_refl_left`, `trans_refl_right`,
 Rules 9–10: `trans_cancel_left`, `trans_cancel_right`
 Rules 11–13: congruence closure (`symm_congr`, `trans_congr_left/right`) -/
 
+/-- One step of the completed system: the eight groupoid rules, two cancellation rules, and closure
+under `symm` and `trans`. -/
 inductive CStep : Expr → Expr → Type where
   | symm_refl : CStep (.symm .refl) .refl
   | symm_symm (p : Expr) : CStep (.symm (.symm p)) p
@@ -138,6 +140,7 @@ end CRTC
 
 /-! ## CRTCN: Reflexive-Transitive Closure with Step Counts -/
 
+/-- `CRTCN n a b`: the expression `a` rewrites to `b` in exactly `n` steps. -/
 inductive CRTCN : Nat → Expr → Expr → Prop where
   | refl (a : Expr) : CRTCN 0 a a
   | head {n : Nat} {a b c : Expr} :
@@ -236,6 +239,8 @@ private theorem natLex_wf : WellFounded (fun (a b : Nat × Nat) =>
         · exact ihw w' hw l'
         · cases heq; exact ihl l' hl⟩
 
+/-- The completed system terminates. The measure is the pair of `weight` and `leftWeight`, in
+lexicographic order. -/
 theorem cstep_termination : WellFounded (fun q p : Expr => CStepProp p q) :=
   Subrelation.wf (fun h => by rcases h with ⟨h⟩; exact cstep_lex_decrease h)
     (InvImage.wf (fun (e : Expr) => (e.weight, e.leftWeight)) natLex_wf)
@@ -249,15 +254,18 @@ compute in the free group while maintaining reducedness.
 
 This is the semantic domain for the interpretation `toRW : Expr → List Gen`. -/
 
+/-- Signed generators: `pos n` for the atom `n`, `neg n` for its inverse. -/
 inductive Gen where
   | pos : Nat → Gen
   | neg : Nat → Gen
   deriving DecidableEq
 
 namespace Gen
+/-- The inverse of a signed generator. -/
 def inv : Gen → Gen | .pos n => .neg n | .neg n => .pos n
 @[simp] theorem inv_inv (g : Gen) : g.inv.inv = g := by cases g <;> rfl
 theorem inv_ne (g : Gen) : g.inv ≠ g := by cases g <;> simp [inv]
+/-- The expression for a signed generator: an atom or the `symm` of an atom. -/
 def toExpr : Gen → Expr | .pos n => .atom n | .neg n => .symm (.atom n)
 end Gen
 
@@ -725,6 +733,7 @@ theorem reach_canon (e : Expr) : CRTC e (canon e) := by
 theorem reach_canon_steps_exists (e : Expr) : ∃ n, CRTCN n e (canon e) := by
   exact CRTCN.ofCRTC (reach_canon e)
 
+/-- The length of a chosen reduction from `e` to its canonical form. -/
 noncomputable def normalFormSteps (e : Expr) : Nat :=
   Classical.choose (reach_canon_steps_exists e)
 
@@ -922,11 +931,13 @@ abbrev ExprRwQuot := Quot ExprRwEq
 /-- Reduced free-group words. -/
 abbrev ReducedWord := {w : List Gen // Reduced w}
 
+/-- Send the class of an expression to its reduced word. -/
 noncomputable def exprRwQuotToReduced : ExprRwQuot → ReducedWord :=
   Quot.lift
     (fun e => ⟨toRW e, toRW_reduced e⟩)
     (fun _ _ h => Subtype.ext (toRW_eq_of_exprRwEq h))
 
+/-- Send a reduced word to the class of the expression that spells it. -/
 noncomputable def reducedToExprRwQuot : ReducedWord → ExprRwQuot :=
   fun w => Quot.mk _ (rwToExpr w.1)
 

@@ -242,18 +242,22 @@ theorem freeGroupOne_subgroup {H : BouquetFreeGroup 1 → Prop} (hH : IsSubgroup
 
 /-! ## Torsion-freeness for F₁ -/
 
+/-- The free group on `n` generators has no torsion: if a positive power of `x` is trivial, so is
+`x`. -/
 noncomputable def TorsionFree (n : Nat) : Type :=
   ∀ x : BouquetFreeGroup n, ∀ k : Nat,
     k > 0 →
       Path (BouquetFreeGroup.pow (n := n) x k) (BouquetFreeGroup.one (n := n)) →
       Path x (BouquetFreeGroup.one (n := n))
 
+/-- The free group on no generators has no torsion. -/
 noncomputable def torsionFree_zero : TorsionFree 0 := by
   intro x _ _ _
   have hsub : Subsingleton (BouquetFreeGroup 0) := bouquetFreeGroup_zero_subsingleton
   exact Path.stepChain (hsub.elim _ _)
 
 set_option backward.isDefEq.respectTransparency false in
+/-- The free group on one generator has no torsion. -/
 noncomputable def torsionFree_one : TorsionFree 1 := by
   intro x k hk hpow
   have htoInt : (Int.ofNat k) * freeGroupOneToInt x = 0 := by

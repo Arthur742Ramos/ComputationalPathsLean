@@ -521,6 +521,7 @@ noncomputable def abelianizationRel_int_eq_path {x y : Int}
     Path x y :=
   Path.stepChain (abelianizationRel_int_eq (x := x) (y := y) h)
 
+/-- The map from the abelianization of the integers to the integers. -/
 noncomputable def abelianization_int_proj : Abelianization Int Int.add Int.neg 0 → Int :=
   Quotient.lift (fun x : Int => x) (by
     intro x y h
@@ -1033,6 +1034,7 @@ theorem hurewiczMap_kernel (A : Type u) (a : A) (α : π₁(A, a)) :
 
 /-! ## Universal Property of H₁ -/
 
+/-- A homomorphism from `π₁` to an abelian group factors through `H1`. -/
 noncomputable def hurewicz_desc {A : Type u} {a : A} {H : Type u}
     (mulH : H → H → H) (invH : H → H) (eH : H)
     (f : π₁(A, a) → H) (hgroup : IsGroupLike mulH invH eH) (hcomm : IsAbelian mulH)

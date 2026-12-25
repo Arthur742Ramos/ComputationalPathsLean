@@ -178,6 +178,7 @@ namespace OpenFamily
 
 variable {X : SSet.{u}}
 
+/-- The family of maps to `Prop` that says whether a point lies in the open set of its simplex. -/
 noncomputable def toSimplexFamily (U : OpenFamily X) :
     SimplexFamily X (TopCat.of (ULift.{u} Prop)) where
   app n s := TopCat.ofHom
@@ -210,6 +211,7 @@ theorem mem_descSet (U : OpenFamily X)
 
 /-! ## Computational-path certificate -/
 
+/-- A path between the two ways to say that a point lies in the glued open set. -/
 noncomputable def descSetMembershipPath (U : OpenFamily X)
     {n : SimplexCategory} (s : X.obj (op n))
     (p : SimplexCategory.toTop.{u}.obj n) :
@@ -218,6 +220,7 @@ noncomputable def descSetMembershipPath (U : OpenFamily X)
       (p ∈ U.set n s) :=
   Path.stepChain (propext (U.mem_descSet s p))
 
+/-- The path `descSetMembershipPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def descSetMembershipCoherence (U : OpenFamily X)
     {n : SimplexCategory} (s : X.obj (op n))
     (p : SimplexCategory.toTop.{u}.obj n) :

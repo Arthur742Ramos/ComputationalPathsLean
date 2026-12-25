@@ -152,6 +152,7 @@ local instance : Fintype Label where
   elems := {.a, .b, .c}
   complete := by intro s; cases s <;> simp
 
+/-- The loop of a signed letter: a generating loop or its inverse. -/
 noncomputable def signedLoop (s : SignedStep Label) :
     _root_.Path (0 : TopologicalCircle) 0 :=
   Sum.elim (system (standardLoop 1)).realize

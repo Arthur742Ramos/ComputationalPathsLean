@@ -86,11 +86,13 @@ abbrev ThreeCell {p q : Path a b}
 
 namespace ThreeCell
 
+/-- The reflexive 3-cell. -/
 @[simp] noncomputable def refl {p q : Path a b}
     (η : TwoCell (A := A) (a := a) (b := b) p q) :
     ThreeCell (A := A) (a := a) (b := b) η η :=
   CellPath.refl η
 
+/-- An equality of 2-cells gives a 3-cell. -/
 @[simp] noncomputable def ofEq {p q : Path a b}
     {η θ : TwoCell (A := A) (a := a) (b := b) p q}
     (h : η = θ) :

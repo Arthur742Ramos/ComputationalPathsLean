@@ -26,16 +26,18 @@ universe u
 
 variable {P : Type u}
 
--- ============================================================
--- §1  Markings and Transitions
--- ============================================================
+/-! ## Markings and Transitions -/
 
 /-- A marking: the number of tokens in each place. -/
 def Marking (P : Type u) := P → Nat
 
+/-- The marking with no tokens. -/
 def Marking.zero : Marking P := fun _ => 0
+/-- The sum of two markings. -/
 def Marking.add (m₁ m₂ : Marking P) : Marking P := fun p => m₁ p + m₂ p
+/-- One marking has at most as many tokens as another at every place. -/
 def Marking.le (m₁ m₂ : Marking P) : Prop := ∀ p : P, m₁ p ≤ m₂ p
+/-- The difference of two markings, cut off at zero. -/
 def Marking.sub (m₁ m₂ : Marking P) : Marking P := fun p => m₁ p - m₂ p
 
 instance : LE (Marking P) := ⟨Marking.le⟩
@@ -46,12 +48,12 @@ structure Transition (P : Type u) where
   pre  : Marking P
   post : Marking P
 
+/-- A Petri net: a list of transitions. -/
 abbrev PetriNet (P : Type u) := List (Transition P)
 
--- ============================================================
--- §2  Enabledness and Firing
--- ============================================================
+/-! ## Enabledness and Firing -/
 
+/-- A transition is enabled if the marking has the tokens that it consumes. -/
 def Transition.enabled (t : Transition P) (m : Marking P) : Prop :=
   t.pre ≤ m
 
@@ -59,16 +61,16 @@ def Transition.enabled (t : Transition P) (m : Marking P) : Prop :=
 def Transition.fire (t : Transition P) (m : Marking P) : Marking P :=
   Marking.add (Marking.sub m t.pre) t.post
 
+/-- One firing of an enabled transition of the net. -/
 inductive Fire (N : PetriNet P) : Marking P → Marking P → Prop where
   | fire (t : Transition P) (m : Marking P)
       (hmem : t ∈ N)
       (hen : t.enabled m) :
       Fire N m (t.fire m)
 
--- ============================================================
--- §3  Firing Sequences as Paths
--- ============================================================
+/-! ## Firing Sequences as Paths -/
 
+/-- A sequence of firings. -/
 inductive FPath (N : PetriNet P) : Marking P → Marking P → Prop where
   | refl (m : Marking P) : FPath N m m
   | step {a b c : Marking P} : Fire N a b → FPath N b c → FPath N a c
@@ -90,10 +92,9 @@ theorem FPath.append {N : PetriNet P} {a b c : Marking P}
     (p : FPath N a b) (f : Fire N b c) : FPath N a c :=
   FPath.trans p (FPath.single f)
 
--- ============================================================
--- §4  Reachability
--- ============================================================
+/-! ## Reachability -/
 
+/-- A marking is reachable if a sequence of firings leads to it. -/
 def Reachable (N : PetriNet P) (m m' : Marking P) : Prop := FPath N m m'
 
 /-- Reachability is reflexive. -/
@@ -110,10 +111,9 @@ theorem Reachable.of_fire {N : PetriNet P} {a b : Marking P}
     (f : Fire N a b) : Reachable N a b :=
   FPath.single f
 
--- ============================================================
--- §5  Path Length (Step Counting)
--- ============================================================
+/-! ## Path Length (Step Counting) -/
 
+/-- A sequence of firings with its length. -/
 inductive BoundedFPath (N : PetriNet P) : Marking P → Marking P → Nat → Prop where
   | refl (m : Marking P) : BoundedFPath N m m 0
   | step {a b c : Marking P} {n : Nat} :
@@ -132,12 +132,12 @@ theorem BoundedFPath.toFPath {N : PetriNet P} {a b : Marking P} {n : Nat}
   | refl _ => exact FPath.refl _
   | step f _ ih => exact FPath.step f ih
 
--- ============================================================
--- §6  Coverability
--- ============================================================
+/-! ## Coverability -/
 
+/-- The marking `m'` covers `m`: it has at least as many tokens at every place. -/
 def Covers (m m' : Marking P) : Prop := m ≤ m'
 
+/-- A marking is coverable if some reachable marking covers it. -/
 def Coverable (N : PetriNet P) (m₀ target : Marking P) : Prop :=
   ∃ m', Reachable N m₀ m' ∧ Covers target m'
 
@@ -162,9 +162,7 @@ theorem Coverable.of_reach_trans {N : PetriNet P} {m₀ m₁ target : Marking P}
   obtain ⟨m', hreach, hcov⟩ := h2
   exact ⟨m', Reachable.trans h1 hreach, hcov⟩
 
--- ============================================================
--- §7  Marking Algebra
--- ============================================================
+/-! ## Marking Algebra -/
 
 /-- Addition of markings is commutative. -/
 theorem Marking.add_comm (m₁ m₂ : Marking P) :
@@ -186,18 +184,15 @@ theorem Marking.zero_add (m : Marking P) :
     Marking.add Marking.zero m = m := by
   funext p; simp [Marking.add, Marking.zero]
 
--- ============================================================
--- §8  Monotonicity of Enabledness
--- ============================================================
+/-! ## Monotonicity of Enabledness -/
 
 theorem enabled_mono {t : Transition P} {m₁ m₂ : Marking P}
     (hen : t.enabled m₁) (hle : m₁ ≤ m₂) : t.enabled m₂ :=
   fun p => Nat.le_trans (hen p) (hle p)
 
--- ============================================================
--- §9  Symmetric Paths (firing in both directions)
--- ============================================================
+/-! ## Symmetric Paths (firing in both directions) -/
 
+/-- A sequence of firings, each forward or backward. -/
 inductive SymFPath (N : PetriNet P) : Marking P → Marking P → Prop where
   | refl (m : Marking P) : SymFPath N m m
   | fwd  {a b c : Marking P} : Fire N a b → SymFPath N b c → SymFPath N a c
@@ -226,13 +221,13 @@ theorem FPath.toSym {N : PetriNet P} {a b : Marking P}
   | refl _ => exact SymFPath.refl _
   | step f _ ih => exact SymFPath.fwd f ih
 
--- ============================================================
--- §10  Parallel Firing (Concurrent Steps)
--- ============================================================
+/-! ## Parallel Firing (Concurrent Steps) -/
 
+/-- Two transitions are concurrent if no place feeds both. -/
 def Concurrent (t₁ t₂ : Transition P) : Prop :=
   ∀ p, t₁.pre p = 0 ∨ t₂.pre p = 0
 
+/-- Two concurrent transitions of the net fire together. -/
 inductive ParFire (N : PetriNet P) : Marking P → Marking P → Prop where
   | par (t₁ t₂ : Transition P) (m : Marking P)
       (hm1 : t₁ ∈ N) (hm2 : t₂ ∈ N)
@@ -242,6 +237,7 @@ inductive ParFire (N : PetriNet P) : Marking P → Marking P → Prop where
         (Marking.add (Marking.sub (Marking.sub m t₁.pre) t₂.pre)
                      (Marking.add t₁.post t₂.post))
 
+/-- A sequence of single and parallel firings. -/
 inductive ParPath (N : PetriNet P) : Marking P → Marking P → Prop where
   | refl (m : Marking P) : ParPath N m m
   | seqStep  {a b c : Marking P} : Fire N a b → ParPath N b c → ParPath N a c
@@ -262,9 +258,7 @@ theorem FPath.toParPath {N : PetriNet P} {a b : Marking P}
   | refl _ => exact ParPath.refl _
   | step f _ ih => exact ParPath.seqStep f ih
 
--- ============================================================
--- §11  Diamond Property for Concurrent Transitions
--- ============================================================
+/-! ## Diamond Property for Concurrent Transitions -/
 
 /-- Concurrent post-set addition is commutative. -/
 theorem concurrent_post_comm (t₁ t₂ : Transition P) :
@@ -342,10 +336,9 @@ theorem concurrent_fire_join {N : PetriNet P} {t₁ t₂ : Transition P} {m : Ma
   rw [(concurrent_diamond_fire hconc h₁ h₂).toEq]
   exact Fire.fire t₁ _ hm₁ he.2
 
--- ============================================================
--- §12  Liveness
--- ============================================================
+/-! ## Liveness -/
 
+/-- A transition is live if from every reachable marking it can be enabled again. -/
 def Live (N : PetriNet P) (m₀ : Marking P) (t : Transition P) : Prop :=
   ∀ m, Reachable N m₀ m → ∃ m', Reachable N m m' ∧ t.enabled m'
 
@@ -355,6 +348,7 @@ theorem Live.of_reachable {N : PetriNet P} {m₀ m₁ : Marking P} {t : Transiti
     Live N m₁ t :=
   fun m hm => hlive m (Reachable.trans hreach hm)
 
+/-- A net has no deadlock if some transition is enabled in every reachable marking. -/
 def DeadlockFree (N : PetriNet P) (m₀ : Marking P) : Prop :=
   ∀ m, Reachable N m₀ m → ∃ t, t ∈ N ∧ t.enabled m
 
@@ -371,9 +365,7 @@ theorem DeadlockFree.of_reachable {N : PetriNet P} {m₀ m₁ : Marking P}
     DeadlockFree N m₁ :=
   fun m hm => hdf m (Reachable.trans hreach hm)
 
--- ============================================================
--- §13  Place Invariants
--- ============================================================
+/-! ## Place Invariants -/
 
 /-- The number of tokens in the listed places, each counted with its weight. -/
 def weightedSum (places : List P) (w : P → Int) (m : Marking P) : Int :=
@@ -455,9 +447,7 @@ theorem not_reachable_two :
 
 end Move
 
--- ============================================================
--- §15  Marking Order Properties
--- ============================================================
+/-! ## Marking Order Properties -/
 
 /-- ≤ on markings is reflexive. -/
 theorem Marking.le_refl' (m : Marking P) : m ≤ m :=
@@ -482,16 +472,17 @@ theorem Marking.add_le_add {a b c d : Marking P}
     (h1 : a ≤ b) (h2 : c ≤ d) : Marking.add a c ≤ Marking.add b d :=
   fun p => Nat.add_le_add (h1 p) (h2 p)
 
--- ============================================================
--- §16  Structural Properties of Nets
--- ============================================================
+/-! ## Structural Properties of Nets -/
 
+/-- A transition is pure if no place is both an input and an output. -/
 def Transition.pure (t : Transition P) : Prop :=
   ∀ p, t.pre p = 0 ∨ t.post p = 0
 
+/-- A net is pure if all its transitions are. -/
 def PetriNet.pure (N : PetriNet P) : Prop :=
   ∀ t ∈ N, Transition.pure t
 
+/-- A source transition consumes nothing. -/
 def Transition.isSource (t : Transition P) : Prop :=
   t.pre = Marking.zero
 
@@ -503,6 +494,7 @@ theorem source_always_enabled {t : Transition P}
   have : t.pre p = 0 := congrFun hsrc p
   omega
 
+/-- A sink transition produces nothing. -/
 def Transition.isSink (t : Transition P) : Prop :=
   t.post = Marking.zero
 
@@ -515,10 +507,9 @@ theorem sink_decreases {t : Transition P} {m : Marking P}
   show (m p - t.pre p) + t.post p ≤ m p
   omega
 
--- ============================================================
--- §17  Token Conservation
--- ============================================================
+/-! ## Token Conservation -/
 
+/-- The number of tokens on a list of places. -/
 def totalTokens (places : List P) (m : Marking P) : Nat :=
   places.foldl (fun acc p => acc + m p) 0
 
@@ -532,10 +523,9 @@ theorem totalTokens_zero (places : List P) :
     simp [List.foldl]
     exact ih
 
--- ============================================================
--- §18  Confluence
--- ============================================================
+/-! ## Confluence -/
 
+/-- Any two reachable markings have a common successor. -/
 def Confluent (N : PetriNet P) (m₀ : Marking P) : Prop :=
   ∀ m₁ m₂, Reachable N m₀ m₁ → Reachable N m₀ m₂ →
     ∃ m₃, Reachable N m₁ m₃ ∧ Reachable N m₂ m₃
@@ -546,10 +536,9 @@ theorem confluent_of_reachable {N : PetriNet P} {m₀ m₁ : Marking P}
     Confluent N m₁ :=
   fun a b ha hb => hconf a b (Reachable.trans hreach ha) (Reachable.trans hreach hb)
 
--- ============================================================
--- §19  Subnet and Projection
--- ============================================================
+/-! ## Subnet and Projection -/
 
+/-- The part of a net with the transitions whose names are in a list. -/
 def PetriNet.restrict (N : PetriNet P) (sub : List Nat) : PetriNet P :=
   N.filter (fun t => decide (t.name ∈ sub))
 
@@ -570,10 +559,9 @@ theorem subnet_path {N : PetriNet P} {sub : List Nat} {m m' : Marking P}
   | refl _ => exact FPath.refl _
   | step f _ ih => exact FPath.step (subnet_fire f) ih
 
--- ============================================================
--- §20  Firing with Trace (labelled paths)
--- ============================================================
+/-! ## Firing with Trace (labelled paths) -/
 
+/-- A sequence of firings, labelled by its transitions. -/
 inductive TracePath (N : PetriNet P) : Marking P → Marking P → List (Transition P) → Prop where
   | refl (m : Marking P) : TracePath N m m []
   | step {a b c : Marking P} {t : Transition P} {ts : List (Transition P)}
@@ -608,9 +596,7 @@ theorem fire_mono {N : PetriNet P} {t : Transition P} {m₁ m₂ : Marking P}
   ⟨TracePath.step hmem (enabled_mono hen hle) rfl (TracePath.refl _),
     fun p => Nat.add_le_add_right (Nat.sub_le_sub_right (hle p) (t.pre p)) (t.post p)⟩
 
--- ============================================================
--- §21  Misc / Advanced
--- ============================================================
+/-! ## Misc / Advanced -/
 
 /-- Empty net has only reflexive paths. -/
 theorem empty_net_refl {m m' : Marking P}

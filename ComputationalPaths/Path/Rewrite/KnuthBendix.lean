@@ -393,11 +393,16 @@ namespace KBEncoding
 
 /-- Function symbol indices for path constructors. -/
 def op_refl : Nat := 0
+/-- The operation symbol for `symm`. -/
 def op_symm : Nat := 1
+/-- The operation symbol for `trans`. -/
 def op_trans : Nat := 2
 
+/-- The term for a reflexive path. -/
 @[simp] def encode_refl : KBTerm := .app op_refl []
+/-- The term for the inverse of a path. -/
 @[simp] def encode_symm (p : KBTerm) : KBTerm := .app op_symm [p]
+/-- The term for a composite of two paths. -/
 @[simp] def encode_trans (p q : KBTerm) : KBTerm := .app op_trans [p, q]
 
 /-- Encode a GroupoidTRS expression as a KBTerm. -/
@@ -430,6 +435,7 @@ end KBEncoding
 
 /-! ## Equations and Rules -/
 
+/-- An equation between two terms. -/
 structure KBEquation where
   lhs : KBTerm
   rhs : KBTerm
@@ -438,6 +444,7 @@ structure KBEquation where
 /-- Boolean equality of equations: both sides are the same terms. -/
 instance : BEq KBEquation := ⟨fun a b => a.lhs == b.lhs && a.rhs == b.rhs⟩
 
+/-- A rewrite rule from the term `lhs` to the term `rhs`. -/
 structure KBRule where
   lhs : KBTerm
   rhs : KBTerm
@@ -1424,6 +1431,7 @@ def shapeExprPair : RuleShape → Expr × Expr
     (.trans (.symm (.atom 0)) (.trans (.atom 0) (.atom 1)), .atom 1)
   | .identity => (.trans .refl (.atom 0), .atom 0)
 
+/-- The two sides of a rule as groupoid expressions. -/
 def stepRuleExprPair (r : StepRule) : Expr × Expr :=
   shapeExprPair (stepRuleShape r)
 

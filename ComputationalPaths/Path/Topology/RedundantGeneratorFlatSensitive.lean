@@ -33,15 +33,18 @@ private theorem new_primitive_roundtrip (α : _root_.Path x x) (s : NewLabel) :
   · exact ScopedRwEq.refl _
   · exact (ScopedRwEq.generator (Abbreviation.define (α := α))).symm
 
+/-- Adding a redundant generator does not change the quotient of traces between two points. -/
 noncomputable def flatSensitiveHomeomorph (α : _root_.Path x x) (a b : X) :=
   ScopedWordInterpretation.discreteFlatSensitiveQuotientHomeomorph
     (includeOld α) (eliminateNew α) (old_primitive_roundtrip α) (new_primitive_roundtrip α) a b
 
+/-- Adding a redundant generator does not change the space of classes of bundled paths. -/
 noncomputable def flatSensitiveGlobalHomeomorph (α : _root_.Path x x) :=
   ScopedWordInterpretation.flatSensitiveGlobalHomeomorph
     (includeOld α) (eliminateNew α) (old_primitive_roundtrip α) (new_primitive_roundtrip α)
     continuous_of_discreteTopology continuous_of_discreteTopology
 
+/-- Adding a redundant generator does not change the space of classes of composable pairs. -/
 noncomputable def flatSensitiveFinalPairHomeomorph (α : _root_.Path x x) :=
   ScopedWordInterpretation.flatSensitiveFinalPairHomeomorph
     (includeOld α) (eliminateNew α) (old_primitive_roundtrip α) (new_primitive_roundtrip α)

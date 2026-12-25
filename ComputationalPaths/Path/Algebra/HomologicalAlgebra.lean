@@ -96,8 +96,11 @@ structure TwoCell (A : Type u) where
   path₂ : Path src tgt
   witness : RwEq path₁ path₂
 
+/-- The 0-cells: the points of `A`. -/
 abbrev C0 (A : Type u) : Type u := A
+/-- The 1-cells: the paths of `A` with their ends. -/
 abbrev C1 (A : Type u) : Type u := OneCell A
+/-- The 2-cells: the rewrites between paths of `A`. -/
 abbrev C2 (A : Type u) : Type (u + 1) := TwoCell A
 
 /-- `∂₁(path) = target - source`. -/
@@ -436,6 +439,7 @@ theorem twoBoundaries_le (A : Type u) : twoBoundaries A ≤ (chainBoundary2 A).k
 noncomputable def boundary2Rel {A : Type u} (x y : TwoCycles A) : Prop :=
   x.1 - y.1 ∈ twoBoundaries A
 
+/-- Two 2-cycles are related if they differ by a boundary. -/
 noncomputable def boundary2Setoid (A : Type u) : Setoid (TwoCycles A) where
   r := boundary2Rel (A := A)
   iseqv :=

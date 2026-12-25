@@ -27,9 +27,11 @@ attribute [local instance] _root_.Path.Homotopic.setoid
 
 variable {A : Type*} [TopologicalSpace A]
 
+/-- The paths that start and end at `x`, as a set of all paths. -/
 def universalBasedPathSet (x : A) : Set (ContinuousPathStep A) :=
   {γ | γ 0 = x ∧ γ 1 = x}
 
+/-- The loops at `x` are homeomorphic to this set. -/
 noncomputable def basedPathSubspaceHomeomorph (x : A) :
     _root_.Path x x ≃ₜ universalBasedPathSet x where
   toFun γ := ⟨γ.toContinuousMap, ⟨γ.source, γ.target⟩⟩
@@ -48,6 +50,7 @@ noncomputable def basedPathSubspaceHomeomorph (x : A) :
     apply continuous_induced_rng.mpr
     exact continuous_subtype_val
 
+/-- The classes that start and end at `x`. -/
 def universalBasedArrowSet (x : A) :
     Set (ScopedClass (universalPresentation (A := A))) :=
   {c | scopedSrc (universalPresentation (A := A)) c = x ∧
@@ -73,12 +76,14 @@ theorem universalBasedRestricted_isOpenQuotient (x : A)
       isOpenMap := hopen }
   exact hq.restrictPreimage _
 
+/-- The loops at `x` are homeomorphic to the preimage of these classes. -/
 noncomputable def basedPathPreimageHomeomorph (x : A) :
     _root_.Path x x ≃ₜ
       (universalPathClassProjection (A := A) ⁻¹' universalBasedArrowSet x) :=
   (basedPathSubspaceHomeomorph x).trans
     (Homeomorph.setCongr (universalBasedArrow_preimage x).symm)
 
+/-- Send a loop at `x` to its class. -/
 noncomputable def basedGlobalProjection (x : A) :
     _root_.Path x x → universalBasedArrowSet x :=
   (universalBasedArrowSet x).restrictPreimage
@@ -177,6 +182,7 @@ theorem basedGlobalProjection_eq_iff (x : A)
       _root_.Path.Homotopic γ δ :=
   Subtype.ext_iff.trans (universalPathClassProjection_eq_iff_homotopic γ δ)
 
+/-- The induced map from the loop quotient to these classes. -/
 noncomputable def basedGlobalClassMap (x : A) :
     QuotientFundamentalGroup.LoopQuot A x → universalBasedArrowSet x :=
   Quotient.lift (basedGlobalProjection x)
@@ -229,6 +235,7 @@ theorem isOpenMap_basedGlobalClassMap (x : A)
   rw [himage]
   exact (basedGlobalProjection_isOpenQuotient x hopen).isOpenMap _ hpre
 
+/-- If the quotient map is open, the loop quotient is homeomorphic to these classes. -/
 noncomputable def basedGlobalFiberHomeomorph (x : A)
     (hopen : IsOpenMap (universalPathClassProjection (A := A))) :
     QuotientFundamentalGroup.LoopQuot A x ≃ₜ universalBasedArrowSet x where

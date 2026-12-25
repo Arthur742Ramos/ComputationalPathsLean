@@ -164,6 +164,7 @@ noncomputable def pathSpaceFiberSeq (A : Type u) (a : A) :
     FiberSeq (LoopSpaceEq A a) (PathSpace A a) A :=
   canonicalFiberSeq (P := fun x => LiftEq a x) (b := a) (x₀ := liftEqRefl a)
 
+/-- The sequence from loops to based paths to the space is exact. -/
 noncomputable def pathSpaceFiberSeq_exact (A : Type u) (a : A) :
     IsExactAt (pathSpaceFiberSeq A a) :=
   canonicalFiberSeq_exact (P := fun x => LiftEq a x) (b := a) (x₀ := liftEqRefl a)

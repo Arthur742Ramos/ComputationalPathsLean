@@ -43,6 +43,7 @@ noncomputable def fill : ContextShape A → A → A
   | hole => fun a => a
   | layer f inner => fun a => f (fill inner a)
 
+/-- The context `A → A` that a shape describes. -/
 noncomputable def toContext (S : ContextShape A) : Context A A := ⟨fill S⟩
 
 /-- Action of a context shape on paths. -/

@@ -71,6 +71,8 @@ theorem fundamentalArrow_totalSymm (p : TotalPath S) :
 
 /-! ## A compact quotient-bridge certificate -/
 
+/-- The trace and the geometric path give the same arrow, and the arrows respect identities,
+inverses and composition. -/
 structure TopologicalCompPathFundamentalGroupoidCertificate where
   trace_geometric_coherence :
     ∀ p : TotalPath S, traceArrow S p = fundamentalArrow S p
@@ -96,6 +98,7 @@ theorem topologicalCompPathFundamentalGroupoidCertificate :
   reversal_descends := fundamentalArrow_totalSymm S
 
 /-! A direct computational loop remains available at the quotient interface. -/
+/-- Two reflexive computational paths at the length of the trace, composed. -/
 noncomputable def fundamentalArrowLoopCertificate (p : TotalPath S) :
     ComputationalPaths.Path
       (GeometricTrace.traceLength p.trace)

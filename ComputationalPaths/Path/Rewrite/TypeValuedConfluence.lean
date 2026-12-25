@@ -45,15 +45,18 @@ namespace RwT
 
 variable {a b : A}
 
+/-- A single step as a sequence. -/
 noncomputable def single {p q : Path a b} (h : Step p q) : RwT p q :=
   RwT.tail (RwT.refl p) h
 
+/-- Concatenate two sequences of steps. -/
 noncomputable def append {p q r : Path a b}
     (h₁ : RwT p q) (h₂ : RwT q r) : RwT p r := by
   match h₂ with
   | .refl _ => exact h₁
   | .tail h₂' step => exact RwT.tail (append h₁ h₂') step
 
+/-- Put one step in front of a sequence. -/
 noncomputable def cons {p q r : Path a b}
     (h : Step p q) (h₂ : RwT q r) : RwT p r :=
   RwT.append (RwT.single h) h₂
@@ -71,6 +74,7 @@ theorem toRw {p q : Path a b} (h : RwT p q) : Rw p q := by
 
 end RwT
 
+/-- A sequence of steps gives a rewrite equivalence. -/
 noncomputable def rweq_of_rwT {a b : A} {p q : Path a b}
     (h : RwT p q) : RwEq p q := by
   match h with
@@ -88,15 +92,18 @@ namespace ARTC
 
 variable {α : Type u} {R : α → α → Type v}
 
+/-- A single step as a sequence. -/
 noncomputable def single {a b : α} (h : R a b) : ARTC R a b :=
   ARTC.step h (ARTC.refl b)
 
+/-- Concatenate two sequences of steps. -/
 noncomputable def trans {a b c : α}
     (h₁ : ARTC R a b) (h₂ : ARTC R b c) : ARTC R a c := by
   match h₁ with
   | .refl _ => exact h₂
   | .step r rest => exact ARTC.step r (trans rest h₂)
 
+/-- Put one step at the end of a sequence. -/
 noncomputable def snoc {a b c : α}
     (h₁ : ARTC R a b) (h₂ : R b c) : ARTC R a c :=
   ARTC.trans h₁ (ARTC.single h₂)

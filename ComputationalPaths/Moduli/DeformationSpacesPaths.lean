@@ -82,18 +82,21 @@ noncomputable def ConstantFamilyStep.to_rweq {a b : X} {p q : Path a b}
   · exact rweq_of_step (Path.Step.trans_refl_right _)
   · exact rweq_of_step (Path.Step.trans_refl_left _)
 
+/-- The path `specializeFrom`, composed with the reflexive path, reduces to itself. -/
 noncomputable def specializeFrom_refl_right_rweq (n : Nat) :
     RwEq
       (Path.trans (D.specializeFrom n) (Path.refl D.specialFiber))
       (D.specializeFrom n) :=
   rweq_of_step (Path.Step.trans_refl_right (D.specializeFrom n))
 
+/-- The inverse of `specializeFrom`, composed with it, is trivial. -/
 noncomputable def specializeFrom_cancel_left (n : Nat) :
     RwEq
       (Path.trans (Path.symm (D.specializeFrom n)) (D.specializeFrom n))
       (Path.refl D.specialFiber) :=
   rweq_cmpA_inv_left (D.specializeFrom n)
 
+/-- The loop that specializes a fiber and comes back is trivial. -/
 noncomputable def specializeLoop_contract (n : Nat) :
     RwEq (D.specializeLoop n) (Path.refl (D.fiber (n + 1))) :=
   rweq_cmpA_inv_right (D.specializeFrom (n + 1))
@@ -109,12 +112,14 @@ namespace Section
 noncomputable def specializeAtZero (s : D.Section) : Path (s.value 0) D.specialFiber :=
   Path.trans (s.lift 0) D.specialize
 
+/-- The path `specializeAtZero`, composed with the reflexive path, reduces to itself. -/
 noncomputable def specializeAtZero_refl_right_rweq (s : D.Section) :
     RwEq
       (Path.trans (specializeAtZero D s) (Path.refl D.specialFiber))
       (specializeAtZero D s) :=
   rweq_of_step (Path.Step.trans_refl_right (specializeAtZero D s))
 
+/-- The inverse of `specializeAtZero`, composed with it, is trivial. -/
 noncomputable def specializeAtZero_cancel_left (s : D.Section) :
     RwEq
       (Path.trans (Path.symm (specializeAtZero D s)) (specializeAtZero D s))

@@ -44,6 +44,7 @@ universe u
 
 /-! ## Lambda Terms (de Bruijn) -/
 
+/-- Lambda terms with de Bruijn indices. -/
 inductive LTerm : Type where
   | var : Nat → LTerm
   | app : LTerm → LTerm → LTerm
@@ -134,6 +135,7 @@ end BetaStar
 
 /-! ## Beta Conversion -/
 
+/-- Beta conversion: a chain of beta steps, each in either direction. -/
 inductive BetaConv : LTerm → LTerm → Prop where
   | refl : BetaConv t t
   | fwd : BetaStep t s → BetaConv s u → BetaConv t u

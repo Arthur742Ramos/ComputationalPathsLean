@@ -64,6 +64,8 @@ universe u v w
 
 /-! ## Homological rewrite steps -/
 
+/-- The rewrite steps that this file uses: units, inverses, associativity and the inverse of a
+composite. -/
 inductive HomStep {A : Type u} :
     {a b : A} → Path a b → Path a b → Type (u + 1) where
   | right_unit {a b : A} (p : Path a b) :
@@ -79,6 +81,7 @@ inductive HomStep {A : Type u} :
   | symm_distrib {a b c : A} (p : Path a b) (q : Path b c) :
       HomStep (Path.symm (Path.trans p q)) (Path.trans (Path.symm q) (Path.symm p))
 
+/-- A `HomStep` as a step of the full rewrite system. -/
 noncomputable def HomStep.toStep {A : Type u} {a b : A} {p q : Path a b}
     (s : HomStep p q) : Path.Step p q :=
   match s with
@@ -89,6 +92,7 @@ noncomputable def HomStep.toStep {A : Type u} {a b : A} {p q : Path a b}
   | .assoc p q r => Path.Step.trans_assoc p q r
   | .symm_distrib p q => Path.Step.symm_trans_congr p q
 
+/-- A `HomStep` gives an equivalence of paths. -/
 noncomputable def rweq_of_hom_step {A : Type u} {a b : A}
     {p q : Path a b} (s : HomStep p q) : RwEq p q :=
   rweq_of_step (HomStep.toStep s)
@@ -99,26 +103,32 @@ section CoreLemmas
 
 variable {A : Type u} {a b c : A}
 
+/-- The reflexive path is a right unit. -/
 noncomputable def hom_right_unit (p : Path a b) :
     RwEq (Path.trans p (Path.refl b)) p :=
   rweq_of_hom_step (HomStep.right_unit p)
 
+/-- The reflexive path is a left unit. -/
 noncomputable def hom_left_unit (p : Path a b) :
     RwEq (Path.trans (Path.refl a) p) p :=
   rweq_of_hom_step (HomStep.left_unit p)
 
+/-- A path composed with its inverse is trivial. -/
 noncomputable def hom_inverse_cancel (p : Path a b) :
     RwEq (Path.trans p (Path.symm p)) (Path.refl a) :=
   rweq_of_hom_step (HomStep.inverse_cancel p)
 
+/-- The inverse of a path composed with the path is trivial. -/
 noncomputable def hom_inverse_cancel_left (p : Path a b) :
     RwEq (Path.trans (Path.symm p) p) (Path.refl b) :=
   rweq_of_hom_step (HomStep.inverse_cancel_left p)
 
+/-- Composition of paths is associative. -/
 noncomputable def hom_assoc (p : Path a b) (q : Path b c) {d : A} (r : Path c d) :
     RwEq (Path.trans (Path.trans p q) r) (Path.trans p (Path.trans q r)) :=
   rweq_of_hom_step (HomStep.assoc p q r)
 
+/-- The inverse of a composite is the composite of the inverses, in the other order. -/
 noncomputable def hom_symm_distrib (p : Path a b) (q : Path b c) :
     RwEq (Path.symm (Path.trans p q)) (Path.trans (Path.symm q) (Path.symm p)) :=
   rweq_of_hom_step (HomStep.symm_distrib p q)
@@ -172,9 +182,11 @@ namespace AddData
 
 variable (R : AddData A)
 
+/-- Zero is a left unit. -/
 noncomputable def zeroAdd (x : A) : Path (R.add R.zero x) x :=
   Path.trans (R.addComm R.zero x) (R.addZero x)
 
+/-- The negative is a left inverse. -/
 noncomputable def negAdd (x : A) : Path (R.add (R.neg x) x) R.zero :=
   Path.trans (R.addComm (R.neg x) x) (R.addNeg x)
 
@@ -182,14 +194,17 @@ noncomputable def negAdd (x : A) : Path (R.add (R.neg x) x) R.zero :=
 noncomputable def negZero : Path (R.neg R.zero) R.zero :=
   Path.trans (Path.symm (R.zeroAdd (R.neg R.zero))) (R.addNeg R.zero)
 
+/-- The path `addAssoc`, composed with the reflexive path, reduces to itself. -/
 noncomputable def addAssoc_rweq (x y z : A) :
     RwEq (Path.trans (R.addAssoc x y z) (Path.refl _)) (R.addAssoc x y z) :=
   hom_right_unit _
 
+/-- The path `addZero`, composed with the reflexive path, reduces to itself. -/
 noncomputable def addZero_rweq (x : A) :
     RwEq (Path.trans (R.addZero x) (Path.refl _)) (R.addZero x) :=
   hom_right_unit _
 
+/-- The path `addNeg`, composed with its inverse, is trivial. -/
 noncomputable def addNeg_roundtrip (x : A) :
     RwEq (Path.trans (R.addNeg x) (Path.symm (R.addNeg x))) (Path.refl _) :=
   hom_inverse_cancel _
@@ -239,6 +254,7 @@ namespace ChainComplexData
 
 variable {A : Nat → Type u} [∀ n, AddCommGroup (A n)] (C : ChainComplexData A)
 
+/-- The square of the differential is zero. -/
 noncomputable def ddZeroAt (n : Nat) (x : A (n + 2)) : Path (C.diff n (C.diff (n + 1) x)) 0 :=
   C.ddZero n x
 
@@ -249,6 +265,7 @@ noncomputable def shift (k : Nat) : ChainComplexData (fun n => A (k + n)) where
   diff := fun n => C.diff (k + n)
   ddZero := fun n x => C.ddZero (k + n) x
 
+/-- The path `ddZero`, composed with the reflexive path, reduces to itself. -/
 noncomputable def ddZero_rweq (n : Nat) (x : A (n + 2)) :
     RwEq (Path.trans (C.ddZero n x) (Path.refl _)) (C.ddZero n x) :=
   hom_right_unit _
@@ -389,10 +406,12 @@ theorem homologyMap_class (φ : ChainMapData C D) (n : Nat) {x : A n} (hx : x �
     φ.homologyMap n (C.homologyClass n x hx) =
       D.homologyClass n (φ.f n x) (φ.map_cycles n hx) := rfl
 
+/-- The naturality path, composed with the reflexive path, reduces to itself. -/
 noncomputable def naturality_rweq (φ : ChainMapData C D) (n : Nat) (x : A (n + 1)) :
     RwEq (Path.trans (φ.naturality n x) (Path.refl _)) (φ.naturality n x) :=
   hom_right_unit _
 
+/-- The identity chain map. -/
 noncomputable def idMap (C : ChainComplexData A) : ChainMapData C C where
   f := fun n => AddMonoidHom.id (A n)
   naturality := fun _ _ => Path.refl _
@@ -403,6 +422,7 @@ variable {A B E F : Nat → Type u} [∀ n, AddCommGroup (A n)] [∀ n, AddCommG
   [∀ n, AddCommGroup (E n)] [∀ n, AddCommGroup (F n)]
   {C : ChainComplexData A} {D : ChainComplexData B} {G : ChainComplexData E}
 
+/-- The composite of two chain maps. -/
 noncomputable def comp (φ : ChainMapData C D) (ψ : ChainMapData D G) : ChainMapData C G where
   f := fun n => (ψ.f n).comp (φ.f n)
   naturality := fun n x =>
@@ -410,14 +430,17 @@ noncomputable def comp (φ : ChainMapData C D) (ψ : ChainMapData D G) : ChainMa
       (Path.congrArg (ψ.f n) (φ.naturality n x))
       (ψ.naturality n (φ.f (n + 1) x))
 
+/-- The identity chain map is a left unit. -/
 noncomputable def idCompPath (φ : ChainMapData C D) (n : Nat) (x : A n) :
     Path ((comp (idMap C) φ).f n x) (φ.f n x) :=
   Path.refl _
 
+/-- The identity chain map is a right unit. -/
 noncomputable def compIdPath (φ : ChainMapData C D) (n : Nat) (x : A n) :
     Path ((comp φ (idMap D)).f n x) (φ.f n x) :=
   Path.refl _
 
+/-- Composition of chain maps is associative. -/
 noncomputable def compAssocPath (φ : ChainMapData C D) (ψ : ChainMapData D G)
     {H : ChainComplexData F} (χ : ChainMapData G H) (n : Nat) (x : A n) :
     Path ((comp (comp φ ψ) χ).f n x) ((comp φ (comp ψ χ)).f n x) :=
@@ -502,6 +525,7 @@ namespace SESData
 variable {A : Type u} {B : Type v} {C : Type w} [AddCommGroup A] [AddCommGroup B]
   [AddCommGroup C] (S : SESData A B C)
 
+/-- The composite of the two maps of the sequence is zero. -/
 noncomputable def gfZero (x : A) : Path (S.g (S.f x)) 0 := S.exact x
 
 theorem f_injective : Function.Injective S.f :=
@@ -515,6 +539,7 @@ theorem g_eq_zero_iff (y : B) : S.g y = 0 ↔ ∃ x, S.f x = y :=
   ⟨fun h => ⟨_, (S.exactConv y (Path.stepChain h)).2.toEq⟩, fun ⟨x, hx⟩ => by
     rw [← hx, (S.exact x).toEq]⟩
 
+/-- The chosen preimage of `f x` is sent to `f x`. -/
 noncomputable def exactRoundtrip (x : A) :
     Path (S.f (S.exactConv (S.f x) (S.exact x)).1) (S.f x) :=
   (S.exactConv (S.f x) (S.exact x)).2
@@ -523,6 +548,7 @@ noncomputable def exactRoundtrip (x : A) :
 theorem exactConv_f (x : A) : (S.exactConv (S.f x) (S.exact x)).1 = x :=
   S.f_injective (S.exactRoundtrip x).toEq
 
+/-- The path `exact`, composed with the reflexive path, reduces to itself. -/
 noncomputable def exact_rweq (x : A) :
     RwEq (Path.trans (S.exact x) (Path.refl _)) (S.exact x) :=
   hom_right_unit _
@@ -568,14 +594,17 @@ namespace SnakeData
 variable {A B C A' B' C' : Type u} [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
   [AddCommGroup A'] [AddCommGroup B'] [AddCommGroup C'] (S : SnakeData A B C A' B' C')
 
+/-- The outer rectangle of the diagram commutes. -/
 noncomputable def outerRect (x : A) :
     Path (S.γ (S.topSES.g (S.topSES.f x))) (S.botSES.g (S.botSES.f (S.α x))) :=
   Path.trans (S.rightSq (S.topSES.f x)) (Path.congrArg S.botSES.g (S.leftSq x))
 
+/-- The top way round the outer rectangle is the image of zero. -/
 noncomputable def outerRectZeroTop (x : A) :
     Path (S.γ (S.topSES.g (S.topSES.f x))) (S.γ 0) :=
   Path.congrArg S.γ (S.topSES.exact x)
 
+/-- The bottom way round the outer rectangle is zero. -/
 noncomputable def outerRectZeroBot (x : A) :
     Path (S.botSES.g (S.botSES.f (S.α x))) 0 :=
   S.botSES.exact (S.α x)
@@ -669,10 +698,12 @@ theorem snake_exact_coker (a : A') :
       show S.γ (S.topSES.g b) = 0
       rw [(S.rightSq b).toEq, hb, (S.botSES.exact a).toEq]⟩, S.snakeConnect_eq _ rfl hb.symm⟩
 
+/-- The path `outerRect`, composed with the reflexive path, reduces to itself. -/
 noncomputable def outerRect_rweq (x : A) :
     RwEq (Path.trans (S.outerRect x) (Path.refl _)) (S.outerRect x) :=
   hom_right_unit _
 
+/-- The path `snakeLiftPath`, composed with its inverse, is trivial. -/
 noncomputable def snake_roundtrip (x : C) (hx : Path (S.γ x) 0)
     (lift : B) (hlift : Path (S.topSES.g lift) x) :
     RwEq
@@ -732,14 +763,17 @@ variable {A B C A' B' C' : Type u} [AddCommGroup A] [AddCommGroup B]
     [AddCommGroup C] [AddCommGroup A'] [AddCommGroup B'] [AddCommGroup C']
     (F : FiveLemmaSquare A B C A' B' C')
 
+/-- The outer rectangle of the two squares commutes. -/
 noncomputable def outerRect (x : A) :
     Path (F.v3 (F.tg (F.tf x))) (F.bg (F.bf (F.v1 x))) :=
   Path.trans (F.sq2 (F.tf x)) (Path.congrArg F.bg (F.sq1 x))
 
+/-- The top way round the outer rectangle is the image of zero. -/
 noncomputable def outerRectZeroTop (x : A) :
     Path (F.v3 (F.tg (F.tf x))) (F.v3 0) :=
   Path.congrArg F.v3 (F.topExact x)
 
+/-- The bottom way round the outer rectangle is zero. -/
 noncomputable def outerRectZeroBot (x : A) :
     Path (F.bg (F.bf (F.v1 x))) 0 :=
   F.botExact (F.v1 x)
@@ -767,10 +801,12 @@ theorem fiveSurject (h1 : Function.Surjective F.v1) (h3 : Function.Surjective F.
   obtain ⟨a, ha⟩ := h1 a'
   exact ⟨b + F.tf a, by rw [map_add, (F.sq1 a).toEq, ha, ha', add_sub_cancel]⟩
 
+/-- The path `outerRect`, composed with the reflexive path, reduces to itself. -/
 noncomputable def outerRect_rweq (x : A) :
     RwEq (Path.trans (F.outerRect x) (Path.refl _)) (F.outerRect x) :=
   hom_right_unit _
 
+/-- The path `outerRectZeroTop`, composed with the reflexive path, reduces to itself. -/
 noncomputable def five_coherence (x : A) :
     RwEq
       (Path.trans (F.outerRectZeroTop x) (Path.refl _))
@@ -806,9 +842,11 @@ section
 variable {M : Type u} [AddCommGroup M] {A : Nat → Type u} [∀ n, AddCommGroup (A n)]
   (P : ProjResData M A)
 
+/-- The augmentation is zero on boundaries. -/
 noncomputable def augmentedDdZero (x : A 1) : Path (P.augment (P.chain.diff 0 x)) 0 :=
   P.augDZero x
 
+/-- The path `augDZero`, composed with the reflexive path, reduces to itself. -/
 noncomputable def augDZero_rweq (x : A 1) :
     RwEq (Path.trans (P.augDZero x) (Path.refl _)) (P.augDZero x) :=
   hom_right_unit _
@@ -1319,6 +1357,7 @@ noncomputable def leftDerivedZero (h : L.func.RightExact) (x : L.func.obj (A 0))
       (L.func.map L.res.augment x) :=
   Path.refl _
 
+/-- The path `leftDerivedZero`, composed with the reflexive path, reduces to itself. -/
 noncomputable def ld0_rweq (h : L.func.RightExact) (x : L.func.obj (A 0)) :
     RwEq (Path.trans (L.leftDerivedZero h x) (Path.refl _)) (L.leftDerivedZero h x) :=
   hom_right_unit _
@@ -1380,6 +1419,7 @@ noncomputable def d0 (h : R.func.LeftExact) : R.func.obj M ≃+ R.derived 0 :=
 noncomputable def rightDerivedZero (h : R.func.LeftExact) (x : R.func.obj M) :
     Path (R.d0 h x) (R.ofFunc x) := Path.refl _
 
+/-- The path `rightDerivedZero`, composed with the reflexive path, reduces to itself. -/
 noncomputable def rd0_rweq (h : R.func.LeftExact) (x : R.func.obj M) :
     RwEq (Path.trans (R.rightDerivedZero h x) (Path.refl _)) (R.rightDerivedZero h x) :=
   hom_right_unit _
@@ -1430,11 +1470,13 @@ noncomputable def comparison (F : AddFunctor.{u}) (n : Nat)
           (x : _ ⧸ _) := _root_.congrArg QuotientAddGroup.mk (Subtype.ext (F.map_id x.1))
       rw [← h1, h, h2])
 
+/-- The path `comparison`, composed with the reflexive path, reduces to itself. -/
 noncomputable def comparison_rweq (F : AddFunctor.{u}) (n : Nat)
     (z : (F.onComplex C.res1.chain).Homology n) :
     RwEq (Path.trans (C.comparison F n z) (Path.refl _)) (C.comparison F n z) :=
   hom_right_unit _
 
+/-- The path `comparison`, composed with its inverse, is trivial. -/
 noncomputable def comparison_roundtrip (F : AddFunctor.{u}) (n : Nat)
     (z : (F.onComplex C.res1.chain).Homology n) :
     RwEq (Path.trans (C.comparison F n z) (Path.symm (C.comparison F n z))) (Path.refl _) :=
@@ -1511,6 +1553,7 @@ noncomputable def ext0 : E.src ≃+ E.ext 0 :=
 /-- The equivalence in degree 0 is composition with the augmentation. -/
 noncomputable def extZero (f : E.src) : Path (E.ext0 f) (E.ofHom f) := Path.refl _
 
+/-- The path `extZero`, composed with the reflexive path, reduces to itself. -/
 noncomputable def ext0_rweq (f : E.src) :
     RwEq (Path.trans (E.extZero f) (Path.refl _)) (E.extZero f) :=
   hom_right_unit _
@@ -1618,6 +1661,7 @@ noncomputable def torZero (x : A 0) (b : B) :
       (TensorProduct.tmul ℤ x b) trivial)) (TensorProduct.tmul ℤ (T.res.augment x) b) :=
   Path.refl _
 
+/-- The path `torZero`, composed with the reflexive path, reduces to itself. -/
 noncomputable def tor0_rweq (x : A 0) (b : B) :
     RwEq (Path.trans (T.torZero x b) (Path.refl _)) (T.torZero x b) :=
   hom_right_unit _
@@ -1680,16 +1724,20 @@ namespace LESData
 variable {A B C : Nat → Type u} [∀ n, AddCommGroup (A n)] [∀ n, AddCommGroup (B n)]
     [∀ n, AddCommGroup (C n)] (L : LESData A B C)
 
+/-- The composite of `f` and `g` is zero. -/
 noncomputable def gfZero (n : Nat) (x : A n) : Path (L.gStar n (L.fStar n x)) 0 :=
   L.exactAtB n x
 
+/-- The composite of `g` and the connecting map is zero. -/
 noncomputable def deltaGZero (n : Nat) (x : B (n + 1)) :
     Path (L.delta n (L.gStar (n + 1) x)) 0 :=
   L.exactAtC n x
 
+/-- The composite of the connecting map and `f` is zero. -/
 noncomputable def fDeltaZero (n : Nat) (x : C (n + 1)) : Path (L.fStar n (L.delta n x)) 0 :=
   L.exactAtA n x
 
+/-- The three composites of the long exact sequence are zero. -/
 noncomputable def fullCycle (n : Nat) (a : A n) (b : B (n + 1)) (c : C (n + 1)) :
     (Path (L.gStar n (L.fStar n a)) 0) ×
     (Path (L.delta n (L.gStar (n + 1) b)) 0) ×
@@ -1704,14 +1752,17 @@ theorem delta_bijective (h : ∀ n (x : B n), x = 0) (n : Nat) :
     rw [h _ y, map_zero]
   · exact L.exactAtAConv n x (h _ _)
 
+/-- The path `exactAtB`, composed with the reflexive path, reduces to itself. -/
 noncomputable def les_gf_rweq (n : Nat) (x : A n) :
     RwEq (Path.trans (L.exactAtB n x) (Path.refl _)) (L.exactAtB n x) :=
   hom_right_unit _
 
+/-- The path `exactAtC`, composed with the reflexive path, reduces to itself. -/
 noncomputable def les_delta_rweq (n : Nat) (x : B (n + 1)) :
     RwEq (Path.trans (L.exactAtC n x) (Path.refl _)) (L.exactAtC n x) :=
   hom_right_unit _
 
+/-- The path `exactAtB`, composed with two loops at zero, can be bracketed either way. -/
 noncomputable def les_assoc (n : Nat) (x : A n) (p q : Path (0 : C n) 0) :
     RwEq
       (Path.trans (Path.trans (L.exactAtB n x) p) q)
@@ -1910,6 +1961,7 @@ noncomputable def resBDdZero (n : Nat) (x : P (n + 2) × R (n + 2)) :
       H.θ n (H.resC.chain.diff (n + 1) x.2) = 0
     rw [map_add, H.resA.chain.dd, H.θ_succ, zero_add, neg_add_cancel])
 
+/-- The square of the differential of the middle resolution is zero. -/
 noncomputable def horseshoeDdZero (n : Nat) (x : P (n + 2) × R (n + 2)) :
     Path (H.resBDiff n (H.resBDiff (n + 1) x)) 0 :=
   H.resBDdZero n x
@@ -1925,6 +1977,7 @@ noncomputable def augCompat (x : P 0) :
     show H.ses.f (H.resA.augment x) + H.σ 0 = _
     rw [map_zero, add_zero])
 
+/-- The path `resBDdZero`, composed with the reflexive path, reduces to itself. -/
 noncomputable def horseshoe_rweq (n : Nat) (x : P (n + 2) × R (n + 2)) :
     RwEq (Path.trans (H.resBDdZero n x) (Path.refl _)) (H.resBDdZero n x) :=
   hom_right_unit _
@@ -2063,14 +2116,17 @@ noncomputable def coneDdZero : ∀ (n : Nat) (x : ConeTerm A B (n + 2)),
         M.tgtChain.diff (n + 1) (M.coneMap.f (n + 2) x.1 + M.tgtChain.diff (n + 2) x.2) = 0
       rw [map_neg, M.coneMap.comm, map_add, M.tgtChain.dd, add_zero, neg_add_cancel]))
 
+/-- The square of the differential of the cone is zero. -/
 noncomputable def coneDdZeroAt (n : Nat) (x : ConeTerm A B (n + 2)) :
     Path (M.coneDiff n (M.coneDiff (n + 1) x)) 0 :=
   M.coneDdZero n x
 
+/-- The mapping cone, as a chain complex. -/
 noncomputable def toChainComplex : ChainComplexData (ConeTerm A B) where
   diff := M.coneDiff
   ddZero := M.coneDdZero
 
+/-- The path `coneDdZero`, composed with the reflexive path, reduces to itself. -/
 noncomputable def cone_rweq (n : Nat) (x : ConeTerm A B (n + 2)) :
     RwEq (Path.trans (M.coneDdZero n x) (Path.refl _)) (M.coneDdZero n x) :=
   hom_right_unit _
@@ -2203,14 +2259,17 @@ noncomputable def cylDdZero : ∀ (n : Nat) (x : CylTerm A B (n + 2)),
         M.cylMap.f (n + 1) (-M.srcChain.diff (n + 1) x.1) = 0
       rw [map_sub, M.tgtChain.dd, map_neg, M.cylMap.comm]; abel)))
 
+/-- The square of the differential of the cylinder is zero. -/
 noncomputable def cylinderDdZero (n : Nat) (x : CylTerm A B (n + 2)) :
     Path (M.cylDiff n (M.cylDiff (n + 1) x)) 0 :=
   M.cylDdZero n x
 
+/-- The mapping cylinder, as a chain complex. -/
 noncomputable def toChainComplex : ChainComplexData (CylTerm A B) where
   diff := M.cylDiff
   ddZero := M.cylDdZero
 
+/-- The path `cylDdZero`, composed with the reflexive path, reduces to itself. -/
 noncomputable def cyl_rweq (n : Nat) (x : CylTerm A B (n + 2)) :
     RwEq (Path.trans (M.cylDdZero n x) (Path.refl _)) (M.cylDdZero n x) :=
   hom_right_unit _
@@ -2328,6 +2387,7 @@ noncomputable def functorialPath (D : HomologyObjData B) (f : ChainMapData H.cha
       (D.chain.homologyClass n (f.f n x) (f.map_cycles n hx)) :=
   Path.refl _
 
+/-- The path `bdyCycle`, composed with the reflexive path, reduces to itself. -/
 noncomputable def bdy_rweq (n : Nat) (x : A (n + 1)) :
     RwEq (Path.trans (H.bdyCycle n x) (Path.refl _)) (H.bdyCycle n x) :=
   hom_right_unit _
@@ -2464,10 +2524,12 @@ noncomputable def complex : ModuleComplex R := ModuleComplex.koszul K.elems
 noncomputable def diff (n : Nat) : K.complex.term (n + 1) →ₗ[R] K.complex.term n :=
   K.complex.diff n
 
+/-- The square of the Koszul differential is zero. -/
 noncomputable def ddZero (n : Nat) (x : K.complex.term (n + 2)) :
     Path (K.diff n (K.diff (n + 1) x)) 0 :=
   Path.stepChain (K.complex.dd n x)
 
+/-- The square of the Koszul differential is zero. -/
 noncomputable def koszulDdZero (n : Nat) (x : K.complex.term (n + 2)) :
     Path (K.diff n (K.diff (n + 1) x)) 0 :=
   K.ddZero n x
@@ -2480,6 +2542,7 @@ theorem regularAcyclic (h : ModuleComplex.IsRegular K.elems) : K.complex.Acyclic
   | nil => exact fun _ _ _ => ⟨PUnit.unit, rfl⟩
   | cons x xs ih => exact ModuleComplex.coneOf_acyclic (ih h.1) h.2
 
+/-- The path `ddZero`, composed with the reflexive path, reduces to itself. -/
 noncomputable def koszul_rweq (n : Nat) (x : K.complex.term (n + 2)) :
     RwEq (Path.trans (K.ddZero n x) (Path.refl _)) (K.ddZero n x) :=
   hom_right_unit _
@@ -2522,18 +2585,22 @@ namespace DoubleComplexData
 
 variable {A : Nat → Nat → Type u} [∀ p q, AddCommGroup (A p q)] (D : DoubleComplexData A)
 
+/-- The square of the horizontal differential is zero. -/
 noncomputable def dhSquaredZero (p q : Nat) (x : A (p + 2) q) :
     Path (D.dh p q (D.dh (p + 1) q x)) 0 :=
   D.dhdhZero p q x
 
+/-- The square of the vertical differential is zero. -/
 noncomputable def dvSquaredZero (p q : Nat) (x : A p (q + 2)) :
     Path (D.dv p q (D.dv p (q + 1) x)) 0 :=
   D.dvdvZero p q x
 
+/-- The path `dhdhZero`, composed with the reflexive path, reduces to itself. -/
 noncomputable def dh_rweq (p q : Nat) (x : A (p + 2) q) :
     RwEq (Path.trans (D.dhdhZero p q x) (Path.refl _)) (D.dhdhZero p q x) :=
   hom_right_unit _
 
+/-- The path `dvdvZero`, composed with the reflexive path, reduces to itself. -/
 noncomputable def dv_rweq (p q : Nat) (x : A p (q + 2)) :
     RwEq (Path.trans (D.dvdvZero p q x) (Path.refl _)) (D.dvdvZero p q x) :=
   hom_right_unit _
@@ -2578,14 +2645,17 @@ noncomputable def ddZero (n : Nat) (x : TotalTerm A (n + 2)) :
     rw [map_add, map_add, (T.dbl.dhdhZero p q _).toEq, (T.dbl.dvdvZero p q _).toEq,
       (T.dbl.antiComm p q _).toEq, zero_add, add_zero, neg_add_cancel])
 
+/-- The square of the total differential is zero. -/
 noncomputable def totalDdZero (n : Nat) (x : TotalTerm A (n + 2)) :
     Path (T.diff n (T.diff (n + 1) x)) 0 :=
   T.ddZero n x
 
+/-- The total complex, as a chain complex. -/
 noncomputable def toChainComplex : ChainComplexData (TotalTerm A) where
   diff := T.diff
   ddZero := T.ddZero
 
+/-- The path `ddZero`, composed with the reflexive path, reduces to itself. -/
 noncomputable def total_rweq (n : Nat) (x : TotalTerm A (n + 2)) :
     RwEq (Path.trans (T.ddZero n x) (Path.refl _)) (T.ddZero n x) :=
   hom_right_unit _
@@ -2620,6 +2690,7 @@ namespace SpectralSeqPage
 variable {E : Nat → Nat → Nat → Type u} [∀ r p q, AddCommGroup (E r p q)]
   (SS : SpectralSeqPage E)
 
+/-- The square of the differential of a page is zero. -/
 noncomputable def pageDdZero (r : Nat) {p q p' q' p'' q'' : Nat} (h : p = p' + r)
     (k : q' + 1 = q + r) (h' : p' = p'' + r) (k' : q'' + 1 = q' + r) (x : E r p q) :
     Path (SS.pageDiff r h' k' (SS.pageDiff r h k x)) 0 :=
@@ -2640,6 +2711,7 @@ noncomputable def pageStabilize (r p q : Nat) (hp : p < r) (hq : q + 1 < r) :
       · obtain ⟨x, hx, h⟩ := SS.next_surjective r p q z
         exact ⟨x, h⟩)
 
+/-- The path `ddZero` of a page, composed with the reflexive path, reduces to itself. -/
 noncomputable def page_rweq (r : Nat) {p q p' q' p'' q'' : Nat} (h : p = p' + r)
     (k : q' + 1 = q + r) (h' : p' = p'' + r) (k' : q'' + 1 = q' + r) (x : E r p q) :
     RwEq (Path.trans (SS.ddZero r h k h' k' x) (Path.refl _)) (SS.ddZero r h k h' k' x) :=
@@ -2678,11 +2750,13 @@ namespace ExactTriData
 variable {A B C : Type u} [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
   (T : ExactTriData A B C)
 
+/-- The rotation of an exact triangle. -/
 noncomputable def rotate : ExactTriData B C A where
   f := T.g; g := T.h; h := T.f
   gfZero := T.hgZero; hgZero := T.fhZero; fhZero := T.gfZero
   exactB := T.exactC; exactC := T.exactA; exactA := T.exactB
 
+/-- The rotation of an exact triangle, done twice. -/
 noncomputable def rotate2 : ExactTriData C A B := T.rotate.rotate
 
 theorem rotate3_f : T.rotate2.rotate.f = T.f := rfl
@@ -2704,17 +2778,21 @@ theorem f_bijective_iff : Function.Bijective T.f ↔ ∀ c : C, c = 0 := by
     obtain ⟨c, rfl⟩ := T.exactA a ha
     rw [h c, map_zero]
 
+/-- The composite of the first two maps of the rotated triangle is zero. -/
 noncomputable def rotateGfZero (b : B) : Path (T.rotate.g (T.rotate.f b)) 0 :=
   T.rotate.gfZero b
 
+/-- The path `gfZero`, composed with the reflexive path, reduces to itself. -/
 noncomputable def gfZero_rweq (a : A) :
     RwEq (Path.trans (T.gfZero a) (Path.refl _)) (T.gfZero a) :=
   hom_right_unit _
 
+/-- The path `hgZero`, composed with the reflexive path, reduces to itself. -/
 noncomputable def hgZero_rweq (b : B) :
     RwEq (Path.trans (T.hgZero b) (Path.refl _)) (T.hgZero b) :=
   hom_right_unit _
 
+/-- The path `fhZero`, composed with the reflexive path, reduces to itself. -/
 noncomputable def fhZero_rweq (c : C) :
     RwEq (Path.trans (T.fhZero c) (Path.refl _)) (T.fhZero c) :=
   hom_right_unit _
@@ -2739,15 +2817,18 @@ variable {E : Nat → Nat → Nat → Type u} [∀ r p q, AddCommGroup (E r p q)
 /-- The given groups. -/
 abbrev e2 (_ : GrothendieckSS E E2) : Nat → Nat → Type u := E2
 
+/-- One round trip of the identification of the second page is the identity. -/
 noncomputable def e2Ident (p q : Nat) (x : E 2 p q) :
     Path ((G.e2Id p q).symm (G.e2Id p q x)) x :=
   Path.stepChain ((G.e2Id p q).symm_apply_apply x)
 
+/-- The square of the differential of a page is zero. -/
 noncomputable def ssDdZero (r : Nat) {p q p' q' p'' q'' : Nat} (h : p = p' + r)
     (k : q' + 1 = q + r) (h' : p' = p'' + r) (k' : q'' + 1 = q' + r) (x : E r p q) :
     Path (G.ssData.pageDiff r h' k' (G.ssData.pageDiff r h k x)) 0 :=
   G.ssData.ddZero r h k h' k' x
 
+/-- The path `e2Ident`, composed with the reflexive path, reduces to itself. -/
 noncomputable def e2_rweq (p q : Nat) (x : E 2 p q) :
     RwEq (Path.trans (G.e2Ident p q x) (Path.refl _)) (G.e2Ident p q x) :=
   hom_right_unit _

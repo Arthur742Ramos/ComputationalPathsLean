@@ -18,8 +18,10 @@ namespace ComputationalPaths.Path.GeometricTopology.FiniteCircleTorusPresentatio
 open scoped ContinuousMap Topology
 open ComputationalPaths.Path.GeometricTopology.ScopedGeometricRewrite
 
+/-- Bundled paths of the torus, with traces in two generators. -/
 abbrev TorusGlobalRaw := ScopedRawPath (S := torusStepSystem)
 
+/-- The loop at the base point found by subtracting the start of the path. -/
 noncomputable def normalizedTorusLoop (p : TorusGlobalRaw) :
     ConcreteTorusWinding.Loop :=
   { toContinuousMap :=
@@ -43,9 +45,11 @@ theorem continuous_normalizedTorusLoop :
     (ContinuousMap.continuous_const'.comp
       (TotalOpenGeometricCompPath.continuous_src torusStepSystem))
 
+/-- Subtract `x` on the torus. -/
 noncomputable def torusShift (x : TorusCarrier) : C(TorusCarrier, TorusCarrier) :=
   ⟨fun y => y - x, continuous_id.sub continuous_const⟩
 
+/-- Move a loop at `x` to a loop at the base point by subtracting `x`. -/
 noncomputable def shiftTorusLoop (x : TorusCarrier)
     (γ : _root_.Path x x) : ConcreteTorusWinding.Loop :=
   (γ.map (torusShift x).continuous).cast (sub_self x).symm (sub_self x).symm
@@ -64,6 +68,7 @@ theorem normalizedTorusLoop_eq_shift (p : TorusGlobalRaw) :
     TotalOpenGeometricCompPath.geometricMap,
     TotalOpenGeometricCompPath.geometricPath, _root_.Path.cast] <;> rfl
 
+/-- The winding numbers of a bundled path. -/
 noncomputable def torusGlobalRawWinding (p : TorusGlobalRaw) : ℤ × ℤ :=
   ConcreteTorusWinding.winding (normalizedTorusLoop p)
 
@@ -91,6 +96,7 @@ theorem torusGlobalRawWinding_eq_of_scopedEquivalent
   simpa only [torusGlobalRawWinding, normalizedTorusLoop_eq_shift,
     TotalOpenGeometricCompPath.geometricPath, hpcast, hqcast] using hshift
 
+/-- The winding numbers of a class of bundled paths. -/
 noncomputable def torusGlobalWinding : ScopedClass torusFinitePresentation → ℤ × ℤ :=
   Quotient.lift torusGlobalRawWinding
     (fun _ _ h => torusGlobalRawWinding_eq_of_scopedEquivalent h)
@@ -99,11 +105,13 @@ theorem continuous_torusGlobalWinding : Continuous torusGlobalWinding := by
   apply Continuous.quotient_lift
   exact continuous_torusGlobalRawWinding
 
+/-- The classes of bundled paths that start and end at the base point. -/
 abbrev TorusGlobalBasedFiber :=
   {c : ScopedClass torusFinitePresentation //
     scopedSrc torusFinitePresentation c = torusBase ∧
     scopedTgt torusFinitePresentation c = torusBase}
 
+/-- The winding numbers of a class that starts and ends at the base point. -/
 noncomputable def torusGlobalBasedWinding : TorusGlobalBasedFiber → ℤ × ℤ :=
   fun c => torusGlobalWinding c.1
 
@@ -153,6 +161,7 @@ theorem torusGlobalBasedWinding_injective :
   exact (ConcreteTorusWinding.standardLoop_homotopic p.geometric).symm.trans
     (by rw [hw]; exact ConcreteTorusWinding.standardLoop_homotopic q.geometric)
 
+/-- The class of the standard loop with given winding numbers. -/
 noncomputable def torusGlobalBasedCanonical (z : ℤ × ℤ) :
     TorusGlobalBasedFiber :=
   ⟨scopedQuotientMk torusFinitePresentation
@@ -175,6 +184,7 @@ theorem torusGlobalBasedWinding_canonical (z : ℤ × ℤ) :
       TotalOpenGeometricCompPath.geometricPath, finiteTorusChosenTrace]
   simp [torusGlobalRawWinding, hn, ConcreteTorusWinding.winding_standardLoop]
 
+/-- The classes that start and end at the base point are homeomorphic to `ℤ × ℤ`. -/
 noncomputable def torusGlobalBasedWindingHomeomorph :
     TorusGlobalBasedFiber ≃ₜ (ℤ × ℤ) where
   toFun := torusGlobalBasedWinding
@@ -187,6 +197,8 @@ noncomputable def torusGlobalBasedWindingHomeomorph :
   continuous_toFun := continuous_torusGlobalBasedWinding
   continuous_invFun := continuous_of_discreteTopology
 
+/-- The classes that start and end at the base point are homeomorphic to the loop quotient of the
+torus. -/
 noncomputable def torusGlobalBasedGeometricHomeomorph :
     TorusGlobalBasedFiber ≃ₜ ConcreteTorusWinding.LoopQuot :=
   torusGlobalBasedWindingHomeomorph.trans

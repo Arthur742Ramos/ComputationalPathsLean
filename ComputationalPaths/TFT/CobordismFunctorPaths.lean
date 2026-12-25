@@ -156,6 +156,7 @@ noncomputable def mapId_step (X : C.Obj) :
       (F.map_id X) :=
   Path.Step.trans_refl_right (F.map_id X)
 
+/-- The path `map_id`, composed with the reflexive path, reduces to itself. -/
 noncomputable def mapId_rweq (X : C.Obj) :
     RwEq
       (Path.trans (F.map_id X) (Path.refl (D.id (F.objMap X))))
@@ -214,6 +215,7 @@ noncomputable def mapComp_assoc_rweq {W X Y Z : C.Obj}
     RwEq (F.mapCompChainLeft f g h) (F.mapCompChainRight f g h) :=
   rweq_of_step (F.mapComp_assoc_step f g h)
 
+/-- The inverse of `mapCompChainRight`, composed with it, is trivial. -/
 noncomputable def mapComp_cancel_rweq {W X Y Z : C.Obj}
     (f : C.Hom W X) (g : C.Hom X Y) (h : C.Hom Y Z) :
     RwEq

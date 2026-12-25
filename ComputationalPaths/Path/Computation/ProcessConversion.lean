@@ -37,7 +37,7 @@ namespace ComputationalPaths
 
 universe u
 
--- Actions and Processes
+/-- Actions: sending, receiving and the silent action. -/
 inductive PAction : Type where
   | send : Nat → PAction
   | recv : Nat → PAction
@@ -45,6 +45,7 @@ inductive PAction : Type where
   | coname : Nat → PAction    -- complementary action
   deriving Repr, BEq
 
+/-- Process expressions, with formal constructors for equivalence classes, formulas and laws. -/
 inductive Proc : Type where
   | nil : Proc
   | prefix : PAction → Proc → Proc
@@ -247,25 +248,29 @@ inductive ProcStep : Proc → Proc → Type where
                                (Proc.pi_new m (Proc.pi_new n p))
   | pi_scope_nil : ProcStep (Proc.pi_new n Proc.nil) Proc.nil
 
--- Paths
+/-- Lists of steps between processes. -/
 inductive ProcPath : Proc → Proc → Type where
   | nil : (a : Proc) → ProcPath a a
   | cons : ProcStep a b → ProcPath b c → ProcPath a c
 
 namespace ProcPath
 
+/-- Composition of process paths. -/
 noncomputable def trans : ProcPath a b → ProcPath b c → ProcPath a c
   | nil _, q => q
   | cons s p, q => cons s (trans p q)
 
+/-- The inverse of a process path. -/
 noncomputable def symm : ProcPath a b → ProcPath b a
   | nil _ => nil _
   | cons s p => trans (symm p) (cons (ProcStep.symm s) (nil _))
 
+/-- A process path inside a context. -/
 noncomputable def congrArg (C : ProcCtx) : ProcPath a b → ProcPath (C.fill a) (C.fill b)
   | nil _ => nil _
   | cons s p => cons (ProcStep.congrArg C s) (congrArg C p)
 
+/-- A step as a path of length one. -/
 noncomputable def single (s : ProcStep a b) : ProcPath a b := cons s (nil _)
 
 end ProcPath

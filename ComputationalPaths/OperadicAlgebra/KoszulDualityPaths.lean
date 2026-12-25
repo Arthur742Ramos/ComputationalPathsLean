@@ -81,10 +81,12 @@ namespace BarCobarDualityPathData
 variable {A : Type u} {C : Type v}
 variable (D : BarCobarDualityPathData A C)
 
+/-- The path `unitPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def unit_rweq (a : A) :
     RwEq (Path.trans (D.unitPath a) (Path.refl a)) (D.unitPath a) :=
   rweq_of_koszul_step (D.unitStep a)
 
+/-- The reflexive path, composed with `counitPath`, reduces to `counitPath`. -/
 noncomputable def counit_rweq (c : C) :
     RwEq
       (Path.trans (Path.refl (D.bar (D.cobar c))) (D.counitPath c))
@@ -95,6 +97,7 @@ noncomputable def counit_rweq (c : C) :
 noncomputable def algebraRoundTrip (a : A) : Path (D.cobar (D.bar a)) (D.cobar (D.bar a)) :=
   Path.trans (D.unitPath a) (Path.symm (D.unitPath a))
 
+/-- The loop from the unit and its inverse is trivial. -/
 noncomputable def algebra_roundtrip_rweq (a : A) :
     RwEq (D.algebraRoundTrip a) (Path.refl (D.cobar (D.bar a))) := by
   unfold algebraRoundTrip
@@ -137,6 +140,7 @@ namespace KoszulOperadicAlgebraPathData
 variable {O : Path.Algebra.OperadTheory.CleanOperad}
 variable (K : KoszulOperadicAlgebraPathData O)
 
+/-- The path `barActionPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def bar_action_rweq
     {n : Nat} (θ : O.ops n) (xs : Fin n → K.carrier) :
     RwEq
