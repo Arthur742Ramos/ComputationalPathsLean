@@ -83,6 +83,9 @@ theorem arrow_assoc (f : X.Arrow v w) (g : X.Arrow w x) (h : X.Arrow x y) :
 theorem arrow_refl_trans (f : X.Arrow v w) : (arr (.refl v)).trans f = f := by
   induction f using Quotient.ind; exact arr_law (.refl_trans _)
 
+theorem arrow_trans_refl (f : X.Arrow v w) : f.trans (arr (.refl w)) = f := by
+  induction f using Quotient.ind; exact arr_law (.trans_refl _)
+
 end Arrows
 
 /-! ## Moving the point of view -/

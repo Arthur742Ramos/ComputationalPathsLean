@@ -10,6 +10,7 @@ import ComputationalPaths.Path.Homotopy.TwoComplex.Counts
 import ComputationalPaths.Path.Homotopy.TwoComplex.Derivation
 import ComputationalPaths.Path.Homotopy.TwoComplex.Disc
 import ComputationalPaths.Path.Homotopy.TwoComplex.Exact
+import ComputationalPaths.Path.Homotopy.TwoComplex.Named
 import ComputationalPaths.Path.Homotopy.TwoComplex.OverPoint
 import ComputationalPaths.Path.Homotopy.TwoComplex.PushPoint
 import ComputationalPaths.Path.Homotopy.TwoComplex.Surfaces

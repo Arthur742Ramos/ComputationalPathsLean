@@ -57,6 +57,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.LinkComposites
 import ComputationalPaths.Path.TypeTheory.DependentPath.Links
 import ComputationalPaths.Path.TypeTheory.DependentPath.Model
 import ComputationalPaths.Path.TypeTheory.DependentPath.Moves
+import ComputationalPaths.Path.TypeTheory.DependentPath.NamedCells
 import ComputationalPaths.Path.TypeTheory.DependentPath.NewLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.NoNewLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.NoNewLoopsFunctions
