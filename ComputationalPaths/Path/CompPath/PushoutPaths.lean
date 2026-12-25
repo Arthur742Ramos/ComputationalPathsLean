@@ -595,7 +595,8 @@ theorem inverse_freeGroupStep [Add G₁] [Add G₂] [Zero G₁] [Zero G₂] [Neg
     FreeGroupEq (inverse w₁) (inverse w₂) := by
   induction h with
   | combineLeft x y rest =>
-      -- inverse (consLeft x (consLeft y rest)) = concat (concat (inverse rest) (singleLeft (-y))) (singleLeft (-x))
+      -- inverse (consLeft x (consLeft y rest)) = concat (concat (inverse rest)
+      -- (singleLeft (-y))) (singleLeft (-x))
       -- inverse (consLeft (x+y) rest) = concat (inverse rest) (singleLeft (-(x+y)))
       simp only [inverse]
       -- Need: concat (concat (inverse rest) (singleLeft (-y))) (singleLeft (-x)) ≈
@@ -626,7 +627,8 @@ theorem inverse_freeGroupStep [Add G₁] [Add G₂] [Zero G₁] [Zero G₂] [Neg
       simp only [singleLeft]
       -- Goal: FreeGroupEq (concat (inverse rest) (consLeft 0 nil)) (inverse rest)
       -- Use: concat (inverse rest) (consLeft 0 nil) ≈ concat (inverse rest) nil ≈ inverse rest
-      apply FreeGroupEq.trans (concat_freeGroupEq_right (inverse rest) (FreeGroupEq.removeLeftZero nil))
+      apply FreeGroupEq.trans (concat_freeGroupEq_right (inverse rest)
+        (FreeGroupEq.removeLeftZero nil))
       simp only [concat_nil_right]
       exact FreeGroupEq.refl _
   | removeRightZero rest =>
@@ -634,7 +636,8 @@ theorem inverse_freeGroupStep [Add G₁] [Add G₂] [Zero G₁] [Zero G₂] [Neg
       rw [hnegZeroG₂]
       simp only [singleRight]
       -- Goal: FreeGroupEq (concat (inverse rest) (consRight 0 nil)) (inverse rest)
-      apply FreeGroupEq.trans (concat_freeGroupEq_right (inverse rest) (FreeGroupEq.removeRightZero nil))
+      apply FreeGroupEq.trans (concat_freeGroupEq_right (inverse rest)
+        (FreeGroupEq.removeRightZero nil))
       simp only [concat_nil_right]
       exact FreeGroupEq.refl _
   | congrLeft x _ ih =>
@@ -939,7 +942,8 @@ theorem inverse_respects_amalg [Neg G₁] [Neg G₂] [Neg H]
       | amalgLeftToRight hh pre suf =>
           -- inverse (concat pre (concat (singleLeft (i₁ hh)) suf))
           -- = concat (concat (inverse suf) (singleLeft (-(i₁ hh)))) (inverse pre)
-          -- We need to show this ≈ concat (concat (inverse suf) (singleRight (-(i₂ hh)))) (inverse pre)
+          -- We need to show this ≈ concat (concat (inverse suf) (singleRight
+          -- (-(i₂ hh)))) (inverse pre)
           simp only [FreeProductWord.inverse_concat]
           -- Use associativity to restructure: (A · B) · C = A · (B · C)
           have assoc1 : FreeProductWord.concat
@@ -1185,7 +1189,8 @@ laws of the two factors.
 The definition makes sense for any addition and zero.  Under the group laws it is a
 group (`mul_assoc'`, `one_mul'`, `mul_one'`, `mul_inv_cancel`, `inv_mul_cancel`), and
 `lift`, `lift_mul` and `lift_unique` give its universal property. -/
-noncomputable def FullAmalgamatedFreeProduct (G₁ G₂ H : Type u) [Add G₁] [Add G₂] [Zero G₁] [Zero G₂]
+noncomputable def FullAmalgamatedFreeProduct (G₁ G₂ H : Type u) [Add G₁] [Add G₂] [Zero G₁]
+    [Zero G₂]
     (i₁ : H → G₁) (i₂ : H → G₂) : Type u :=
   Quot (FullAmalgEquiv i₁ i₂)
 
@@ -1243,7 +1248,8 @@ theorem concat_respects_right (w₁ : FreeProductWord G₁ G₂) {w₂ w₂' : F
           exact AmalgRelation.amalgRightToLeft hh (FreeProductWord.concat w₁ pre) suf
   | freeGroup hs =>
       -- Use the existing concat_freeGroupEq_right lemma
-      exact FullAmalgEquiv.of_freeGroupEq (FreeProductWord.concat_freeGroupEq_right w₁ (FreeProductWord.FreeGroupEq.step hs))
+      exact FullAmalgEquiv.of_freeGroupEq (FreeProductWord.concat_freeGroupEq_right w₁
+        (FreeProductWord.FreeGroupEq.step hs))
   | symm _ ih => exact FullAmalgEquiv.symm ih
   | trans _ _ ih1 ih2 => exact FullAmalgEquiv.trans ih1 ih2
 
@@ -1315,7 +1321,8 @@ noncomputable def inv [Neg G₁] [Neg G₂] [Neg H]
           exact FullAmalgEquiv.of_amalgEquiv
             (AmalgamatedWords.inverse_respects_amalg hi₁ hi₂ (AmalgEquiv.step hr))
       | freeGroup hs =>
-          exact FullAmalgEquiv.of_freeGroupEq (FreeProductWord.inverse_freeGroupStep hnegG₁ hnegG₂ hnegZeroG₁ hnegZeroG₂ hs)
+          exact FullAmalgEquiv.of_freeGroupEq
+            (FreeProductWord.inverse_freeGroupStep hnegG₁ hnegG₂ hnegZeroG₁ hnegZeroG₂ hs)
       | symm _ ih => exact FullAmalgEquiv.symm ih
       | trans _ _ ih1 ih2 => exact FullAmalgEquiv.trans ih1 ih2)
     x
@@ -2203,7 +2210,8 @@ noncomputable def wedgeDecode_concat (w₁ w₂ : WedgeLoopCode a₀ b₀) :
       exact rweq_symm (rweq_cmpA_refl_left _)
   | consLeft p rest ih =>
       -- concat (consLeft p rest) w₂ = consLeft p (concat rest w₂)
-      -- wedgeDecode (consLeft p (concat rest w₂)) = trans (inlPath p) (wedgeDecode (concat rest w₂))
+      -- wedgeDecode (consLeft p (concat rest w₂)) = trans (inlPath p)
+      -- (wedgeDecode (concat rest w₂))
       simp only [FreeProductWord.concat, wedgeDecode]
       -- By ih: RwEq (wedgeDecode (concat rest w₂)) (trans (wedgeDecode rest) (wedgeDecode w₂))
       -- We have: trans (inlPath p) (wedgeDecode (concat rest w₂))
@@ -2784,14 +2792,17 @@ theorem pushoutDecode_respects_amalg
     -- This follows from the glue naturality square
     apply _root_.congrArg (piOneMul · (pushoutDecode c₀ rest))
     let path : Path (PushoutCompPath.inl (f c₀)) (PushoutCompPath.inl (f c₀)) :=
-      (inlPath (congrArg f p)).symm.trans ((Pushout.glue c₀).trans (inrPath (congrArg g p) |>.trans (Pushout.glue c₀).symm))
+      (inlPath (congrArg f p)).symm.trans ((Pushout.glue c₀).trans (inrPath (congrArg g p)
+        |>.trans (Pushout.glue c₀).symm))
 
     -- The naturality lemma is: symm(f*p) . glue c₀ . g*p ≈ glue c₀
     -- But `p` here is a loop at c₀, so `c = c₀` and `glue c = glue c₀`.
     -- `HasGlueNaturalLoopRwEq.eq` gives:
     -- RwEq (symm (f*p) . glue c₀ . g*p) (glue c₀)
 
-    have h : RwEq ((inlPath (congrArg f p)).symm.trans ((Pushout.glue c₀).trans (inrPath (congrArg g p)))) (Pushout.glue c₀) :=
+    have h :
+      RwEq ((inlPath (congrArg f p)).symm.trans ((Pushout.glue c₀).trans (inrPath (congrArg g p))))
+        (Pushout.glue c₀) :=
       HasGlueNaturalLoopRwEq.eq (A := A) (B := B) (C := C) (f := f) (g := g) (c₀ := c₀) c₀ p
 
     have h' : RwEq path (Path.refl (PushoutCompPath.inl (f c₀))) := by
@@ -2844,7 +2855,8 @@ theorem pushoutDecode_respects_amalg
     -- We have `symm A . B ≈ refl`.
     -- We want `A ≈ B`.
 
-    have h_final : RwEq (inlPath (congrArg f p)) ((Pushout.glue c₀).trans ((inrPath (congrArg g p)).trans (Pushout.glue c₀).symm)) := by
+    have h_final : RwEq (inlPath (congrArg f p))
+      ((Pushout.glue c₀).trans ((inrPath (congrArg g p)).trans (Pushout.glue c₀).symm)) := by
       -- A ≈ A . refl
       apply rweq_trans (rweq_cmpA_refl_right (inlPath (congrArg f p))).symm
       -- ≈ A . (symm A . B)  (using h'.symm)
@@ -2917,13 +2929,15 @@ class HasPushoutSVKEncodeData (A : Type u) (B : Type u) (C : Type u)
       AmalgEquiv (piOneFmap c₀) (piOneGmap c₀)
         (encodeQuot (pushoutDecode c₀ w)) w
 
-noncomputable instance (priority := 100) hasPushoutSVKDecodeEncode_of_encodeData (A : Type u) (B : Type u)
+noncomputable instance (priority := 100) hasPushoutSVKDecodeEncode_of_encodeData (A : Type u)
+    (B : Type u)
     (C : Type u) (f : C → A) (g : C → B) (c₀ : C) [HasPushoutSVKEncodeData A B C f g c₀] :
     HasPushoutSVKDecodeEncode A B C f g c₀ where
   decode_encode := HasPushoutSVKEncodeData.decode_encode (A := A) (B := B) (C := C) (f := f)
     (g := g) (c₀ := c₀)
 
-noncomputable instance (priority := 100) hasPushoutSVKEncodeDecode_of_encodeData (A : Type u) (B : Type u)
+noncomputable instance (priority := 100) hasPushoutSVKEncodeDecode_of_encodeData (A : Type u)
+    (B : Type u)
     (C : Type u) (f : C → A) (g : C → B) (c₀ : C) [HasPushoutSVKEncodeData A B C f g c₀] :
     HasPushoutSVKEncodeDecode A B C f g c₀ where
   encode_decode := HasPushoutSVKEncodeData.encode_decode (A := A) (B := B) (C := C) (f := f)
@@ -2962,7 +2976,6 @@ noncomputable def pushoutEncodeAmalg
       (piOneFmap c₀) (piOneGmap c₀) :=
   fun α => AmalgamatedWords.ofWord (pushoutEncodeQuot c₀ α)
 
-set_option maxHeartbeats 400000 in
 /-- The decode map on words up to amalgamation, `AmalgamatedWords`. -/
 noncomputable def pushoutDecodeAmalg
     {A : Type u} {B : Type u} {C : Type u}
@@ -2983,7 +2996,8 @@ noncomputable def pushoutDecodeAmalg
             -- concat (consLeft x nil) suf = consLeft x suf
             have hl : FreeProductWord.concat (FreeProductWord.consLeft (piOneFmap c₀ hh) .nil) suf =
                       FreeProductWord.consLeft (piOneFmap c₀ hh) suf := rfl
-            have hr' : FreeProductWord.concat (FreeProductWord.consRight (piOneGmap c₀ hh) .nil) suf =
+            have hr' :
+              FreeProductWord.concat (FreeProductWord.consRight (piOneGmap c₀ hh) .nil) suf =
                        FreeProductWord.consRight (piOneGmap c₀ hh) suf := rfl
             simp only [FreeProductWord.singleLeft, FreeProductWord.singleRight, hl, hr']
             -- Now use pushoutDecode_concat to split
@@ -2994,9 +3008,11 @@ noncomputable def pushoutDecodeAmalg
             exact pushoutDecode_respects_amalg c₀ hh suf
         | amalgRightToLeft hh pre suf =>
             -- Symmetric case: i₂(hh) → i₁(hh)
-            have hl : FreeProductWord.concat (FreeProductWord.consRight (piOneGmap c₀ hh) .nil) suf =
+            have hl :
+              FreeProductWord.concat (FreeProductWord.consRight (piOneGmap c₀ hh) .nil) suf =
                       FreeProductWord.consRight (piOneGmap c₀ hh) suf := rfl
-            have hr' : FreeProductWord.concat (FreeProductWord.consLeft (piOneFmap c₀ hh) .nil) suf =
+            have hr' :
+              FreeProductWord.concat (FreeProductWord.consLeft (piOneFmap c₀ hh) .nil) suf =
                        FreeProductWord.consLeft (piOneFmap c₀ hh) suf := rfl
             simp only [FreeProductWord.singleLeft, FreeProductWord.singleRight, hl, hr']
             rw [pushoutDecode_concat, pushoutDecode_concat]
@@ -3179,7 +3195,8 @@ theorem pushoutPiOneInr_mul (β₁ β₂ : π₁(B, g c₀)) :
         have h₁ :=
           (rweq_tt
             glue₀
-            (Path.trans (Pushout.inrPath (A := A) (B := B) (C := C) (f := f) (g := g) p) (Path.symm glue₀))
+            (Path.trans (Pushout.inrPath (A := A) (B := B) (C := C) (f := f) (g := g) p)
+              (Path.symm glue₀))
             (Path.trans glue₀
               (Path.trans (Pushout.inrPath (A := A) (B := B) (C := C) (f := f) (g := g) q)
                 (Path.symm glue₀))))
@@ -3379,7 +3396,8 @@ theorem pushoutDecode_respects_freeGroupStep
   induction h with
   | combineLeft x y rest =>
       -- decode(x · (y · rest)) = decode((x+y) · rest)
-      rw [pushoutDecode_consLeft (A := A) (B := B) (C := C) (f := f) (g := g) c₀ x (.consLeft y rest)]
+      rw [pushoutDecode_consLeft (A := A) (B := B) (C := C) (f := f)
+        (g := g) c₀ x (.consLeft y rest)]
       rw [pushoutDecode_consLeft (A := A) (B := B) (C := C) (f := f) (g := g) c₀ y rest]
       rw [pushoutDecode_consLeft (A := A) (B := B) (C := C) (f := f) (g := g) c₀ (x + y) rest]
       have hx :
@@ -3392,7 +3410,8 @@ theorem pushoutDecode_respects_freeGroupStep
       rw [hx]
       exact (piOneMul_assoc _ _ _).symm
   | combineRight x y rest =>
-      rw [pushoutDecode_consRight (A := A) (B := B) (C := C) (f := f) (g := g) c₀ x (.consRight y rest)]
+      rw [pushoutDecode_consRight (A := A) (B := B) (C := C) (f := f)
+        (g := g) c₀ x (.consRight y rest)]
       rw [pushoutDecode_consRight (A := A) (B := B) (C := C) (f := f) (g := g) c₀ y rest]
       rw [pushoutDecode_consRight (A := A) (B := B) (C := C) (f := f) (g := g) c₀ (x + y) rest]
       have hx :
@@ -3404,7 +3423,8 @@ theorem pushoutDecode_respects_freeGroupStep
       rw [hx]
       exact (piOneMul_assoc _ _ _).symm
   | removeLeftZero rest =>
-      rw [pushoutDecode_consLeft (A := A) (B := B) (C := C) (f := f) (g := g) c₀ (0 : π₁(A, f c₀)) rest]
+      rw [pushoutDecode_consLeft (A := A) (B := B) (C := C) (f := f) (g := g) c₀ (0 : π₁(A,
+        f c₀)) rest]
       have hz :
           pushoutPiOneInl (A := A) (B := B) (C := C) (f := f) (g := g) c₀ (0 : π₁(A, f c₀)) =
             Quot.mk _ (Path.refl (Pushout.inl (f c₀))) :=
@@ -3412,7 +3432,8 @@ theorem pushoutDecode_respects_freeGroupStep
       rw [hz]
       exact piOneMul_refl_left _
   | removeRightZero rest =>
-      rw [pushoutDecode_consRight (A := A) (B := B) (C := C) (f := f) (g := g) c₀ (0 : π₁(B, g c₀)) rest]
+      rw [pushoutDecode_consRight (A := A) (B := B) (C := C) (f := f) (g := g) c₀ (0 : π₁(B,
+        g c₀)) rest]
       have hz :
           pushoutPiOneInr (A := A) (B := B) (C := C) (f := f) (g := g) c₀ (0 : π₁(B, g c₀)) =
             Quot.mk _ (Path.refl (Pushout.inl (f c₀))) :=
@@ -3428,7 +3449,6 @@ theorem pushoutDecode_respects_freeGroupStep
         _root_.congrArg
           (piOneMul (pushoutPiOneInr (A := A) (B := B) (C := C) (f := f) (g := g) c₀ y)) ih
 
-set_option maxHeartbeats 400000 in
 /-- Decode at the *full* amalgamated free product level (amalgamation + free group reduction). -/
 noncomputable def pushoutDecodeFullAmalg
     [HasGlueNaturalLoopRwEq (A := A) (B := B) (C := C) (f := f) (g := g) c₀] :
@@ -3444,23 +3464,29 @@ noncomputable def pushoutDecodeFullAmalg
         | amalgLeftToRight hh pre suf =>
             have hl : FreeProductWord.concat (FreeProductWord.consLeft (piOneFmap c₀ hh) .nil) suf =
                       FreeProductWord.consLeft (piOneFmap c₀ hh) suf := rfl
-            have hr' : FreeProductWord.concat (FreeProductWord.consRight (piOneGmap c₀ hh) .nil) suf =
+            have hr' :
+              FreeProductWord.concat (FreeProductWord.consRight (piOneGmap c₀ hh) .nil) suf =
                        FreeProductWord.consRight (piOneGmap c₀ hh) suf := rfl
             simp only [FreeProductWord.singleLeft, FreeProductWord.singleRight, hl, hr']
             rw [pushoutDecode_concat, pushoutDecode_concat]
             apply _root_.congrArg (piOneMul (pushoutDecode c₀ pre))
-            exact pushoutDecode_respects_amalg (A := A) (B := B) (C := C) (f := f) (g := g) c₀ hh suf
+            exact pushoutDecode_respects_amalg (A := A) (B := B) (C := C) (f := f)
+              (g := g) c₀ hh suf
         | amalgRightToLeft hh pre suf =>
-            have hl : FreeProductWord.concat (FreeProductWord.consRight (piOneGmap c₀ hh) .nil) suf =
+            have hl :
+              FreeProductWord.concat (FreeProductWord.consRight (piOneGmap c₀ hh) .nil) suf =
                       FreeProductWord.consRight (piOneGmap c₀ hh) suf := rfl
-            have hr' : FreeProductWord.concat (FreeProductWord.consLeft (piOneFmap c₀ hh) .nil) suf =
+            have hr' :
+              FreeProductWord.concat (FreeProductWord.consLeft (piOneFmap c₀ hh) .nil) suf =
                        FreeProductWord.consLeft (piOneFmap c₀ hh) suf := rfl
             simp only [FreeProductWord.singleLeft, FreeProductWord.singleRight, hl, hr']
             rw [pushoutDecode_concat, pushoutDecode_concat]
             apply _root_.congrArg (piOneMul (pushoutDecode c₀ pre))
-            exact (pushoutDecode_respects_amalg (A := A) (B := B) (C := C) (f := f) (g := g) c₀ hh suf).symm
+            exact (pushoutDecode_respects_amalg (A := A) (B := B) (C := C) (f := f)
+              (g := g) c₀ hh suf).symm
     | freeGroup hs =>
-        exact pushoutDecode_respects_freeGroupStep (A := A) (B := B) (C := C) (f := f) (g := g) c₀ hs
+        exact pushoutDecode_respects_freeGroupStep (A := A) (B := B) (C := C) (f := f)
+          (g := g) c₀ hs
     | symm _ ih => exact ih.symm
     | trans _ _ ih1 ih2 => exact ih1.trans ih2)
 
@@ -3469,7 +3495,8 @@ noncomputable def pushoutEncodeFullAmalg
     [HasPushoutSVKEncodeQuot A B C f g c₀] :
     π₁(Pushout A B C f g, Pushout.inl (f c₀)) →
       PushoutFullAmalgamatedFreeProduct (A := A) (B := B) (C := C) (f := f) (g := g) c₀ :=
-  fun α => FullAmalgamatedFreeProduct.ofWord (pushoutEncodeQuot (A := A) (B := B) (C := C) (f := f) (g := g) c₀ α)
+  fun α => FullAmalgamatedFreeProduct.ofWord (pushoutEncodeQuot (A := A) (B := B) (C := C) (f := f)
+    (g := g) c₀ α)
 
 /-- Round-trip law: `encode ∘ decode` gives a *full-amalgamation-equivalent* word. -/
 class HasPushoutSVKEncodeDecodeFull (A : Type u) (B : Type u) (C : Type u)
@@ -3485,7 +3512,8 @@ noncomputable instance (priority := 100) hasPushoutSVKEncodeDecodeFull_of_encode
     HasPushoutSVKEncodeDecodeFull A B C f g c₀ where
   encode_decode_full := by
     intro w
-    exact FullAmalgEquiv.of_amalgEquiv (pushoutEncodeDecodeAxiom (A := A) (B := B) (C := C) (f := f) (g := g) c₀ w)
+    exact FullAmalgEquiv.of_amalgEquiv (pushoutEncodeDecodeAxiom (A := A) (B := B) (C := C) (f := f)
+      (g := g) c₀ w)
 
 /-- The equivalence between π₁(Pushout) and `FullAmalgamatedFreeProduct`, given an
 encode map and the two round-trip laws.
@@ -3520,7 +3548,8 @@ noncomputable def seifertVanKampenFullEquiv
       simp only [pushoutDecodeFullAmalg, pushoutEncodeFullAmalg, pushoutEncodeQuot,
         FullAmalgamatedFreeProduct.ofWord]
       apply Quot.sound
-      exact HasPushoutSVKEncodeDecodeFull.encode_decode_full (A := A) (B := B) (C := C) (f := f) (g := g)
+      exact HasPushoutSVKEncodeDecodeFull.encode_decode_full (A := A) (B := B) (C := C) (f := f)
+        (g := g)
         (c₀ := c₀) w
 
 end FullSVK
@@ -3767,7 +3796,8 @@ noncomputable def seifertVanKampenEquiv_of_decodeAmalg_bijective
               (g := g) (c₀ := c₀)).2
           (pushoutDecodeAmalg (A := A) (B := B) (C := C) (f := f) (g := g) c₀ x))
 
-private noncomputable def quotRel {α : Sort u} (r : α → α → Prop) (hr : Equivalence r) : Quot r → Quot r → Prop :=
+private noncomputable def quotRel {α : Sort u} (r : α → α → Prop) (hr : Equivalence r) :
+    Quot r → Quot r → Prop :=
   fun q₁ q₂ =>
     Quot.liftOn q₁
       (fun a₁ =>
@@ -4141,7 +4171,8 @@ theorem wedgeFreeProductDecode_concat (w₁ w₂ : WedgeFreeProductCode a₀ b�
       -- concat (consLeft α rest) w₂ = consLeft α (concat rest w₂)
       -- decode(consLeft α (concat rest w₂)) = piOneMul αInWedge (decode(concat rest w₂))
       -- By ih: decode(concat rest w₂) = piOneMul (decode rest) (decode w₂)
-      -- So decode(consLeft α (concat rest w₂)) = piOneMul αInWedge (piOneMul (decode rest) (decode w₂))
+      -- So decode(consLeft α (concat rest w₂)) = piOneMul αInWedge (piOneMul
+      -- (decode rest) (decode w₂))
       -- By associativity: = piOneMul (piOneMul αInWedge (decode rest)) (decode w₂)
       --                  = piOneMul (decode(consLeft α rest)) (decode w₂)
       simp only [FreeProductWord.concat, wedgeFreeProductDecode]
