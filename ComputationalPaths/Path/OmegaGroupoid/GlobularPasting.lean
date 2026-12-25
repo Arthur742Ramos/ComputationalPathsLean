@@ -141,7 +141,8 @@ theorem map_zipOver_left {O : Type u} {E F D R B : O → O → Type v}
       cases hz
       have he' := eq_of_heq he
       have hp' := eq_of_heq hp
-      change Chain.cons (b (op e f he')) ((zipOver s t op p q hp').map b) = Chain.cons (l e) (p.map l)
+      change Chain.cons (b (op e f he')) ((zipOver s t op p q hp').map b) =
+        Chain.cons (l e) (p.map l)
       exact _root_.congrArg₂ Chain.cons (law e f he') (ih q hp')
 
 theorem zipOver_map_left {O : Type u} {E D : O → O → Type v}
@@ -193,7 +194,8 @@ theorem map_zipOver_right {O : Type u} {E F D R B : O → O → Type v}
       cases hz
       have he' := eq_of_heq he
       have hp' := eq_of_heq hp
-      change Chain.cons (b (op e f he')) ((zipOver s t op p q hp').map b) = Chain.cons (r f) (q.map r)
+      change Chain.cons (b (op e f he')) ((zipOver s t op p q hp').map b) =
+        Chain.cons (r f) (q.map r)
       exact _root_.congrArg₂ Chain.cons (law e f he') (ih q hp')
 
 /-- Alignment distributes over concatenation; this is the chain-level
@@ -665,7 +667,8 @@ noncomputable def zipAlong {O P Q : Type u}
     | cons f q => exact False.elim (nil_not_heq_cons (te f) (q.mapAlong t te) hx hy h)
   | @cons x z y e p ih =>
     cases q with
-    | nil => exact False.elim (nil_not_heq_cons (se e) (p.mapAlong s se) hx.symm hy.symm (HEq.symm h))
+    | nil =>
+        exact False.elim (nil_not_heq_cons (se e) (p.mapAlong s se) hx.symm hy.symm (HEq.symm h))
     | @cons x' z' y' f q =>
       have hc := cons_heq_components (se e) (p.mapAlong s se) (te f) (q.mapAlong t te) hx hy h
       exact .cons (op (a := ⟨(x, x'), hx⟩) (b := ⟨(z, z'), hc.1⟩) e f hc.2.1)
@@ -693,7 +696,8 @@ theorem zipAlong_left {O P Q : Type u}
     | cons f q => exact False.elim (nil_not_heq_cons (te f) (q.mapAlong t te) hx hy h)
   | @cons x z y e p ih =>
     cases q with
-    | nil => exact False.elim (nil_not_heq_cons (se e) (p.mapAlong s se) hx.symm hy.symm (HEq.symm h))
+    | nil =>
+        exact False.elim (nil_not_heq_cons (se e) (p.mapAlong s se) hx.symm hy.symm (HEq.symm h))
     | @cons x' z' y' f q =>
       have hc := cons_heq_components (se e) (p.mapAlong s se) (te f) (q.mapAlong t te) hx hy h
       change Chain.cons (left (op (a := ⟨(x, x'), hx⟩) (b := ⟨(z, z'), hc.1⟩) e f hc.2.1))
@@ -723,7 +727,8 @@ theorem zipAlong_right {O P Q : Type u}
     | cons f q => exact False.elim (nil_not_heq_cons (te f) (q.mapAlong t te) hx hy h)
   | @cons x z y e p ih =>
     cases q with
-    | nil => exact False.elim (nil_not_heq_cons (se e) (p.mapAlong s se) hx.symm hy.symm (HEq.symm h))
+    | nil =>
+        exact False.elim (nil_not_heq_cons (se e) (p.mapAlong s se) hx.symm hy.symm (HEq.symm h))
     | @cons x' z' y' f q =>
       have hc := cons_heq_components (se e) (p.mapAlong s se) (te f) (q.mapAlong t te) hx hy h
       change Chain.cons (right (op (a := ⟨(x, x'), hx⟩) (b := ⟨(z, z'), hc.1⟩) e f hc.2.1))
@@ -827,8 +832,10 @@ theorem lift_bind_mapAlong {O P : Type u} {E : O → O → Type u} {F : P → P 
     | nil x =>
       refine ⟨.nil x, rfl, ?_⟩
       exact packed_eq_heq _ _
-        (_root_.congrArg (fun a => (⟨a, a, Chain.nil a⟩ : Σ x y, Chain (fun x y => Chain F x y) x y)) hx)
-    | cons a p => exact False.elim (nil_not_heq_cons (e a) (p.mapAlong f e) hx.symm hz.symm (HEq.symm h))
+        (_root_.congrArg (fun a => (⟨a, a, Chain.nil a⟩ : Σ x y,
+          Chain (fun x y => Chain F x y) x y)) hx)
+    | cons a p =>
+        exact False.elim (nil_not_heq_cons (e a) (p.mapAlong f e) hx.symm hz.symm (HEq.symm h))
   | @cons a c b v q ih =>
     obtain ⟨y, p₁, p₂, hy, hp, h₁, h₂⟩ := split_mapAlong f e v (q.bind (fun r => r)) p hx hz h
     obtain ⟨r, hr, hq⟩ := ih p₂ hy hz h₂
@@ -843,7 +850,8 @@ theorem bind_mapAlong_joint_injective {O P : Type u}
     (f : O → P) (e : {x y : O} → E x y → F (f x) (f y))
     {x z : O} (p q : Chain (fun x y => Chain E x y) x z)
     (hb : p.bind (fun r => r) = q.bind (fun r => r))
-    (hm : p.mapAlong f (fun r => r.mapAlong f e) = q.mapAlong f (fun r => r.mapAlong f e)) : p = q := by
+    (hm : p.mapAlong f (fun r => r.mapAlong f e) = q.mapAlong f (fun r => r.mapAlong f e)) :
+    p = q := by
   induction p with
   | nil =>
     cases q with
@@ -854,7 +862,8 @@ theorem bind_mapAlong_joint_injective {O P : Type u}
     | nil => cases hm
     | @cons _ y' _ b q =>
       have hc := cons_heq_components (D := fun x y => Chain F x y) (a.mapAlong f e)
-        (p.mapAlong (F := fun x y => Chain F x y) f (fun {x y} (r : Chain E x y) => r.mapAlong (F := F) f e))
+        (p.mapAlong (F := fun x y => Chain F x y) f (fun {x y} (r : Chain E x y) => r.mapAlong
+          (F := F) f e))
         (b.mapAlong f e) (q.mapAlong (F := fun x y => Chain F x y) f
           (fun {x y} (r : Chain E x y) => r.mapAlong (F := F) f e))
         rfl rfl (heq_of_eq hm)
@@ -896,7 +905,8 @@ theorem map_retract_of_mapAlong {O P : Type u}
   | nil => rfl
   | @cons x z y p ps ih =>
     cases q with
-    | nil => exact False.elim (nil_not_heq_cons (e p) (ps.mapAlong f e) hx.symm hy.symm (HEq.symm h))
+    | nil =>
+        exact False.elim (nil_not_heq_cons (e p) (ps.mapAlong f e) hx.symm hy.symm (HEq.symm h))
     | @cons a c b q qs =>
       have hc := cons_heq_components (e p) (ps.mapAlong f e) (j q) (qs.map j) hx hy h
       exact _root_.congrArg₂ Chain.cons (law p q hx hc.1 hc.2.1) (ih qs hc.1 hy hc.2.2)
@@ -925,7 +935,8 @@ theorem lift_mapAlong_square {O P : Type u}
     | cons q qs => exact False.elim (nil_not_heq_cons (j q) (qs.map j) hx hy h)
   | @cons x z y p ps ih =>
     cases q with
-    | nil => exact False.elim (nil_not_heq_cons (e p) (ps.mapAlong f e) hx.symm hy.symm (HEq.symm h))
+    | nil =>
+        exact False.elim (nil_not_heq_cons (e p) (ps.mapAlong f e) hx.symm hy.symm (HEq.symm h))
     | @cons a c b q qs =>
       have hc := cons_heq_components (e p) (ps.mapAlong f e) (j q) (qs.map j) hx hy h
       obtain ⟨r, hr, hs⟩ := lift p q hx hc.1 hc.2.1
@@ -1334,14 +1345,17 @@ theorem pullback_pasting_exists {n : Nat} {G H K : GlobularSet.{u}}
       obtain ⟨r, hr, hs⟩ := ih f' g' e d hm
       refine ⟨map (GlobularSet.pullbackHomBackward f g x y) r, ?_, ?_⟩
       · exact (map_comp _ _ r).trans
-          ((_root_.congrArg (fun k => map k r) (GlobularSet.pullbackHomBackward_fst f g x y)).trans hr)
+          ((_root_.congrArg (fun k => map k r)
+            (GlobularSet.pullbackHomBackward_fst f g x y)).trans hr)
       · exact (map_comp _ _ r).trans
-          ((_root_.congrArg (fun k => map k r) (GlobularSet.pullbackHomBackward_snd f g x y)).trans hs)
+          ((_root_.congrArg (fun k => map k r)
+            (GlobularSet.pullbackHomBackward_snd f g x y)).trans hs)
     let op {x y : B.Cell 0} (e : Pasting n (G.hom x.val.1 y.val.1))
         (d : Pasting n (H.hom x.val.2 y.val.2))
         (he : HEq (map (f.hom _ _) e) (map (g.hom _ _) d)) : R x y := (edge e d he).choose
     refine ⟨⟨⟨(a, a'), ha⟩, ⟨(b, b'), hb⟩,
-      Chain.zipAlong (D := fun x y => Pasting n (K.hom x y)) f.app g.app (fun e => map (f.hom _ _) e)
+      Chain.zipAlong (D := fun x y => Pasting n (K.hom x y)) f.app g.app
+        (fun e => map (f.hom _ _) e)
         (fun d => map (g.hom _ _) d) R op p q ha hb hc⟩, ?_, ?_⟩
     · apply _root_.congrArg (fun z => (⟨a, b, z⟩ : Pasting (n + 1) G))
       exact Chain.zipAlong_left _ _ _ _ R op
@@ -1388,7 +1402,8 @@ theorem pullback_pasting_ext {n : Nat} {G H K : GlobularSet.{u}}
       have inverse (z : Pasting n ((GlobularSet.pullback f g).hom x y)) :
           map B (map F z) = z :=
         (map_comp F B z).trans
-          ((_root_.congrArg (fun k => map k z) (GlobularSet.pullbackHom_backward_forward f g x y)).trans
+          ((_root_.congrArg (fun k => map k z)
+            (GlobularSet.pullbackHom_backward_forward f g x y)).trans
             (map_id _ z))
       exact (inverse e).symm.trans ((_root_.congrArg (map B) hF).trans (inverse d))
     apply _root_.congrArg (fun z => (⟨a, b, z⟩ : Pasting (n + 1) (GlobularSet.pullback f g)))
@@ -2109,7 +2124,8 @@ theorem composeAt_right_unit (k n : Nat) {G : GlobularSet.{u}} (p : Pasting (n +
     simp only [identityAt, targetAt, Chain.map_map]
     exact _root_.congrArg pack (Chain.zipOver_map_right
       (fun e => targetAt k n e) (fun e => sourceAt k n e) (fun e f h => composeAt k n e f h)
-      (fun e => identityAt k n (targetAt k n e)) (fun e => (sourceAt_identityAt k n (targetAt k n e)).symm)
+      (fun e => identityAt k n (targetAt k n e))
+        (fun e => (sourceAt_identityAt k n (targetAt k n e)).symm)
       (fun e => ih e) p)
 
 theorem composeAt_assoc (k n : Nat) {G : GlobularSet.{u}}
@@ -2183,7 +2199,8 @@ theorem map_composeAt (k n : Nat) {G H : GlobularSet.{u}} (f : GlobularSet.Map G
 theorem map_composeAt_natural (k n : Nat) {G H : GlobularSet.{u}} (f : GlobularSet.Map G H)
     (p q : Pasting (n + k + 1) G) (h : targetAt k n p = sourceAt k n q) :
     map f (composeAt k n p q h) = composeAt k n (map f p) (map f q)
-      ((targetAt_map k n f p).trans ((_root_.congrArg (map f) h).trans (sourceAt_map k n f q).symm)) :=
+      ((targetAt_map k n f p).trans ((_root_.congrArg (map f) h).trans (sourceAt_map k n f q).symm))
+      :=
   map_composeAt k n f p q h _
 
 /-- Adjacent source, indexed so the dimension gap decreases without hiding
@@ -2386,7 +2403,8 @@ theorem composeAt_adjacent (k : Nat) {G : GlobularSet.{u}} (p q : Pasting (0 + k
 theorem composeAt_adjacent_eq (k : Nat) {G : GlobularSet.{u}} (p q : Pasting (0 + k + 1) G)
     (h : targetAt k 0 p = sourceAt k 0 q) :
     composeAt k 0 p q h = vertical p q
-      (eq_of_heq ((targetAt_adjacent k p).symm.trans ((heq_of_eq h).trans (sourceAt_adjacent k q)))) :=
+      (eq_of_heq ((targetAt_adjacent k p).symm.trans ((heq_of_eq h).trans (sourceAt_adjacent k q))))
+      :=
   composeAt_adjacent k p q h _
 
 theorem identityAt_adjacent (k : Nat) {G : GlobularSet.{u}} (p : Pasting k G) :
@@ -2424,7 +2442,8 @@ noncomputable def composeAtFibre (k n : Nat) {G : GlobularSet.{u}} {a b : G.Cell
 theorem pack_composeAtFibre (k n : Nat) {G : GlobularSet.{u}} {a b : G.Cell 0}
     (p q : Horizontal (n + k + 1) G a b)
     (h : p.map (fun e => targetAt k n e) = q.map (fun e => sourceAt k n e)) :
-    pack (composeAtFibre k n p q h) = composeAt (k + 1) n (pack p) (pack q) (_root_.congrArg pack h) := rfl
+    pack (composeAtFibre k n p q h) = composeAt (k + 1) n (pack p) (pack q)
+    (_root_.congrArg pack h) := rfl
 
 /-- Interchange with the zero-boundary composition holds for every higher
 boundary, not only the adjacent one. -/
@@ -2491,7 +2510,8 @@ theorem sourceZero_chain {O : Type u} (E : O → O → GlobularSet.{u})
     (chainGlobular E).sourceZero (⟨a, b, p⟩ : (chainGlobular E).Cell n) =
       ⟨a, b, p.map (fun {x y} e => (E x y).sourceZero e)⟩ := by
   induction n with
-  | zero => exact _root_.congrArg (fun q => (⟨a, b, q⟩ : (chainGlobular E).Cell 0)) (Chain.map_id p).symm
+  | zero =>
+      exact _root_.congrArg (fun q => (⟨a, b, q⟩ : (chainGlobular E).Cell 0)) (Chain.map_id p).symm
   | succ n ih =>
     exact (ih (p.map (fun {x y} e => (E x y).source e))).trans
       (_root_.congrArg (fun q => (⟨a, b, q⟩ : (chainGlobular E).Cell 0)) (Chain.map_map _ _ p))
@@ -2501,7 +2521,8 @@ theorem targetZero_chain {O : Type u} (E : O → O → GlobularSet.{u})
     (chainGlobular E).targetZero (⟨a, b, p⟩ : (chainGlobular E).Cell n) =
       ⟨a, b, p.map (fun {x y} e => (E x y).targetZero e)⟩ := by
   induction n with
-  | zero => exact _root_.congrArg (fun q => (⟨a, b, q⟩ : (chainGlobular E).Cell 0)) (Chain.map_id p).symm
+  | zero =>
+      exact _root_.congrArg (fun q => (⟨a, b, q⟩ : (chainGlobular E).Cell 0)) (Chain.map_id p).symm
   | succ n ih =>
     exact (ih (p.map (fun {x y} e => (E x y).target e))).trans
       (_root_.congrArg (fun q => (⟨a, b, q⟩ : (chainGlobular E).Cell 0)) (Chain.map_map _ _ p))
@@ -2682,7 +2703,8 @@ structure Compatible {G : GlobularSet.{u}} (C : CutOperations G) : Prop where
 
 /-- All cuts restrict to each actual hom globular set. Composition is the
 parent operation one cut higher; no new cells or choices are introduced. -/
-def hom {G : GlobularSet.{u}} (C : CutOperations G) (a b : G.Cell 0) : CutOperations (G.hom a b) where
+def hom {G : GlobularSet.{u}} (C : CutOperations G) (a b : G.Cell 0) :
+    CutOperations (G.hom a b) where
   compose c p q h := by
     have hh : CutBoundary.target (.lift c) G p.val = CutBoundary.source (.lift c) G q.val :=
       (CutBoundary.target_hom c G p).trans
@@ -2755,7 +2777,8 @@ theorem RightUnital.hom {G : GlobularSet.{u}} {C : CutOperations G}
     (R : C.RightUnital) (a b : G.Cell 0) : (C.hom a b).RightUnital := by
   intro n c p
   apply Subtype.ext
-  change C.compose (.lift c) p.val (C.unit (.lift c) (CutBoundary.target c (G.hom a b) p).val) _ = p.val
+  change C.compose (.lift c) p.val (C.unit (.lift c) (CutBoundary.target c (G.hom a b) p).val)
+    _ = p.val
   simp only [← CutBoundary.target_hom]
   exact R (.lift c) p.val
 
@@ -2763,7 +2786,8 @@ theorem LeftUnital.hom {G : GlobularSet.{u}} {C : CutOperations G}
     (R : C.LeftUnital) (a b : G.Cell 0) : (C.hom a b).LeftUnital := by
   intro n c p
   apply Subtype.ext
-  change C.compose (.lift c) (C.unit (.lift c) (CutBoundary.source c (G.hom a b) p).val) p.val _ = p.val
+  change C.compose (.lift c) (C.unit (.lift c) (CutBoundary.source c (G.hom a b) p).val)
+    p.val _ = p.val
   simp only [← CutBoundary.source_hom]
   exact R (.lift c) p.val
 
@@ -2827,7 +2851,8 @@ theorem compose_lift_endpoints {G : GlobularSet.{u}} (C : CutOperations G) {n : 
       ((_root_.congrArg G.targetZero (C.target_compose (.lift c) r.val.1 r.val.2 r.property)).trans
         (CutBoundary.targetZero_target_lift c G _))
 
-theorem Cartesian.compose_lift_hom {G H : GlobularSet.{u}} {C : CutOperations G} {D : CutOperations H}
+theorem Cartesian.compose_lift_hom {G H : GlobularSet.{u}} {C : CutOperations G}
+    {D : CutOperations H}
     {f : GlobularSet.Map G H} (K : Cartesian C D f) (a b : G.Cell 0)
     {n : Nat} (c : Cut n) (p : (G.hom a b).Cell n)
     (q : (D.hom (f.app a) (f.app b)).Pair c)
@@ -3049,7 +3074,8 @@ theorem cutTarget_cutCompose {n : Nat} (c : Cut n) {G : GlobularSet.{u}}
     exact _root_.congrArg pack (Chain.map_zipOver_right _ _ _ _ _ (fun e f he => ih e f he) p q hp)
 
 /-- Iterated identity diagram at a specified cut of any dimension. -/
-noncomputable def cutUnit {n : Nat} (c : Cut n) {G : GlobularSet.{u}} (p : Pasting c.height G) : Pasting n G := by
+noncomputable def cutUnit {n : Nat} (c : Cut n) {G : GlobularSet.{u}} (p : Pasting c.height G) :
+    Pasting n G := by
   induction c generalizing G with
   | bottom => exact ⟨p, p, .nil p⟩
   | lift c ih =>
@@ -3177,7 +3203,8 @@ theorem source_cutCompose {n : Nat} {c : Cut n} {d : Cut (n + 1)} (w : Cut.Raise
     have hp' : (p.map (fun e => source e)).map (fun e => cutTarget c e) =
         (q.map (fun e => source e)).map (fun e => cutSource c e) :=
       eq_of_heq (Sigma.mk.inj (eq_of_heq (Sigma.mk.inj h').2)).2
-    exact _root_.congrArg pack (Chain.map_zipOver _ _ _ _ _ _ _ (fun e f he hf => ih e f he hf) p q hp hp')
+    exact _root_.congrArg pack (Chain.map_zipOver _ _ _ _ _ _ _ (fun e f he hf => ih e f he hf)
+      p q hp hp')
 
 theorem target_cutCompose {n : Nat} {c : Cut n} {d : Cut (n + 1)} (w : Cut.Raise c d)
     {G : GlobularSet.{u}} (p q : Pasting (n + 1) G)
@@ -3203,7 +3230,8 @@ theorem target_cutCompose {n : Nat} {c : Cut n} {d : Cut (n + 1)} (w : Cut.Raise
     have hp' : (p.map (fun e => target e)).map (fun e => cutTarget c e) =
         (q.map (fun e => target e)).map (fun e => cutSource c e) :=
       eq_of_heq (Sigma.mk.inj (eq_of_heq (Sigma.mk.inj h').2)).2
-    exact _root_.congrArg pack (Chain.map_zipOver _ _ _ _ _ _ _ (fun e f he hf => ih e f he hf) p q hp hp')
+    exact _root_.congrArg pack (Chain.map_zipOver _ _ _ _ _ _ _ (fun e f he hf => ih e f he hf)
+      p q hp hp')
 
 theorem source_cutUnit_reindex {n : Nat} {c : Cut n} {d : Cut (n + 1)} (w : Cut.Raise c d)
     {G : GlobularSet.{u}} (p : Pasting c.height G) :
@@ -3236,15 +3264,18 @@ theorem target_cutUnit_reindex {n : Nat} {c : Cut n} {d : Cut (n + 1)} (w : Cut.
       ((Chain.map_map _ _ p).trans (Chain.map_congr _ _ (fun e => ih e) p)))
 
 /-- All adjacent boundaries commute with the concrete cut operations. -/
-theorem cutOperations_compatible (G : GlobularSet.{u}) : CutOperations.Compatible (cutOperations G) where
+theorem cutOperations_compatible (G : GlobularSet.{u}) :
+    CutOperations.Compatible (cutOperations G) where
   source_compose w p q h h' := source_cutCompose w p q _ _
   target_compose w p q h h' := target_cutCompose w p q _ _
   source_unit w p q hp := by
     have hq : reindex w.height_eq p = q := eq_of_heq ((reindex_heq w.height_eq p).trans hp)
-    exact (_root_.congrArg (fun z => source (cutUnit _ z)) hq.symm).trans (source_cutUnit_reindex w p)
+    exact (_root_.congrArg (fun z => source (cutUnit _ z)) hq.symm).trans
+      (source_cutUnit_reindex w p)
   target_unit w p q hp := by
     have hq : reindex w.height_eq p = q := eq_of_heq ((reindex_heq w.height_eq p).trans hp)
-    exact (_root_.congrArg (fun z => target (cutUnit _ z)) hq.symm).trans (target_cutUnit_reindex w p)
+    exact (_root_.congrArg (fun z => target (cutUnit _ z)) hq.symm).trans
+      (target_cutUnit_reindex w p)
 
 theorem cutOperations_rightUnital (G : GlobularSet.{u}) : (cutOperations G).RightUnital := by
   intro n c p
@@ -3280,7 +3311,8 @@ theorem horizontal_unit_cartesian {G H : GlobularSet.{u}} (f : GlobularSet.Map G
     exact _root_.congrArg Sigma.fst hd.1
   | @cons _ y _ e p =>
     have hc := Chain.packed_eq_heq _ _ h
-    exact False.elim (Chain.nil_not_heq_cons (D := fun x y => Pasting n (H.hom x y)) (map (f.hom a y) e)
+    exact False.elim (Chain.nil_not_heq_cons (D := fun x y => Pasting n (H.hom x y))
+      (map (f.hom a y) e)
       (p.mapAlong (F := fun x y => Pasting n (H.hom x y)) f.app
         (fun {x y} e => map (f.hom x y) e)) ha.symm hb.symm (HEq.symm hc))
 
@@ -3310,7 +3342,8 @@ theorem horizontal_cut_cartesian {G H : GlobularSet.{u}} (f : GlobularSet.Map G 
   obtain ⟨hzy, he, hf⟩ := Chain.split_mapAlong_unique (F := fun x y => Pasting n (H.hom x y)) f.app
     (fun {x y} e => map (f.hom x y) e) q₁ q₂ p₁ p₂ (hz.trans hy.symm) hprefix (hq.trans hp.symm)
   cases hzy
-  exact _root_.congrArg (fun z => (⟨y, z⟩ : Σ y : G.Cell 0, Horizontal n G a y × Horizontal n G y b))
+  exact _root_.congrArg (fun z => (⟨y, z⟩ : Σ y : G.Cell 0,
+    Horizontal n G a y × Horizontal n G y b))
     (Prod.ext (eq_of_heq he) (eq_of_heq hf))
 
 theorem map_cutCompose {n : Nat} (c : Cut n) {G H : GlobularSet.{u}} (f : GlobularSet.Map G H)
@@ -3440,7 +3473,8 @@ theorem packCutPairChain_compose {n : Nat} (c : Cut n) {G : GlobularSet.{u}} {a 
     (r : Chain (fun x y => CutPair c (G.hom x y)) a b) :
     cutPairCompose (.lift c) (packCutPairChain c r) = pack (r.map (fun p => cutPairCompose c p)) :=
   (cutCompose_lift_pairs c _ _ (cutPairChain_composable c r)).trans
-    (_root_.congrArg (fun r => pack (r.map (fun p => cutPairCompose c p))) (cutPairChain_roundtrip c r))
+    (_root_.congrArg (fun r => pack (r.map (fun p => cutPairCompose c p)))
+      (cutPairChain_roundtrip c r))
 
 theorem packCutPairChain_roundtrip {n : Nat} (c : Cut n) {G : GlobularSet.{u}} {a b : G.Cell 0}
     (p q : Horizontal n G a b)
@@ -3459,12 +3493,14 @@ theorem packCutPairChain_map {n : Nat} (c : Cut n) {G H : GlobularSet.{u}}
   apply Prod.ext
   · exact _root_.congrArg pack (Chain.mapAlong_natural
       (E := fun x y => CutPair c (G.hom x y)) (D := fun x y => Pasting n (G.hom x y))
-      (F := fun x y => CutPair c (H.hom x y)) (K := fun x y => Pasting n (H.hom x y)) f.app (fun p => p.val.1)
+      (F := fun x y => CutPair c (H.hom x y)) (K := fun x y => Pasting n (H.hom x y)) f.app
+        (fun p => p.val.1)
       (fun p => p.val.1) (fun {x y} p => cutPairMap c (f.hom x y) p)
       (fun {x y} p => map (f.hom x y) p) (fun p => rfl) r).symm
   · exact _root_.congrArg pack (Chain.mapAlong_natural
       (E := fun x y => CutPair c (G.hom x y)) (D := fun x y => Pasting n (G.hom x y))
-      (F := fun x y => CutPair c (H.hom x y)) (K := fun x y => Pasting n (H.hom x y)) f.app (fun p => p.val.2)
+      (F := fun x y => CutPair c (H.hom x y)) (K := fun x y => Pasting n (H.hom x y)) f.app
+        (fun p => p.val.2)
       (fun p => p.val.2) (fun {x y} p => cutPairMap c (f.hom x y) p)
       (fun {x y} p => map (f.hom x y) p) (fun p => rfl) r).symm
 
@@ -3480,8 +3516,10 @@ theorem packCutPairChain_injective {n : Nat} (c : Cut n) {G : GlobularSet.{u}} {
     (D := fun x y => Pasting n (G.hom x y)) (fun x => x) (fun x => x)
     (fun p => p.val.1) (fun p => p.val.2) (fun _ _ h _ => h)
     (fun p q h₁ h₂ => Subtype.ext (Prod.ext h₁ h₂)) p q
-    ((Chain.mapAlong_identity_vertices _ p).trans (hl.trans (Chain.mapAlong_identity_vertices _ q).symm))
-    ((Chain.mapAlong_identity_vertices _ p).trans (hr.trans (Chain.mapAlong_identity_vertices _ q).symm))
+    ((Chain.mapAlong_identity_vertices _ p).trans
+      (hl.trans (Chain.mapAlong_identity_vertices _ q).symm))
+    ((Chain.mapAlong_identity_vertices _ p).trans
+      (hr.trans (Chain.mapAlong_identity_vertices _ q).symm))
 
 theorem cutPair_hom_reindex {n : Nat} (c : Cut n) {H : GlobularSet.{u}}
     {a b a' b' : H.Cell 0} (p : Pasting n (H.hom a b)) (q : CutPair c (H.hom a' b'))
@@ -3523,7 +3561,8 @@ theorem cutComposition_lift_exists {n : Nat} (c : Cut n) {G H : GlobularSet.{u}}
         obtain ⟨d', hd, hdd⟩ := cutPair_hom_reindex c _ d ha hb he
         obtain ⟨r, hr, hs⟩ := ih (f.hom a b) e d' hd
         exact ⟨r, hr, HEq.trans (heq_of_eq hs) hdd⟩) p t ha hb hc
-    refine ⟨packCutPairChain c s, (packCutPairChain_compose c s).trans (_root_.congrArg pack hs), ?_⟩
+    refine ⟨packCutPairChain c s,
+      (packCutPairChain_compose c s).trans (_root_.congrArg pack hs), ?_⟩
     have hm : (⟨f.app a, f.app b, s.mapAlong f.app (fun {x y} e => cutPairMap c (f.hom x y) e)⟩ :
         Σ x y : H.Cell 0, Chain (fun x y => CutPair c (H.hom x y)) x y) = ⟨x, y, t⟩ :=
       Chain.packed_eq_of_heq _ _ ha hb hsm
@@ -3535,7 +3574,8 @@ theorem cutComposition_lift_exists {n : Nat} (c : Cut n) {G H : GlobularSet.{u}}
 relabelled pair. This proves uniqueness independently of chosen lifts. -/
 theorem cutComposition_lift_unique {n : Nat} (c : Cut n) {G H : GlobularSet.{u}}
     (f : GlobularSet.Map G H) (p q : CutPair c G)
-    (hc : cutPairCompose c p = cutPairCompose c q) (hm : cutPairMap c f p = cutPairMap c f q) : p = q := by
+    (hc : cutPairCompose c p = cutPairCompose c q) (hm : cutPairMap c f p = cutPairMap c f q) :
+    p = q := by
   induction c generalizing G H with
   | bottom =>
     exact (cutCompositionCartesian_bottom f _ (cutPairCompose _ q) (cutPairMap _ f q)
@@ -3573,7 +3613,8 @@ theorem cutComposition_lift_unique {n : Nat} (c : Cut n) {G H : GlobularSet.{u}}
       apply packCutPairChain_injective c
       exact (packCutPairChain_map c f r).symm.trans
         ((_root_.congrArg (cutPairMap (.lift c) f) hr).trans
-          (hm.trans ((_root_.congrArg (cutPairMap (.lift c) f) hs).symm.trans (packCutPairChain_map c f s))))
+          (hm.trans ((_root_.congrArg (cutPairMap (.lift c) f) hs).symm.trans
+            (packCutPairChain_map c f s))))
     have hrs : r = s := Chain.mapAlong_joint_injective
       (F := fun x y => Pasting n (G.hom x y)) (D := fun x y => CutPair c (H.hom x y))
       (fun x => x) f.app (fun p => cutPairCompose c p)
@@ -3699,11 +3740,13 @@ theorem cutCompose_at (k n : Nat) {G : GlobularSet.{u}} (p q : Pasting (n + k + 
     have hb : b = d := _root_.congrArg (fun z => z.2.1) h
     cases ha
     cases hb
-    have hp : p.map (fun e => cutTarget (Cut.at k n) e) = q.map (fun e => cutSource (Cut.at k n) e) :=
+    have hp : p.map (fun e => cutTarget (Cut.at k n) e) =
+      q.map (fun e => cutSource (Cut.at k n) e) :=
       eq_of_heq (Sigma.mk.inj (eq_of_heq (Sigma.mk.inj h).2)).2
     have hp' : p.map (fun e => targetAt k n e) = q.map (fun e => sourceAt k n e) :=
       eq_of_heq (Sigma.mk.inj (eq_of_heq (Sigma.mk.inj h').2)).2
-    exact _root_.congrArg pack (Chain.zipOver_congr _ _ _ _ _ _ (fun e d h j => ih e d h j) p q hp hp')
+    exact _root_.congrArg pack (Chain.zipOver_congr _ _ _ _ _ _ (fun e d h j => ih e d h j)
+      p q hp hp')
 
 theorem cutCompose_at_eq (k n : Nat) {G : GlobularSet.{u}} (p q : Pasting (n + k + 1) G)
     (h : cutTarget (Cut.at k n) p = cutSource (Cut.at k n) q) :
@@ -3724,7 +3767,8 @@ def Cut.restrict : {n : Nat} → (c d : Cut n) → Below c d → Cut d.height
   | _, .lift c, .lift d, h => .lift (restrict c d (by cases h; assumption))
 
 /-- The lower of two cuts, as a cut of the boundary at the higher one. -/
-abbrev Cut.Below.restrict {n : Nat} {c d : Cut n} (h : Below c d) : Cut d.height := Cut.restrict c d h
+abbrev Cut.Below.restrict {n : Nat} {c d : Cut n} (h : Below c d) : Cut d.height :=
+    Cut.restrict c d h
 
 theorem Cut.Below.restrict_height {n : Nat} {c d : Cut n} (h : Below c d) :
     h.restrict.height = c.height := by
@@ -4159,7 +4203,8 @@ structure CutOperations.UnitCompatible {G : GlobularSet.{u}} (C : CutOperations 
   compose : ∀ {n} {c d : Cut n} (w : Cut.Below c d) (p q : G.Cell d.height) h h',
     C.unit d (C.compose w.restrict p q h) = C.compose c (C.unit d p) (C.unit d q) h'
   unit : ∀ {n} {c d : Cut n} (w : Cut.Below c d)
-    (p : G.Cell w.restrict.height) (q : G.Cell c.height), HEq p q → C.unit d (C.unit w.restrict p) = C.unit c q
+    (p : G.Cell w.restrict.height) (q : G.Cell c.height), HEq p q → C.unit d (C.unit w.restrict p) =
+      C.unit c q
 
 theorem CutOperations.UnitCompatible.hom {G : GlobularSet.{u}} {C : CutOperations G}
     (U : C.UnitCompatible) (a b : G.Cell 0) : (C.hom a b).UnitCompatible where
@@ -4189,7 +4234,8 @@ theorem cutUnit_compose {n : Nat} {c d : Cut n} (w : Cut.Below c d) {G : Globula
     have hp' : (p.map (fun e => cutUnit d e)).map (fun e => cutTarget c e) =
         (q.map (fun e => cutUnit d e)).map (fun e => cutSource c e) :=
       eq_of_heq (Sigma.mk.inj (eq_of_heq (Sigma.mk.inj h').2)).2
-    exact _root_.congrArg pack (Chain.map_zipOver _ _ _ _ _ _ _ (fun e f he hf => ih e f he hf) p q hp hp')
+    exact _root_.congrArg pack (Chain.map_zipOver _ _ _ _ _ _ _ (fun e f he hf => ih e f he hf)
+      p q hp hp')
 
 theorem cutUnit_unit_reindex {n : Nat} {c d : Cut n} (w : Cut.Below c d) {G : GlobularSet.{u}}
     (p : Pasting w.restrict.height G) :
@@ -4209,7 +4255,8 @@ theorem cutUnit_unit_reindex {n : Nat} {c d : Cut n} (w : Cut.Below c d) {G : Gl
 theorem cutOperations_unitCompatible (G : GlobularSet.{u}) : (cutOperations G).UnitCompatible where
   compose w p q h h' := cutUnit_compose w p q _ _
   unit w p q hpq := by
-    have hq : reindex w.restrict_height p = q := eq_of_heq ((reindex_heq w.restrict_height p).trans hpq)
+    have hq : reindex w.restrict_height p = q :=
+      eq_of_heq ((reindex_heq w.restrict_height p).trans hpq)
     exact (cutUnit_unit_reindex w p).trans (_root_.congrArg (fun z => cutUnit _ z) hq)
 
 /-- Horizontal operations used to evaluate chains. Boundary preservation is
@@ -4252,8 +4299,10 @@ theorem CutOperations.Cartesian.horizontal_factor_lift {G H : GlobularSet.{u}}
       f.app s.2.1.val = q.val ∧ f.app s.2.2.val = r.val := by
   let qr : D.Pair (.bottom : Cut (n + 1)) := ⟨(q.val, r.val), q.property.2.trans r.property.1.symm⟩
   obtain ⟨s, ⟨hs, hf⟩, hu⟩ := K.compose_lift (.bottom : Cut (n + 1)) p.val qr h
-  have h₁ : f.app s.val.1 = q.val := _root_.congrArg (fun z : D.Pair (.bottom : Cut (n + 1)) => z.val.1) hf
-  have h₂ : f.app s.val.2 = r.val := _root_.congrArg (fun z : D.Pair (.bottom : Cut (n + 1)) => z.val.2) hf
+  have h₁ : f.app s.val.1 = q.val :=
+    _root_.congrArg (fun z : D.Pair (.bottom : Cut (n + 1)) => z.val.1) hf
+  have h₂ : f.app s.val.2 = r.val :=
+    _root_.congrArg (fun z : D.Pair (.bottom : Cut (n + 1)) => z.val.2) hf
   have ha : G.sourceZero s.val.1 = a :=
     (C.source_compose .bottom s.val.1 s.val.2 s.property).symm.trans
       ((_root_.congrArg G.sourceZero hs).trans p.property.1)
@@ -4267,13 +4316,17 @@ theorem CutOperations.Cartesian.horizontal_factor_lift {G H : GlobularSet.{u}}
     ((_root_.congrArg H.targetZero h₁).trans q.property.2)
   refine ⟨⟨y, s₁, s₂⟩, ⟨hy, Subtype.ext hs, h₁, h₂⟩, ?_⟩
   rintro ⟨z, t₁, t₂⟩ ⟨hz, ht, ht₁, ht₂⟩
-  let t : C.Pair (.bottom : Cut (n + 1)) := ⟨(t₁.val, t₂.val), t₁.property.2.trans t₂.property.1.symm⟩
+  let t : C.Pair (.bottom : Cut (n + 1)) :=
+    ⟨(t₁.val, t₂.val), t₁.property.2.trans t₂.property.1.symm⟩
   have he : t = s := hu t ⟨_root_.congrArg Subtype.val ht, Subtype.ext (Prod.ext ht₁ ht₂)⟩
-  have he₁ : t₁.val = s.val.1 := _root_.congrArg (fun z : C.Pair (.bottom : Cut (n + 1)) => z.val.1) he
-  have he₂ : t₂.val = s.val.2 := _root_.congrArg (fun z : C.Pair (.bottom : Cut (n + 1)) => z.val.2) he
+  have he₁ : t₁.val = s.val.1 :=
+    _root_.congrArg (fun z : C.Pair (.bottom : Cut (n + 1)) => z.val.1) he
+  have he₂ : t₂.val = s.val.2 :=
+    _root_.congrArg (fun z : C.Pair (.bottom : Cut (n + 1)) => z.val.2) he
   have hzy : z = y := t₁.property.2.symm.trans (_root_.congrArg G.targetZero he₁)
   cases hzy
-  exact _root_.congrArg (fun z => (⟨y, z⟩ : Σ y : G.Cell 0, (G.hom a y).Cell n × (G.hom y b).Cell n))
+  exact _root_.congrArg (fun z => (⟨y, z⟩ : Σ y : G.Cell 0,
+    (G.hom a y).Cell n × (G.hom y b).Cell n))
     (Prod.ext (Subtype.ext he₁) (Subtype.ext he₂))
 
 /-- The empty-fold lifting case determines both original endpoints and
@@ -4300,8 +4353,10 @@ def CutOperations.horizontal {H : GlobularSet.{u}} (C : CutOperations H) (L : C.
   mul := C.horizontalMul
   source_unit n a := Subtype.ext (L.source_unit (Cut.Raise.bottom (n := n)) a a (HEq.rfl))
   target_unit n a := Subtype.ext (L.target_unit (Cut.Raise.bottom (n := n)) a a (HEq.rfl))
-  source_mul {n _a _b _c} p q := Subtype.ext (L.source_compose (Cut.Raise.bottom (n := n)) p.val q.val _ _)
-  target_mul {n _a _b _c} p q := Subtype.ext (L.target_compose (Cut.Raise.bottom (n := n)) p.val q.val _ _)
+  source_mul {n _a _b _c} p q :=
+    Subtype.ext (L.source_compose (Cut.Raise.bottom (n := n)) p.val q.val _ _)
+  target_mul {n _a _b _c} p q :=
+    Subtype.ext (L.target_compose (Cut.Raise.bottom (n := n)) p.val q.val _ _)
 
 theorem CutOperations.horizontal_right_unit {H : GlobularSet.{u}} {C : CutOperations H}
     (L : C.Compatible) (R : C.RightUnital) {n : Nat} {a b : H.Cell 0} (p : (H.hom a b).Cell n) :
@@ -4520,7 +4575,8 @@ theorem CutOperations.fold_zipOver {H : GlobularSet.{u}} (C : CutOperations H)
     (op : {x y : O} → (e d : E x y) → s e = t d → E x y)
     (v : O → H.Cell 0) (f : {x y : O} → E x y → (H.hom (v x) (v y)).Cell n)
     (labelMatch : ∀ {x y} (e d : E x y), s e = t d →
-      CutBoundary.target c (H.hom (v x) (v y)) (f e) = CutBoundary.source c (H.hom (v x) (v y)) (f d))
+      CutBoundary.target c (H.hom (v x) (v y)) (f e) =
+      CutBoundary.source c (H.hom (v x) (v y)) (f d))
     (law : ∀ {x y} (e d : E x y) (he : s e = t d),
       f (op e d he) = (C.hom (v x) (v y)).compose c (f e) (f d) (labelMatch e d he))
     (foldMatch : ∀ {x y} (p q : Chain E x y), p.map s = q.map t →
@@ -4811,7 +4867,8 @@ theorem evaluate_lift {G₀ H₀ : GlobularSet.{u}} (C : CutOperations G₀) (D 
         exact ⟨r, hr, heq_of_eq hd⟩) s q ha hb hf
     refine ⟨pack r, ?_, Chain.packed_eq_of_heq _ _ ha hb hq⟩
     exact (evaluate_pack_id (C.recursive L) g r).trans
-      ((_root_.congrArg (fun t => (((C.inContext g).horizontal (L.inContext g)).fold t).val) hr).trans
+      ((_root_.congrArg (fun t => (((C.inContext g).horizontal (L.inContext g)).fold t).val)
+        hr).trans
         (_root_.congrArg Subtype.val hs))
 
 /-- Naturality of identity-labelled evaluation in arbitrary hom contexts. -/
@@ -4845,10 +4902,12 @@ theorem evaluate_joint_injective {G₀ H₀ : GlobularSet.{u}}
         (((C.inContext g).horizontal (L.inContext g)).fold (q.map j)).val :=
       (evaluate_pack_id (C.recursive L) g p).symm.trans
         (he.trans (evaluate_pack_id (C.recursive L) g q))
-    have ha : a = c := (((C.inContext g).horizontal (L.inContext g)).fold (p.map j)).property.1.symm.trans
+    have ha : a = c :=
+      (((C.inContext g).horizontal (L.inContext g)).fold (p.map j)).property.1.symm.trans
       ((_root_.congrArg G.sourceZero he').trans
         (((C.inContext g).horizontal (L.inContext g)).fold (q.map j)).property.1)
-    have hb : b = d := (((C.inContext g).horizontal (L.inContext g)).fold (p.map j)).property.2.symm.trans
+    have hb : b = d :=
+      (((C.inContext g).horizontal (L.inContext g)).fold (p.map j)).property.2.symm.trans
       ((_root_.congrArg G.targetZero he').trans
         (((C.inContext g).horizontal (L.inContext g)).fold (q.map j)).property.2)
     cases ha
@@ -4878,7 +4937,8 @@ theorem evaluate_joint_injective {G₀ H₀ : GlobularSet.{u}}
       (fun {x y} e => map (f.hom x y) e) (fun _ _ hx _ => hx)
       (fun {x y} e d he hd => ih (g.hom x y) (h.hom (f.app x) (f.app y))
         (f.hom x y) (K.hom x y) e d he hd) p q
-      ((Chain.mapAlong_identity_vertices j p).trans (hj.trans (Chain.mapAlong_identity_vertices j q).symm)) hm'
+      ((Chain.mapAlong_identity_vertices j p).trans
+        (hj.trans (Chain.mapAlong_identity_vertices j q).symm)) hm'
 
 /-- Unique recursive evaluation lifts: the full cellwise pullback property,
 uniform in the dimension and in the genuine iterated hom contexts. -/
@@ -4903,7 +4963,8 @@ theorem map_cut_composable {G H : GlobularSet.{u}} (f : GlobularSet.Map (globula
     CutBoundary.target c H (f.app p) = CutBoundary.source c H (f.app q) :=
   (CutBoundary.target_map c f p).trans
     ((_root_.congrArg f.app ((canonical_target_eq_cutTarget c p).trans
-      (h.trans (canonical_source_eq_cutSource c q).symm))).trans (CutBoundary.source_map c f q).symm)
+      (h.trans (canonical_source_eq_cutSource c q).symm))).trans
+        (CutBoundary.source_map c f q).symm)
 
 /-- Evaluation preserves composition at every cut, not only the horizontal
 axis. Higher cuts use interchange and the checked empty-chain identity law. -/
@@ -4914,7 +4975,8 @@ theorem evaluate_cutCompose {H : GlobularSet.{u}} (C : CutOperations H) (L : C.C
     (h' : CutBoundary.target c K (evaluate (C.recursive L) h f p) =
       CutBoundary.source c K (evaluate (C.recursive L) h f q)) :
     evaluate (C.recursive L) h f (cutCompose c p q hpq) =
-      (C.inContext h).compose c (evaluate (C.recursive L) h f p) (evaluate (C.recursive L) h f q) h' := by
+      (C.inContext h).compose c (evaluate (C.recursive L) h f p)
+      (evaluate (C.recursive L) h f q) h' := by
   induction c generalizing G K with
   | bottom =>
     rcases p with ⟨a, b, p⟩
@@ -4953,7 +5015,8 @@ theorem evaluate_cutCompose {H : GlobularSet.{u}} (C : CutOperations H) (L : C.C
     exact _root_.congrArg Subtype.val (CutOperations.fold_zipOver (C.inContext h) (L.inContext h)
       (CutOperations.Interchange.inContext I h) (CutOperations.UnitIdempotent.inContext J h) c
       (fun e => cutTarget c e) (fun e => cutSource c e) (fun e d he => cutCompose c e d he)
-      f.app ev hm (fun {x y} e d he => ih (h.hom (f.app x) (f.app y)) (f.hom x y) e d he (hm e d he))
+      f.app ev hm (fun {x y} e d he => ih (h.hom (f.app x) (f.app y))
+        (f.hom x y) e d he (hm e d he))
       hf p q hp)
 
 /-- Evaluation preserves identities at every cut. The proof uses the actual
@@ -5006,7 +5069,8 @@ theorem flatten_natural {G H : GlobularSet.{u}} (f : GlobularSet.Map G H)
     apply GlobularSet.Map.ext
     intro m c
     rfl
-  exact hpost.trans ((_root_.congrArg (fun g => evaluate (recursiveComposition H) .root g p) he).trans hpre.symm)
+  exact hpost.trans ((_root_.congrArg (fun g => evaluate (recursiveComposition H) .root g p)
+    he).trans hpre.symm)
 
 /-- Every naturality square of the implemented multiplication is cartesian.
 The unique lift retains the entire nested labelling in arbitrary dimension. -/
@@ -5071,7 +5135,8 @@ theorem flatten_horizontal {G : GlobularSet.{u}} {n : Nat} {a b c : (globular G)
       cutCompose .bottom ((flattenGlobular G).app (n := n + 1) (pack p))
         ((flattenGlobular G).app (n := n + 1) (pack q)) h :=
   evaluate_horizontal (cutOperations G) (cutOperations_compatible G)
-    (cutOperations_leftUnital G) (cutOperations_associative G) .root (GlobularSet.Map.id (globular G)) p q
+    (cutOperations_leftUnital G) (cutOperations_associative G) .root
+      (GlobularSet.Map.id (globular G)) p q
     ((canonical_target_eq_cutTarget _ _).trans (h.trans (canonical_source_eq_cutSource _ _).symm))
 
 theorem flatten_cutCompose_bottom {G : GlobularSet.{u}} {n : Nat}
@@ -5130,7 +5195,8 @@ theorem flatten_assoc (G : GlobularSet.{u}) {n : Nat} (p : Pasting n (globular (
     apply GlobularSet.Map.ext
     intro m c
     rfl
-  exact hpost.trans ((_root_.congrArg (fun f => evaluate (recursiveComposition G) .root f p) he).trans hpre.symm)
+  exact hpost.trans ((_root_.congrArg (fun f => evaluate (recursiveComposition G) .root f p)
+    he).trans hpre.symm)
 
 /-- Candidate multiplication is now a natural transformation, not just an
 objectwise family of boundary-preserving maps. The remaining monad equations
@@ -5345,7 +5411,8 @@ theorem flatten_horizontal_segments {G : GlobularSet.{u}} {n : Nat} {a b : G.Cel
   exact (_root_.congrArg (fun q => ((recursiveComposition G .root).fold q).val) he).trans
     ((_root_.congrArg Subtype.val (recursive_fold_unpack (G := G) (n := n)
     (p.map (fun {x y} e => (flattenHom G x y).app e)))).trans
-      (_root_.congrArg (fun q : Chain (fun x y => Horizontal n G x y) a b => pack (q.bind (fun e => e)))
+      (_root_.congrArg (fun q : Chain (fun x y => Horizontal n G x y) a b => pack
+        (q.bind (fun e => e)))
         (Chain.map_map (fun {x y} e => (flattenHom G x y).app e) (fun e => unpackFibre e) p)))
 
 /-- Include a pasting diagram in one hom set as a single horizontal edge
@@ -5373,7 +5440,8 @@ theorem homPastingInclusion_injective (G : GlobularSet.{u}) (a b : G.Cell 0) (n 
 theorem homPastingInclusion_natural {G H : GlobularSet.{u}} (f : GlobularSet.Map G H)
     (a b : G.Cell 0) :
     GlobularSet.Map.comp ((mapGlobular f).hom a b) (homPastingInclusion G a b) =
-      GlobularSet.Map.comp (homPastingInclusion H (f.app a) (f.app b)) (mapGlobular (f.hom a b)) := by
+      GlobularSet.Map.comp (homPastingInclusion H (f.app a) (f.app b))
+      (mapGlobular (f.hom a b)) := by
   apply GlobularSet.Map.ext
   intro n p
   exact Subtype.ext rfl
@@ -5442,7 +5510,8 @@ theorem recursive_fold_single {G : GlobularSet.{u}} {n : Nat} {a b : G.Cell 0}
   | nil => rfl
   | cons e p ih =>
     change (cutOperations G).horizontalMul (homPastingInclusion G _ _ |>.app e)
-      ((recursiveComposition G .root).fold (p.map (fun {x y} e => (homPastingInclusion G x y).app e))) = _
+      ((recursiveComposition G .root).fold
+        (p.map (fun {x y} e => (homPastingInclusion G x y).app e))) = _
     rw [ih]
     rfl
 
@@ -5470,7 +5539,8 @@ theorem evaluate_singletonLabels {G : GlobularSet.{u}} {n : Nat} (p : Pasting n 
           (ht.symm.trans (_root_.congrArg (fun z => (homPastingInclusion G x y).app z) (ih e)))
     change ((recursiveComposition G .root).fold
       (p.mapAlong (fun x => x) (fun {x y} e => evaluate (recursiveComposition G)
-        ((HomContext.root (H := globular G)).hom x y) ((singletonGlobular G).hom x y) e))).val = pack p
+        ((HomContext.root (H := globular G)).hom x y) ((singletonGlobular G).hom x y) e))).val =
+          pack p
     exact (_root_.congrArg (fun q => ((recursiveComposition G .root).fold q).val)
       ((Chain.mapAlong_congr _ _ _ (fun e => he e) p).trans
         (Chain.mapAlong_identity_vertices _ p))).trans
@@ -5556,7 +5626,8 @@ theorem flatten_map_singleton {G : GlobularSet.{u}} {n : Nat} (p : Pasting n G) 
     (evaluate_singletonLabels p))
 
 /-- The unit of the pasting monad: a cell is sent to the diagram that it labels alone. -/
-def singletonNatTrans : CategoryTheory.NatTrans (CategoryTheory.Functor.id GlobularSet.{u}) pastingFunctor where
+def singletonNatTrans :
+    CategoryTheory.NatTrans (CategoryTheory.Functor.id GlobularSet.{u}) pastingFunctor where
   app := singletonGlobular
   naturality {_X _Y} f := (singleton_natural f).symm
 
@@ -5787,10 +5858,12 @@ theorem extend_boundaries {G : GlobularSet.{u}} (I : AdjacentIdentities G) {n m 
     constructor
     · exact (CutBoundary.source_heq G rfl d e.up he' _ _ HEq.rfl).trans
         ((CutBoundary.source_up_source G e _).symm.trans
-          ((heq_of_eq (_root_.congrArg (CutBoundary.source e G) (I.source_extend hnm p))).trans hb.1))
+          ((heq_of_eq (_root_.congrArg (CutBoundary.source e G)
+            (I.source_extend hnm p))).trans hb.1))
     · exact (CutBoundary.target_heq G rfl d e.up he' _ _ HEq.rfl).trans
         ((CutBoundary.target_up_target G e _).symm.trans
-          ((heq_of_eq (_root_.congrArg (CutBoundary.target e G) (I.target_extend hnm p))).trans hb.2))
+          ((heq_of_eq (_root_.congrArg (CutBoundary.target e G)
+            (I.target_extend hnm p))).trans hb.2))
 
 theorem extend_matching {G : GlobularSet.{u}} (I : AdjacentIdentities G) {n m : Nat}
     (hnm : n ≤ m) (c : Cut n) (d : Cut m) (hd : c.height = d.height) (p q : G.Cell n)
@@ -5963,7 +6036,8 @@ structure CutModel where
 
 /-- The adjacent-identity strict presentation reconstructs every cut law
 required by the verified free-model adjunction. -/
-def StrictPresentation.toCutModel {G : GlobularSet.{u}} (S : StrictPresentation G) : CutModel.{u} where
+def StrictPresentation.toCutModel {G : GlobularSet.{u}} (S : StrictPresentation G) :
+    CutModel.{u} where
   carrier := G
   operations := S.operations
   compatible := S.compatible
@@ -6044,7 +6118,8 @@ theorem identity_matching (C : CutModel.{u}) {n : Nat} (c : Cut n)
   eq_of_heq ((CutBoundary.target_up_target C.carrier c (C.identity p)).symm.trans
     ((heq_of_eq (_root_.congrArg (CutBoundary.target c C.carrier) (C.target_identity p))).trans
       ((heq_of_eq h).trans
-        ((heq_of_eq (_root_.congrArg (CutBoundary.source c C.carrier) (C.source_identity q))).symm.trans
+        ((heq_of_eq (_root_.congrArg (CutBoundary.source c C.carrier)
+          (C.source_identity q))).symm.trans
           (CutBoundary.source_up_source C.carrier c (C.identity q))))))
 
 theorem unit_heq (C : CutModel.{u}) {n m : Nat} (h : n = m)
@@ -6320,6 +6395,8 @@ theorem algebra_preserves (C : CutModel.{u}) :
   evaluateGlobular_preserves C.operations C.compatible C.leftUnital C.associative
     C.interchange C.unitIdempotent C.unitCompatible (GlobularSet.Map.id C.carrier)
 
+-- `C.algebra.A` is `C.carrier` only after unfolding `algebra`. Without the old
+-- transparency setting `simp` does not see this, and `algebra_singleton` does not apply.
 set_option backward.isDefEq.respectTransparency false in
 /-- Algebra homomorphisms recover every cut operation by testing on pastings
 of singleton generators, including cuts arbitrarily far below the top. -/
@@ -6520,7 +6597,8 @@ def Hom.toCut {S T : StrictModel.{u}} (f : Hom S T) : CutModel.Hom S.toCut T.toC
     S.presentation.identities.map_extend T.presentation.identities f.map f.identity c.height_lt.le p
 
 /-- A map of cut models is a map of strict models. -/
-noncomputable def homOfCut {C D : CutModel.{u}} (f : CutModel.Hom C D) : Hom (ofCut C) (ofCut D) where
+noncomputable def homOfCut {C D : CutModel.{u}} (f : CutModel.Hom C D) :
+    Hom (ofCut C) (ofCut D) where
   map := f.map
   compose := f.preserves.compose
   identity := f.identity
@@ -6543,12 +6621,14 @@ noncomputable def ofCutFunctor : CategoryTheory.Functor CutModel.{u} StrictModel
 noncomputable def unitIso (C : CutModel.{u}) : CategoryTheory.Iso C (toCut (ofCut C)) where
   hom.map := GlobularSet.Map.id C.carrier
   hom.preserves := by
-    change CutOperations.Preserves C.operations (C.compositions.withIdentities C.adjacentIdentities) _
+    change CutOperations.Preserves C.operations
+      (C.compositions.withIdentities C.adjacentIdentities) _
     rw [C.operations_recovered]
     exact (CutModel.Hom.id C).preserves
   inv.map := GlobularSet.Map.id C.carrier
   inv.preserves := by
-    change CutOperations.Preserves (C.compositions.withIdentities C.adjacentIdentities) C.operations _
+    change CutOperations.Preserves (C.compositions.withIdentities C.adjacentIdentities)
+      C.operations _
     rw [C.operations_recovered]
     exact (CutModel.Hom.id C).preserves
   hom_inv_id := CutModel.Hom.ext _ _ rfl
@@ -6712,7 +6792,8 @@ def operation (C : GlobularCollection.{u}) (G : GlobularSet.{u}) :
 
 /-- The input diagram of a labelled operation. -/
 def inputs (C : GlobularCollection.{u}) (G : GlobularSet.{u}) :
-    GlobularSet.Map (C.application G) (Pasting.globular G) := GlobularSet.pullbackSnd C.arity (shape G)
+    GlobularSet.Map (C.application G) (Pasting.globular G) :=
+    GlobularSet.pullbackSnd C.arity (shape G)
 
 /-- Relabelling leaves the operation itself unchanged. -/
 def map (C : GlobularCollection.{u}) {G H : GlobularSet.{u}} (f : GlobularSet.Map G H) :
@@ -6722,7 +6803,8 @@ def map (C : GlobularCollection.{u}) {G H : GlobularSet.{u}} (f : GlobularSet.Ma
   target_app p := Subtype.ext (Prod.ext rfl ((Pasting.mapGlobular f).target_app p.val.2))
 
 /-- A collection as a functor on globular sets. -/
-def functor (C : GlobularCollection.{u}) : CategoryTheory.Functor GlobularSet.{u} GlobularSet.{u} where
+def functor (C : GlobularCollection.{u}) :
+    CategoryTheory.Functor GlobularSet.{u} GlobularSet.{u} where
   obj := C.application
   map := C.map
   map_id G := by
@@ -6806,10 +6888,12 @@ theorem application_pullback_universal (C : GlobularCollection.{u}) {G H K X : G
     intro n x
     apply Subtype.ext
     refine Prod.ext ?_ ?_
-    · exact (_root_.congrArg (fun k : GlobularSet.Map X (C.application G) => (k.app x).val.1) hd.2).trans
+    · exact (_root_.congrArg (fun k : GlobularSet.Map X (C.application G) => (k.app x).val.1)
+        hd.2).trans
         (_root_.congrArg (fun k : GlobularSet.Map X (C.application K) => (k.app x).val.1) h)
     · exact (_root_.congrArg (fun z => Pasting.map (GlobularSet.pullbackSnd f g) z)
-        (_root_.congrArg (fun k : GlobularSet.Map X (Pasting.globular (GlobularSet.pullback f g)) => k.app x) hd.1)).trans
+        (_root_.congrArg (fun k : GlobularSet.Map X (Pasting.globular (GlobularSet.pullback f g)) =>
+          k.app x) hd.1)).trans
           (_root_.congrArg (fun k : GlobularSet.Map X (Pasting.globular H) => k.app x) ht.2)
   refine ⟨d, ⟨hd.2, hdq⟩, ?_⟩
   intro e he
@@ -6887,7 +6971,8 @@ noncomputable def identityApplicationOut (G : GlobularSet.{u}) :
     GlobularSet.Map (identity.application G) G := (identityApplication_lift G).choose
 
 theorem identityApplicationOut_inputs (G : GlobularSet.{u}) :
-    GlobularSet.Map.comp (Pasting.singletonGlobular G) (identityApplicationOut G) = identity.inputs G :=
+    GlobularSet.Map.comp (Pasting.singletonGlobular G) (identityApplicationOut G) =
+    identity.inputs G :=
   (identityApplication_lift G).choose_spec.1.1
 
 /-- Applying the identity collection does nothing, up to isomorphism. -/
@@ -6901,7 +6986,8 @@ noncomputable def identityApplicationIso (G : GlobularSet.{u}) :
     apply Subtype.ext
     refine Prod.ext ?_ ?_
     · exact @Subsingleton.elim PUnit _ _ _
-    · exact _root_.congrArg (fun k : GlobularSet.Map (identity.application G) (Pasting.globular G) => k.app p)
+    · exact _root_.congrArg (fun k : GlobularSet.Map (identity.application G)
+        (Pasting.globular G) => k.app p)
         (identityApplicationOut_inputs G)
   inv_hom_id := by
     apply GlobularSet.Map.ext
@@ -6919,7 +7005,8 @@ theorem identityApplicationOut_natural {G H : GlobularSet.{u}} (f : GlobularSet.
   exact (_root_.congrArg (fun k : GlobularSet.Map (identity.application H) (Pasting.globular H) =>
       k.app ((identity.map f).app p)) (identityApplicationOut_inputs H)).trans
     ((_root_.congrArg (fun q => Pasting.map f q)
-      (_root_.congrArg (fun k : GlobularSet.Map (identity.application G) (Pasting.globular G) => k.app p)
+      (_root_.congrArg (fun k : GlobularSet.Map (identity.application G) (Pasting.globular G) =>
+        k.app p)
         (identityApplicationOut_inputs G)).symm).trans
       (Pasting.map_singleton f ((identityApplicationOut G).app p)))
 
@@ -7045,7 +7132,8 @@ theorem substitutionComparison_unique_lift (C D : GlobularCollection.{u}) (G : G
 
 /-- The verified cellwise inverse respects both adjacent globular maps by
 uniqueness; it does not add or quotient any nested operation data. -/
-noncomputable def substitutionComparisonInverse (C D : GlobularCollection.{u}) (G : GlobularSet.{u}) :
+noncomputable def substitutionComparisonInverse (C D : GlobularCollection.{u})
+    (G : GlobularSet.{u}) :
     GlobularSet.Map ((C.substitute D).application G) (C.application (D.application G)) where
   app p := (C.substitutionComparison_unique_lift D G p).choose
   source_app p := (C.substitutionComparison_unique_lift D G
@@ -7068,7 +7156,8 @@ noncomputable def substitutionComparisonIso (C D : GlobularCollection.{u}) (G : 
   hom_inv_id := by
     apply GlobularSet.Map.ext
     intro n p
-    exact ((C.substitutionComparison_unique_lift D G ((C.substitutionComparison D G).app p)).choose_spec.2 p rfl).symm
+    exact ((C.substitutionComparison_unique_lift D G
+      ((C.substitutionComparison D G).app p)).choose_spec.2 p rfl).symm
   inv_hom_id := by
     apply GlobularSet.Map.ext
     intro n p
@@ -7100,9 +7189,11 @@ def comp {C D E : GlobularCollection.{u}} (g : Hom D E) (f : Hom C D) : Hom C E 
   arity := by
     apply GlobularSet.Map.ext
     intro n p
-    exact (_root_.congrArg (fun k : GlobularSet.Map D.operations (Pasting.globular GlobularSet.terminal) =>
+    exact (_root_.congrArg (fun k : GlobularSet.Map D.operations
+      (Pasting.globular GlobularSet.terminal) =>
       k.app (f.operations.app p)) g.arity).trans
-        (_root_.congrArg (fun k : GlobularSet.Map C.operations (Pasting.globular GlobularSet.terminal) => k.app p) f.arity)
+        (_root_.congrArg (fun k : GlobularSet.Map C.operations
+          (Pasting.globular GlobularSet.terminal) => k.app p) f.arity)
 
 @[ext] theorem ext {C D : GlobularCollection.{u}} {f g : Hom C D}
     (h : f.operations = g.operations) : f = g := by
@@ -7115,7 +7206,8 @@ def comp {C D E : GlobularCollection.{u}} (g : Hom D E) (f : Hom C D) : Hom C E 
 def application {C D : GlobularCollection.{u}} (f : Hom C D) (G : GlobularSet.{u}) :
     GlobularSet.Map (C.application G) (D.application G) where
   app p := ⟨⟨f.operations.app p.val.1, p.val.2⟩,
-    (_root_.congrArg (fun k : GlobularSet.Map C.operations (Pasting.globular GlobularSet.terminal) =>
+    (_root_.congrArg (fun k : GlobularSet.Map C.operations
+      (Pasting.globular GlobularSet.terminal) =>
       k.app p.val.1) f.arity).trans p.property⟩
   source_app p := Subtype.ext (Prod.ext (f.operations.source_app p.val.1) rfl)
   target_app p := Subtype.ext (Prod.ext (f.operations.target_app p.val.1) rfl)
@@ -7165,7 +7257,8 @@ theorem application_cartesian {C D : GlobularCollection.{u}} (f : Hom C D)
   have hi : Pasting.map g p.val.2 = q.val.2 :=
     _root_.congrArg (fun z : (D.application H).Cell n => z.val.2) h
   let r : (C.application G).Cell n := ⟨⟨q.val.1, p.val.2⟩,
-    (_root_.congrArg (fun k : GlobularSet.Map C.operations (Pasting.globular GlobularSet.terminal) =>
+    (_root_.congrArg (fun k : GlobularSet.Map C.operations
+      (Pasting.globular GlobularSet.terminal) =>
       k.app q.val.1) f.arity).symm.trans
         ((_root_.congrArg D.arity.app ho.symm).trans p.property)⟩
   refine ⟨r, ⟨Subtype.ext (Prod.ext ho.symm rfl), Subtype.ext (Prod.ext rfl hi)⟩, ?_⟩
@@ -7239,7 +7332,8 @@ noncomputable def leftUnit (C : GlobularCollection.{u}) : Hom (identity.substitu
       (Pasting.globular C.operations) => k.app p) (identityApplicationOut_inputs C.operations)
     change C.arity.app ((identityApplicationOut C.operations).app p) =
       (Pasting.flattenGlobular GlobularSet.terminal).app (Pasting.map C.arity p.val.2)
-    exact ((Pasting.flatten_singleton (C.arity.app ((identityApplicationOut C.operations).app p))).symm.trans
+    exact ((Pasting.flatten_singleton (C.arity.app
+      ((identityApplicationOut C.operations).app p))).symm.trans
       (_root_.congrArg (Pasting.flattenGlobular GlobularSet.terminal).app
         ((Pasting.map_singleton C.arity ((identityApplicationOut C.operations).app p)).symm.trans
           (_root_.congrArg (Pasting.map C.arity) hp))))
@@ -7259,7 +7353,8 @@ def rightUnit (C : GlobularCollection.{u}) : Hom (C.substitute identity) C where
   arity := by
     apply GlobularSet.Map.ext
     intro n p
-    exact p.property.trans ((shape_terminal p.val.2).trans (Pasting.flatten_map_singleton p.val.2).symm)
+    exact p.property.trans ((shape_terminal p.val.2).trans
+      (Pasting.flatten_map_singleton p.val.2).symm)
 
 /-- The inverse of `rightUnit`. -/
 def rightUnitInv (C : GlobularCollection.{u}) : Hom C (C.substitute identity) where
@@ -7304,16 +7399,20 @@ noncomputable def associateInv (C D E : GlobularCollection.{u}) :
     change (Pasting.flattenGlobular GlobularSet.terminal).app
       (Pasting.map E.arity ((Pasting.flattenGlobular E.operations).app
         (Pasting.map (D.inputs E.operations) p.val.2))) =
-      (Pasting.flattenGlobular GlobularSet.terminal).app (Pasting.map (D.substitute E).arity p.val.2)
+      (Pasting.flattenGlobular GlobularSet.terminal).app
+        (Pasting.map (D.substitute E).arity p.val.2)
     refine (_root_.congrArg (Pasting.flattenGlobular GlobularSet.terminal).app
       (Pasting.flatten_natural E.arity (Pasting.map (D.inputs E.operations) p.val.2))).trans ?_
     refine (Pasting.flatten_assoc GlobularSet.terminal
-      (Pasting.map (Pasting.mapGlobular E.arity) (Pasting.map (D.inputs E.operations) p.val.2))).trans ?_
+      (Pasting.map (Pasting.mapGlobular E.arity)
+        (Pasting.map (D.inputs E.operations) p.val.2))).trans ?_
     apply _root_.congrArg (Pasting.flattenGlobular GlobularSet.terminal).app
-    exact (Pasting.map_comp (Pasting.mapGlobular E.arity) (Pasting.flattenGlobular GlobularSet.terminal)
+    exact (Pasting.map_comp (Pasting.mapGlobular E.arity)
+      (Pasting.flattenGlobular GlobularSet.terminal)
       (Pasting.map (D.inputs E.operations) p.val.2)).trans
         (Pasting.map_comp (D.inputs E.operations)
-          (GlobularSet.Map.comp (Pasting.flattenGlobular GlobularSet.terminal) (Pasting.mapGlobular E.arity)) p.val.2)
+          (GlobularSet.Map.comp (Pasting.flattenGlobular GlobularSet.terminal)
+            (Pasting.mapGlobular E.arity)) p.val.2)
 
 /-- Reassociate substitution from left nesting to right nesting. -/
 noncomputable def associate (C D E : GlobularCollection.{u}) :
@@ -7363,11 +7462,14 @@ theorem triangle_inv (C D : GlobularCollection.{u}) :
       (Pasting.map (identity.inputs D.operations) p.val.2)) =
     Pasting.map (identityApplicationOut D.operations) p.val.2
   refine (Pasting.map_id D.operations _).trans ?_
-  exact (_root_.congrArg (fun k => (Pasting.flattenGlobular D.operations).app (Pasting.map k p.val.2))
+  exact (_root_.congrArg (fun k => (Pasting.flattenGlobular D.operations).app
+    (Pasting.map k p.val.2))
     (identityApplicationOut_inputs D.operations).symm).trans
       ((_root_.congrArg (Pasting.flattenGlobular D.operations).app
-        (Pasting.map_comp (identityApplicationOut D.operations) (Pasting.singletonGlobular D.operations) p.val.2).symm).trans
-          (Pasting.flatten_map_singleton (Pasting.map (identityApplicationOut D.operations) p.val.2)))
+        (Pasting.map_comp (identityApplicationOut D.operations)
+          (Pasting.singletonGlobular D.operations) p.val.2).symm).trans
+          (Pasting.flatten_map_singleton (Pasting.map (identityApplicationOut D.operations)
+            p.val.2)))
 
 /-- Pentagon coherence for substitution, oriented along inverse associators. -/
 theorem pentagon_inv (A B C D : GlobularCollection.{u}) :
@@ -7384,17 +7486,20 @@ theorem pentagon_inv (A B C D : GlobularCollection.{u}) :
     · apply Subtype.ext
       refine Prod.ext rfl ?_
       change Pasting.map (B.operation (C.application D.operations)) p.val.2 =
-        Pasting.map (B.operation C.operations) (Pasting.map ((B.substitute C).operation D.operations)
+        Pasting.map (B.operation C.operations)
+          (Pasting.map ((B.substitute C).operation D.operations)
           (Pasting.map (B.substitutionComparison C D.operations) p.val.2))
       exact ((Pasting.map_comp ((B.substitute C).operation D.operations) (B.operation C.operations)
         (Pasting.map (B.substitutionComparison C D.operations) p.val.2)).trans
           (Pasting.map_comp (B.substitutionComparison C D.operations)
-            (GlobularSet.Map.comp (B.operation C.operations) ((B.substitute C).operation D.operations)) p.val.2)).symm
+            (GlobularSet.Map.comp (B.operation C.operations)
+              ((B.substitute C).operation D.operations)) p.val.2)).symm
     · change Pasting.map (C.operation D.operations)
         ((Pasting.flattenGlobular (C.application D.operations)).app
           (Pasting.map (B.inputs (C.application D.operations)) p.val.2)) =
         (Pasting.flattenGlobular C.operations).app
-          (Pasting.map (B.inputs C.operations) (Pasting.map ((B.substitute C).operation D.operations)
+          (Pasting.map (B.inputs C.operations)
+            (Pasting.map ((B.substitute C).operation D.operations)
             (Pasting.map (B.substitutionComparison C D.operations) p.val.2)))
       refine (Pasting.flatten_natural (C.operation D.operations)
         (Pasting.map (B.inputs (C.application D.operations)) p.val.2)).trans ?_
@@ -7404,9 +7509,11 @@ theorem pentagon_inv (A B C D : GlobularCollection.{u}) :
           ((Pasting.map_comp ((B.substitute C).operation D.operations) (B.inputs C.operations)
             (Pasting.map (B.substitutionComparison C D.operations) p.val.2)).trans
               (Pasting.map_comp (B.substitutionComparison C D.operations)
-                (GlobularSet.Map.comp (B.inputs C.operations) ((B.substitute C).operation D.operations)) p.val.2)).symm
+                (GlobularSet.Map.comp (B.inputs C.operations)
+                  ((B.substitute C).operation D.operations)) p.val.2)).symm
   · change (Pasting.flattenGlobular D.operations).app
-        (Pasting.map (C.inputs D.operations) ((Pasting.flattenGlobular (C.application D.operations)).app
+        (Pasting.map (C.inputs D.operations)
+          ((Pasting.flattenGlobular (C.application D.operations)).app
           (Pasting.map (B.inputs (C.application D.operations)) p.val.2))) =
       Pasting.map (GlobularSet.Map.id D.operations) ((Pasting.flattenGlobular D.operations).app
         (Pasting.map ((B.substitute C).inputs D.operations)
@@ -7419,11 +7526,14 @@ theorem pentagon_inv (A B C D : GlobularCollection.{u}) :
       (Pasting.map (Pasting.mapGlobular (C.inputs D.operations))
         (Pasting.map (B.inputs (C.application D.operations)) p.val.2))).trans ?_
     apply _root_.congrArg (Pasting.flattenGlobular D.operations).app
-    exact ((Pasting.map_comp (Pasting.mapGlobular (C.inputs D.operations)) (Pasting.flattenGlobular D.operations)
+    exact ((Pasting.map_comp (Pasting.mapGlobular (C.inputs D.operations))
+      (Pasting.flattenGlobular D.operations)
       (Pasting.map (B.inputs (C.application D.operations)) p.val.2)).trans
         (Pasting.map_comp (B.inputs (C.application D.operations))
-          (GlobularSet.Map.comp (Pasting.flattenGlobular D.operations) (Pasting.mapGlobular (C.inputs D.operations))) p.val.2)).trans
-            (Pasting.map_comp (B.substitutionComparison C D.operations) ((B.substitute C).inputs D.operations) p.val.2).symm
+          (GlobularSet.Map.comp (Pasting.flattenGlobular D.operations)
+            (Pasting.mapGlobular (C.inputs D.operations))) p.val.2)).trans
+            (Pasting.map_comp (B.substitutionComparison C D.operations)
+              ((B.substitute C).inputs D.operations) p.val.2).symm
 
 end Hom
 
@@ -7502,7 +7612,8 @@ theorem pentagon (A B C D : GlobularCollection.{u}) :
       (associatorIso (A.substitute B) C D).hom ≫ (associatorIso A B (C.substitute D)).hom := by
   exact (Iso.inv_eq_inv
     ((substituteIso (associatorIso A B C) (Iso.refl D)).trans
-      ((associatorIso A (B.substitute C) D).trans (substituteIso (Iso.refl A) (associatorIso B C D))))
+      ((associatorIso A (B.substitute C) D).trans (substituteIso (Iso.refl A)
+        (associatorIso B C D))))
     ((associatorIso (A.substitute B) C D).trans (associatorIso A B (C.substitute D)))).mp
       (Hom.pentagon_inv A B C D).symm
 
@@ -7516,11 +7627,13 @@ noncomputable instance monoidalStructure : MonoidalCategoryStruct GlobularCollec
   leftUnitor := leftUnitIso
   rightUnitor := rightUnitIso
 
-noncomputable instance monoidalCategory : MonoidalCategory GlobularCollection.{u} := MonoidalCategory.ofTensorHom
+noncomputable instance monoidalCategory : MonoidalCategory GlobularCollection.{u} :=
+    MonoidalCategory.ofTensorHom
   (id_tensorHom_id := Hom.substitute_id)
   (id_tensorHom := fun _X {_Y _Z} _f => rfl)
   (tensorHom_id := fun {_X _Y} _f _Z => rfl)
-  (tensorHom_comp_tensorHom := fun {_X₁ _Y₁ _Z₁ _X₂ _Y₂ _Z₂} f g h k => (Hom.substitute_comp f g h k).symm)
+  (tensorHom_comp_tensorHom := fun {_X₁ _Y₁ _Z₁ _X₂ _Y₂ _Z₂} f g h k =>
+    (Hom.substitute_comp f g h k).symm)
   (associator_naturality := associate_natural)
   (leftUnitor_naturality := Hom.leftUnit_natural)
   (rightUnitor_naturality := Hom.rightUnit_natural)
@@ -7604,7 +7717,8 @@ theorem operad_left_unit (C : GlobularCollection.{u}) [MonObj C] (G : GlobularSe
   apply Subtype.ext
   refine Prod.ext ?_ ?_
   · exact (_root_.congrArg (MonObj.mul (X := C)).operations.app hc).trans (h.trans hp)
-  · exact (_root_.congrArg (Pasting.flattenGlobular G).app (Pasting.map_singleton (C.inputs G) p)).trans
+  · exact (_root_.congrArg (Pasting.flattenGlobular G).app
+      (Pasting.map_singleton (C.inputs G) p)).trans
       (Pasting.flatten_singleton p.val.2)
 
 /-- Replacing every input by its labelled unit is neutral. This is the
@@ -7627,7 +7741,8 @@ theorem operad_right_unit (C : GlobularCollection.{u}) [MonObj C] (G : GlobularS
     apply Subtype.ext
     exact Prod.ext rfl ((Pasting.map_comp (C.operadUnit G) (C.operation G) p.val.2).trans
       ((_root_.congrArg (fun k => Pasting.map k p.val.2) ho).trans
-        (Pasting.map_comp (GlobularSet.terminalMap G) (MonObj.one (X := C)).operations p.val.2).symm))
+        (Pasting.map_comp (GlobularSet.terminalMap G)
+          (MonObj.one (X := C)).operations p.val.2).symm))
   apply Subtype.ext
   refine Prod.ext ?_ ?_
   · exact (_root_.congrArg (MonObj.mul (X := C)).operations.app hc).trans h
@@ -7683,10 +7798,12 @@ theorem operad_assoc (C : GlobularCollection.{u}) [MonObj C] (G : GlobularSet.{u
           (Pasting.map (C.inputs (C.application G)) p.val.2)) =
         Pasting.map (GlobularSet.Map.id C.operations) ((Pasting.flattenGlobular C.operations).app
           (Pasting.map (C.inputs C.operations) (Pasting.map (C.map (C.operation G)) p.val.2)))
-      refine (Pasting.flatten_natural (C.operation G) (Pasting.map (C.inputs (C.application G)) p.val.2)).trans ?_
+      refine (Pasting.flatten_natural (C.operation G)
+        (Pasting.map (C.inputs (C.application G)) p.val.2)).trans ?_
       refine Eq.trans ?_ (Pasting.map_id C.operations _).symm
       apply _root_.congrArg (Pasting.flattenGlobular C.operations).app
-      exact (Pasting.map_comp (C.inputs (C.application G)) (Pasting.mapGlobular (C.operation G)) p.val.2).trans
+      exact (Pasting.map_comp (C.inputs (C.application G))
+        (Pasting.mapGlobular (C.operation G)) p.val.2).trans
         (Pasting.map_comp (C.map (C.operation G)) (C.inputs C.operations) p.val.2).symm
   apply Subtype.ext
   refine Prod.ext ?_ ?_
@@ -7694,17 +7811,21 @@ theorem operad_assoc (C : GlobularCollection.{u}) [MonObj C] (G : GlobularSet.{u
       (ha.symm.trans (_root_.congrArg (MonObj.mul (X := C)).operations.app hl).symm)
   · symm
     change (Pasting.flattenGlobular G).app (Pasting.map (C.inputs G)
-        ((Pasting.flattenGlobular (C.application G)).app (Pasting.map (C.inputs (C.application G)) p.val.2))) =
-      (Pasting.flattenGlobular G).app (Pasting.map (C.inputs G) (Pasting.map (C.operadMul G) p.val.2))
+        ((Pasting.flattenGlobular (C.application G)).app
+          (Pasting.map (C.inputs (C.application G)) p.val.2))) =
+      (Pasting.flattenGlobular G).app (Pasting.map (C.inputs G)
+        (Pasting.map (C.operadMul G) p.val.2))
     refine (_root_.congrArg (Pasting.flattenGlobular G).app
-      (Pasting.flatten_natural (C.inputs G) (Pasting.map (C.inputs (C.application G)) p.val.2))).trans ?_
+      (Pasting.flatten_natural (C.inputs G)
+        (Pasting.map (C.inputs (C.application G)) p.val.2))).trans ?_
     refine (Pasting.flatten_assoc G (Pasting.map (Pasting.mapGlobular (C.inputs G))
       (Pasting.map (C.inputs (C.application G)) p.val.2))).trans ?_
     apply _root_.congrArg (Pasting.flattenGlobular G).app
     exact ((Pasting.map_comp (Pasting.mapGlobular (C.inputs G)) (Pasting.flattenGlobular G)
       (Pasting.map (C.inputs (C.application G)) p.val.2)).trans
         (Pasting.map_comp (C.inputs (C.application G))
-          (GlobularSet.Map.comp (Pasting.flattenGlobular G) (Pasting.mapGlobular (C.inputs G))) p.val.2)).trans
+          (GlobularSet.Map.comp (Pasting.flattenGlobular G) (Pasting.mapGlobular (C.inputs G)))
+            p.val.2)).trans
             ((_root_.congrArg (fun k => Pasting.map k p.val.2) (C.operadMul_arity G).symm).trans
               (Pasting.map_comp (C.operadMul G) (C.inputs G) p.val.2).symm)
 
@@ -7759,7 +7880,8 @@ theorem operadMul_cartesian (C : GlobularCollection.{u}) [MonObj C]
       ((C.substitute C).application H) => k.app t) (C.substitutionComparison_natural C f)
   have hfr : (C.map (C.map f)).app r = q := by
     have he := (hn r).trans ((_root_.congrArg ((C.substitute C).map f).app hr).trans hf)
-    obtain ⟨w, hw, huw⟩ := C.substitutionComparison_unique_lift C H ((C.substitutionComparison C H).app q)
+    obtain ⟨w, hw, huw⟩ :=
+      C.substitutionComparison_unique_lift C H ((C.substitutionComparison C H).app q)
     exact (huw _ he).trans (huw q rfl).symm
   refine ⟨r, ⟨(_root_.congrArg ((MonObj.mul (X := C)).application G).app hr).trans hs, hfr⟩, ?_⟩
   intro t ht

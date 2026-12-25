@@ -6608,7 +6608,8 @@ theorem matrixMapQuotientAddHom_rectangular_cokernel_exponent_prime_dvd_iff_of_m
         p ∣ AddMonoid.exponent
           (LoopQuot k ⧸ (matrixMapQuotientAddHom B).range) := by
   rw [← matrixMapQuotientAddHom_comp_range_eq_matrixCompose_range A B]
-  exact matrixMapQuotientAddHom_rectangular_cokernel_exponent_prime_dvd_iff_of_matrixAction_injective
+  exact
+    matrixMapQuotientAddHom_rectangular_cokernel_exponent_prime_dvd_iff_of_matrixAction_injective
     A B hB p hp
 
 /-- The rectangular finite-torus exponent bound in canonical matrix-compose
@@ -6678,7 +6679,8 @@ theorem matrixMapQuotientAddHom_rectangular_cokernel_exponent_eq_mul_of_matrixCo
       AddMonoid.exponent (LoopQuot m ⧸ (matrixMapQuotientAddHom A).range) *
         AddMonoid.exponent (LoopQuot k ⧸ (matrixMapQuotientAddHom B).range) := by
   rw [← matrixMapQuotientAddHom_comp_range_eq_matrixCompose_range A B]
-  exact matrixMapQuotientAddHom_rectangular_cokernel_exponent_eq_mul_of_matrixAction_coprime_injective
+  exact
+    matrixMapQuotientAddHom_rectangular_cokernel_exponent_eq_mul_of_matrixAction_coprime_injective
     A B hB hcop
 
 /-- The rectangular finite-torus cardinality product in canonical
