@@ -124,8 +124,16 @@ to `GluingSound.lean`). For a family it says that each closed point is connected
 the transport of a given point along a base path (`exists_connected_transport`).
 `familyEquivClosed` lists the closed points up to connection. They can be more than
 the given points: `coverEquivClosed` gets the universal cover from one given point.
-All this is about the empty context. Paths between paths are not covered. Dependent
-functions, universes and the simply typed functions of `TypedPath` are not included.
+All this is about the empty context.
+
+Paths between paths are not unique. The groupoid model cannot see this, so
+`ChainModel.lean` has a second model: a type is an additive map that sends a value to its
+boundary, and a relation has a weight in an abelian group. A relation between a path and
+itself gives a path between paths whose integer powers are all different
+(`intEmbedding_injective`). It is not proved that the paths of the relations generate all
+paths between base paths.
+
+Dependent functions, universes and the simply typed functions of `TypedPath` are not included.
 
 ### Layer E: Extended domain ecosystems
 

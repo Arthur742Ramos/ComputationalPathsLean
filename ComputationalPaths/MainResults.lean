@@ -171,6 +171,15 @@ main_result DependentPath.exists_connected_transport uses [propext, Quot.sound]
 -- So the closed points of a family are the given points carried along the presented groupoid.
 main_result DependentPath.familyEquivClosed uses [propext, Classical.choice, Quot.sound]
 
+-- Paths between paths are not unique: a relation between `p` and itself gives a new one, and
+-- its integer powers are all different.
+main_result DependentPath.rel_not_connected_refl uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.intEmbedding_injective uses [propext, Classical.choice, Quot.sound]
+
+-- The sphere has one closed loop and a path from it to itself for each integer.
+main_result DependentPath.sphere_loops_trivial uses [propext, Quot.sound]
+main_result DependentPath.sphereWeight_surjective uses [propext, Classical.choice, Quot.sound]
+
 /-! ## Higher structure -/
 
 -- Paths, rewrites and a coskeletal extension form a weak omega-groupoid in all dimensions.
