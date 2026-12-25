@@ -60,33 +60,33 @@ structure Point (A : Ty S) (Δ : World S R) (σ : Nat → Tm S) (w : Nat → W �
 
 /-- The terms `σ` for the variables of `Γ`, with their right witnesses `w`.  This holds in all
 worlds over `Δ`. -/
-def Env (Γ : Ctx S) (Δ : World S R) (σ : Nat → Tm S) (w : Nat → W Δ) : Prop :=
+def WEnv (Γ : Ctx S) (Δ : World S R) (σ : Nat → Tm S) (w : Nat → W Δ) : Prop :=
   ∀ {Δ' : World S R} (θ : Hom Δ' Δ) {i : Nat} {A : Ty S}, Lookup Γ i A →
     Point A Δ' (thenSub σ θ.sub) (resAll w θ) ((σ i).subst θ.sub) ((w i).res θ)
 
-namespace Env
+namespace WEnv
 
-theorem point (e : Env Γ Δ σ w) {i : Nat} (l : Lookup Γ i A) : Point A Δ σ w (σ i) (w i) := by
+theorem point (e : WEnv Γ Δ σ w) {i : Nat} (l : Lookup Γ i A) : Point A Δ σ w (σ i) (w i) := by
   have := e (.id Δ) l
   rwa [thenSub_id, resAll_id, W.res_id, Hom.id, Exp.subst_var] at this
 
-theorem sub (e : Env Γ Δ σ w) : SubOk R Γ Δ.ctx σ := fun _ _ l => (e.point l).has
+theorem sub (e : WEnv Γ Δ σ w) : SubOk R Γ Δ.ctx σ := fun _ _ l => (e.point l).has
 
-theorem res (e : Env Γ Δ σ w) (θ : Hom Δ' Δ) : Env Γ Δ' (thenSub σ θ.sub) (resAll w θ) := by
+theorem res (e : WEnv Γ Δ σ w) (θ : Hom Δ' Δ) : WEnv Γ Δ' (thenSub σ θ.sub) (resAll w θ) := by
   intro Δ'' ρ i A l
   rw [thenSub_comp, resAll_comp, subst_thenSub, W.res_res]
   exact e (θ.comp ρ) l
 
-theorem ty (e : Env Γ Δ σ w) (h : Derivable R (.ty Γ A)) : Derivable R (.ty Δ.ctx (A.subst σ)) :=
+theorem ty (e : WEnv Γ Δ σ w) (h : Derivable R (.ty Γ A)) : Derivable R (.ty Δ.ctx (A.subst σ)) :=
   h.subStable _ _ Δ.ok e.sub
 
-theorem tm (e : Env Γ Δ σ w) (h : Derivable R (.tm Γ t A)) : Δ.Has (t.subst σ) (A.subst σ) :=
+theorem tm (e : WEnv Γ Δ σ w) (h : Derivable R (.tm Γ t A)) : Δ.Has (t.subst σ) (A.subst σ) :=
   h.subStable _ _ Δ.ok e.sub
 
-theorem nil (Δ : World S R) (σ : Nat → Tm S) (w : Nat → W Δ) : Env [] Δ σ w :=
+theorem nil (Δ : World S R) (σ : Nat → Tm S) (w : Nat → W Δ) : WEnv [] Δ σ w :=
   fun _ _ _ l => nomatch l
 
-end Env
+end WEnv
 
 /-! ## What the gluing says about types and terms -/
 
@@ -94,12 +94,12 @@ end Env
 over a path is right if it is right at the start. -/
 structure TyOk (R : Relations G) (Γ : Ctx S) (A : Ty S) : Prop where
   /-- Stability. -/
-  mono : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ} {t : Tm S} {x : W Δ}, Env Γ Δ σ w →
+  mono : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ} {t : Tm S} {x : W Δ}, WEnv Γ Δ σ w →
     Point A Δ σ w t x → ∀ {Δ' : World S R} (θ : Hom Δ' Δ),
       Fits A Δ' (thenSub σ θ.sub) (resAll w θ) (t.subst θ.sub) (x.res θ)
   /-- From the start of a path to the path. -/
   start : ∀ {Δ : World S R} {A' : Ty S} {a' : Tm S} (h : Δ.Has a' A') {σ : Nat → Tm S}
-    {w : Nat → W (Δ.path h)} {t : Tm S} {x : W (Δ.path h)}, Env Γ (Δ.path h) σ w →
+    {w : Nat → W (Δ.path h)} {t : Tm S} {x : W (Δ.path h)}, WEnv Γ (Δ.path h) σ w →
       (Δ.path h).Has t (A.subst σ) → Is (form A) t x →
       Fits A Δ (thenSub σ (Hom.base h).sub) (resAll w (Hom.base h)) (t.subst (Hom.base h).sub)
         (x.res (Hom.base h)) → Fits A (Δ.path h) σ w t x
@@ -107,22 +107,22 @@ structure TyOk (R : Relations G) (Γ : Ctx S) (A : Ty S) : Prop where
 /-- The witness of `t` is a right witness, and it commutes with maps of worlds. -/
 structure TmOk (R : Relations G) (Γ : Ctx S) (t : Tm S) (A : Ty S) : Prop where
   /-- It is a witness. -/
-  is : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, Env Γ Δ σ w →
+  is : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, WEnv Γ Δ σ w →
     Is (form A) (t.subst σ) (wit t Δ σ w)
   /-- It is the right one. -/
-  fits : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, Env Γ Δ σ w →
+  fits : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, WEnv Γ Δ σ w →
     Fits A Δ σ w (t.subst σ) (wit t Δ σ w)
   /-- It commutes with maps of worlds. -/
-  natural : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, Env Γ Δ σ w → Natural t Δ σ w
+  natural : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, WEnv Γ Δ σ w → Natural t Δ σ w
 
 namespace TyOk
 
-theorem point_res (hA : TyOk R Γ A) (e : Env Γ Δ σ w) (h : Point A Δ σ w t x) (θ : Hom Δ' Δ) :
+theorem point_res (hA : TyOk R Γ A) (e : WEnv Γ Δ σ w) (h : Point A Δ σ w t x) (θ : Hom Δ' Δ) :
     Point A Δ' (thenSub σ θ.sub) (resAll w θ) (t.subst θ.sub) (x.res θ) :=
   ⟨subst_thenSub A σ _ ▸ h.has.sub θ, h.is.res θ, hA.mono e h θ⟩
 
-theorem _root_.ComputationalPaths.DependentPath.Env.cons (e : Env Γ Δ σ w) (hA : TyOk R Γ A)
-    (h : Point A Δ σ w t x) : Env (A :: Γ) Δ (cons t σ) (cons x w) := by
+theorem _root_.ComputationalPaths.DependentPath.WEnv.cons (e : WEnv Γ Δ σ w) (hA : TyOk R Γ A)
+    (h : Point A Δ σ w t x) : WEnv (A :: Γ) Δ (cons t σ) (cons x w) := by
   intro Δ' θ i B l
   rw [thenSub_cons, resAll_cons]
   have key : ∀ {B : Ty S} {s : Tm S} {y : W Δ'},
@@ -141,7 +141,7 @@ variable {A' : Ty S} {a' b' p' : Tm S} (h : Δ.Has a' A') (hp : Δ.Has p' (.id A
   {w : Nat → W (Δ.path h)} {x : W (Δ.path h)}
 
 /-- A witness over a path is right if it is right at some end. -/
-theorem of_end (hA : TyOk R Γ A) (e : Env Γ (Δ.path h) σ w) (ht : (Δ.path h).Has t (A.subst σ))
+theorem of_end (hA : TyOk R Γ A) (e : WEnv Γ (Δ.path h) σ w) (ht : (Δ.path h).Has t (A.subst σ))
     (hx : Is (form A) t x) (H : Fits A Δ (thenSub σ (Hom.at h hp).sub) (resAll w (Hom.at h hp))
       (t.subst (Hom.at h hp).sub) (x.res (Hom.at h hp))) : Fits A (Δ.path h) σ w t x := by
   refine hA.start h e ht hx (Hom.chain h (fun θ => Fits A Δ (thenSub σ θ.sub) (resAll w θ)
@@ -160,7 +160,7 @@ theorem base : TyOk R Γ .base :=
 
 theorem sig (hA : TyOk R Γ A) (hB : TyOk R (A :: Γ) B) : TyOk R Γ (.sig A B) := by
   have split : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ} {t : Tm S} {x : W Δ},
-      Env Γ Δ σ w → Δ.Has t ((Exp.sig A B).subst σ) → Is (form (Exp.sig A B)) t x →
+      WEnv Γ Δ σ w → Δ.Has t ((Exp.sig A B).subst σ) → Is (form (Exp.sig A B)) t x →
         Fits A Δ σ w (.fst t) x.fst → Point A Δ σ w (.fst t) x.fst ∧
           Δ.Has (.snd t) (B.subst (DependentPath.cons (.fst t) σ)) := by
     intro Δ σ w t x e ht hx hf
@@ -249,7 +249,7 @@ theorem pi (hA : TyOk R Γ A) (hB : TyOk R (A :: Γ) B) : TyOk R Γ (.pi A B) :=
         have hc' := hc
         rw [subst_thenSub] at hc'
         have ex : Is (form A) c (⟨_, x⟩ : W (Δ'.path h')) := ⟨_, rfl, hx⟩
-        have eρ : Env Γ (Δ'.path h') (thenSub σ ρ.sub) (resAll w ρ) := e.res ρ
+        have eρ : WEnv Γ (Δ'.path h') (thenSub σ ρ.sub) (resAll w ρ) := e.res ρ
         constructor
         · intro H
           have H : Fits A Δ' _ _ _ (W.res (Hom.at h' hp') ⟨_, x⟩) := H
@@ -269,7 +269,7 @@ theorem pi (hA : TyOk R Γ A) (hB : TyOk R (A :: Γ) B) : TyOk R Γ (.pi A B) :=
         have hc' := hc
         rw [subst_thenSub] at hc'
         have ex : Is (form A) c (⟨_, x⟩ : W (Δ'.path h')) := ⟨_, rfl, hx⟩
-        have eρ : Env Γ (Δ'.path h') (thenSub σ ρ.sub) (resAll w ρ) := e.res ρ
+        have eρ : WEnv Γ (Δ'.path h') (thenSub σ ρ.sub) (resAll w ρ) := e.res ρ
         constructor
         · intro fA
           have := hA.mono eρ ⟨hc', ex, fA⟩ (Hom.base h')
@@ -330,7 +330,7 @@ end TyOk
 /-- A path moves right witnesses to right witnesses, also if the type depends on the end and
 the path. -/
 theorem Moves.fits_iff {A' : Ty S} (hB : TyOk R Γ B) (h : Δ.Has a A') (hp : Δ.Has p (.id A' a b))
-    {w : Nat → W (Δ.path h)} (e : Env Γ (Δ.path h) σ w) (hv : (Δ.path h).Has v (B.subst σ))
+    {w : Nat → W (Δ.path h)} (e : WEnv Γ (Δ.path h) σ w) (hv : (Δ.path h).Has v (B.subst σ))
     (H : Moves Δ v a b p x y) :
     Fits B Δ (thenSub σ (Hom.base h).sub) (resAll w (Hom.base h)) (v.subst (inst₂ a (.refl a))) x ↔
       Fits B Δ (thenSub σ (Hom.at h hp).sub) (resAll w (Hom.at h hp)) (v.subst (inst₂ b p)) y := by
@@ -346,7 +346,7 @@ theorem subst_back_env {k : Kind} (u : Exp S k) (h : Δ.Has a T) :
   rw [← Hom.subst_back _ h, subst_thenSub]
 
 /-- The same in a type that does not depend on the end and the path. -/
-theorem Moves.fits_iff' (hA : TyOk R Γ A) (e : Env Γ Δ σ w) (hp : Δ.Has p (.id (A.subst σ) a b))
+theorem Moves.fits_iff' (hA : TyOk R Γ A) (e : WEnv Γ Δ σ w) (hp : Δ.Has p (.id (A.subst σ) a b))
     (H : Moves Δ (.var 1) a b p x y) : Fits A Δ σ w a x ↔ Fits A Δ σ w b y := by
   obtain ⟨_, h, _⟩ := hp.regular.2.id_inv
   have := Moves.fits_iff hA h hp (e.res (Hom.back h)) (v := .var 1) (by
@@ -359,13 +359,13 @@ theorem Moves.fits_iff' (hA : TyOk R Γ A) (e : Env Γ Δ σ w) (hp : Δ.Has p (
 /-- The terms `τ` for the variables of `Γ'` have right witnesses. -/
 structure SubstOk (R : Relations G) (Γ Γ' : Ctx S) (τ : Nat → Tm S) : Prop where
   /-- They give an environment. -/
-  env : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, Env Γ Δ σ w →
-    Env Γ' Δ (thenSub τ σ) fun i => wit (τ i) Δ σ w
+  env : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, WEnv Γ Δ σ w →
+    WEnv Γ' Δ (thenSub τ σ) fun i => wit (τ i) Δ σ w
   /-- Their witnesses commute with maps of worlds. -/
-  natural : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, Env Γ Δ σ w →
+  natural : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, WEnv Γ Δ σ w →
     ∀ i, Natural (τ i) Δ σ w
 
-theorem TmOk.point (ht : TmOk R Γ t A) (tt : Derivable R (.tm Γ t A)) (e : Env Γ Δ σ w) :
+theorem TmOk.point (ht : TmOk R Γ t A) (tt : Derivable R (.tm Γ t A)) (e : WEnv Γ Δ σ w) :
     Point A Δ σ w (t.subst σ) (wit t Δ σ w) := ⟨e.tm tt, ht.is e, ht.fits e⟩
 
 theorem TmOk.var {i : Nat} (l : Lookup Γ i A) : TmOk R Γ (.var i) A :=
@@ -379,7 +379,7 @@ theorem inst (hA : TyOk R Γ A) (ha : TmOk R Γ a A) (ta : Derivable R (.tm Γ a
     SubstOk R Γ (A :: Γ) (DependentPath.inst a) := by
   constructor
   · intro Δ σ w e
-    have : Env (A :: Γ) Δ _ _ := Env.cons e hA (ha.point ta e)
+    have : WEnv (A :: Γ) Δ _ _ := WEnv.cons e hA (ha.point ta e)
     rwa [show thenSub (DependentPath.inst a) σ = DependentPath.cons (a.subst σ) σ by
         funext i; cases i <;> rfl,
       show (fun i => wit (DependentPath.inst a i) Δ σ w) = DependentPath.cons (wit a Δ σ w) w by
@@ -404,7 +404,7 @@ section Subst
 
 variable {Γ' : Ctx S} {τ : Nat → Tm S}
 
-theorem fits_subst (h : SubstOk R Γ Γ' τ) (e : Env Γ Δ σ w) : Fits (A.subst τ) Δ σ w t x ↔
+theorem fits_subst (h : SubstOk R Γ Γ' τ) (e : WEnv Γ Δ σ w) : Fits (A.subst τ) Δ σ w t x ↔
     Fits A Δ (thenSub τ σ) (fun i => wit (τ i) Δ σ w) t x := by
   rw [Fits, sem_subst A (h.natural e)]
 

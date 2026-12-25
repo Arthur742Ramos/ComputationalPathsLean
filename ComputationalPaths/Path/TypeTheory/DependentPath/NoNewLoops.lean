@@ -44,17 +44,17 @@ theorem exists_connected_quote (hS : S.PairsOnly) {v w : G.Vertex} {t : Tm S}
     (h : Derivable R (tm [] t (.id .base (.vertex v) (.vertex w)))) :
     ∃ p : BasePath G v w,
       Connected R [] (.id .base (.vertex v) (.vertex w)) t (quote S p) := by
-  have e := ((h.glued hS).2.fits (Closing.nil .var fun _ => .star)).2
+  have e := ((h.glued hS).2.fits (ClosedTerms.Closing.nil .var fun _ => .star)).2
   rw [t.subst_var] at e
   have m : Same R (.vertex v) (.vertex w) (Tm.map .base (.var 1) (.vertex v) (.vertex w) t) t :=
     .map_end (.vertex v .nil) (.vertex w .nil) h
-  obtain ⟨p, hp⟩ := IsCls.quote_of_act m.isPath.1 (W.cls.inj e)
+  obtain ⟨p, hp⟩ := ClosedTerms.IsCls.quote_of_act m.isPath.1 (ClosedTerms.W.cls.inj e)
   exact ⟨p, m.sym.trans hp⟩
 
 /-- Every closed point of the base is connected to a vertex. -/
 theorem connected_vertex (hS : S.PairsOnly) {a : Tm S} (h : Derivable R (tm [] a .base)) :
     ∃ v, Connected R [] .base a (.vertex v) := by
-  obtain ⟨c, _, hc⟩ := (h.glued hS).2.fits (Closing.nil .var fun _ => .star)
+  obtain ⟨c, _, hc⟩ := (h.glued hS).2.fits (ClosedTerms.Closing.nil .var fun _ => .star)
   obtain ⟨v, p, hp⟩ := hc.some
   have := hc.path hp
   rw [a.subst_var] at this

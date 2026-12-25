@@ -106,6 +106,8 @@ theorem Reach.move (h : Reach R F a t) (hp : IsPath R a b p) (ht : Derivable R (
 
 end Closed
 
+namespace ClosedTerms
+
 /-- The dependent path that a term of a family gives over a path. -/
 theorem Step.fam_path {A : Ty S} {a b p u c : Tm S} {F : S.Sym} (s : Step R A a b p)
     (hu : Derivable R (tm (pathCtx [] A a) u (.fam F c))) :
@@ -132,7 +134,7 @@ theorem Step.fam_path {A : Ty S} {a b p u c : Tm S} {F : S.Sym} (s : Step R A a 
 
 /-- A point that depends on an end and a path to it is reached at one end exactly
 when it is reached at the other. -/
-theorem Reach.iff {A : Ty S} {a b p u c : Tm S} {F : S.Sym} (s : Step R A a b p)
+theorem _root_.ComputationalPaths.DependentPath.Reach.iff {A : Ty S} {a b p u c : Tm S} {F : S.Sym} (s : Step R A a b p)
     (hu : Derivable R (tm (pathCtx [] A a) u (.fam F c))) :
     Reach R F (c.subst (inst₂ a (.refl a))) (u.subst (inst₂ a (.refl a))) ↔
       Reach R F (c.subst (inst₂ b p)) (u.subst (inst₂ b p)) := by
@@ -144,5 +146,7 @@ theorem Reach.iff {A : Ty S} {a b p u c : Tm S} {F : S.Sym} (s : Step R A a b p)
     .map .nil s.start.regular.2 (.base .nil) s.start s.stop s.path tc
   have e := s.fam_path hu
   exact ⟨fun h => h.move hm u₀ u₁ e, fun h => h.move hm.sy u₁ u₀ (.fam_sym hm u₀ u₁ e)⟩
+
+end ClosedTerms
 
 end ComputationalPaths.DependentPath

@@ -24,7 +24,7 @@ steps say how: a witness of `a` moves back along `fstBeta B a b` to a witness of
 `GluingSound.lean` proves `TyOk` and `TmOk` for all derivable judgements.
 -/
 
-namespace ComputationalPaths.DependentPath
+namespace ComputationalPaths.DependentPath.ClosedTerms
 
 open TypedPath Judgement
 
@@ -196,7 +196,7 @@ theorem Link.cons {Γ : Ctx S} {A T : Ty S} {a b p u : Tm S} {σ : Nat → Tm S}
     {x : W S} (h : Link R Γ A a b p σ w w')
     (hu : Derivable R (tm (pathCtx [] A a) u (T.subst σ)))
     (hx : Fits R T (fun i => (σ i).subst (inst₂ a (.refl a))) w (u.subst (inst₂ a (.refl a))) x) :
-    Link R (T :: Γ) A a b p (cons u σ) (cons x w) (cons (DependentPath.tr R u a b p x) w') where
+    Link R (T :: Γ) A a b p (cons u σ) (cons x w) (cons (ClosedTerms.tr R u a b p x) w') where
   step := h.step
   sub := h.sub.cons hu
   env := by
@@ -216,7 +216,7 @@ theorem wk₂_subst {k : Kind} (t : Exp S k) (σ : Nat → Tm S) :
     (t.subst σ).wk.wk = t.subst fun i => (σ i).wk.wk := by
   simp only [Exp.wk, Exp.ren_subst]
 
-theorem SubOk.wk₂ {Γ : Ctx S} {A : Ty S} {a : Tm S} {σ : Nat → Tm S} (h : SubOk R Γ [] σ)
+theorem _root_.ComputationalPaths.DependentPath.SubOk.wk₂ {Γ : Ctx S} {A : Ty S} {a : Tm S} {σ : Nat → Tm S} (h : SubOk R Γ [] σ)
     (ha : Derivable R (tm [] a A)) : SubOk R Γ (pathCtx [] A a) (fun i => (σ i).wk.wk) := by
   intro i B l
   have := Derivable.wk₂_tm .nil ha.regular.2 ha (h i B l)
@@ -280,4 +280,4 @@ theorem Closing.fits_fwd (h : Closing R Γ σ w) (hT : TyOk R Γ T) (s : Step R 
 
 end Along
 
-end ComputationalPaths.DependentPath
+end ComputationalPaths.DependentPath.ClosedTerms

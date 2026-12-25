@@ -21,7 +21,7 @@ such sets for `a` to such sets for `b`.
   path itself, in both directions.  `mv_square` is naturality.
 -/
 
-namespace ComputationalPaths.DependentPath
+namespace ComputationalPaths.DependentPath.ClosedTerms
 
 open TypedPath Judgement
 
@@ -90,12 +90,12 @@ theorem act (hc : IsCls R a c) (hk : IsPath R a b k) : IsCls R b (act R a b k c)
         (Same.assoc hk hp (.quote r)).sym⟩⟩
 
 theorem act_congr (hc : IsCls R a c) (e : Same R a b k k') :
-    DependentPath.act R a b k c = DependentPath.act R a b k' c := by
+    ClosedTerms.act R a b k c = ClosedTerms.act R a b k' c := by
   funext v p
   exact propext (and_congr_right fun hp => hc.resp_iff (Same.tr_left e hp))
 
 theorem act_refl (hc : IsCls R a c) (e : Same R a a k (.refl a)) :
-    DependentPath.act R a a k c = c := by
+    ClosedTerms.act R a a k c = c := by
   funext v p
   refine propext ⟨fun ⟨hp, h⟩ => ?_, fun h => ?_⟩
   · exact hc.resp h ((Same.tr_left e hp).trans (Same.refl_tr hp)).sym
@@ -103,8 +103,8 @@ theorem act_refl (hc : IsCls R a c) (e : Same R a a k (.refl a)) :
     exact ⟨hp, hc.resp h ((Same.tr_left e hp).trans (Same.refl_tr hp))⟩
 
 theorem act_act (hc : IsCls R a c) (hk : IsPath R a b k) (hk' : IsPath R b d k') :
-    DependentPath.act R b d k' (DependentPath.act R a b k c) =
-      DependentPath.act R a d (Tm.tr a b d k k') c := by
+    ClosedTerms.act R b d k' (ClosedTerms.act R a b k c) =
+      ClosedTerms.act R a d (Tm.tr a b d k k') c := by
   funext v p
   refine propext (and_congr_right fun hp => ?_)
   exact (and_iff_right (hk'.tr hp)).trans (hc.resp_iff (Same.assoc hk hk' hp)).symm
@@ -112,7 +112,7 @@ theorem act_act (hc : IsCls R a c) (hk : IsPath R a b k) (hk' : IsPath R b d k')
 /-- A base path moves the witnesses of its start to those of its end. -/
 theorem act_quote {w : G.Vertex} {r : BasePath G v w}
     (e : Same (S := S) R (.vertex v) (.vertex w) k (quote S r)) :
-    DependentPath.act R (.vertex v) (.vertex w) k (vertexCls R v) = vertexCls R w := by
+    ClosedTerms.act R (.vertex v) (.vertex w) k (vertexCls R v) = vertexCls R w := by
   have hk := e.isPath.1
   funext x p
   refine propext ⟨fun ⟨hp, r', h⟩ => ⟨.trans (.symm r) r', ?_⟩, fun ⟨r', h⟩ =>
@@ -122,7 +122,7 @@ theorem act_quote {w : G.Vertex} {r : BasePath G v w}
 
 /-- **A path that moves the witnesses of `v` to those of `w` is a base path.** -/
 theorem quote_of_act {w : G.Vertex} (hk : IsPath R (.vertex v) (.vertex w) k)
-    (h : DependentPath.act R (.vertex v) (.vertex w) k (vertexCls R v) = vertexCls R w) :
+    (h : ClosedTerms.act R (.vertex v) (.vertex w) k (vertexCls R v) = vertexCls R w) :
     ∃ r : BasePath G v w, Same R (.vertex v) (.vertex w) k (quote S r) := by
   have : vertexCls (S := S) R w w (.refl (.vertex w)) := ⟨.refl w, .rfl (.quote (.refl w))⟩
   rw [← h] at this
@@ -183,7 +183,7 @@ theorem Good.mv (h : Good R sh a w) (hk : IsFam R [] sh a b k) : Good R sh b (mv
 
 theorem Good.mv_congr (h : Good R sh a w)
     (e : ∀ π, sh.At π → Same R (app π a) (app π b) (k π) (k' π)) :
-    DependentPath.mv R a b k w = DependentPath.mv R a b k' w := by
+    ClosedTerms.mv R a b k w = ClosedTerms.mv R a b k' w := by
   induction sh generalizing a b k k' w with
   | leaf => obtain ⟨c, rfl, hc⟩ := h; exact congrArg W.cls (hc.act_congr (e [] trivial))
   | node l r il ir =>
@@ -194,7 +194,7 @@ theorem Good.mv_congr (h : Good R sh a w)
 
 theorem Good.mv_refl (h : Good R sh a w)
     (e : ∀ π, sh.At π → Same R (app π a) (app π a) (k π) (.refl (app π a))) :
-    DependentPath.mv R a a k w = w := by
+    ClosedTerms.mv R a a k w = w := by
   induction sh generalizing a k w with
   | leaf => obtain ⟨c, rfl, hc⟩ := h; exact congrArg W.cls (hc.act_refl (e [] trivial))
   | node l r il ir =>
@@ -204,7 +204,7 @@ theorem Good.mv_refl (h : Good R sh a w)
   | none => cases h; exact rfl
 
 theorem Good.mv_mv (h : Good R sh a w) (hk : IsFam R [] sh a b k) (hk' : IsFam R [] sh b d k') :
-    DependentPath.mv R b d k' (DependentPath.mv R a b k w) = DependentPath.mv R a d
+    ClosedTerms.mv R b d k' (ClosedTerms.mv R a b k w) = ClosedTerms.mv R a d
       (fun π => Tm.tr (app π a) (app π b) (app π d) (k π) (k' π)) w := by
   induction sh generalizing a b d k k' w with
   | leaf =>
@@ -231,14 +231,14 @@ theorem IsFam.tr (hk : IsFam R [] sh a b k) (hk' : IsFam R [] sh b d k') : IsFam
   fun π h => IsPath.tr (hk π h) (hk' π h)
 
 theorem Good.mv_inv (h : Good R sh a w) (hk : IsFam R [] sh a b k) :
-    DependentPath.mv R b a (DependentPath.inv a b k) (DependentPath.mv R a b k w) = w := by
+    ClosedTerms.mv R b a (ClosedTerms.inv a b k) (ClosedTerms.mv R a b k w) = w := by
   rw [h.mv_mv hk hk.inv]
   exact h.mv_refl fun π hπ =>
     let p := hk π hπ
     .trans_symm .nil (.base .nil) (IsPath.left p) (IsPath.right p) p
 
 theorem Good.inv_mv (h : Good R sh b w) (hk : IsFam R [] sh a b k) :
-    DependentPath.mv R a b k (DependentPath.mv R b a (DependentPath.inv a b k) w) = w := by
+    ClosedTerms.mv R a b k (ClosedTerms.mv R b a (ClosedTerms.inv a b k) w) = w := by
   rw [h.mv_mv hk.inv hk]
   exact h.mv_refl fun π hπ => .sy_tr (hk π hπ)
 
@@ -320,26 +320,26 @@ theorem Step.fam (hu : Derivable R (tm (pathCtx [] A a) u T)) :
 theorem Step.endVar : Derivable R (tm (pathCtx [] A a) (.var 1) A.wk.wk) :=
   .endVar .nil s.start.regular.2 s.start
 
-theorem Step.fam_end : IsFam R [] (shape A) a b (DependentPath.ap (.var 1) a b p) := by
+theorem Step.fam_end : IsFam R [] (shape A) a b (ClosedTerms.ap (.var 1) a b p) := by
   have := s.fam s.endVar
   rwa [shape_ren, shape_ren] at this
 
 theorem Good.tr (hu : Derivable R (tm (pathCtx [] A a) u T))
     (h : Good R (shape T) (u.subst (inst₂ a (.refl a))) w) :
-    Good R (shape T) (u.subst (inst₂ b p)) (DependentPath.tr R u a b p w) := h.mv (s.fam hu)
+    Good R (shape T) (u.subst (inst₂ b p)) (ClosedTerms.tr R u a b p w) := h.mv (s.fam hu)
 
 theorem Good.trI (hu : Derivable R (tm (pathCtx [] A a) u T))
     (h : Good R (shape T) (u.subst (inst₂ b p)) w) :
-    Good R (shape T) (u.subst (inst₂ a (.refl a))) (DependentPath.trI R u a b p w) :=
+    Good R (shape T) (u.subst (inst₂ a (.refl a))) (ClosedTerms.trI R u a b p w) :=
   h.mv (s.fam hu).inv
 
 theorem Good.trI_tr (hu : Derivable R (tm (pathCtx [] A a) u T))
     (h : Good R (shape T) (u.subst (inst₂ a (.refl a))) w) :
-    DependentPath.trI R u a b p (DependentPath.tr R u a b p w) = w := h.mv_inv (s.fam hu)
+    ClosedTerms.trI R u a b p (ClosedTerms.tr R u a b p w) = w := h.mv_inv (s.fam hu)
 
 theorem Good.tr_trI (hu : Derivable R (tm (pathCtx [] A a) u T))
     (h : Good R (shape T) (u.subst (inst₂ b p)) w) :
-    DependentPath.tr R u a b p (DependentPath.trI R u a b p w) = w := h.inv_mv (s.fam hu)
+    ClosedTerms.tr R u a b p (ClosedTerms.trI R u a b p w) = w := h.inv_mv (s.fam hu)
 
 theorem Good.fwd (h : Good R (shape A) a w) : Good R (shape A) b (fwd R a b p w) :=
   h.mv s.fam_end
@@ -348,15 +348,15 @@ theorem Good.bwd (h : Good R (shape A) b w) : Good R (shape A) a (bwd R a b p w)
   h.mv s.fam_end.inv
 
 theorem Good.bwd_fwd (h : Good R (shape A) a w) :
-    DependentPath.bwd R a b p (DependentPath.fwd R a b p w) = w := h.mv_inv s.fam_end
+    ClosedTerms.bwd R a b p (ClosedTerms.fwd R a b p w) = w := h.mv_inv s.fam_end
 
 theorem Good.fwd_bwd (h : Good R (shape A) b w) :
-    DependentPath.fwd R a b p (DependentPath.bwd R a b p w) = w := h.inv_mv s.fam_end
+    ClosedTerms.fwd R a b p (ClosedTerms.bwd R a b p w) = w := h.inv_mv s.fam_end
 
 /-- A term that does not use the path moves nothing. -/
 theorem Good.tr_const {t : Tm S} (ht : Derivable R (tm [] t T)) (h : Good R (shape T) t w) :
-    DependentPath.tr R t.wk.wk a b p w = w := by
-  rw [DependentPath.tr, Exp.wk_wk_inst₂, Exp.wk_wk_inst₂]
+    ClosedTerms.tr R t.wk.wk a b p w = w := by
+  rw [ClosedTerms.tr, Exp.wk_wk_inst₂, Exp.wk_wk_inst₂]
   refine h.mv_refl fun π hπ => ?_
   have := Same.map_const s.start.regular.2 s.start s.stop s.path (ht.leaf π hπ)
   rwa [Exp.wk, Exp.wk, app_ren, app_ren] at this
@@ -365,9 +365,9 @@ theorem Good.tr_const {t : Tm S} (ht : Derivable R (tm [] t T)) (h : Good R (sha
 with moving along the path. -/
 theorem Good.mv_square (hk : IsFam R (pathCtx [] A a) (shape T) x y k)
     (h : Good R (shape T) (x.subst (inst₂ a (.refl a))) w) :
-    DependentPath.mv R (x.subst (inst₂ b p)) (y.subst (inst₂ b p))
-        (fun π => (k π).subst (inst₂ b p)) (DependentPath.tr R x a b p w) =
-      DependentPath.tr R y a b p (DependentPath.mv R (x.subst (inst₂ a (.refl a)))
+    ClosedTerms.mv R (x.subst (inst₂ b p)) (y.subst (inst₂ b p))
+        (fun π => (k π).subst (inst₂ b p)) (ClosedTerms.tr R x a b p w) =
+      ClosedTerms.tr R y a b p (ClosedTerms.mv R (x.subst (inst₂ a (.refl a)))
         (y.subst (inst₂ a (.refl a))) (fun π => (k π).subst (inst₂ a (.refl a))) w) := by
   have hA := s.start.regular.2
   have at₀ := s.sub_start
@@ -380,13 +380,13 @@ theorem Good.mv_square (hk : IsFam R (pathCtx [] A a) (shape T) x y k)
     simpa [Exp.subst] using (hk π h).subStable [] _ .nil at₁
   have fam : ∀ {u : Tm S}, (∀ π, (shape T).At π →
       Derivable R (tm (pathCtx [] A a) (app π u) .base)) → IsFam R [] (shape T)
-        (u.subst (inst₂ a (.refl a))) (u.subst (inst₂ b p)) (DependentPath.ap u a b p) :=
+        (u.subst (inst₂ a (.refl a))) (u.subst (inst₂ b p)) (ClosedTerms.ap u a b p) :=
     fun hu π h => by
       have := Derivable.map .nil hA (.base .nil) s.start s.stop s.path (hu π h)
       rwa [app_subst, app_subst] at this
   have hx := fam fun π h => (hk π h).regular.2.id_inv.2.1
   have hy := fam fun π h => (hk π h).regular.2.id_inv.2.2
-  rw [DependentPath.tr, DependentPath.tr, h.mv_mv hx hk₁, h.mv_mv hk₀ hy]
+  rw [ClosedTerms.tr, ClosedTerms.tr, h.mv_mv hx hk₁, h.mv_mv hk₀ hy]
   refine h.mv_congr fun π hπ => ?_
   have := Same.map_square hA s.start s.stop s.path (hk π hπ)
   simp only [app_subst] at this
@@ -394,4 +394,4 @@ theorem Good.mv_square (hk : IsFam R (pathCtx [] A a) (shape T) x y k)
 
 end Step
 
-end ComputationalPaths.DependentPath
+end ComputationalPaths.DependentPath.ClosedTerms

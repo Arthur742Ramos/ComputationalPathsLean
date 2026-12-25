@@ -79,7 +79,7 @@ theorem Moves.is_left (H : Moves Δ (.var 1) a b p x y) (h₀ : Δ.Has a A) (hy 
 /-- **A term in an environment over a path** moves its witness at the one end to that at the
 other. -/
 theorem TmOk.moves (ht : TmOk R Γ t X) (tt : Derivable R (.tm Γ t X)) (h : Δ.Has a A)
-    (hp : Δ.Has p (.id A a b)) {ω : Nat → W (Δ.path h)} (e : Env Γ (Δ.path h) τ ω) :
+    (hp : Δ.Has p (.id A a b)) {ω : Nat → W (Δ.path h)} (e : WEnv Γ (Δ.path h) τ ω) :
     Moves Δ (t.subst τ) a b p
       (wit t Δ (thenSub τ (Hom.base h).sub) (resAll ω (Hom.base h)))
       (wit t Δ (thenSub τ (Hom.at h hp).sub) (resAll ω (Hom.at h hp))) :=
@@ -87,11 +87,11 @@ theorem TmOk.moves (ht : TmOk R Γ t X) (tt : Derivable R (.tm Γ t X)) (h : Δ.
     (ht.natural e _).symm, (ht.natural e _).symm⟩
 
 theorem Point.pair_fst (H : Point (.sig A B) Δ σ w t x) (hA : Derivable R (.ty Γ A))
-    (hB : Derivable R (.ty (A :: Γ) B)) (e : Env Γ Δ σ w) : Point A Δ σ w (.fst t) x.fst :=
+    (hB : Derivable R (.ty (A :: Γ) B)) (e : WEnv Γ Δ σ w) : Point A Δ σ w (.fst t) x.fst :=
   ⟨.fst (e.ty hA) (e.under hA hB) H.has, H.is.fst, H.fits.1⟩
 
 theorem Point.pair_snd (H : Point (.sig A B) Δ σ w t x) (hA : Derivable R (.ty Γ A))
-    (hB : Derivable R (.ty (A :: Γ) B)) (e : Env Γ Δ σ w) :
+    (hB : Derivable R (.ty (A :: Γ) B)) (e : WEnv Γ Δ σ w) :
     Point B Δ (cons (.fst t) σ) (cons x.fst w) (.snd t) x.snd :=
   ⟨by rw [← lift_inst]; exact .snd (e.ty hA) (e.under hA hB) H.has, H.is.snd, H.fits.2⟩
 
@@ -131,7 +131,7 @@ theorem endEnv₂_wit_at (h : Δ.Has s A) (hp : Δ.Has p (.id A s t)) (Z Y : W (
 
 section Comp
 
-variable (H : CompData R Γ A B X h) (e : Env Γ Δ σ w)
+variable (H : CompData R Γ A B X h) (e : WEnv Γ Δ σ w)
 include H e
 
 theorem CompData.subst_wk₂ (hz : Δ.Has z C) (a b : Tm S) :
@@ -146,7 +146,7 @@ theorem CompData.moves_onSnd (ha : Point A Δ σ w a xa)
       (Tm.map (X.subst σ) (Tm.onSnd (h.subst (lift (lift σ))) a) z z' q)
       (wit h Δ (cons z (cons a σ)) (cons xz (cons xa w)))
       (wit h Δ (cons z' (cons a σ)) (cons xz' (cons xa w))) := by
-  have ea : Env (A :: Γ) Δ _ _ := Env.cons e H.okA ha
+  have ea : WEnv (A :: Γ) Δ _ _ := WEnv.cons e H.okA ha
   obtain ⟨Y, hY, E, eY⟩ := exists_endEnv H.okB ea hz.has hz.is hz.fits
   have mY : Moves Δ (.var 1) _ _ _ _ (Y.res (Hom.at hz.has hq)) :=
     ⟨_, _, hz.has, hq, Hom.end_ok hz.has, Y, by rwa [form_ren, form_ren, form_subst], E, rfl⟩
@@ -205,7 +205,7 @@ theorem CompData.moves_onFst (ha : Point A Δ σ w a xa)
   have hv₂ : (Δ.path ha.has).Has (jOver (B.subst (lift σ)).wk a z)
       (B.subst (cons (.var 1) (thenSub σ (Hom.back ha.has).sub))) := by rwa [subst_endEnv]
   rw [form_ren, form_subst] at hZ
-  have eZ : Env (B :: A :: Γ) (Δ.path ha.has) _ _ := Env.cons eY H.okB (x := Z) ⟨hv₂, hZ, H.okB.start ha.has eY hv₂ hZ (by
+  have eZ : WEnv (B :: A :: Γ) (Δ.path ha.has) _ _ := WEnv.cons eY H.okB (x := Z) ⟨hv₂, hZ, H.okB.start ha.has eY hv₂ hZ (by
       rw [Hom.base, endEnv_at, endEnv_wit_at, ← Hom.base, E, E₀]
       change Fits B Δ _ _ ((jOver _ a z).subst (inst₂ a (.refl a))) x₀
       rw [jOver_inst₂]; exact h₀)⟩
@@ -232,8 +232,8 @@ theorem CompData.moves_onFst (ha : Point A Δ σ w a xa)
 theorem CompData.point (ha : Point A Δ σ w a xa) (hz : Point B Δ (cons a σ) (cons xa w) z xz) :
     Δ.Has (h.subst (cons z (cons a σ))) (X.subst σ) ∧
       Is (form X) (h.subst (cons z (cons a σ))) (wit h Δ (cons z (cons a σ)) (cons xz (cons xa w))) := by
-  have ea : Env (A :: Γ) Δ _ _ := Env.cons e H.okA ha
-  have ez : Env (B :: A :: Γ) Δ _ _ := Env.cons ea H.okB hz
+  have ea : WEnv (A :: Γ) Δ _ _ := WEnv.cons e H.okA ha
+  have ez : WEnv (B :: A :: Γ) Δ _ _ := WEnv.cons ea H.okB hz
   have t := ez.tm H.th
   have i := H.okh.is ez
   rw [wk_subst_cons, wk_subst_cons] at t
@@ -255,8 +255,8 @@ theorem CompData.moves_map₂ (ha : Point A Δ σ w a xa) (ha' : Point A Δ σ w
       (wit h Δ (cons z (cons a σ)) (cons xz (cons xa w)))
       (wit h Δ (cons z' (cons a' σ)) (cons xz' (cons xa' w))) := by
   have hB := e.under H.tA H.tB
-  have ea : Env (A :: Γ) Δ _ _ := Env.cons e H.okA ha
-  have ea' : Env (A :: Γ) Δ _ _ := Env.cons e H.okA ha'
+  have ea : WEnv (A :: Γ) Δ _ _ := WEnv.cons e H.okA ha
+  have ea' : WEnv (A :: Γ) Δ _ _ := WEnv.cons e H.okA ha'
   have tz := hz.has
   rw [← lift_inst] at tz
   have hj : Δ.Has (.jBeta (B.subst (lift σ)).wk a z) (.id ((B.subst (lift σ)).subst (inst a))
@@ -311,10 +311,10 @@ theorem SubstOk.lift {Γ' : Ctx S} (hτ : SubstOk R Γ Γ' τ) (hA : TyOk R Γ' 
   have hw := SubstOk.wk (R := R) (Γ := Γ) (A.subst τ)
   constructor
   · intro Δ σ w e
-    have e' : Env Γ Δ _ _ := hw.env e
+    have e' : WEnv Γ Δ _ _ := hw.env e
     have pt := e.point .zero
-    have eτ : Env Γ' Δ _ _ := hτ.env e'
-    have : Env (A :: Γ') Δ _ _ := Env.cons eτ hA (t := σ 0) (x := w 0) ⟨by
+    have eτ : WEnv Γ' Δ _ _ := hτ.env e'
+    have : WEnv (A :: Γ') Δ _ _ := WEnv.cons eτ hA (t := σ 0) (x := w 0) ⟨by
         have := pt.has
         rwa [Exp.wk, Exp.subst_ren, subst_thenSub] at this, by
         have := pt.is

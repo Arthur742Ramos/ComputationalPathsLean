@@ -38,7 +38,7 @@ structure LamData (R : Relations G) (Γ : Ctx S) (A B : Ty S) (b : Tm S) : Prop 
   tb : Derivable R (.tm (A :: Γ) b B)
 
 /-- The step from the value of an abstraction. -/
-theorem LamData.spec (H : LamData R Γ A B b) (e : Env Γ Δ σ w) (hc : Point A Δ σ w c x) :
+theorem LamData.spec (H : LamData R Γ A B b) (e : WEnv Γ Δ σ w) (hc : Point A Δ σ w c x) :
     ∃ y, Moves Δ (.var 1) (.app ((Exp.lam A B b).subst σ) c) (b.subst (cons c σ))
       (.lamBeta (b.subst (lift σ)) c) y (wit b Δ (cons c σ) (cons x w)) ∧
       Point B Δ (cons c σ) (cons x w) (.app ((Exp.lam A B b).subst σ) c) y := by
@@ -46,7 +46,7 @@ theorem LamData.spec (H : LamData R Γ A B b) (e : Env Γ Δ σ w) (hc : Point A
   have hβ : Δ.Has (.lamBeta (b.subst (lift σ)) c) _ := .lamBeta H.hF tA (e.under H.tA H.tB)
     (H.tb.subStable _ _ (Δ.ok.cons tA) (e.sub.lift (Δ.ok.cons tA))) hc.has
   rw [lift_inst, lift_inst] at hβ
-  have ec : Env (A :: Γ) Δ _ _ := Env.cons e H.okA hc
+  have ec : WEnv (A :: Γ) Δ _ _ := WEnv.cons e H.okA hc
   obtain ⟨y, M, i⟩ := exists_bwd hβ (y := wit b Δ (cons c σ) (cons x w)) (by
     rw [form_subst]; exact H.okb.is ec)
   rw [form_subst] at i
@@ -68,7 +68,7 @@ theorem Is.form_eq {s : Form} {u : Tm S} (h : Is s u x) : x.1 = s := by
   obtain ⟨_, rfl, _⟩ := h; rfl
 
 /-- The values of an abstraction. -/
-theorem LamData.rel (H : LamData R Γ A B b) (e : Env Γ Δ σ w) {ρ : Hom Δ' Δ} {x y : W Δ'} :
+theorem LamData.rel (H : LamData R Γ A B b) (e : WEnv Γ Δ σ w) {ρ : Hom Δ' Δ} {x y : W Δ'} :
     (wit (.lam A B b) Δ σ w).Rel ρ c x y ↔ Point A Δ' (thenSub σ ρ.sub) (resAll w ρ) c x ∧
       Moves Δ' (.var 1) (.app ((Exp.lam A B b).subst (thenSub σ ρ.sub)) c)
         (b.subst (cons c (thenSub σ ρ.sub))) (.lamBeta (b.subst (lift (thenSub σ ρ.sub))) c) y
@@ -82,7 +82,7 @@ theorem LamData.rel (H : LamData R Γ A B b) (e : Env Γ Δ σ w) {ρ : Hom Δ' 
     obtain rfl := M.left_unique M'
     exact W.fn_rel.2 ⟨P.is.form_eq, p.is.form_eq, P.has, P.is, P.fits, M⟩
 
-theorem LamData.rel_res (H : LamData R Γ A B b) (e : Env Γ Δ σ w) {ρ : Hom Δ' Δ} {x y : W Δ'}
+theorem LamData.rel_res (H : LamData R Γ A B b) (e : WEnv Γ Δ σ w) {ρ : Hom Δ' Δ} {x y : W Δ'}
     (h : (wit (.lam A B b) Δ σ w).Rel ρ c x y) (θ : Hom Δ'' Δ') :
     (wit (.lam A B b) Δ σ w).Rel (ρ.comp θ) (c.subst θ.sub) (x.res θ) (y.res θ) := by
   obtain ⟨P, M⟩ := (H.rel e).1 h
@@ -90,7 +90,7 @@ theorem LamData.rel_res (H : LamData R Γ A B b) (e : Env Γ Δ σ w) {ρ : Hom 
   · have := H.okA.point_res (e.res ρ) P θ
     rwa [thenSub_comp, resAll_comp] at this
   · have := M.res θ
-    have ec : Env (A :: Γ) Δ' _ _ := Env.cons (e.res ρ) H.okA P
+    have ec : WEnv (A :: Γ) Δ' _ _ := WEnv.cons (e.res ρ) H.okA P
     rw [← H.okb.natural ec θ, thenSub_cons, resAll_cons, thenSub_comp, resAll_comp] at this
     change Moves _ _ (.app (((Exp.lam A B b).subst _).subst _) _) _ (.lamBeta _ _) _ _ at this
     rw [subst_thenSub, subst_thenSub, subst_thenSub, thenSub_cons, thenSub_comp,
@@ -203,7 +203,7 @@ theorem TmOk.lamBeta (H : LamData R Γ A B b) (ha : TmOk R Γ a A) (ta : Derivab
 /-! ## Function extensionality -/
 
 /-- The right witness of a point extends along a path from it. -/
-theorem Point.extend (hA : TyOk R Γ A) (e : Env Γ Δ σ w) (P : Point A Δ σ w s x) :
+theorem Point.extend (hA : TyOk R Γ A) (e : WEnv Γ Δ σ w) (P : Point A Δ σ w s x) :
     ∃ X, Point A (Δ.path P.has) (thenSub σ (Hom.back P.has).sub) (resAll w (Hom.back P.has))
       (.var 1) X ∧ X.res (Hom.base P.has) = x := by
   obtain ⟨X, hX, E⟩ := Is.base_surj P.has (Hom.end_ok P.has) (x := x) (by
@@ -244,7 +244,7 @@ structure ExtData (R : Relations G) (Γ : Ctx S) (A B : Ty S) (f f' h : Tm S) : 
 
 /-- **A path between functions moves values to values**, along the value of the path. -/
 theorem Moves.valueAt (hA : TyOk R Γ A) (hB : TyOk R (A :: Γ) B)
-    (e : Env Γ Δ σ w)
+    (e : WEnv Γ Δ σ w)
     (P : Point (.pi A B) Δ σ w f z) (hp : Δ.Has p (.id ((Exp.pi A B).subst σ) f f'))
     (M : Moves Δ (.var 1) f f' p z z') (Q : Point A Δ σ w c x) (h : z.Rel (.id Δ) c x y)
     (h' : z'.Rel (.id Δ) c x y') (P' : Point (.pi A B) Δ σ w f' z') :
@@ -281,7 +281,7 @@ theorem Moves.valueAt (hA : TyOk R Γ A) (hB : TyOk R (A :: Γ) B)
 
 /-- **Extensionality moves the values of the first function to those of the second**, since its
 value at `c` is connected to `h c`. -/
-theorem ExtData.value (H : ExtData R Γ A B f f' h) (e : Env Γ Δ σ w)
+theorem ExtData.value (H : ExtData R Γ A B f f' h) (e : WEnv Γ Δ σ w)
     (M : Moves Δ (.var 1) (f.subst σ) (f'.subst σ) ((Exp.fnExt A B f f' h).subst σ)
       (wit f Δ σ w) z') (P' : Point (.pi A B) Δ σ w (f'.subst σ) z') (Q : Point A Δ σ w c x)
     (r : z'.Rel (.id Δ) c x y) (r' : (wit f' Δ σ w).Rel (.id Δ) c x y') : y = y' := by
@@ -368,8 +368,8 @@ theorem TmOk.fnExt (H : ExtData R Γ A B f f' h) :
 /-- Paths in a type whose points have only the trivial witness. -/
 theorem TmOk.of_none (hT : form T = .none) (tt : Derivable R (.tm Γ t (.id T p q)))
     (ht : ∀ (Δ : World S R) σ w, wit t Δ σ w = .star)
-    (hp : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, Env Γ Δ σ w → wit p Δ σ w = .star)
-    (hq : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, Env Γ Δ σ w → wit q Δ σ w = .star) :
+    (hp : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, WEnv Γ Δ σ w → wit p Δ σ w = .star)
+    (hq : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, WEnv Γ Δ σ w → wit q Δ σ w = .star) :
     TmOk R Γ t (.id T p q) := by
   refine .path ht fun {Δ σ w} e => ?_
   rw [hp e, hq e]

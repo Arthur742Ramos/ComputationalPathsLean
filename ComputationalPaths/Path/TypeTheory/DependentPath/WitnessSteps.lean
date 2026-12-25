@@ -18,7 +18,7 @@ The facts about closed terms that the induction of `GluingSound.lean` needs.
   projections of `s` to those of `s`.  Only these two use the triangle rule.
 -/
 
-namespace ComputationalPaths.DependentPath
+namespace ComputationalPaths.DependentPath.ClosedTerms
 
 open TypedPath Judgement
 
@@ -90,7 +90,7 @@ end Natural
 /-! ## Path induction and pairs -/
 
 /-- Substitution in the context of a motive. -/
-theorem SubOk.pathCtx {Γ Δ : Ctx S} {A : Ty S} {a : Tm S} {σ : Nat → Tm S}
+theorem _root_.ComputationalPaths.DependentPath.SubOk.pathCtx {Γ Δ : Ctx S} {A : Ty S} {a : Tm S} {σ : Nat → Tm S}
     (ha : Derivable R (tm Γ a A)) (hΔ : Derivable R (ctx Δ)) (h : SubOk R Γ Δ σ) :
     SubOk R (DependentPath.pathCtx Γ A a) (DependentPath.pathCtx Δ (A.subst σ) (a.subst σ))
       (DependentPath.lift (DependentPath.lift σ)) := by
@@ -373,4 +373,4 @@ theorem eta_snd {y : W S} (hy : Good R (shape B) (.snd s) y) :
 
 end Eta
 
-end ComputationalPaths.DependentPath
+end ComputationalPaths.DependentPath.ClosedTerms

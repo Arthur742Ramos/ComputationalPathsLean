@@ -24,7 +24,7 @@ variable {σ : Nat → Tm S} {w : Nat → W Δ} {x y : W Δ}
 
 /-- The case of a path without data. -/
 theorem TmOk.path (h : ∀ (Δ : World S R) σ w, wit t Δ σ w = .star)
-    (H : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, Env Γ Δ σ w →
+    (H : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, WEnv Γ Δ σ w →
       Moves Δ (.var 1) (a.subst σ) (b.subst σ) (t.subst σ) (wit a Δ σ w) (wit b Δ σ w)) :
     TmOk R Γ t (.id A a b) :=
   ⟨fun _ => Is.none.2 (h _ _ _), fun e => H e, fun _ _ θ => by rw [h, h]; rfl⟩
@@ -169,26 +169,26 @@ theorem resAll_path_at (h : Δ.Has a A) (hp : Δ.Has p (.id A a b)) (X : W (Δ.p
   · exact W.res_back_at _ h hp
 
 /-- The environment over an end and a path, for a type over the end. -/
-theorem exists_endEnv (hA : TyOk R Γ A) (e : Env Γ Δ σ w) (h : Δ.Has s (A.subst σ))
+theorem exists_endEnv (hA : TyOk R Γ A) (e : WEnv Γ Δ σ w) (h : Δ.Has s (A.subst σ))
     (hx : Is (form A) s x) (hf : Fits A Δ σ w s x) : ∃ X : W (Δ.path h), Is (form A) (.var 1) X ∧
-      X.res (Hom.base h) = x ∧ Env (A :: Γ) (Δ.path h) (cons (.var 1) (thenSub σ (Hom.back h).sub))
+      X.res (Hom.base h) = x ∧ WEnv (A :: Γ) (Δ.path h) (cons (.var 1) (thenSub σ (Hom.back h).sub))
         (cons X (resAll w (Hom.back h))) := by
   obtain ⟨X, hX, E⟩ := Is.base_surj h (Hom.end_ok h) (x := x) (by
     rwa [form_ren, form_ren, form_subst])
   rw [form_ren, form_ren, form_subst] at hX
-  have eb : Env Γ (Δ.path h) (thenSub σ (Hom.back h).sub) (resAll w (Hom.back h)) :=
+  have eb : WEnv Γ (Δ.path h) (thenSub σ (Hom.back h).sub) (resAll w (Hom.back h)) :=
     e.res (Hom.back h)
   have hv : (Δ.path h).Has (.var 1) (A.subst (thenSub σ (Hom.back h).sub)) := by
     rw [subst_back_env]; exact Hom.end_ok h
-  refine ⟨X, hX, E, Env.cons eb hA ⟨hv, hX, hA.start h eb hv hX ?_⟩⟩
+  refine ⟨X, hX, E, WEnv.cons eb hA ⟨hv, hX, hA.start h eb hv hX ?_⟩⟩
   rw [thenSub_comp, resAll_comp, E, Hom.base, Hom.back_at, thenSub_id, resAll_id]
   exact hf
 
 /-- **The environment over an end and a path**, for the motive of a path induction. -/
 theorem exists_pathEnv (hA : TyOk R Γ A) (ha : TmOk R Γ a A) (ta : Derivable R (.tm Γ a A))
-    (e : Env Γ Δ σ w) : ∃ X : W (Δ.path (e.tm ta)), Is (form A) (.var 1) X ∧
+    (e : WEnv Γ Δ σ w) : ∃ X : W (Δ.path (e.tm ta)), Is (form A) (.var 1) X ∧
       X.res (Hom.base (e.tm ta)) = wit a Δ σ w ∧
-      Env (pathCtx Γ A a) (Δ.path (e.tm ta)) (lift (lift σ))
+      WEnv (pathCtx Γ A a) (Δ.path (e.tm ta)) (lift (lift σ))
         (cons .star (cons X (resAll w (Hom.back (e.tm ta))))) := by
   have h := e.tm ta
   obtain ⟨X, hX, E, e₁⟩ := exists_endEnv hA e h (ha.is e) (ha.fits e)
@@ -197,7 +197,7 @@ theorem exists_pathEnv (hA : TyOk R Γ A) (ha : TmOk R Γ a A) (ta : Derivable R
       (cons (.var 1) (thenSub σ (Hom.back h).sub))) := by
     simp only [Exp.subst, wk_subst_cons]
     rw [subst_back_env, subst_back_env]; exact Hom.path_ok h
-  have e₂ : Env (pathCtx Γ A a) (Δ.path h) _ _ := Env.cons e₁ (.id (ha.wk A) (.var .zero))
+  have e₂ : WEnv (pathCtx Γ A a) (Δ.path h) _ _ := WEnv.cons e₁ (.id (ha.wk A) (.var .zero))
     (t := .var 0) (x := .star) ⟨h₀, Is.none.2 rfl, by
       change Moves _ _ (a.wk.subst _) (.var 1) (.var 0) (wit a.wk _ _ _) X
       rw [show wit a.wk _ _ _ = _ from sem_wk a _ _ _ _, wk_subst_cons, subst_back_env,
@@ -254,7 +254,7 @@ theorem SubstOk.inst₂ (hA : TyOk R Γ A) (ha : TmOk R Γ a A) (ta : Derivable 
     obtain ⟨X, hX, E, eP⟩ := exists_pathEnv hA ha ta e
     have h := e.tm ta
     have hp' : Δ.Has (p.subst σ) (.id (A.subst σ) (a.subst σ) (b.subst σ)) := e.tm tp
-    have : Env (pathCtx Γ A a) Δ _ _ := eP.res (Hom.at h hp')
+    have : WEnv (pathCtx Γ A a) Δ _ _ := eP.res (Hom.at h hp')
     rw [thenSub_lift₂_at, resAll_path_at] at this
     have m : Moves Δ (.var 1) (a.subst σ) (b.subst σ) (p.subst σ) (wit a Δ σ w)
         (X.res (Hom.at h hp')) :=
@@ -269,7 +269,7 @@ theorem SubstOk.inst₂ (hA : TyOk R Γ A) (ha : TmOk R Γ a A) (ta : Derivable 
 
 theorem TmOk.J (H : JData R Γ A C a d b p) : TmOk R Γ (.J C a d b p) (C.subst (inst₂ b p)) := by
   obtain ⟨hA, ha, ta, hb, hp, tp, hC, tC, hd, td⟩ := H
-  have key : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ} (e : Env Γ Δ σ w),
+  have key : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ} (e : WEnv Γ Δ σ w),
       Δ.Has (p.subst σ) (.id (A.subst σ) (a.subst σ) (b.subst σ)) ∧
       Derivable R (.ty (Δ.path (e.tm ta)).ctx (C.subst (lift (lift σ)))) ∧
       Δ.Has (d.subst σ) ((C.subst (lift (lift σ))).subst (DependentPath.inst₂ (a.subst σ)
@@ -438,13 +438,13 @@ theorem subst_inst {k : Kind} (u : Exp S k) (a : Tm S) (σ : Nat → Tm S) :
     (u.subst (inst a)).subst σ = (u.subst (lift σ)).subst (inst (a.subst σ)) := by
   rw [subst_thenSub, thenSub_inst, lift_inst]
 
-theorem Env.under (e : Env Γ Δ σ w) (hA : Derivable R (.ty Γ A))
+theorem WEnv.under (e : WEnv Γ Δ σ w) (hA : Derivable R (.ty Γ A))
     (hB : Derivable R (.ty (A :: Γ) B)) :
     Derivable R (.ty (A.subst σ :: Δ.ctx) (B.subst (lift σ))) :=
   hB.subStable _ _ (Δ.ok.cons (e.ty hA)) (e.sub.lift (Δ.ok.cons (e.ty hA)))
 
 /-- The premises of a pair in a world. -/
-theorem PairData.at (H : PairData R Γ A B a b) (e : Env Γ Δ σ w) :
+theorem PairData.at (H : PairData R Γ A B a b) (e : WEnv Γ Δ σ w) :
     Derivable R (.ty (A.subst σ :: Δ.ctx) (B.subst (lift σ))) ∧ Δ.Has (a.subst σ) (A.subst σ) ∧
       Δ.Has (b.subst σ) ((B.subst (lift σ)).subst (inst (a.subst σ))) ∧
       Is (form (A.subst σ)) (a.subst σ) (wit a Δ σ w) ∧
@@ -505,7 +505,7 @@ theorem TmOk.pair (H : PairData R Γ A B a b) : TmOk R Γ (.pair B a b) (.sig A 
       jOver_inst₂, mX.right_unique m, subst_endEnv B hf σ] at M
     have g₂ := M.2 g₁
     -- along `jBeta`
-    have eB : Env (A :: Γ) Δ _ _ := Env.cons e H.tyA ⟨hf, i₁, f₁⟩
+    have eB : WEnv (A :: Γ) Δ _ _ := WEnv.cons e H.tyA ⟨hf, i₁, f₁⟩
     have hj : Δ.Has _ _ := .jBeta ha.regular.2 hf (wk_pair_ok hB ha hb) (snd_pair_ok hB ha hb)
     rw [Exp.wk_inst₂, lift_inst] at hj
     exact (H₃.fits_iff' H.tyB eB hj).1 g₂

@@ -15,7 +15,7 @@ triangle rule: path induction and its computation rule are covered by the fact t
 nothing moves along `refl`, and the witnesses of a pair are defined by the beta steps.
 -/
 
-namespace ComputationalPaths.DependentPath
+namespace ComputationalPaths.DependentPath.ClosedTerms
 
 open TypedPath Judgement
 
@@ -29,7 +29,7 @@ section Types
 
 variable {Γ : Ctx S} {A B X : Ty S} {a b : Tm S}
 
-theorem SubOk.apply {Δ Θ : Ctx S} {T : Ty S} {t : Tm S} {σ τ : Nat → Tm S}
+theorem _root_.ComputationalPaths.DependentPath.SubOk.apply {Δ Θ : Ctx S} {T : Ty S} {t : Tm S} {σ τ : Nat → Tm S}
     (hΘ : Derivable R (ctx Θ)) (hτ : SubOk R Δ Θ τ) (h : Derivable R (tm Δ t (T.subst σ))) :
     Derivable R (tm Θ (t.subst τ) (T.subst fun i => (σ i).subst τ)) := by
   have := h.subStable Θ τ hΘ hτ
@@ -191,7 +191,7 @@ theorem TmOk.edge {v v' : G.Vertex} (e : G.Edge v v') :
 
 /-- Moving along `refl` changes nothing. -/
 theorem Good.fwd_refl {x : W S} (ha : Derivable R (tm [] a A)) (hx : Good R (shape A) a x) :
-    DependentPath.fwd R a a (.refl a) x = x :=
+    ClosedTerms.fwd R a a (.refl a) x = x :=
   hx.mv_refl fun π h => by
     have hv := (Step.refl ha).endVar.leaf π (by rwa [shape_ren, shape_ren])
     have := Connected.map_refl .nil ha.regular.2 (.base .nil) ha hv
@@ -200,7 +200,7 @@ theorem Good.fwd_refl {x : W S} (ha : Derivable R (tm [] a A)) (hx : Good R (sha
 theorem Good.tr_refl {u : Tm S} {x : W S} (ha : Derivable R (tm [] a A))
     (hu : Derivable R (tm (pathCtx [] A a) u C))
     (hx : Good R (shape C) (u.subst (inst₂ a (.refl a))) x) :
-    DependentPath.tr R u a a (.refl a) x = x :=
+    ClosedTerms.tr R u a a (.refl a) x = x :=
   hx.mv_refl fun π h => by
     have := Connected.map_refl .nil ha.regular.2 (.base .nil) ha (hu.leaf π h)
     rwa [app_subst] at this
@@ -301,7 +301,7 @@ theorem TmOk.pair (h : PairData R Γ A B a b) (ha : TmOk R Γ a A)
     have hv := sf.endVar
     rw [wk₂_subst] at hv
     have l := (e.link sf).cons hv (by rw [wk₂_ends]; exact hx)
-    have ef : DependentPath.tr R (.var 1)
+    have ef : ClosedTerms.tr R (.var 1)
         (.fst (.pair (B.subst (lift σ)) (a.subst σ) (b.subst σ))) (a.subst σ)
         (.fstBeta (B.subst (lift σ)) (a.subst σ) (b.subst σ)) (bwd R _ (a.subst σ)
           (.fstBeta (B.subst (lift σ)) (a.subst σ) (b.subst σ)) (wit R a σ w)) = wit R a σ w :=
@@ -424,7 +424,7 @@ private theorem TmOk.transport_snd (h : PairData R Γ A B a b) (ha : TmOk R Γ a
   rwa [Exp.wk_inst₂] at this
 
 /-- **Every derivable judgement is glued.** -/
-theorem Derivable.glued (hS : S.PairsOnly) {j : Judgement S} (h : Derivable R j) : Glued R j := by
+theorem _root_.ComputationalPaths.DependentPath.Derivable.glued (hS : S.PairsOnly) {j : Judgement S} (h : Derivable R j) : Glued R j := by
   induction h with
   | nil => exact fun _ _ l => nomatch l
   | cons _ _ ih ih' =>
@@ -487,4 +487,4 @@ theorem Derivable.glued (hS : S.PairsOnly) {j : Judgement S} (h : Derivable R j)
 
 end Terms
 
-end ComputationalPaths.DependentPath
+end ComputationalPaths.DependentPath.ClosedTerms
