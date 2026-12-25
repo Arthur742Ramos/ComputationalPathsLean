@@ -389,6 +389,10 @@ noncomputable def piTwoEquiv (X : TwoComplex.{u}) (v : X.graph.Vertex) :
       let ⟨d, hd⟩ := exists_uses_of_boundary h
       ⟨d, Subtype.ext hd⟩⟩
 
+/-- A count of cells without boundary is the count of an element of the second homotopy group. -/
+theorem PiTwo.exists_uses {c : X.Chain X.Cell v} (h : boundary c = 0) :
+    ∃ d : PiTwo X v, d.uses = c := exists_uses_of_boundary h
+
 theorem piTwoEquiv_apply (d : PiTwo X v) : (piTwoEquiv X v d : X.Chain X.Cell v) = d.uses := rfl
 
 end TwoComplex

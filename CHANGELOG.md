@@ -12,6 +12,10 @@ it are in [`ERRATA.md`](ERRATA.md).
   each cell equally often at each place (`derivEq_iff_uses`), and the counts that occur are the
   solutions of one linear equation (`exists_uses_iff`, `hom₂Equiv`). So the second homotopy
   group is the kernel of the boundary (`piTwoEquiv`), for every 2-complex.
+- In the usual presentation of a compact surface any two derivations of the same equality are
+  equal, except for the sphere and the projective plane (`surface_aspherical_iff`). There the
+  second homotopy group is `ℤ` (`spherePiTwo`, `projectivePlanePiTwo`). The proof uses a
+  criterion for general 2-complexes (`aspherical_of_private`).
 - Two base paths with the same ends are equal by the groupoid laws exactly when their words are
   equal in the free group on the edges (`baseEq_iff_word`).
 - A dependent type theory over a presented groupoid, with families that vary along paths,

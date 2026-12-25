@@ -70,6 +70,9 @@ classical in topology. No condition on the complex is needed.
 | Two derivations of `p = q` are equal exactly when they use each cell equally often at each place | [`derivEq_iff_uses`](ComputationalPaths/Path/Homotopy/TwoComplex/Exact.lean) |
 | A count of cells comes from a derivation of `p = q` exactly when its boundary is the difference of the edge counts of `p` and `q` | [`exists_uses_iff`](ComputationalPaths/Path/Homotopy/TwoComplex/Exact.lean) |
 | So the second homotopy group, the derivations of `refl = refl`, is the kernel of the boundary | [`piTwoEquiv`](ComputationalPaths/Path/Homotopy/TwoComplex/Exact.lean) |
+| A criterion for any two derivations of an equality to be equal: each cell has an edge of its own, met once, or twice with a loop of infinite order between | [`aspherical_of_private`](ComputationalPaths/Path/Homotopy/TwoComplex/Aspherical.lean) |
+| In the usual presentation of a compact surface any two derivations of an equality are equal, except for the sphere and the projective plane | [`surface_aspherical_iff`](ComputationalPaths/Path/Homotopy/TwoComplex/Surfaces.lean) |
+| For the presentations of the sphere and the projective plane the second homotopy group is `ℤ` | [`spherePiTwo`, `projectivePlanePiTwo`](ComputationalPaths/Path/Homotopy/TwoComplex/Surfaces.lean) |
 
 **Typed paths.** A calculus of path terms with products and functions, over a graph or a
 presented groupoid. Its own equality keeps distinct loops distinct.

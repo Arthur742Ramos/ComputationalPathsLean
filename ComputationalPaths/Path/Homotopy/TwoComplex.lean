@@ -3,10 +3,12 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
+import ComputationalPaths.Path.Homotopy.TwoComplex.Aspherical
 import ComputationalPaths.Path.Homotopy.TwoComplex.Counts
 import ComputationalPaths.Path.Homotopy.TwoComplex.Derivation
 import ComputationalPaths.Path.Homotopy.TwoComplex.Disc
 import ComputationalPaths.Path.Homotopy.TwoComplex.Exact
+import ComputationalPaths.Path.Homotopy.TwoComplex.Surfaces
 import ComputationalPaths.Path.Homotopy.TwoComplex.Words
 
 /-!
@@ -21,4 +23,7 @@ identify two base paths, up to the laws of a 2-groupoid.
 * `Disc`: the group of discs at a vertex, the free crossed module of the presentation.
 * `Exact`: the main theorem.  Derivations are determined by their counts, and the counts that
   occur are the solutions of one linear equation.
+* `Aspherical`: complexes in which any two derivations of an equality are equal, and a criterion.
+* `Surfaces`: the presentation of a compact surface is aspherical, except for the sphere and the
+  projective plane, whose second homotopy group is `ℤ`.
 -/
