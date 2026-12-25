@@ -75,7 +75,8 @@ structure RawPt (S : Families.{u} G) (R : Relations G) where
 /-- A base path that carries `x` to `x'` can move from the arrow to the point. -/
 inductive RawPt.Rel : RawPt S R → RawPt S R → Prop where
   | move {F : S.Sym} {u u' v : G.Vertex} {x : S.Pt F u} {x' : S.Pt F u'} {r : BasePath G u u'}
-      (h : Carries r x x') (q : R.Class u' v) : Rel ⟨F, u, v, (Class.mk r).trans q, x⟩ ⟨F, u', v, q, x'⟩
+      (h : Carries r x x') (q : R.Class u' v) :
+      Rel ⟨F, u, v, (Class.mk r).trans q, x⟩ ⟨F, u', v, q, x'⟩
 
 theorem RawPt.Rel.equivalence : Equivalence (RawPt.Rel (S := S) (R := R)) where
   refl a := by
@@ -83,8 +84,7 @@ theorem RawPt.Rel.equivalence : Equivalence (RawPt.Rel (S := S) (R := R)) where
     rwa [Class.refl_trans] at this
   symm h := by
     cases h with
-    | move h q =>
-        rename_i r
+    | @move _ _ _ _ _ _ r h q =>
         have := Rel.move h.symm ((Class.mk r).trans q)
         rwa [Class.symm_trans_cancel] at this
   trans h h' := by

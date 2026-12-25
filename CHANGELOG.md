@@ -3,6 +3,14 @@
 The main changes for people who use the library. Corrections to what earlier texts said about
 it are in [`ERRATA.md`](ERRATA.md).
 
+## Unreleased
+
+### New results
+
+- A dependent type theory over a presented groupoid, with families that vary along paths,
+  dependent pairs and path induction (`ComputationalPaths.Path.TypeTheory.DependentPath`). Path
+  induction identifies no loops, and transport carries points exactly where the edges carry them.
+
 ## 0.5.0, December 25, 2026
 
 ### New results

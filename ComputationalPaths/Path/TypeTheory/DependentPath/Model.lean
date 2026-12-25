@@ -284,7 +284,8 @@ section Sub
 
 variable {C D : SemCtx M} {σ : SemSub M} {T : SemTy M} {t : SemTm M}
 
-theorem GoodSub.id : GoodSub C C (SemSub.id M) := ⟨fun h => h, fun h => h, fun _ => rfl, fun _ _ => rfl⟩
+theorem GoodSub.id : GoodSub C C (SemSub.id M) :=
+  ⟨fun h => h, fun h => h, fun _ => rfl, fun _ _ => rfl⟩
 
 theorem GoodSub.wk : GoodSub (C.ext T) C (SemSub.wk M) :=
   ⟨fun h => h.1, fun h => h.1, fun _ => rfl, fun _ _ => rfl⟩

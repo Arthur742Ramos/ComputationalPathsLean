@@ -1,0 +1,22 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.TypeTheory.DependentPath.Conservative
+import ComputationalPaths.Path.TypeTheory.DependentPath.Examples
+import ComputationalPaths.Path.TypeTheory.DependentPath.Laws
+import ComputationalPaths.Path.TypeTheory.DependentPath.Model
+import ComputationalPaths.Path.TypeTheory.DependentPath.PresentedModel
+import ComputationalPaths.Path.TypeTheory.DependentPath.Soundness
+import ComputationalPaths.Path.TypeTheory.DependentPath.Syntax
+import ComputationalPaths.Path.TypeTheory.DependentPath.Transport
+import ComputationalPaths.Path.TypeTheory.DependentPath.Typing
+import ComputationalPaths.Path.TypeTheory.DependentPath.Values
+
+/-!
+# `DependentPath`
+
+Index of the modules in `ComputationalPaths/Path/TypeTheory/DependentPath/`: families over the base,
+dependent pairs and path induction over a presented groupoid.
+-/

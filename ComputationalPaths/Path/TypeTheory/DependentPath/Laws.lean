@@ -64,12 +64,14 @@ theorem wk₂_tm (hΓ : Derivable R (ctx Γ)) (hA : Derivable R (ty Γ A)) (ha :
   (hb.wk_tm (hΓ.cons hA)).wk_tm (.pathCtx hΓ hA ha)
 
 /-- The end in the context of a motive. -/
-theorem endVar (hΓ : Derivable R (ctx Γ)) (hA : Derivable R (ty Γ A)) (ha : Derivable R (tm Γ a A)) :
+theorem endVar (hΓ : Derivable R (ctx Γ)) (hA : Derivable R (ty Γ A))
+    (ha : Derivable R (tm Γ a A)) :
     Derivable R (tm (DependentPath.pathCtx Γ A a) (.var 1) A.wk.wk) :=
   .var (.pathCtx hΓ hA ha) (.succ .zero)
 
 /-- The path in the context of a motive. -/
-theorem pathVar (hΓ : Derivable R (ctx Γ)) (hA : Derivable R (ty Γ A)) (ha : Derivable R (tm Γ a A)) :
+theorem pathVar (hΓ : Derivable R (ctx Γ)) (hA : Derivable R (ty Γ A))
+    (ha : Derivable R (tm Γ a A)) :
     Derivable R (tm (DependentPath.pathCtx Γ A a) (.var 0) (.id A.wk.wk a.wk.wk (.var 1))) :=
   .var (.pathCtx hΓ hA ha) .zero
 

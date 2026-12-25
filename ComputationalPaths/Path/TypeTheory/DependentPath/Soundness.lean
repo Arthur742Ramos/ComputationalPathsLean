@@ -395,7 +395,8 @@ theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
   | pairEta _ _ _ iA iB is =>
       have hS := GoodTy.sig iA.1 iA.2 iB.2
       have hp := GoodTm.pair iA.1 iA.2 iB.2 is.2.2.fst (.snd iA.1 iA.2 iB.2 is.2.2)
-      refine ⟨iA.1, .id iA.1 hS hp is.2.2, .step iA.1 hS is.2.2 (fun γ hγ => ?_) fun γ γ' g hg => ?_⟩
+      refine ⟨iA.1, .id iA.1 hS hp is.2.2,
+        .step iA.1 hS is.2.2 (fun γ hγ => ?_) fun γ γ' g hg => ?_⟩
       · obtain ⟨y, z, e, _, _⟩ := is.2.2.ob hγ
         simp only [eval, SemTm.pair, SemTm.fst, SemTm.snd, e, Val.fst, Val.snd]
       · obtain ⟨_, _, _, _, _, _, _, _, e, _, _, _⟩ := is.2.2.hom hg
@@ -411,7 +412,8 @@ theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
       have hs : GoodSub (evalCtx M Γ) _ (.cons (eval M (.refl a)) (.cons (eval M a) (.id M))) :=
         .cons (T := .id (SemTy.pull (eval M A) (.wk M)) (SemTm.pull (eval M a) (.wk M)) (.var M 0))
           iA.1 (.cons iA.1 .id ia.2.2) hr
-      refine ⟨iA.1, .id iA.1 id.2.1 (.congr iA.1 hb (.J iA.1 iA.2 ia.2.2 ia.2.2 hr rfl hC hd')) id.2.2,
+      have hJ := GoodTm.J iA.1 iA.2 ia.2.2 ia.2.2 hr rfl hC hd'
+      refine ⟨iA.1, .id iA.1 id.2.1 (.congr iA.1 hb hJ) id.2.2,
         .step iA.1 id.2.1 id.2.2 (fun γ hγ => ?_) fun _ _ _ _ => rfl⟩
       have := hC.tr_one (hs.ob hγ) (hd'.ob hγ)
       simp only [SemSub.cons, SemSub.id, Env.one_cons] at this

@@ -71,6 +71,16 @@ presented groupoid. Its own equality keeps distinct loops distinct.
 | Closed typed paths between vertices are the arrows of the presented groupoid | [`presentedEquivTyped`](ComputationalPaths/Path/TypeTheory/TypedPath/PresentedFull.lean) |
 | A description of the path terms in every context and at every type, by normal terms | [`openEquiv`](ComputationalPaths/Path/TypeTheory/TypedPath/Open.lean) |
 
+**Dependent types over typed paths.** Families that vary along the paths of a presented
+groupoid, dependent pairs, and path induction. There is no equality judgment for points: each
+computation is itself a path. Dependent functions and universes are not included.
+
+| Result | Lean name |
+|---|---|
+| Path induction identifies no loops: two base paths are connected exactly when they are equal in the presented groupoid | [`connected_quote_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/Conservative.lean) |
+| Transport carries a point of a family exactly where the edges carry it | [`transport_connected_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/Conservative.lean) |
+| The paths between two pairs come from the base paths that carry one point to the other | [`pair_connected_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/Conservative.lean) |
+
 **Higher structure.**
 
 | Result | Lean name |

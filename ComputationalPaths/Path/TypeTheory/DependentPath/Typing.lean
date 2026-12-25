@@ -254,7 +254,8 @@ theorem renStable {j : Judgement S} (h : Derivable R j) : RenStable R j := by
       exact .jBeta (iA Δ ρ hΔ hρ) (ia Δ ρ hΔ hρ) (iC _ _ hc.1 hc.2) hd
 
 /-- Weakening of types. -/
-theorem wk_ty {Γ : Ctx S} {A B : Ty S} (h : Derivable R (ty Γ A)) (hB : Derivable R (ctx (B :: Γ))) :
+theorem wk_ty {Γ : Ctx S} {A B : Ty S} (h : Derivable R (ty Γ A))
+    (hB : Derivable R (ctx (B :: Γ))) :
     Derivable R (ty (B :: Γ) A.wk) :=
   h.renStable _ _ hB (.wk Γ B)
 

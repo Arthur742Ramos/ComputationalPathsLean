@@ -138,6 +138,22 @@ main_result TypedPath.openEquiv uses [propext, Classical.choice, Quot.sound]
 -- The typed loops of the presented torus are `ℤ × ℤ`.
 main_result TypedPath.torusEquiv uses [propext, Classical.choice, Quot.sound]
 
+/-! ## Dependent types over a presented groupoid
+
+Families over the base, dependent pairs and path induction for every type of the calculus.
+`Connected` says that a closed term of an identity type exists. -/
+
+-- Path induction does not identify loops: base paths are connected exactly when they are
+-- equal in the presented groupoid.
+main_result DependentPath.connected_quote_iff uses [propext, Classical.choice, Quot.sound]
+
+-- Transport carries a point of a family exactly where the edges carry it.
+main_result DependentPath.transport_connected_iff uses [propext, Classical.choice, Quot.sound]
+
+-- Paths between pairs in the total space of a family are the base paths that carry the one
+-- point to the other.
+main_result DependentPath.pair_connected_iff uses [propext, Classical.choice, Quot.sound]
+
 /-! ## Higher structure -/
 
 -- Paths, rewrites and a coskeletal extension form a weak omega-groupoid in all dimensions.
