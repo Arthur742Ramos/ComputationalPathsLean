@@ -15,7 +15,7 @@ subgroups of the fundamental group is not proved here, and in this setting it ha
 content: `π₁(A, a)` has one element (`PiOne.eq_id`), a connected total space has at most
 one point (`ConnectedCovering.eq`), and every covering is normal (`isNormalCovering_of_isCovering`).
 For coverings of a graph the uniqueness half is `classification_same_stabilizer` in
-`CoveringDeep`.
+`GraphCoverings`.
 
 ## Key Results
 

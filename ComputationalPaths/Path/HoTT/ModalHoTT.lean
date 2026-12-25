@@ -5,7 +5,7 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.HoTT.TruncationPaths
-import ComputationalPaths.Path.HoTT.TransportDeep
+import ComputationalPaths.Path.HoTT.TransportLaws
 import ComputationalPaths.Path.HoTT.EquivalencePaths
 
 /-!

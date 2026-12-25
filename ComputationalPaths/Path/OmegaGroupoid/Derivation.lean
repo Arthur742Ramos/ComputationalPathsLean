@@ -8,7 +8,7 @@ import ComputationalPaths.Path.Rewrite.Step
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.TraceCollapse
 import ComputationalPaths.Path.Rewrite.Rw
-import ComputationalPaths.Path.OmegaGroupoid.CoherencePathsDeep
+import ComputationalPaths.Path.OmegaGroupoid.MonoidalCoherenceLaws
 
 /-!
 # Derivations between paths

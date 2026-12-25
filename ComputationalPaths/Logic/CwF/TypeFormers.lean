@@ -5,12 +5,12 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Logic.CwF.CwFDeep
+import ComputationalPaths.Logic.CwF.TypeFamilies
 
 /-!
 # Type formers in the CwF of types
 
-The CwF is the one of `CwFDeep`: contexts are Lean types and type families are types in
+The CwF is the one of `TypeFamilies`: contexts are Lean types and type families are types in
 context. This file adds booleans, natural numbers with their eliminator, and binary
 products, with their computation rules and their stability under substitution.
 These rules are equalities, and all but `boolElim_subst` hold by `rfl`.
