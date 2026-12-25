@@ -13,8 +13,8 @@ This module writes the laws that `MetaStep₃` has as constructors as instances 
 
 This does not reduce the assumptions.  `contractibility₃` is itself built from these
 constructors and, where normalizing isn't enough, from `MetaStep₃.rweq_transport`, which
-connects any two parallel derivations.  That constructor alone would give every law below, in one step
-(`contractibility₃_native_irrel` in `ContractibilityIrrelevance.lean`).
+connects any two parallel derivations.  That constructor alone would give every law below, in one
+step (`contractibility₃_native_irrel` in `ContractibilityIrrelevance.lean`).
 
 ## Main Results
 

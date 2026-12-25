@@ -27,7 +27,8 @@ need.
 - `IsWeakEquiv.of_comp`: a two-out-of-three law
 - `TopologicalKSpace`: a space with one homotopy group
 - `circleKSpace`: the circle is a `K(ℤ, 1)`
-- `circle_trivial_at`, `circle_not_trivial_at`: the groups of the circle at any point, by translation
+- `circle_trivial_at`, `circle_not_trivial_at`: the groups of the circle at any point, by
+  translation
 - `circle_not_trivial`: the fundamental group of the circle has more than one element
 
 ## References

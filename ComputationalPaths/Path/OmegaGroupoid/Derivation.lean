@@ -47,7 +47,8 @@ constructors correspond to critical pairs in the rewrite system:
 
 These could alternatively be derived via `contractibility₃` (which uses
 normalization and the constructor `MetaStep₃.rweq_transport`), but having them
-as explicit generators makes the categorical structure clearer and mirrors the classical bicategorical axioms.
+as explicit generators makes the categorical structure clearer and mirrors the classical
+bicategorical axioms.
 
 ### What this means for fundamental groups
 

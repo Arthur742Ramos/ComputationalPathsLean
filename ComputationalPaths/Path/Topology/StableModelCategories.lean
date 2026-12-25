@@ -36,7 +36,8 @@ The part of the theory of stable model categories that can be stated with compos
 
 A distinguished triangle in topology is one that comes from a cofiber sequence. The condition here
 is that the three composites of neighbouring maps are zero, which is necessary and not sufficient.
-The octahedral axiom is stated for chosen cones, and its fourth triangle is exact in this sense only.
+The octahedral axiom is stated for chosen cones, and its fourth triangle is exact in this sense
+only.
 
 ## References
 

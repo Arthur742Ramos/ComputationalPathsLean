@@ -191,8 +191,8 @@ theorem degree_not_chain_map :
     exact (h1 (n + 1) (alternating n x)).symm.trans h3
   exact absurd ((multiples_iff fun n => n).1 h 0 (by decide)) (by decide)
 
-/-- The squares commute with the differential and keep zero, but they are no cycle class map, because
-they aren't additive. -/
+/-- The squares commute with the differential and keep zero, but they are no cycle class map,
+because they aren't additive. -/
 theorem square_not_cycleClass :
     (∀ n x : Int, (alternating n x) ^ 2 = alternating n (x ^ 2)) ∧
       ¬ ∃ M : CycleMapPathData alternatingComplex (fun _ => Int),

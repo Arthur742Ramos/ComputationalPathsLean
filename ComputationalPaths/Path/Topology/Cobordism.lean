@@ -879,9 +879,10 @@ theorem thom_pontryagin_unoriented {k : Nat} {E : CobordismTheory.VectorBundleDa
     exact ⟨b, pontryaginThomCollapse_apply T hi _⟩
 
 /-- In the unoriented cobordism ring of a class of manifolds, `x + x = 0`.  The ring can be
-zero, for a class in which every closed manifold bounds.  Thom's theorem, that the ring `𝔑_*` of smooth manifolds is a polynomial ring over `ℤ/2`, is not proved.
-A class of manifolds doesn't record smooth structures, so `𝔑_*` is not one of these rings
-but a case of `orientedCobordismRing`, where `CobordismTheory.orientedRing_add_self` applies. -/
+zero, for a class in which every closed manifold bounds.  Thom's theorem, that the ring `𝔑_*` of
+smooth manifolds is a polynomial ring over `ℤ/2`, is not proved. A class of manifolds doesn't record
+smooth structures, so `𝔑_*` is not one of these rings but a case of `orientedCobordismRing`, where
+`CobordismTheory.orientedRing_add_self` applies. -/
 theorem thom_unoriented_ring (𝒢 : ProductClass.{u}) (n : Nat)
     (x : (unorientedCobordismRing 𝒢).component n) :
     (unorientedCobordismRing 𝒢).add n x x = (unorientedCobordismRing 𝒢).zero n :=

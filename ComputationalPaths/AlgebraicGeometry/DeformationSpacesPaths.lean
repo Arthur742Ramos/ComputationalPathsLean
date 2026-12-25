@@ -139,9 +139,10 @@ noncomputable def constantNatFamily : ConstantFamilyPathData Nat where
 
 /-! ## Families with varying fibers -/
 
-/-- A formal deformation over the `p`-adic integers, given by the rings of its thickenings: `fiber n`
-is an algebra over `ℤ/pⁿ⁺¹`, it is flat, which for a prime `p` means that only the multiples of
-`pⁿ` are annihilated by `p`, and it is the reduction of `fiber (n + 1)` modulo `pⁿ⁺¹`. -/
+/-- A formal deformation over the `p`-adic integers, given by the rings of its thickenings:
+`fiber n` is an algebra over `ℤ/pⁿ⁺¹`, it is flat, which for a prime `p` means that only the
+multiples of `pⁿ` are annihilated by `p`, and it is the reduction of `fiber (n + 1)` modulo
+`pⁿ⁺¹`. -/
 structure FormalFamily (p : Nat) where
   fiber : Nat → Type u
   [ring : ∀ n, CommRing (fiber n)]

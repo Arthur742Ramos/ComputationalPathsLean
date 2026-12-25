@@ -281,8 +281,8 @@ theorem jamesSpace_singleton_ne {A : Type u} {a : A} (ℓ : LoopSpace A a) (h : 
 The bar construction of the monoid `Ω(A, a)` is its nerve: the `n`-simplices are the
 `n`-tuples of loops, the inner faces multiply two neighbours, the outer faces drop the first
 or the last loop, and the degeneracies insert `refl` (Weibel, *An Introduction to
-Homological Algebra*, Section 8.1).  Raw loops under `trans` satisfy the monoid laws as equations, so the
-simplicial identities hold as equations. -/
+Homological Algebra*, Section 8.1).  Raw loops under `trans` satisfy the monoid laws as equations,
+so the simplicial identities hold as equations. -/
 
 /-- The `i`-th face of a tuple: drop the first loop for `i = 0`, multiply the loops at
 places `i` and `i + 1` for an inner `i`, and drop the last loop at the end. -/

@@ -26,8 +26,8 @@ unit of the binary product exactly when `mul [x] = x` for all `x`
 `constantProduct` is an example where it isn't.
 
 `StasheffAlgebra` is an A-infinity algebra: products `b₁, b₂, b₃, …` of degree 1 on a graded
-abelian group with the identities of Stasheff. `b₁` is a differential, `b₂` is associative only up to
-the homotopy `b₃`, and so on.
+abelian group with the identities of Stasheff. `b₁` is a differential, `b₂` is associative only up
+to the homotopy `b₃`, and so on.
 
 ## Key Definitions
 
@@ -275,11 +275,11 @@ theorem append_of_mem_cuts₃ {A : Type u} {xs : List A} {c} (h : c ∈ cuts₃ 
   rw [append_of_mem_cuts hk, append_of_mem_cuts he]
 
 /-- An A-infinity algebra on an abelian group with a grading modulo 2, in the form with all products
-of degree 1. If `m₁, m₂, …` are the products on `V` with `mₙ` of degree `2 - n`, then `A` is `V` with
-the degree lowered by 1, and `b [x₁, …, xₙ]` is `mₙ(x₁, …, xₙ)` up to the sign that comes from this
-change. The grading enters only through the involution `sgn`, which is `(-1)^|x| x` on elements of
-degree `|x|`. If 2 is invertible in `A`, an involution is the same as a grading modulo 2. In general
-an involution needn't come from a grading, so the structure is slightly more general.
+of degree 1. If `m₁, m₂, …` are the products on `V` with `mₙ` of degree `2 - n`, then `A` is `V`
+with the degree lowered by 1, and `b [x₁, …, xₙ]` is `mₙ(x₁, …, xₙ)` up to the sign that comes from
+this change. The grading enters only through the involution `sgn`, which is `(-1)^|x| x` on elements
+of degree `|x|`. If 2 is invertible in `A`, an involution is the same as a grading modulo 2. In
+general an involution needn't come from a grading, so the structure is slightly more general.
 
 The identities say that for every list the sum over all ways to cut it as `p ++ m ++ s` of
 `b (p, b m, s)` is zero. The product `b` has degree 1, so it changes the sign when it passes the

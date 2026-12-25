@@ -1189,9 +1189,9 @@ def JointlyEpi {U V W : C.Obj} (f : C.Hom V U) (g : C.Hom W U) : Prop :=
   ∀ {Z : C.Obj} (x y : C.Hom U Z), C.comp f x = C.comp f y → C.comp g x = C.comp g y → x = y
 
 /-- A Kripke-Joyal forcing relation between objects and closed formulas, given by their truth
-values, with the usual clauses for "true", "false", "and", "or" and "implies", monotonicity and local
-character.  The clause for "not" follows (`KripkeJoyal.forces_neg_iff`).  Formulas with variables and
-quantifiers are not treated. -/
+values, with the usual clauses for "true", "false", "and", "or" and "implies", monotonicity and
+local character.  The clause for "not" follows (`KripkeJoyal.forces_neg_iff`).  Formulas with
+variables and quantifiers are not treated. -/
 structure KripkeJoyal (C : Cat.{u,v}) (T : Terminal C) (Ω : SubobjectClassifier C T) where
   logic : InternalLogic C T Ω
   forces : C.Obj → C.Hom T.one Ω.Ω → Prop

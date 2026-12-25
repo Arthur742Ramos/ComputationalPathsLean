@@ -650,8 +650,8 @@ set_option linter.checkUnivs false in
 recorded, and not its uniqueness.  Nor does the structure say which maps are small: the
 pullbacks of one chosen map always form such a class, so `small`, `universalFamily` and
 `classifies` are data and don't restrict the ∞-category (in an ∞-topos the class can be taken
-to be the relatively `κ`-compact maps for large `κ`, Theorem 6.1.6.8).  Since `PresentableCategory` does not record compactness, this
-is weaker than being an ∞-topos. -/
+to be the relatively `κ`-compact maps for large `κ`, Theorem 6.1.6.8).  Since `PresentableCategory`
+does not record compactness, this is weaker than being an ∞-topos. -/
 structure InfinityTopos.{u_1, u_2, u_3, u_4, u_5} extends PresentableCategory.{u_1, u_2, u_3,
     u_4} where
   /-- Pullbacks, as squares. -/

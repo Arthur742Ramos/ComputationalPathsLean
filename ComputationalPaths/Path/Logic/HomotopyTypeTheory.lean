@@ -163,8 +163,8 @@ theorem paths_not_unique {A : Type u} (a : A) :
 
 /-- An n-truncation of a type A, given by its universal property: maps from A to n-types
     factor through the inclusion, in exactly one way.  Here n-types are those of `NType`,
-    for the underlying equality.  Every type is one (`every_type_is_ntype`), so this makes the carrier a copy of A
-    (`TruncationOp.incl_bijective`). -/
+    for the underlying equality.  Every type is one (`every_type_is_ntype`), so this makes the
+    carrier a copy of A (`TruncationOp.incl_bijective`). -/
 structure TruncationOp (A : Type u) (n : Nat) where
   /-- The truncated type. -/
   carrier : Type u

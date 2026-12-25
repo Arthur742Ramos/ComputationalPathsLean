@@ -836,8 +836,8 @@ noncomputable def morita_compat_simplify (m : M.Mod) :
 
 /-! ## Noncommutative Torus -/
 
-/-- Two unitaries in a C*-algebra with `V U = θ U V` for a complex number `θ` of absolute value 1. The
-noncommutative torus is the universal algebra with such a pair; that `alg` is universal isn't
+/-- Two unitaries in a C*-algebra with `V U = θ U V` for a complex number `θ` of absolute value 1.
+The noncommutative torus is the universal algebra with such a pair; that `alg` is universal isn't
 recorded. -/
 structure NCTorus where
   alg : CStarAlg.{u}
@@ -1103,8 +1103,8 @@ noncomputable def index_pairing_idem (e : Projection FM.alg) (h : FM.HSpace) :
 /-- Kasparov module, in the normalized form with `F² = 1`: a Hilbert module over `B` with a
 representation of `A` by adjointable operators and a self-adjoint operator `F`, whose commutators
 with `A` are compact. No grading is recorded, so these are the modules for the odd group KK¹(A, B);
-those for KK(A, B) have in addition a grading for which `F` is odd. The compact operators of a Hilbert module are the limits in norm of sums of the
-operators `p ↦ m ⟨n, p⟩`. -/
+those for KK(A, B) have in addition a grading for which `F` is odd. The compact operators of a
+Hilbert module are the limits in norm of sums of the operators `p ↦ m ⟨n, p⟩`. -/
 structure KasparovMod (A B : CStarAlg.{u}) where
   Mod : Type u
   [normedGroup : NormedAddCommGroup Mod]

@@ -15,12 +15,12 @@ import ComputationalPaths.Path.Rewrite.TraceCollapse
 `PathRwQuot A a b` of paths up to rewriting as arrows.  This module proves its groupoid
 laws, its property as a quotient, and functoriality.
 
-It is not a free groupoid, although the name of the file says so.  The free groupoid on a graph extends any assignment of arrows to edges.  `StepGraphMorphism.universal_property` covers only
-assignments to all paths that already preserve identities, composition, inverses and
-rewrite steps, which is the property of a quotient.  Moreover all paths with the same
-endpoints are related by rewriting, so there is at most one arrow between two objects
-(`pathQuotientGroupoid_hom_eq`), and every such assignment sends every loop to the identity
-(`StepGraphMorphism.onPath_loop`).
+It is not a free groupoid, although the name of the file says so.  The free groupoid on a graph
+extends any assignment of arrows to edges.  `StepGraphMorphism.universal_property` covers only
+assignments to all paths that already preserve identities, composition, inverses and rewrite steps,
+which is the property of a quotient.  Moreover all paths with the same endpoints are related by
+rewriting, so there is at most one arrow between two objects (`pathQuotientGroupoid_hom_eq`), and
+every such assignment sends every loop to the identity (`StepGraphMorphism.onPath_loop`).
 
 The free groupoid on a graph is `Presented.freeGroupoid` in
 `Homotopy/PresentedFundamentalGroup.lean`.  `Presented.freeGroupoidFunctorEquiv` is its

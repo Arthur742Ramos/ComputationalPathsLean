@@ -282,9 +282,9 @@ theorem circle_class : circleMayerVietoris.iU 1 (1 : Int) = 0 ∧
 open ComputationalPaths.Path.Homological (SESData SnakeData)
 
 /-- A cohomological δ-functor on abelian groups in the sense of Grothendieck: additive functors
-`obj 0, obj 1, …` and, for each short exact sequence, connecting homomorphisms that make a long exact
-sequence and are natural. The right derived functors of a left exact functor are of this kind; that
-they are universal isn't required here. -/
+`obj 0, obj 1, …` and, for each short exact sequence, connecting homomorphisms that make a long
+exact sequence and are natural. The right derived functors of a left exact functor are of this kind;
+that they are universal isn't required here. -/
 structure DerivedFunctorData where
   /-- The value of the functor of degree `n` on a group. -/
   obj : Nat → ∀ (A : Type u) [AddCommGroup A], Type u

@@ -292,8 +292,9 @@ The proof proceeds in three steps:
    `OmegaGroupoid.whiskerRight α (refl a)` to `α`.  It connects all parallel
    2-cells, so this step does not use the unit laws.
 
-2. **hcomp ≡₃ vcomp**: Since `hcomp α β = vcomp (OmegaGroupoid.whiskerRight α refl) (OmegaGroupoid.whiskerLeft refl β)`
-   and whiskering by refl is the identity, we get `hcomp α β ≡₃ vcomp α β`.
+2. **hcomp ≡₃ vcomp**: Since
+   `hcomp α β = vcomp (OmegaGroupoid.whiskerRight α refl) (OmegaGroupoid.whiskerLeft refl β)` and
+   whiskering by refl is the identity, we get `hcomp α β ≡₃ vcomp α β`.
 
 3. **Commutativity**: By the interchange law, `hcomp α β ≡₃ hcomp' α β` where
    `hcomp'` composes in the opposite order. Combined with step 2 applied to the

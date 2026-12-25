@@ -29,7 +29,8 @@ Key identities additionally carry computational `Path` witnesses.
   (`const_not_hopf`)
 - `HopfFibrationData.fiber_homeomorph_circle`: every fiber is homeomorphic to `S¹`
 - `hopfFiberSeq`: the fiber sequence `S¹ → S³ → S²`
-- `hopfFiberIncl_isEmbedding`, `range_hopfFiberIncl`: the map `S¹ → S³` is an embedding onto the fiber
+- `hopfFiberIncl_isEmbedding`, `range_hopfFiberIncl`: the map `S¹ → S³` is an embedding onto the
+  fiber
 - `hopfFiberSeq_exact`: exactness at the total space
 - `hopfInducedPi1Map`: induced map on `π₁` from the Hopf projection
 

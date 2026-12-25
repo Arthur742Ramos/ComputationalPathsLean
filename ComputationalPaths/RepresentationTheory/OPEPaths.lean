@@ -159,8 +159,8 @@ theorem exists_bound (a b : V.State) (n : Int) :
   obtain ⟨N, hN⟩ := O.truncation a b
   exact ⟨((N : Int) - n).toNat, fun j hj => hN _ (by omega)⟩
 
-/-- The commutator formula: `[a₍ₘ₎, b₍ₖ₎] c = ∑ⱼ (m choose j) (a₍ⱼ₎ b)₍ₘ₊ₖ₋ⱼ₎ c`. This is the identity
-of Borcherds for `n = 0`. -/
+/-- The commutator formula: `[a₍ₘ₎, b₍ₖ₎] c = ∑ⱼ (m choose j) (a₍ⱼ₎ b)₍ₘ₊ₖ₋ⱼ₎ c`. This is the
+identity of Borcherds for `n = 0`. -/
 theorem commutator_formula (a b c : V.State) (m k : Int) (N : Nat)
     (h : ∀ j : Nat, N ≤ j → O.coeff a b j = 0) :
     O.coeff a (O.coeff b c k) m - O.coeff b (O.coeff a c m) k =

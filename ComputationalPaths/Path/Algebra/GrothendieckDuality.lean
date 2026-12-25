@@ -607,10 +607,10 @@ def shiftDuality (d : Int) : GrothendieckDualityData.{u} where
 
 /-! ## Serre Duality -/
 
-/-- A duality whose dualizing complex has homology only in the degree `dim`, where it isn't zero. The
-dualizing complex of a smooth variety has this shape, and there the homology is the canonical
-sheaf. Nothing more is asked of the homology here: `squareDuality` has the dimension 0 with
-homology `ℤ × ℤ`. Every dimension occurs; see `SerreDualityData.ofDim`. -/
+/-- A duality whose dualizing complex has homology only in the degree `dim`, where it isn't zero.
+The dualizing complex of a smooth variety has this shape, and there the homology is the canonical
+sheaf. Nothing more is asked of the homology here: `squareDuality` has the dimension 0 with homology
+`ℤ × ℤ`. Every dimension occurs; see `SerreDualityData.ofDim`. -/
 structure SerreDualityData where
   /-- The dimension. -/
   dim : Nat

@@ -111,7 +111,8 @@ noncomputable def complexRep : GelfandNaimarkRep NoncommutativeGeomDeep.complexA
 
 /-- A spectral triple with two commuting involutions `Sym` and `Gam` of its space. For the real
 structure `J` and the grading `γ` of a real spectral triple the following is missing: that `J` is
-antiunitary with `J² = ±1` and `γ` is unitary, and how they commute with `D` and with the algebra. -/
+antiunitary with `J² = ±1` and `γ` is unitary, and how they commute with `D` and with the
+algebra. -/
 structure RealGradedData where
   triple : SpectralTriple.{u}
   Sym : triple.HSpace -> triple.HSpace
@@ -214,8 +215,8 @@ noncomputable def unitL (f : Nat -> R) : Path (DQ.starSeries (const 1) f) f :=
     · intro h
       exact absurd (Finset.mem_antidiagonal.2 (Nat.zero_add _)) h)
 
-/-- The first-order term of `a ⋆ b - b ⋆ a`. If `R` is commutative it is the Poisson bracket that the
-deformation quantizes. -/
+/-- The first-order term of `a ⋆ b - b ⋆ a`. If `R` is commutative it is the Poisson bracket that
+the deformation quantizes. -/
 def poisson (a b : R) : R := DQ.coeff 1 a b - DQ.coeff 1 b a
 
 /-- The commutator `a ⋆ b - b ⋆ a` as a series. -/
@@ -295,7 +296,8 @@ theorem second_order (a b c : R) :
     Finset.sum_singleton, h0] at h
   refine sub_eq_zero.2 ((Eq.trans ?_ h).trans ?_) <;> abel
 
-/-- On a commutative algebra the bracket satisfies the Jacobi identity. So it is a Poisson bracket. -/
+/-- On a commutative algebra the bracket satisfies the Jacobi identity. So it is a Poisson
+bracket. -/
 theorem poisson_jacobi (hR : ∀ x y : R, x * y = y * x) (a b c : R) :
     DQ.poisson a (DQ.poisson b c) + DQ.poisson b (DQ.poisson c a) +
       DQ.poisson c (DQ.poisson a b) = 0 := by

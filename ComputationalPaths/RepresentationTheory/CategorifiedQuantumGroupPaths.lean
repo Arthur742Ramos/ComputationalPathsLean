@@ -63,8 +63,8 @@ group are different ones, and `SlTwoActionPathData` and `NilHeckePathData` recor
 
 - `crossingPath` exchanges `e1 X` and `f1 Y` without the term that depends on the weight;
 - `selfLoopPath` is a path from an element to itself, so it is no condition;
-- `feCancelPath` and `efIntroPath` say that `f1 (e1 X)` and `e1 (f1 X)` do nothing to `shift X`, while
-  the unit and the counit of an adjunction are transformations that aren't invertible;
+- `feCancelPath` and `efIntroPath` say that `f1 (e1 X)` and `e1 (f1 X)` do nothing to `shift X`,
+  while the unit and the counit of an adjunction are transformations that aren't invertible;
 - `braidHexagonPath` is a case of the associative law. -/
 structure CommutingValuesPathData (Obj : Type u) where
   tensor : Obj → Obj → Obj
@@ -133,7 +133,8 @@ noncomputable def selfLoop_rweq (X : Obj) :
       (Q.selfLoopPath X) :=
   rweq_of_step (Q.selfLoop_step X)
 
-/-- The composite of `feCancelPath` and `efIntroPath`. This isn't a triangle identity of an adjunction. -/
+/-- The composite of `feCancelPath` and `efIntroPath`. This isn't a triangle identity of an
+adjunction. -/
 noncomputable def feToEfPath (X : Obj) :
     Path (Q.tensor (Q.f1 (Q.e1 X)) (Q.shift X))
       (Q.tensor (Q.e1 (Q.f1 X)) (Q.shift X)) :=

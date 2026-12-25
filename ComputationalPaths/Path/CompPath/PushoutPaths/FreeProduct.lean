@@ -310,7 +310,8 @@ theorem isReducedInd_of_isReduced {w : FreeProductWord G₁ G₂} (h : isReduced
 /-! ### Free Product Reduction Relation
 
 For free products of groups (not just sets), we need a reduction relation that:
-1. Combines adjacent elements from the same side: `consLeft x (consLeft y rest) ≈ consLeft (x + y) rest`
+1. Combines adjacent elements from the same side:
+   `consLeft x (consLeft y rest) ≈ consLeft (x + y) rest`
 2. Removes identity elements: `consLeft 0 rest ≈ rest`
 
 This allows proving that `w * inverse(w) = nil` (the group cancellation law). -/
