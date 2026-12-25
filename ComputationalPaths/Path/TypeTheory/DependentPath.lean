@@ -16,6 +16,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Leaves
 import ComputationalPaths.Path.TypeTheory.DependentPath.Model
 import ComputationalPaths.Path.TypeTheory.DependentPath.NewLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.NoNewLoops
+import ComputationalPaths.Path.TypeTheory.DependentPath.NoNewLoopsFunctions
 import ComputationalPaths.Path.TypeTheory.DependentPath.PathsBetweenPaths
 import ComputationalPaths.Path.TypeTheory.DependentPath.PresentedModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.Reach
@@ -26,11 +27,22 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.TermModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.Transport
 import ComputationalPaths.Path.TypeTheory.DependentPath.Triangle
 import ComputationalPaths.Path.TypeTheory.DependentPath.Typing
+import ComputationalPaths.Path.TypeTheory.DependentPath.UniqueTypes
 import ComputationalPaths.Path.TypeTheory.DependentPath.Universe
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.Values
 import ComputationalPaths.Path.TypeTheory.DependentPath.Witness
+import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessFunction
+import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessLift
+import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessMove
+import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessRules
+import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessSteps
+import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessTerm
+import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessTriangle
+import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessTypes
+import ComputationalPaths.Path.TypeTheory.DependentPath.WorldWitness
+import ComputationalPaths.Path.TypeTheory.DependentPath.Worlds
 
 /-!
 # `DependentPath`

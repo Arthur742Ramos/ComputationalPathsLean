@@ -10,7 +10,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Reach
 
 A term `t` in a context `Γ` turns closed terms `σ` for the variables, with witnesses
 `w` of them, into witnesses of `t[σ]`.  This is `wit R t σ w`.  The computation
-steps say how: a witness of `a` moves back along `fstBeta a b` to a witness of
+steps say how: a witness of `a` moves back along `fstBeta B a b` to a witness of
 `fst (a, b)`, and so on.
 
 * `Fits R A σ w t x`: the witnesses `x` of `t : A[σ]` are the right ones.  For an
@@ -24,52 +24,13 @@ steps say how: a witness of `a` moves back along `fstBeta a b` to a witness of
 `GluingSound.lean` proves `TyOk` and `TmOk` for all derivable judgements.
 -/
 
-namespace ComputationalPaths.DependentPath
+namespace ComputationalPaths.DependentPath.ClosedTerms
 
 open TypedPath Judgement
 
 universe u
 
 variable {G : Graph.{u}} {S : Families.{u} G} {R : Relations G}
-
-/-! ## Path induction along the path variable -/
-
-/-- Path induction with an open end and path. -/
-def jOver (C : Ty S) (a d : Tm S) : Tm S := .J C.wkOver a.wk.wk d.wk.wk (.var 1) (.var 0)
-
-theorem jOver_inst₂ (C : Ty S) (a d b p : Tm S) :
-    (jOver C a d).subst (inst₂ b p) = .J C a d b p := by
-  simp only [jOver, Exp.subst, wkOver_lift_inst₂, Exp.wk_wk_inst₂]; rfl
-
-theorem wkOver_subst {k : Kind} (u : Exp S k) (σ : Nat → Tm S) :
-    u.wkOver.subst (lift (lift (lift (lift σ)))) = (u.subst (lift (lift σ))).wkOver := by
-  rw [Exp.wkOver, Exp.wkOver, Exp.ren_ren, Exp.ren_ren, Exp.subst_ren, Exp.ren_subst]
-  refine Exp.subst_congr _ ?_
-  rintro (_ | _ | i)
-  · rfl
-  · rfl
-  · simp only [liftRen_succ, lift_succ, Exp.wk, Exp.ren_ren]
-
-theorem jOver_subst (C : Ty S) (a d : Tm S) (σ : Nat → Tm S) :
-    (jOver C a d).subst (lift (lift σ)) =
-      jOver (C.subst (lift (lift σ))) (a.subst σ) (d.subst σ) := by
-  simp only [jOver, Exp.subst, wkOver_subst, wk_subst_lift]; rfl
-
-theorem Derivable.jOver {Γ : Ctx S} {A C : Ty S} {a d : Tm S} (ha : Derivable R (tm Γ a A))
-    (hC : Derivable R (ty (DependentPath.pathCtx Γ A a) C))
-    (hd : Derivable R (tm Γ d (C.subst (inst₂ a (.refl a))))) :
-    Derivable R (tm (DependentPath.pathCtx Γ A a) (jOver C a d) C) := by
-  obtain ⟨hΓ, hA⟩ := ha.regular
-  have hc := Derivable.pathCtx hΓ hA ha
-  have h₁ := pathCtx_ren hA.renStable ha.renStable (hΓ.cons hA) (RenOk.wk Γ A)
-  have h₂ := pathCtx_ren (hA.wk_ty (.cons hΓ hA)).renStable (ha.wk_tm (.cons hΓ hA)).renStable
-    hc (RenOk.wk _ _)
-  have hC' := (hC.renStable _ _ h₁.1 h₁.2).renStable _ _ h₂.1 h₂.2
-  have := Derivable.J (.wk₂_ty hΓ hA ha hA) (.wk₂_tm hΓ hA ha ha) (.endVar hΓ hA ha)
-    (.pathVar hΓ hA ha) hC' (d := d.wk.wk) (by
-      rw [show (Exp.refl a.wk.wk) = (Exp.refl a).wk.wk from rfl, wkOver_inst₂]
-      exact .wk₂_tm hΓ hA ha hd)
-  rwa [wkOver_end] at this
 
 /-! ## Witnesses of open terms -/
 
@@ -82,12 +43,12 @@ transport over `fstBeta`, and then along the computation of transport. -/
 def witSnd (R : Relations G) (B : Ty S) (a b : Tm S) (y : W S) : W S :=
   let f := Exp.fst (.pair B a b)
   let z := Exp.snd (.pair B a b)
-  fwd R (.J B.wk f z f (.refl f)) z (.jBeta B.wk f z) (trI R (jOver B.wk f z) f a (.fstBeta a b)
-    (bwd R (.J B.wk f z a (.fstBeta a b)) b (.sndBeta a b) y))
+  fwd R (.J B.wk f z f (.refl f)) z (.jBeta B.wk f z) (trI R (jOver B.wk f z) f a (.fstBeta B a b)
+    (bwd R (.J B.wk f z a (.fstBeta B a b)) b (.sndBeta B a b) y))
 
 /-- Witnesses of `(a, b)` from those of `a` and `b`. -/
 def witPair (R : Relations G) (B : Ty S) (a b : Tm S) (x y : W S) : W S :=
-  .pair (bwd R (.fst (.pair B a b)) a (.fstBeta a b) x) (witSnd R B a b y)
+  .pair (bwd R (.fst (.pair B a b)) a (.fstBeta B a b) x) (witSnd R B a b y)
 
 /-- The witnesses of an open term. -/
 def wit (R : Relations G) : {k : Kind} → Exp S k → (Nat → Tm S) → (Nat → W S) → W S
@@ -140,10 +101,6 @@ theorem Fits.good {k : Kind} {A : Exp S k} {σ : Nat → Tm S} {w : Nat → W S}
   | id => exact h.1
   | fam => exact h.1
   | _ => exact h
-
-theorem cons_subst (a : Tm S) (σ τ : Nat → Tm S) :
-    (fun i => (cons a σ i).subst τ) = cons (a.subst τ) fun i => (σ i).subst τ := by
-  funext i; cases i <;> rfl
 
 private theorem fits_tm (a : Tm S) {σ : Nat → Tm S} {w : Nat → W S} {t : Tm S} {x : W S} :
     Fits R a σ w t x ↔ x = .star := by cases a <;> exact Iff.rfl
@@ -239,7 +196,7 @@ theorem Link.cons {Γ : Ctx S} {A T : Ty S} {a b p u : Tm S} {σ : Nat → Tm S}
     {x : W S} (h : Link R Γ A a b p σ w w')
     (hu : Derivable R (tm (pathCtx [] A a) u (T.subst σ)))
     (hx : Fits R T (fun i => (σ i).subst (inst₂ a (.refl a))) w (u.subst (inst₂ a (.refl a))) x) :
-    Link R (T :: Γ) A a b p (cons u σ) (cons x w) (cons (DependentPath.tr R u a b p x) w') where
+    Link R (T :: Γ) A a b p (cons u σ) (cons x w) (cons (ClosedTerms.tr R u a b p x) w') where
   step := h.step
   sub := h.sub.cons hu
   env := by
@@ -259,7 +216,8 @@ theorem wk₂_subst {k : Kind} (t : Exp S k) (σ : Nat → Tm S) :
     (t.subst σ).wk.wk = t.subst fun i => (σ i).wk.wk := by
   simp only [Exp.wk, Exp.ren_subst]
 
-theorem SubOk.wk₂ {Γ : Ctx S} {A : Ty S} {a : Tm S} {σ : Nat → Tm S} (h : SubOk R Γ [] σ)
+theorem _root_.ComputationalPaths.DependentPath.SubOk.wk₂
+    {Γ : Ctx S} {A : Ty S} {a : Tm S} {σ : Nat → Tm S} (h : SubOk R Γ [] σ)
     (ha : Derivable R (tm [] a A)) : SubOk R Γ (pathCtx [] A a) (fun i => (σ i).wk.wk) := by
   intro i B l
   have := Derivable.wk₂_tm .nil ha.regular.2 ha (h i B l)
@@ -323,4 +281,4 @@ theorem Closing.fits_fwd (h : Closing R Γ σ w) (hT : TyOk R Γ T) (s : Step R 
 
 end Along
 
-end ComputationalPaths.DependentPath
+end ComputationalPaths.DependentPath.ClosedTerms

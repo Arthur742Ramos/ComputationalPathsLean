@@ -136,13 +136,22 @@ paths between base paths.
 
 Dependent functions are off by default too. The groupoid model covers them, so the
 results of `Conservative.lean` hold with them. `connected_pi_iff` says that the paths
-between two functions are the paths between their values at a variable. No rule says how the
-value of an extensionality path at a point computes, and `extLoop_not_connected` shows that
-this gives a new loop at every vertex. So `pairsOnly_iff`: in a calculus without a universe
-all closed paths between vertices are base paths exactly when it has the triangle rule and
-no functions. A rule for the
-values of extensionality paths would remove this loop, and it is open whether it would remove
-all of them. The weights of `ChainModel.lean` cover the calculus without functions and
+between two functions are the paths between their values at a variable. The rule
+`Derivable.fnExtBeta`, which a calculus has if its families have `ExtBeta`, connects the value
+at `a` of the path that extensionality makes from `h` with `h a`. Without it
+`extLoop_not_connected` gives a new loop at every vertex. With it functions add no loops:
+`coherent_iff` says that in a calculus without a universe all closed paths between vertices
+are base paths exactly when it has the triangle rule and, if it has functions, the value rule.
+The closed points of families are the transports of given points here too
+(`Families.Coherent.exists_connected_transport`).
+
+The proof (`Worlds.lean` to `WitnessSound.lean`) assigns witnesses to the terms in every
+context at once, since a function has values in all larger contexts. The witness of a function
+is a partial function from witnesses to witnesses. The step that path induction needs is that
+a witness at the start of a path extends along the path in exactly one way (`Lifts.all`). This
+proof uses choice. The older proof for calculi without functions (`Witness.lean` to
+`GluingSound.lean`, in the namespace `ClosedTerms`) covers less and does not use it. The
+weights of `ChainModel.lean` cover the calculus without functions and
 universe only.
 
 A calculus has a universe `univ` if its families have `Universe`. A point `a` of it has

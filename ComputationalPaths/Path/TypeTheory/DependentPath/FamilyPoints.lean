@@ -52,7 +52,7 @@ path.** -/
 theorem exists_connected_transport (hS : S.PairsOnly) {F : S.Sym} {w : G.Vertex} {t : Tm S}
     (h : IsPoint R F w t) : ∃ (v : G.Vertex) (p : BasePath G v w) (x : S.Pt F v),
       Connected R [] (.fam F (.vertex w)) (carriedTm S p x) t := by
-  obtain ⟨v, x, q, hq, e⟩ := ((h.glued hS).2.fits (Closing.nil .var fun _ => .star)).2
+  obtain ⟨v, x, q, hq, e⟩ := ((h.glued hS).2.fits (ClosedTerms.Closing.nil .var fun _ => .star)).2
   rw [t.subst_var] at e
   obtain ⟨p, hp⟩ := exists_connected_quote hS hq
   have hx : IsPoint R F v (.point x) := .point x .nil

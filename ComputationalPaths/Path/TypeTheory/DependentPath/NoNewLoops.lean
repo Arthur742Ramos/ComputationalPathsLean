@@ -13,8 +13,9 @@ import ComputationalPaths.Path.TypeTheory.TypedPath.Torus
 `NewLoops.lean` shows that the calculus without the triangle rule for pairs has
 closed loops that are not base paths.  This file shows that the rule removes all of
 them, for every graph, all relations and all families, if the calculus has no dependent
-functions and no universe.  `Functions.lean` shows that functions add other loops.  Whether
-the universe alone does is open.
+functions and no universe.  `Functions.lean` shows that functions add other loops, and
+`NoNewLoopsFunctions.lean` that one more rule removes those too.  Whether the universe alone
+adds loops is open.
 
 * `exists_connected_quote`: every closed path between two vertices is connected to
   the term of a base path.
@@ -44,17 +45,17 @@ theorem exists_connected_quote (hS : S.PairsOnly) {v w : G.Vertex} {t : Tm S}
     (h : Derivable R (tm [] t (.id .base (.vertex v) (.vertex w)))) :
     ∃ p : BasePath G v w,
       Connected R [] (.id .base (.vertex v) (.vertex w)) t (quote S p) := by
-  have e := ((h.glued hS).2.fits (Closing.nil .var fun _ => .star)).2
+  have e := ((h.glued hS).2.fits (ClosedTerms.Closing.nil .var fun _ => .star)).2
   rw [t.subst_var] at e
   have m : Same R (.vertex v) (.vertex w) (Tm.map .base (.var 1) (.vertex v) (.vertex w) t) t :=
     .map_end (.vertex v .nil) (.vertex w .nil) h
-  obtain ⟨p, hp⟩ := IsCls.quote_of_act m.isPath.1 (W.cls.inj e)
+  obtain ⟨p, hp⟩ := ClosedTerms.IsCls.quote_of_act m.isPath.1 (ClosedTerms.W.cls.inj e)
   exact ⟨p, m.sym.trans hp⟩
 
 /-- Every closed point of the base is connected to a vertex. -/
 theorem connected_vertex (hS : S.PairsOnly) {a : Tm S} (h : Derivable R (tm [] a .base)) :
     ∃ v, Connected R [] .base a (.vertex v) := by
-  obtain ⟨c, _, hc⟩ := (h.glued hS).2.fits (Closing.nil .var fun _ => .star)
+  obtain ⟨c, _, hc⟩ := (h.glued hS).2.fits (ClosedTerms.Closing.nil .var fun _ => .star)
   obtain ⟨v, p, hp⟩ := hc.some
   have := hc.path hp
   rw [a.subst_var] at this

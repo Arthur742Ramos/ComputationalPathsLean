@@ -176,10 +176,18 @@ main_result DependentPath.familyEquivClosed uses [propext, Classical.choice, Quo
 -- Paths between functions exist exactly when there is a path between the values at a variable.
 main_result DependentPath.connected_pi_iff uses [propext, Quot.sound]
 
--- Dependent functions with extensionality add closed loops that are not base paths.  So there are
--- none exactly when the calculus has the triangle rule for pairs and no functions.  The second
--- result is for calculi without a universe.
+-- Dependent functions with extensionality add closed loops that are not base paths, if the values
+-- of extensionality paths do not compute.
 main_result DependentPath.extLoop_not_connected uses [propext, Classical.choice, Quot.sound]
+
+-- With the rule for these values functions add no loops: every closed path between vertices is
+-- connected to a base path.
+main_result DependentPath.Families.Coherent.exists_connected_quote
+    uses [propext, Classical.choice, Quot.sound]
+
+-- So without a universe there are no new loops exactly when the calculus has the triangle rule
+-- for pairs and, if it has functions, the value rule for extensionality.
+main_result DependentPath.coherent_iff uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.pairsOnly_iff uses [propext, Classical.choice, Quot.sound]
 
 -- Transport along the path of codes that a path gives is transport in the type itself.

@@ -61,13 +61,15 @@ structure Model (S : Families.{u} G) extends Interp G where
   /-- If the calculus has the triangle rule for pairs, there is no turn. -/
   turn_eq : S.Triangle → ∀ v, turn v = B.one v
   /-- Another such loop.  Function extensionality adds it to every path in the base.
-  No rule of the calculus says how the paths of `fnExt` compute, so any choice
-  gives a model. -/
+  Without the value rule nothing in the calculus says how the paths of `fnExt` compute, so
+  any choice gives a model. -/
   bend : B.Ob → B.Ar
   src_bend : ∀ v, B.src (bend v) = v
   tgt_bend : ∀ v, B.tgt (bend v) = v
   bend_natural : ∀ p, B.mul (bend (B.src p)) p (tgt_bend _) =
     B.mul p (bend (B.tgt p)) (src_bend _).symm
+  /-- If the values of extensionality paths compute, there is no such loop. -/
+  bend_eq : S.ExtBeta → ∀ v, bend v = B.one v
 
 attribute [simp] Model.src_turn Model.tgt_turn Model.src_bend Model.tgt_bend
 
@@ -495,6 +497,14 @@ theorem Ar.bend_of_ne {r : Ar M} (h : r.sk ≠ .base) : r.bend = r := by
   unfold bend
   split
   · exact absurd rfl h
+  · rfl
+
+/-- If the values of extensionality paths compute, nothing bends. -/
+theorem Ar.bend_eq_self (h : S.ExtBeta) (r : Ar M) : r.bend = r := by
+  unfold bend
+  split
+  · exact congrArg Ar.ar ((Gpd.mul_congr _ _root_.rfl (M.bend_eq h _) _ (by simp)).trans
+      (M.B.mul_one _ _ _))
   · rfl
 
 /-- `Ar.bend` for an arrow with its ends. -/

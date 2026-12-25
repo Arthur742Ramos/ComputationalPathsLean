@@ -516,7 +516,7 @@ theorem Derivable.chain (hS : S.Basic) {R : Relations G} {j : Judgement S}
   | fstBeta _ _ _ _ iA _ ia _ =>
       exact ⟨iA.id (fun γ => ia.2 γ) ia.2, .step rfl fun _ => rfl⟩
   | @sndBeta Γ A B a b _ _ _ _ _ _ _ ib =>
-      have e : ∀ γ, eval W (Tm.transport B (.fst (.pair B a b)) a (.fstBeta a b)
+      have e : ∀ γ, eval W (Tm.transport B (.fst (.pair B a b)) a (.fstBeta B a b)
           (.snd (.pair B a b))) γ = eval W b γ := fun γ => eval_J_zero W rfl
       exact ⟨ib.1.id (.congr e ib.2) ib.2, .step rfl e⟩
   | @pairEta Γ A B s _ _ _ _ _ is =>
@@ -532,6 +532,7 @@ theorem Derivable.chain (hS : S.Basic) {R : Relations G} {j : Judgement S}
   | app hF => exact absurd hF hS.noFunctions
   | lamBeta hF => exact absurd hF hS.noFunctions
   | fnExt hF => exact absurd hF hS.noFunctions
+  | fnExtBeta hF => exact absurd hF hS.noFunctions
   | univ hU => exact absurd hU hS.noUniverse
   | el hU => exact absurd hU hS.noUniverse
   | code hU => exact absurd hU hS.noUniverse

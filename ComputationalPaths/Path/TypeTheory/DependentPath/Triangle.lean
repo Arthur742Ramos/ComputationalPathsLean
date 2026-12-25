@@ -21,7 +21,7 @@ families have `Triangle`.  This file shows that both sides are well typed, so th
 rule applies to every `s` and `h`, and it collects the laws of `Tm.map`.
 
 One rule covers both components.  For `h = x` it says that the first projection of
-`pairEta s` is `fstBeta (fst s) (snd s)`.  For `h = y`, if the type of the second
+`pairEta s` is `fstBeta B (fst s) (snd s)`.  For `h = y`, if the type of the second
 component does not depend on the first, it says the same for the second projection.
 -/
 
@@ -48,6 +48,10 @@ theorem Families.withTriangle_triangle (S : Families.{u} G) : S.withTriangle.Tri
 theorem wk_subst_cons {k : Kind} (t : Exp S k) (a : Tm S) (σ : Nat → Tm S) :
     t.wk.subst (cons a σ) = t.subst σ := by
   rw [Exp.wk, Exp.subst_ren]; rfl
+
+theorem cons_subst (a : Tm S) (σ τ : Nat → Tm S) :
+    (fun i => (cons a σ i).subst τ) = cons (a.subst τ) fun i => (σ i).subst τ := by
+  funext i; cases i <;> rfl
 
 theorem subst_shift₂ {k : Kind} (t : Exp S k) : t.subst (fun i => .var (i + 2)) = t.wk.wk := by
   rw [Exp.wk, Exp.wk, Exp.ren_ren, Exp.ren_eq_subst]
