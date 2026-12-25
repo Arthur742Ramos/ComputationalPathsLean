@@ -14,7 +14,8 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.WorldPaths
 A function `f` with a function `g` and paths from `g (f x)` to `x` and from `f (g y)` to `y` has
 an inverse.  This file shows that the inverse is unique up to a path, in any context, for
 calculi with the value rule for extensionality.  If types with a code are sets, it holds for
-these types without the value rule.  `Univalence.lean` uses this.
+these types without the value rule.  `ContractibleFibres.lean` has another way to say that a
+function has an inverse, which is unique without these rules.
 
 * `World.Inverse`: an inverse with coherent paths: the path from `f (g (f x))` to `f x` that
   the second family gives is connected to the image under `f` of the one that the first gives.

@@ -14,6 +14,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.CoefficientModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.CoefficientSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.Conservative
 import ComputationalPaths.Path.TypeTheory.DependentPath.ConstantSound
+import ComputationalPaths.Path.TypeTheory.DependentPath.ContractibleFibres
 import ComputationalPaths.Path.TypeTheory.DependentPath.Depth
 import ComputationalPaths.Path.TypeTheory.DependentPath.DerivationsApart
 import ComputationalPaths.Path.TypeTheory.DependentPath.DerivationsCoherent
@@ -43,9 +44,9 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Model
 import ComputationalPaths.Path.TypeTheory.DependentPath.NewLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.NoNewLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.NoNewLoopsFunctions
+import ComputationalPaths.Path.TypeTheory.DependentPath.NoTriangle
 import ComputationalPaths.Path.TypeTheory.DependentPath.OperationValues
 import ComputationalPaths.Path.TypeTheory.DependentPath.PairValue
-import ComputationalPaths.Path.TypeTheory.DependentPath.NoTriangle
 import ComputationalPaths.Path.TypeTheory.DependentPath.PathBicategory
 import ComputationalPaths.Path.TypeTheory.DependentPath.PathCells
 import ComputationalPaths.Path.TypeTheory.DependentPath.PathReading

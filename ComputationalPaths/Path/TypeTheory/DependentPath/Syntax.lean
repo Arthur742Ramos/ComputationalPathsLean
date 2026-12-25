@@ -46,9 +46,8 @@ have loops, and `univ` has none itself.
 The elements of `code A` are not the points of `A`, but `pack` and `unpack` go from one to
 the other, and the two round trips are terms of identity type like every other computation.
 In a calculus with functions the universe is univalent: `ua` turns a function with an inverse
-into a path, and `uaBeta` says that transport along this path applies the function.  With the
-value rule for extensionality these paths are all the paths of `univ`, and a path is determined
-by its transport (`univ_connected_iff`).
+into a path, and `uaBeta` says that transport along this path applies the function.  These paths
+are all the paths of `univ`, and a path is determined by its transport (`univ_connected_iff`).
 -/
 
 namespace ComputationalPaths.DependentPath

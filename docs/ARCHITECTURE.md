@@ -246,19 +246,20 @@ model covers this by reading `univ` as the groupoid of sets and bijections
 `transport_codePath` says that a path in the base acts on codes as on the types, and
 `codeLoop_not_refl` gives a loop in the universe that is not trivial.
 
-With the value rule for extensionality `ua` and `uaBeta` give all of univalence, in every
-context (`Univalence.lean`). Two paths between codes are connected exactly when their transports
-are connected at a variable (`univ_connected_iff`), every path between codes is connected to some
-`ua` (`exists_connected_ua`), and two paths `ua` are connected exactly when their functions are
-(`ua_connected_iff`). The main step is that a function has one inverse up to a path
-(`Inverses.lean`). This proof uses no choice.
+The rules `ua` and `uaBeta` give all of univalence, in every context (`Univalence.lean`).
+Two paths between codes are connected exactly when their transports are connected at a variable
+(`univ_connected_iff`), every path between codes is connected to some `ua`
+(`exists_connected_ua`), and two paths `ua` are connected exactly when their functions are
+(`ua_connected_iff`). This needs neither the value rule for extensionality nor `Sets`. The main
+step is that the fibres of a function are contractible in at most one way, up to a path
+(`ContractibleFibres.lean`). `Inverses.lean` shows that a function has one inverse, up to a path
+with the right values, from one of the two rules. The proof of univalence uses no choice.
 
-With `Sets` univalence holds without the value rule, and any two paths between the same paths of
-codes are connected too (`Connected.univ_two_path`), although `univ` has no code itself.
+With `Sets` any two paths between the same paths of codes are connected
+(`Connected.univ_two_path`), although `univ` has no code itself.
 
 Limits. The model reads the elements of a code as a set, but only the rule `Derivable.isSet`
-says so in the calculus. It is not known whether univalence holds without the value rule and
-without `Sets`. There is one universe, not a hierarchy.
+says so in the calculus. There is one universe, not a hierarchy.
 
 ### Layer E: Extended domain ecosystems
 
