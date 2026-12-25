@@ -21,7 +21,7 @@ families have `Triangle`.  This file shows that both sides are well typed, so th
 rule applies to every `s` and `h`, and it collects the laws of `Tm.map`.
 
 One rule covers both components.  For `h = x` it says that the first projection of
-`pairEta s` is `fstBeta (fst s) (snd s)`.  For `h = y`, if the type of the second
+`pairEta s` is `fstBeta B (fst s) (snd s)`.  For `h = y`, if the type of the second
 component does not depend on the first, it says the same for the second projection.
 -/
 

@@ -52,8 +52,8 @@ noncomputable def eval (M : Model S) : {k : Kind} → Exp S k → At M k
   | _, .fst s => SemTm.fst (eval M s)
   | _, .snd s => SemTm.snd (eval M s)
   | _, .J C a d b p => SemTm.J (eval M C) (eval M a) (eval M d) (eval M b) (eval M p)
-  | _, .fstBeta a _ => SemTm.step (eval M a)
-  | _, .sndBeta _ b => SemTm.step (eval M b)
+  | _, .fstBeta _ a _ => SemTm.step (eval M a)
+  | _, .sndBeta _ _ b => SemTm.step (eval M b)
   | _, .pairEta s => SemTm.eta (eval M s)
   | _, .jBeta _ _ d => SemTm.step (eval M d)
   | _, .triangle _ _ h s => SemTm.triangle (eval M h) (eval M s)
@@ -62,6 +62,7 @@ noncomputable def eval (M : Model S) : {k : Kind} → Exp S k → At M k
   | _, .lamBeta b a => SemTm.step (SemTm.pull (eval M b) (cons (eval M a) (SemTm.var M)))
   | _, .fnExt A B f f' h =>
       SemTm.fnExt (eval M A) (eval M B) (eval M f) (eval M f') (eval M h)
+  | _, .fnExtBeta _ _ _ _ h a => SemTm.step (SemTm.app (eval M h) (eval M a))
   | _, .univ => SemTy.univ M
   | _, .el a => SemTy.mem (eval M a)
   | _, .code A => SemTm.code (eval M A)
@@ -212,8 +213,8 @@ private theorem eval_subst_aux {k : Kind} (t : Exp S k) (P : (Nat → Tm S) → 
       simp only [Exp.subst, eval, ia σ hσ, id σ hσ, ib σ hσ, ip σ hσ, iC _ (hP _ (hP σ hσ)),
         up _ (hP σ hσ), up σ hσ]
       exact J_pull _
-  | fstBeta a b ia _ => intro σ hσ; simp only [Exp.subst, eval, ia σ hσ]; rfl
-  | sndBeta a b _ ib => intro σ hσ; simp only [Exp.subst, eval, ib σ hσ]; rfl
+  | fstBeta B a b _ ia _ => intro σ hσ; simp only [Exp.subst, eval, ia σ hσ]; rfl
+  | sndBeta B a b _ _ ib => intro σ hσ; simp only [Exp.subst, eval, ib σ hσ]; rfl
   | pairEta s ih => intro σ hσ; simp only [Exp.subst, eval, ih σ hσ]; rfl
   | jBeta C a d _ _ id => intro σ hσ; simp only [Exp.subst, eval, id σ hσ]; rfl
   | triangle X B h s _ _ ih is =>
@@ -241,6 +242,8 @@ private theorem eval_subst_aux {k : Kind} (t : Exp S k) (P : (Nat → Tm S) → 
       intro σ hσ
       simp only [Exp.subst, eval, iA σ hσ, iB _ (hP σ hσ), ih σ hσ, ih' σ hσ, ip σ hσ, up σ hσ]
       exact fnExt_pull _
+  | fnExtBeta A B f f' h a _ _ _ _ ih ia =>
+      intro σ hσ; simp only [Exp.subst, eval, ih σ hσ, ia σ hσ]; rfl
   | univ => intros; rfl
   | el a ih => intro σ hσ; simp only [Exp.subst, eval, ih σ hσ]; rfl
   | code A ih => intro σ hσ; simp only [Exp.subst, eval, ih σ hσ]; rfl
@@ -789,6 +792,76 @@ theorem eval_transport_refl {C : SemCtx M} (hC : GoodCtx C) {A : SemTy M} (hA : 
   simp only [Tm.transport, eval, eval_wk_ty]
   exact J_refl (T := (eval M B : SemTy M).wk) hC hA ha hp hB.wk hw h h' hg
 
+/-- The value of an extensionality path at `a` denotes `h a`. -/
+private theorem value_obj {C : SemCtx M} (ht : S.ExtBeta) (hC : GoodCtx C) {A B : Ty S}
+    {f f' h a : Tm S} (hA : GoodTy C (eval M A)) (hB : GoodTy (C.ext (eval M A)) (eval M B))
+    (hf : GoodTm C (.pi (eval M A) (eval M B)) (eval M f))
+    (hf' : GoodTm C (.pi (eval M A) (eval M B)) (eval M f'))
+    (hh : GoodTm C (.pi (eval M A) (.id (eval M B) (.app (eval M f : SemTm M).wk (.var M 0))
+      (.app (eval M f' : SemTm M).wk (.var M 0)))) (eval M h))
+    (ha : GoodTm C (eval M A) (eval M a))
+    (hv : GoodTm C (.id (eval M (B.subst (inst a))) (eval M (.app f a)) (eval M (.app f' a)))
+      (eval M (Tm.valueAt B f f' (.fnExt A B f f' h) a)))
+    (hv' : GoodTm C (.id (eval M (B.subst (inst a))) (eval M (.app f a)) (eval M (.app f' a)))
+      (eval M (.app h a))) {γ : Env M} (hγ : C.Ob γ) :
+    (eval M (Tm.valueAt B f f' (.fnExt A B f f' h) a) : SemTm M).obj γ =
+      (eval M (.app h a) : SemTm M).obj γ := by
+  have hP := GoodTy.pi hC hA hB
+  have hX := hB.pull (.inst hC ha)
+  have hE := GoodTm.fnExt hC hA hB (fun h => by rw [eval_sk h]; rfl) hf hf' hh
+  let σ : SemSub M := fun i => .var M (i + 2)
+  have hσ : GoodSub (motiveCtx C (.pi (eval M A) (eval M B)) (eval M f)) C σ :=
+    ⟨fun h => GoodSub.wk.ob (GoodSub.wk.ob h), fun h => GoodSub.wk.hom (GoodSub.wk.hom h),
+      fun _ _ _ => rfl⟩
+  have hc := GoodCtx.motive hC hP hf
+  have hA' := hA.pull hσ
+  have hu : GoodTm (motiveCtx C (.pi (eval M A) (eval M B)) (eval M f))
+      ((eval M B : SemTy M).pull (DependentPath.cons (eval M a) (.var M))).wk.wk
+      (.app (.var M 1) (eval M a : SemTm M).wk.wk) := by
+    have h := GoodTm.app hc hA' (hB.pull hσ.up) (f := .var M 1) (by
+      rw [pi_pull]; exact (GoodTm.var_zero (T := .pi (eval M A) (eval M B))).wk) (ha.pull hσ)
+    have e : ((eval M B : SemTy M).pull σ.up).pull (DependentPath.cons ((eval M a : SemTm M).pull σ)
+        (.var M)) = ((eval M B : SemTy M).pull (DependentPath.cons (eval M a) (.var M))).wk.wk := by
+      have o : ∀ γ : Env M, σ.up.ob (SemSub.ob (DependentPath.cons ((eval M a : SemTm M).pull σ)
+          (.var M)) γ) = SemSub.ob (DependentPath.cons (eval M a) (.var M)) γ.tail.tail := by
+        intro γ; refine Env.ext ?_ ?_ <;> funext i <;> cases i <;> rfl
+      have h : ∀ g : EHom M, σ.up.hom (SemSub.hom (DependentPath.cons
+          ((eval M a : SemTm M).pull σ) (.var M)) g) =
+            SemSub.hom (DependentPath.cons (eval M a) (.var M)) g.tail.tail := by
+        intro g; refine EHom.ext (o _) (o _) ?_; funext i; cases i <;> rfl
+      refine SemTy.ext rfl ?_ ?_ ?_
+      · funext γ x; exact congrArg (fun δ => (eval M B : SemTy M).Ob δ x) (o γ)
+      · funext g r; exact congrArg (fun δ => (eval M B : SemTy M).Hom δ r) (h g)
+      · funext g k r s
+        exact congr2 (fun δ δ' => (eval M B : SemTy M).mulAr δ δ' r s) (h g) (h k)
+    rw [e] at h; exact h
+  have k := map_path hC hP hf hE hX (.app hC hA hB hf ha) hu hγ rfl
+  have P : ∀ {γ x}, C.Ob γ → (eval M A : SemTy M).Ob γ x → (eval M B : SemTy M).Hom
+      (Env.cons x γ).one ((eval M f : SemTm M).pathAt (eval M f') (eval M h) γ x) := by
+    intro γ x hγ hx
+    have := ((hh.ob hγ).ob hx).2
+    rw [SemTm.pathAt, Arrow.bend]
+    simp only [Ar.bend_eq_self ht]
+    exact this
+  have l := fnExt_one hC hA hB hf P hγ (ha.ob hγ)
+  have e : (eval M (Tm.valueAt B f f' (.fnExt A B f f' h) a) : SemTm M) =
+      .J (.id ((eval M B : SemTy M).pull (DependentPath.cons (eval M a) (.var M))).wk.wk
+        (SemTm.app (eval M f) (eval M a)).wk.wk (.app (.var M 1) (eval M a : SemTm M).wk.wk))
+          (eval M f) (.step (.app (eval M f) (eval M a))) (eval M f')
+            (.fnExt (eval M A) (eval M B) (eval M f) (eval M f') (eval M h)) := by
+    simp only [Tm.valueAt, Tm.map, eval, eval_wk_ty, eval_wk_tm, Exp.subst, Exp.wk_wk_inst₂,
+      eval_inst]; rfl
+  have s := (hv.ob hγ).1
+  have s' := (hv'.ob hγ).1
+  rw [← Pt.toPt_toAr s, ← Pt.toPt_toAr s']
+  refine congrArg Ar.toPt ?_
+  rw [e]
+  refine k.trans ?_
+  change Ar.app ((SemTm.fnExt (eval M A) (eval M B) (eval M f) (eval M f') (eval M h)).obj γ).toAr
+    ((eval M a : SemTm M).hom γ.one) = _
+  rw [ha.hom_one hγ]
+  exact l.trans (Ar.bend_eq_self ht _)
+
 /-- **Soundness.**  Every derivable judgement holds in every model that validates
 the relations. -/
 theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
@@ -864,9 +937,9 @@ theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
         rw [eval_inst] at this
         exact this
       have e : ∀ {g}, (evalCtx M Γ).Hom g → (eval M (Tm.transport B
-          (.fst (.pair B a b)) a (.fstBeta a b) (.snd (.pair B a b))) : SemTm M).hom g =
+          (.fst (.pair B a b)) a (.fstBeta B a b) (.snd (.pair B a b))) : SemTm M).hom g =
             (eval M b : SemTm M).hom g := fun hg =>
-        eval_transport_refl (b := a) (p := .fstBeta a b) iA.1 iA.2.1 iB.2.1 hf
+        eval_transport_refl (b := a) (p := .fstBeta B a b) iA.1 iA.2.1 iB.2.1 hf
           (.step iA.1 iA.2.1 ia.2.2 (fun _ => rfl) fun _ => rfl) hs (fun _ => rfl)
           (fun _ => rfl) hg
       exact ⟨iA.1, .id iA.1 ib.2.1 (.congr iA.1 ib.2.2 e) ib.2.2,
@@ -917,6 +990,17 @@ theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
       simp only [eval, eval_wk_tm] at hp
       exact ⟨iA.1, .id iA.1 (.pi iA.1 iA.2.1 iB.2.1) ih.2.2 ih'.2.2,
         .fnExt iA.1 iA.2.1 iB.2.1 (fun h => by rw [eval_sk h]; rfl) ih.2.2 ih'.2.2 hp⟩
+  | fnExtBeta _ ht _ _ _ _ _ _ _ _ iA iB ih ih' ip ia iv iv' =>
+      have hp := ip.2.2
+      simp only [eval, eval_wk_tm] at hp
+      have o := fun {γ} hγ => value_obj (γ := γ) ht iA.1 iA.2.1 iB.2.1 ih.2.2 ih'.2.2 hp ia.2.2
+        iv.2.2 iv'.2.2 hγ
+      refine ⟨iA.1, .id iA.1 iv.2.1 iv.2.2 iv'.2.2, .step iA.1 iv.2.1 iv'.2.2 (fun {g} hg => ?_)
+        fun _ => rfl⟩
+      refine Arrow.ext (o (iA.1.src hg)) (o (iA.1.tgt hg)) ?_
+      have h := iv.2.2.arr_id hg
+      rw [o (iA.1.tgt hg)] at h
+      exact h.trans (iv'.2.2.arr_id hg).symm
   | univ _ _ ih => exact ⟨ih.1, .univ, fun h => h.elim⟩
   | el _ _ ih => exact ⟨ih.1, .mem ih.1 ih.2.2, fun _ => .mem ih.2.2⟩
   | code _ s _ iA =>

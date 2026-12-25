@@ -165,11 +165,11 @@ theorem subst {σ : Nat → Tm S} (hΔ : Derivable R (ctx Δ)) (hσ : SubOk R Γ
 theorem pair : Derivable R (tm Γ (.pair B a b) (.sig A B)) :=
   .pair h.fst.regular.2 h.fam h.fst h.snd
 
-theorem fstBeta : Derivable R (tm Γ (.fstBeta a b) (.id A (.fst (.pair B a b)) a)) :=
+theorem fstBeta : Derivable R (tm Γ (.fstBeta B a b) (.id A (.fst (.pair B a b)) a)) :=
   .fstBeta h.fst.regular.2 h.fam h.fst h.snd
 
 /-- The transport in the type of `sndBeta`. -/
-theorem jData : JData R Γ A B.wk (.fst (.pair B a b)) (.snd (.pair B a b)) a (.fstBeta a b) where
+theorem jData : JData R Γ A B.wk (.fst (.pair B a b)) (.snd (.pair B a b)) a (.fstBeta B a b) where
   start := .fst h.fst.regular.2 h.fam h.pair
   path := h.fstBeta
   motive :=
@@ -177,8 +177,8 @@ theorem jData : JData R Γ A B.wk (.fst (.pair B a b)) (.snd (.pair B a b)) a (.
     h.fam.wk_ty (.pathCtx h.fst.regular.1 hA (.fst hA h.fam h.pair))
   case := by rw [Exp.wk_inst₂]; exact .snd h.fst.regular.2 h.fam h.pair
 
-theorem sndBeta : Derivable R (tm Γ (.sndBeta a b) (.id (B.subst (inst a))
-    (.J B.wk (.fst (.pair B a b)) (.snd (.pair B a b)) a (.fstBeta a b)) b)) :=
+theorem sndBeta : Derivable R (tm Γ (.sndBeta B a b) (.id (B.subst (inst a))
+    (.J B.wk (.fst (.pair B a b)) (.snd (.pair B a b)) a (.fstBeta B a b)) b)) :=
   .sndBeta h.fst.regular.2 h.fam h.fst h.snd
 
 end PairData
@@ -197,19 +197,19 @@ theorem JData.good (h : JData R [] A C a d b p) (hx : Good R (shape C) d x) :
   rwa [jOver_inst₂] at this
 
 theorem PairData.good_snd₁ (h : PairData R [] A B a b) (hy : Good R (shape B) b y) :
-    Good R (shape B) (.J B.wk (.fst (.pair B a b)) (.snd (.pair B a b)) a (.fstBeta a b))
-      (bwd R (.J B.wk (.fst (.pair B a b)) (.snd (.pair B a b)) a (.fstBeta a b)) b
-        (.sndBeta a b) y) := by
+    Good R (shape B) (.J B.wk (.fst (.pair B a b)) (.snd (.pair B a b)) a (.fstBeta B a b))
+      (bwd R (.J B.wk (.fst (.pair B a b)) (.snd (.pair B a b)) a (.fstBeta B a b)) b
+        (.sndBeta B a b) y) := by
   have := Good.bwd (Step.of_path h.sndBeta) (by rwa [shape_subst])
   rwa [shape_subst] at this
 
 theorem PairData.good_snd₂ (h : PairData R [] A B a b)
     (hy : Good R (shape B)
-      (.J B.wk (.fst (.pair B a b)) (.snd (.pair B a b)) a (.fstBeta a b)) y) :
+      (.J B.wk (.fst (.pair B a b)) (.snd (.pair B a b)) a (.fstBeta B a b)) y) :
     Good R (shape B) (.J B.wk (.fst (.pair B a b)) (.snd (.pair B a b)) (.fst (.pair B a b))
       (.refl (.fst (.pair B a b))))
       (trI R (jOver B.wk (.fst (.pair B a b)) (.snd (.pair B a b))) (.fst (.pair B a b)) a
-        (.fstBeta a b) y) := by
+        (.fstBeta B a b) y) := by
   rw [← jOver_inst₂] at hy ⊢
   have := Good.trI (Step.of_path h.fstBeta) h.jData.over (by rwa [shape_ren])
   rwa [shape_ren] at this
@@ -307,7 +307,7 @@ private theorem same_triangle {h : Tm S} (hh : Derivable R (tm [B, A] h .base)) 
 theorem eta_fst {x : W S} (hx : Good R (shape A) (.fst s) x) :
     mv R (.fst (Tm.eta B s)) (.fst s)
       (fun π => ap (.var 1) (Tm.eta B s) s (.pairEta s) (false :: π))
-      (bwd R (.fst (Tm.eta B s)) (.fst s) (.fstBeta (.fst s) (.snd s)) x) = x := by
+      (bwd R (.fst (Tm.eta B s)) (.fst s) (.fstBeta B (.fst s) (.snd s)) x) = x := by
   obtain ⟨hA, hB⟩ := hs.regular.2.sig_inv
   have d := etaData hs
   have st := Step.of_path d.fstBeta

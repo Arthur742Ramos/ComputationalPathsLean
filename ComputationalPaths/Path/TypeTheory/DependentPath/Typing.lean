@@ -106,13 +106,13 @@ inductive Derivable (R : Relations G) : Judgement S → Prop where
   | fstBeta {Γ : Ctx S} {A B : Ty S} {a b : Tm S} : Derivable R (ty Γ A) →
       Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ a A) →
       Derivable R (tm Γ b (B.subst (inst a))) →
-      Derivable R (tm Γ (.fstBeta a b) (.id A (.fst (.pair B a b)) a))
+      Derivable R (tm Γ (.fstBeta B a b) (.id A (.fst (.pair B a b)) a))
   | sndBeta {Γ : Ctx S} {A B : Ty S} {a b : Tm S} : Derivable R (ty Γ A) →
       Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ a A) →
       Derivable R (tm Γ b (B.subst (inst a))) →
-      Derivable R (tm Γ (.sndBeta a b)
+      Derivable R (tm Γ (.sndBeta B a b)
         (.id (B.subst (inst a))
-          (Tm.transport B (.fst (.pair B a b)) a (.fstBeta a b) (.snd (.pair B a b))) b))
+          (Tm.transport B (.fst (.pair B a b)) a (.fstBeta B a b) (.snd (.pair B a b))) b))
   | pairEta {Γ : Ctx S} {A B : Ty S} {s : Tm S} : Derivable R (ty Γ A) →
       Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ s (.sig A B)) →
       Derivable R (tm Γ (.pairEta s) (.id (.sig A B) (.pair B (.fst s) (.snd s)) s))
@@ -153,6 +153,19 @@ inductive Derivable (R : Relations G) : Judgement S → Prop where
       Derivable R (tm Γ f' (.pi A B)) →
       Derivable R (tm Γ h (.pi A (.id B (.app f.wk (.var 0)) (.app f'.wk (.var 0))))) →
       Derivable R (tm Γ (.fnExt A B f f' h) (.id (.pi A B) f f'))
+  /-- **The value rule for extensionality**, for calculi that have it.  The path that `h`
+  gives between `f` and `f'` has the value `h a` at `a`. -/
+  | fnExtBeta {Γ : Ctx S} {A B : Ty S} {f f' h a : Tm S} : S.Functions → S.ExtBeta →
+      Derivable R (ty Γ A) → Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ f (.pi A B)) →
+      Derivable R (tm Γ f' (.pi A B)) →
+      Derivable R (tm Γ h (.pi A (.id B (.app f.wk (.var 0)) (.app f'.wk (.var 0))))) →
+      Derivable R (tm Γ a A) →
+      Derivable R (tm Γ (Tm.valueAt B f f' (.fnExt A B f f' h) a)
+        (.id (B.subst (inst a)) (.app f a) (.app f' a))) →
+      Derivable R (tm Γ (.app h a) (.id (B.subst (inst a)) (.app f a) (.app f' a))) →
+      Derivable R (tm Γ (.fnExtBeta A B f f' h a)
+        (.id (.id (B.subst (inst a)) (.app f a) (.app f' a))
+          (Tm.valueAt B f f' (.fnExt A B f f' h) a) (.app h a)))
   -- a universe of sets, for calculi that have it
   | univ {Γ : Ctx S} : S.Universe → Derivable R (ctx Γ) → Derivable R (ty Γ .univ)
   | el {Γ : Ctx S} {a : Tm S} : S.Universe → Derivable R (tm Γ a .univ) →
@@ -347,6 +360,14 @@ theorem renStable {j : Judgement S} (h : Derivable R j) : RenStable R j := by
       simp only [Exp.ren, wk_ren, liftRen_zero] at hp
       exact .fnExt t (iA Δ ρ hΔ hρ) (iB _ _ (hΔ.cons (iA Δ ρ hΔ hρ)) (hρ.lift _))
         (ih Δ ρ hΔ hρ) (ih' Δ ρ hΔ hρ) hp
+  | fnExtBeta t t' _ _ _ _ _ _ _ _ iA iB ih ih' ip ia iv iv' =>
+      intro Δ ρ hΔ hρ
+      have hp := ip Δ ρ hΔ hρ
+      have hv := iv Δ ρ hΔ hρ
+      have hv' := iv' Δ ρ hΔ hρ
+      simp only [Exp.ren, wk_ren, liftRen_zero, Tm.valueAt_ren, inst_ren] at hp hv hv' ⊢
+      exact .fnExtBeta t t' (iA Δ ρ hΔ hρ) (iB _ _ (hΔ.cons (iA Δ ρ hΔ hρ)) (hρ.lift _))
+        (ih Δ ρ hΔ hρ) (ih' Δ ρ hΔ hρ) hp (ia Δ ρ hΔ hρ) hv hv'
   | univ t _ => exact fun Δ ρ hΔ _ => .univ t hΔ
   | el t _ ih => exact fun Δ ρ hΔ hρ => .el t (ih Δ ρ hΔ hρ)
   | code t s _ ih => exact fun Δ ρ hΔ hρ => .code t (s.ren ρ) (ih Δ ρ hΔ hρ)
@@ -554,6 +575,15 @@ theorem subStable {j : Judgement S} (h : Derivable R j) : SubStable R j := by
       have hp := ip Δ σ hΔ hσ
       simp only [Exp.subst, wk_subst_lift, lift_zero] at hp
       exact .fnExt t (iA Δ σ hΔ hσ) (iB _ _ hc (hσ.lift hc)) (ih Δ σ hΔ hσ) (ih' Δ σ hΔ hσ) hp
+  | fnExtBeta t t' _ _ _ _ _ _ _ _ iA iB ih ih' ip ia iv iv' =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (iA Δ σ hΔ hσ)
+      have hp := ip Δ σ hΔ hσ
+      have hv := iv Δ σ hΔ hσ
+      have hv' := iv' Δ σ hΔ hσ
+      simp only [Exp.subst, wk_subst_lift, lift_zero, Tm.valueAt_subst, inst_subst] at hp hv hv' ⊢
+      exact .fnExtBeta t t' (iA Δ σ hΔ hσ) (iB _ _ hc (hσ.lift hc)) (ih Δ σ hΔ hσ)
+        (ih' Δ σ hΔ hσ) hp (ia Δ σ hΔ hσ) hv hv'
   | univ t _ => exact fun Δ σ hΔ _ => .univ t hΔ
   | el t _ ih => exact fun Δ σ hΔ hσ => .el t (ih Δ σ hΔ hσ)
   | code t s _ ih => exact fun Δ σ hΔ hσ => .code t (s.subst σ) (ih Δ σ hΔ hσ)

@@ -303,8 +303,8 @@ theorem TmOk.pair (h : PairData R Γ A B a b) (ha : TmOk R Γ a A)
     have l := (e.link sf).cons hv (by rw [wk₂_ends]; exact hx)
     have ef : DependentPath.tr R (.var 1)
         (.fst (.pair (B.subst (lift σ)) (a.subst σ) (b.subst σ))) (a.subst σ)
-        (.fstBeta (a.subst σ) (b.subst σ)) (bwd R _ (a.subst σ)
-          (.fstBeta (a.subst σ) (b.subst σ)) (wit R a σ w)) = wit R a σ w :=
+        (.fstBeta (B.subst (lift σ)) (a.subst σ) (b.subst σ)) (bwd R _ (a.subst σ)
+          (.fstBeta (B.subst (lift σ)) (a.subst σ) (b.subst σ)) (wit R a σ w)) = wit R a σ w :=
       Good.fwd_bwd sf (by rw [shape_subst]; exact ha.good e)
     rw [ef] at l
     have hu := h'.jData.over
@@ -335,13 +335,13 @@ theorem TmOk.pair (h : PairData R Γ A B a b) (ha : TmOk R Γ a A)
     exact this
 
 theorem TmOk.fstBeta (h : PairData R Γ A B a b) (ha : TmOk R Γ a A) :
-    TmOk R Γ (.fstBeta a b) (.id A (.fst (.pair B a b)) a) :=
+    TmOk R Γ (.fstBeta B a b) (.id A (.fst (.pair B a b)) a) :=
   .star (fun _ _ => rfl) fun e => ⟨rfl, Good.fwd_bwd (Step.of_path (h.subst .nil e.sub).fstBeta)
     (by rw [shape_subst]; exact ha.good e)⟩
 
 theorem TmOk.sndBeta (h : PairData R Γ A B a b) (hb : TmOk R Γ b (B.subst (inst a))) :
-    TmOk R Γ (.sndBeta a b) (.id (B.subst (inst a))
-      (Tm.transport B (.fst (.pair B a b)) a (.fstBeta a b) (.snd (.pair B a b))) b) :=
+    TmOk R Γ (.sndBeta B a b) (.id (B.subst (inst a))
+      (Tm.transport B (.fst (.pair B a b)) a (.fstBeta B a b) (.snd (.pair B a b))) b) :=
   .star (fun _ _ => rfl) fun {σ w} e => ⟨rfl, by
     have h' := h.subst .nil e.sub
     have g := hb.good e
@@ -417,7 +417,7 @@ private theorem TmOk.carried {F : S.Sym} {v w : G.Vertex} (e : G.Edge v w) (x : 
 /-- The two sides of `sndBeta`. -/
 private theorem TmOk.transport_snd (h : PairData R Γ A B a b) (ha : TmOk R Γ a A)
     (hb : TmOk R Γ b (B.subst (inst a))) (hA : TyOk R Γ A) (hB : TyOk R (A :: Γ) B) :
-    TmOk R Γ (Tm.transport B (.fst (.pair B a b)) a (.fstBeta a b) (.snd (.pair B a b)))
+    TmOk R Γ (Tm.transport B (.fst (.pair B a b)) a (.fstBeta B a b) (.snd (.pair B a b)))
       (B.subst (inst a)) := by
   have hs := TmOk.pair h ha hb hA hB
   have := TmOk.J h.jData hs.fst (.fstBeta h ha) hB.wk (by rw [Exp.wk_inst₂]; exact hs.snd)
@@ -474,6 +474,7 @@ theorem Derivable.glued (hS : S.PairsOnly) {j : Judgement S} (h : Derivable R j)
   | app hF => exact absurd hF hS.noFunctions
   | lamBeta hF => exact absurd hF hS.noFunctions
   | fnExt hF => exact absurd hF hS.noFunctions
+  | fnExtBeta hF => exact absurd hF hS.noFunctions
   | univ hU => exact absurd hU hS.noUniverse
   | el hU => exact absurd hU hS.noUniverse
   | code hU => exact absurd hU hS.noUniverse

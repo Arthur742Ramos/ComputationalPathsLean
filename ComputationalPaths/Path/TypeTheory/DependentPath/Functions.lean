@@ -180,7 +180,7 @@ theorem Derivable.extLoop (hF : S.Functions) (hΓ : Derivable R (ctx Γ)) (v : G
 
 section Value
 
-variable (M : Model S) (hS : S.Triangle → (0 : Int) = 0)
+variable (M : Model S) (hS : S.Triangle → (0 : Int) = 0) (hE : S.ExtBeta → (1 : Int) = 0)
 
 /-- `constFn v` has the value `v` everywhere. -/
 private theorem eval_constFn_app {M : Model S} (v : G.Vertex) (w : M.B.Ob) :
@@ -192,8 +192,8 @@ private theorem eval_constFn_app {M : Model S} (v : G.Vertex) (w : M.B.Ob) :
       ⟨M.B.one w, (Arrow.base_one w).symm⟩ _root_.rfl
 
 private theorem eval_extValue (v : G.Vertex) :
-    eval (M.twist 0 1 hS) (extValue S v) = .arrow (M.turns hS (M.vertex v) 1) := by
-  let N := M.twist 0 1 hS
+    eval (M.twist 0 1 hS hE) (extValue S v) = .arrow (M.turns hS hE (M.vertex v) 1) := by
+  let N := M.twist 0 1 hS hE
   let x : N.B.Ob := M.vertex v
   have hs := N.B.src_one x
   have ht := N.B.tgt_one x
@@ -205,7 +205,7 @@ private theorem eval_extValue (v : G.Vertex) :
   have Fa : ∀ g, ((eval N (constFn S v) : SemTm N).hom g).app (.one (.ob x)) = .one (.ob x) :=
     fun g => congrArg (fun t : SemTm N => t.hom g) F
   have hp : ∀ γ, (((eval N (extRefl S v) : SemTm N).obj γ).toAr).app (.one (.ob x)) =
-      .ar (M.turns hS x 1) := by
+      .ar (M.turns hS hE x 1) := by
     intro γ
     have h₁ : ((eval N (.lam .base (.id .base (.app (constFn S v) (.var 0))
         (.app (constFn S v) (.var 0))) (.refl (.app (constFn S v) (.var 0)))) : SemTm N).obj
@@ -220,19 +220,19 @@ private theorem eval_extValue (v : G.Vertex) :
         ((Arrow.one ((eval N (constFn S v) : SemTm N).obj γ)).app (.one (.ob x))).ar
         (SemTm.pathAt (eval N (constFn S v)) (eval N (constFn S v)) (eval N (.lam .base (.id .base
           (.app (constFn S v) (.var 0)) (.app (constFn S v) (.var 0)))
-            (.refl (.app (constFn S v) (.var 0))))) γ (.ob x)).ar = .ar (M.turns hS x 1) by
+            (.refl (.app (constFn S v) (.var 0))))) γ (.ob x)).ar = .ar (M.turns hS hE x 1) by
       exact (SemTm.fnExt_app (A := .base N) (B := .base N) (Arrow.one_of _root_.rfl) (hk _)
         ((congrArg Ar.sk h₂).trans _root_.rfl)).trans h₂
     refine (congr2 Ar.mul (congrArg Arrow.ar (Fa γ.one))
       (congrArg (fun y : Pt N => y.toAr.bend) h₁)).trans ?_
-    change Ar.mul (.ar (M.turns hS x 0)) (Ar.bend (.ar (M.turns hS x 0))) = _
+    change Ar.mul (.ar (M.turns hS hE x 0)) (Ar.bend (.ar (M.turns hS hE x 0))) = _
     rw [Ar.bend_ar, Ar.mul_ar (by rw [N.B.src_mul]; exact ht.trans hs.symm)]
     exact congrArg Ar.ar (Prod.ext ((M.B.one_mul _ _ _).trans (M.B.mul_one _ _ _)) _root_.rfl)
   change SemTm.J (.id (.base _) (eval N (.app (constFn S v) (.vertex v)))
     (.app (.var _ 1) (.const (.ob x)))) _ (.step (.app _ _)) _ _ = _
   have F' : eval N (.app (constFn S v) (.vertex v)) = SemTm.const (.ob x) := F
   rw [F']
-  refine J_base (q := M.turns hS x 0) (q' := M.turns hS x 1) (s := M.turns hS x 0)
+  refine J_base (q := M.turns hS hE x 0) (q' := M.turns hS hE x 1) (s := M.turns hS hE x 0)
     (fun γ => k.symm) (fun γ => ?_) (fun γ => ?_) _root_.rfl (ht.trans hs.symm) (ht.trans hs.symm)
     _root_.rfl _root_.rfl (fun g => ?_) fun g => ?_
   · exact Arrow.ext ((Fo γ).trans (congrArg Pt.ob hs).symm) ((Fo γ).trans (congrArg Pt.ob ht).symm)
@@ -242,21 +242,21 @@ private theorem eval_extValue (v : G.Vertex) :
   · exact (Fa g).trans (congrArg (fun x => Arrow.one (Pt.ob x)) ht.symm)
 
 private theorem eval_extLoop (v : G.Vertex) :
-    eval (M.twist 0 1 hS) (extLoop S v) = .arrow (M.turns hS (M.vertex v) 1) :=
-  have F := eval_constFn_app (M := M.twist 0 1 hS) v (M.vertex v)
-  eval_trans_turns M hS (k := 0) (l := 1) _root_.rfl F _root_.rfl
-    (eval_symm_turns M hS F _root_.rfl _root_.rfl)
-    (eval_trans_turns M hS (k := 1) (l := 0) F F _root_.rfl (eval_extValue M hS v) _root_.rfl)
+    eval (M.twist 0 1 hS hE) (extLoop S v) = .arrow (M.turns hS hE (M.vertex v) 1) :=
+  have F := eval_constFn_app (M := M.twist 0 1 hS hE) v (M.vertex v)
+  eval_trans_turns M hS hE (k := 0) (l := 1) _root_.rfl F _root_.rfl
+    (eval_symm_turns M hS hE F _root_.rfl _root_.rfl)
+    (eval_trans_turns M hS hE (k := 1) (l := 0) F F _root_.rfl (eval_extValue M hS hE v) _root_.rfl)
 
 end Value
 
 /-- **Dependent functions add loops.**  `extLoop v` is not connected to any base path,
 also in a calculus with the triangle rule for pairs. -/
-theorem extLoop_not_connected (v : G.Vertex) (p : BasePath G v v) :
+theorem extLoop_not_connected (hE : ¬ S.ExtBeta) (v : G.Vertex) (p : BasePath G v v) :
     ¬ Connected R [] (.id .base (.vertex v) (.vertex v)) (extLoop S v) (quote S p) := by
   intro h
-  have e := h.turns_eq (fun _ => _root_.rfl) (M := presentedModel S R) presentedModel_validates
-    _root_.rfl _root_.rfl (eval_extLoop _ _ v) (eval_quote p)
+  have e := h.turns_eq (fun _ => _root_.rfl) (absurd · hE) (M := presentedModel S R) presentedModel_validates
+    _root_.rfl _root_.rfl (eval_extLoop _ _ _ v) (eval_quote p)
   rw [Model.twist_arrow] at e
   exact Int.one_ne_zero (congrArg Prod.snd e)
 
@@ -264,14 +264,14 @@ theorem extLoop_not_connected (v : G.Vertex) (p : BasePath G v v) :
 vertices is connected to a base path if and only if the calculus has the triangle rule for
 pairs and no dependent functions.  This is for calculi without the universe.  It is not
 proved here whether the universe alone adds loops. -/
-theorem pairsOnly_iff (hU : ¬ S.Universe) (v₀ : G.Vertex) :
+theorem pairsOnly_iff (hU : ¬ S.Universe) (hE : ¬ S.ExtBeta) (v₀ : G.Vertex) :
     S.PairsOnly ↔ ∀ (v w : G.Vertex) (t : Tm S),
       Derivable R (tm [] t (.id .base (.vertex v) (.vertex w))) →
       ∃ p : BasePath G v w,
         Connected R [] (.id .base (.vertex v) (.vertex w)) t (quote S p) := by
   refine ⟨fun hS v w t h => exists_connected_quote hS h, fun h => ⟨⟨fun hF => ?_, hU⟩, ?_⟩⟩
   · obtain ⟨p, hp⟩ := h _ _ _ (.extLoop hF .nil v₀)
-    exact extLoop_not_connected v₀ p hp
+    exact extLoop_not_connected hE v₀ p hp
   · refine Classical.byContradiction fun hS => ?_
     obtain ⟨p, hp⟩ := h _ _ _ (.etaLoop .nil v₀)
     exact etaLoop_not_connected hS v₀ p hp

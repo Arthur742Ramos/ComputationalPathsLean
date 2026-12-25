@@ -493,6 +493,20 @@ theorem GoodTm.var_zero : GoodTm (C.ext T) T.wk (.var M 0) where
   one := by rintro _ ⟨x, γ, rfl, _, hx⟩; rfl
   mul := by rintro _ _ ⟨r, g, rfl, _, hr⟩ ⟨s, h, rfl, _, hs⟩ _; rfl
 
+/-- Substitution under a variable. -/
+theorem GoodSub.up {σ : SemSub M} (hσ : GoodSub C D σ) :
+    GoodSub (C.ext (T.pull σ)) (D.ext T) σ.up where
+  ob := by
+    rintro _ ⟨x, γ, rfl, hγ, hx⟩
+    rw [SemSub.up_ob]; exact ⟨_, _, rfl, hσ.ob hγ, hx⟩
+  hom := by
+    rintro _ ⟨r, g, rfl, hg, hr⟩
+    rw [SemSub.up_hom]; exact ⟨_, _, rfl, hσ.hom hg, hr⟩
+  mul := by
+    rintro _ _ ⟨r, g, rfl, hg, _⟩ ⟨s, h, rfl, hh, _⟩ e
+    have k := hσ.mul hg hh (Env.cons_inj e).2
+    rw [SemSub.up_hom, SemSub.up_hom, SemCtx.ext_mul, SemCtx.ext_mul, SemSub.up_hom, k]; rfl
+
 /-- Forgetting the most recent variable after filling it in changes nothing. -/
 theorem GoodSub.inst (hC : GoodCtx C) (ht : GoodTm C T t) :
     GoodSub C (C.ext T) (DependentPath.cons t (SemTm.var M)) := .cons (T := T) hC .id ht

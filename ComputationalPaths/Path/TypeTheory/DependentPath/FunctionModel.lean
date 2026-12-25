@@ -719,6 +719,20 @@ private theorem bend_square (hb : B.sk = .base → B = .base M) {g : EHom M} {p 
       Arrow.ext rfl rfl (Ar.bend_of_ne (by rwa [hB.hom_sk hg hr]))
     rw [this h₀ ha, this h₁ hb']; exact h
 
+/-- The value of an extensionality path at a point. -/
+theorem fnExt_one {f f' h : SemTm M} (hf : GoodTm C (.pi A B) f)
+    (hP : ∀ {γ x}, C.Ob γ → A.Ob γ x → B.Hom (Env.cons x γ).one (f.pathAt f' h γ x))
+    {γ : Env M} {x : Pt M} (hγ : C.Ob γ) (hx : A.Ob γ x) :
+    ((SemTm.fnExt A B f f' h).obj γ).toAr.app (.one x) = (f.pathAt f' h γ x).ar := by
+  have hE := (hC.ext hA).one (γ := .cons x γ) ⟨_, _, rfl, hγ, hx⟩
+  have e : B.mul (Env.cons x γ).one (Env.cons x γ).one ((Arrow.one (f.obj γ)).app (.one x))
+      (f.pathAt f' h γ x) = f.pathAt f' h γ x := by
+    rw [(hf.ob hγ).one hx]; exact hB.one_mul hE (hP hγ hx)
+  have e := congrArg Arrow.ar e
+  have k := hA.one hγ hx
+  exact (SemTm.fnExt_app (hA.of hC (hC.one hγ) k) k
+    ((congrArg Ar.sk e).trans (hB.hom_sk hE (hP hγ hx)))).trans e
+
 /-- **Function extensionality** in the model.  Only the base type may have the shape of
 the base type. -/
 theorem GoodTm.fnExt (hb : B.sk = .base → B = .base M) {f f' h : SemTm M}

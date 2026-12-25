@@ -10,7 +10,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Reach
 
 A term `t` in a context `Γ` turns closed terms `σ` for the variables, with witnesses
 `w` of them, into witnesses of `t[σ]`.  This is `wit R t σ w`.  The computation
-steps say how: a witness of `a` moves back along `fstBeta a b` to a witness of
+steps say how: a witness of `a` moves back along `fstBeta B a b` to a witness of
 `fst (a, b)`, and so on.
 
 * `Fits R A σ w t x`: the witnesses `x` of `t : A[σ]` are the right ones.  For an
@@ -82,12 +82,12 @@ transport over `fstBeta`, and then along the computation of transport. -/
 def witSnd (R : Relations G) (B : Ty S) (a b : Tm S) (y : W S) : W S :=
   let f := Exp.fst (.pair B a b)
   let z := Exp.snd (.pair B a b)
-  fwd R (.J B.wk f z f (.refl f)) z (.jBeta B.wk f z) (trI R (jOver B.wk f z) f a (.fstBeta a b)
-    (bwd R (.J B.wk f z a (.fstBeta a b)) b (.sndBeta a b) y))
+  fwd R (.J B.wk f z f (.refl f)) z (.jBeta B.wk f z) (trI R (jOver B.wk f z) f a (.fstBeta B a b)
+    (bwd R (.J B.wk f z a (.fstBeta B a b)) b (.sndBeta B a b) y))
 
 /-- Witnesses of `(a, b)` from those of `a` and `b`. -/
 def witPair (R : Relations G) (B : Ty S) (a b : Tm S) (x y : W S) : W S :=
-  .pair (bwd R (.fst (.pair B a b)) a (.fstBeta a b) x) (witSnd R B a b y)
+  .pair (bwd R (.fst (.pair B a b)) a (.fstBeta B a b) x) (witSnd R B a b y)
 
 /-- The witnesses of an open term. -/
 def wit (R : Relations G) : {k : Kind} → Exp S k → (Nat → Tm S) → (Nat → W S) → W S

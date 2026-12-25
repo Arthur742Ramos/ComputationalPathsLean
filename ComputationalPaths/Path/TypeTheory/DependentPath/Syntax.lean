@@ -25,10 +25,10 @@ base.
 ## How computation of points enters paths
 
 There is no judgement for equality of points or of types.  Each computation rule
-is a term of identity type: `fstBeta a b` is a path from `fst (pair a b)` to `a`,
+is a term of identity type: `fstBeta B a b` is a path from `fst (pair a b)` to `a`,
 and `jBeta` is a path from path induction at reflexivity to the given term.  So a
 type never changes silently.  `snd (pair a b)` lives over `fst (pair a b)` and
-not over `a`, and it has to be transported along `fstBeta a b` before it can be
+not over `a`, and it has to be transported along `fstBeta B a b` before it can be
 compared with `b`.
 
 The typing rules are in `Typing.lean`.  The families say whether the calculus has the
@@ -72,6 +72,10 @@ structure Families (G : Graph.{u}) where
   /-- Whether the calculus has dependent functions, with extensionality.  They add
   closed loops too (`extLoop_not_connected`). -/
   Functions : Prop := False
+  /-- Whether the values of extensionality paths compute, `Derivable.fnExtBeta`.  Without this
+  rule dependent functions add closed loops (`extLoop_not_connected`), and with it they add
+  none (`exists_connected_quote_functions`). -/
+  ExtBeta : Prop := False
   /-- Whether the calculus has a universe for types without loops at their points.  If it has
   functions too, the universe is univalent. -/
   Universe : Prop := False
@@ -131,10 +135,11 @@ inductive Exp (S : Families.{u} G) : Kind → Type u where
   and a path `q` from `a` to `y`.  `d` is the case of `refl a`, and the result is
   for the end `b` and the path `p`. -/
   | J (C : Exp S .ty) (a d b p : Exp S .tm) : Exp S .tm
-  /-- `fst (pair a b)` computes to `a`. -/
-  | fstBeta (a b : Exp S .tm) : Exp S .tm
-  /-- `snd (pair a b)`, transported along `fstBeta a b`, computes to `b`. -/
-  | sndBeta (a b : Exp S .tm) : Exp S .tm
+  /-- `fst (pair a b)` computes to `a`.  This step and the next one carry `B`, like the
+  pair. -/
+  | fstBeta (B : Exp S .ty) (a b : Exp S .tm) : Exp S .tm
+  /-- `snd (pair a b)`, transported along `fstBeta B a b`, computes to `b`. -/
+  | sndBeta (B : Exp S .ty) (a b : Exp S .tm) : Exp S .tm
   /-- The pair of the projections of `s` computes to `s`. -/
   | pairEta (s : Exp S .tm) : Exp S .tm
   /-- Path induction at `refl a` computes to `d`. -/
@@ -152,6 +157,8 @@ inductive Exp (S : Families.{u} G) : Kind → Type u where
   /-- The path from `f` to `f'` that a path `h x` from `f x` to `f' x` for each `x`
   gives. -/
   | fnExt (A B : Exp S .ty) (f f' h : Exp S .tm) : Exp S .tm
+  /-- The value at `a` of the path that extensionality gives computes to `h a`. -/
+  | fnExtBeta (A B : Exp S .ty) (f f' h a : Exp S .tm) : Exp S .tm
   /-- The point of the universe for the type `A`. -/
   | code (A : Exp S .ty) : Exp S .tm
   /-- The element of `code A` for a point of `A`. -/
@@ -215,8 +222,8 @@ def ren : {k : Kind} → Exp S k → (Nat → Nat) → Exp S k
   | _, snd s, ρ => snd (s.ren ρ)
   | _, J C a d b p, ρ =>
       J (C.ren (liftRen (liftRen ρ))) (a.ren ρ) (d.ren ρ) (b.ren ρ) (p.ren ρ)
-  | _, fstBeta a b, ρ => fstBeta (a.ren ρ) (b.ren ρ)
-  | _, sndBeta a b, ρ => sndBeta (a.ren ρ) (b.ren ρ)
+  | _, fstBeta B a b, ρ => fstBeta (B.ren (liftRen ρ)) (a.ren ρ) (b.ren ρ)
+  | _, sndBeta B a b, ρ => sndBeta (B.ren (liftRen ρ)) (a.ren ρ) (b.ren ρ)
   | _, pairEta s, ρ => pairEta (s.ren ρ)
   | _, jBeta C a d, ρ => jBeta (C.ren (liftRen (liftRen ρ))) (a.ren ρ) (d.ren ρ)
   | _, triangle X B h s, ρ =>
@@ -227,6 +234,8 @@ def ren : {k : Kind} → Exp S k → (Nat → Nat) → Exp S k
   | _, lamBeta b a, ρ => lamBeta (b.ren (liftRen ρ)) (a.ren ρ)
   | _, fnExt A B f f' h, ρ =>
       fnExt (A.ren ρ) (B.ren (liftRen ρ)) (f.ren ρ) (f'.ren ρ) (h.ren ρ)
+  | _, fnExtBeta A B f f' h a, ρ =>
+      fnExtBeta (A.ren ρ) (B.ren (liftRen ρ)) (f.ren ρ) (f'.ren ρ) (h.ren ρ) (a.ren ρ)
   | _, univ, _ => univ
   | _, el a, ρ => el (a.ren ρ)
   | _, code A, ρ => code (A.ren ρ)
@@ -278,8 +287,8 @@ def subst : {k : Kind} → Exp S k → (Nat → Tm S) → Exp S k
   | _, snd s, σ => snd (s.subst σ)
   | _, J C a d b p, σ =>
       J (C.subst (lift (lift σ))) (a.subst σ) (d.subst σ) (b.subst σ) (p.subst σ)
-  | _, fstBeta a b, σ => fstBeta (a.subst σ) (b.subst σ)
-  | _, sndBeta a b, σ => sndBeta (a.subst σ) (b.subst σ)
+  | _, fstBeta B a b, σ => fstBeta (B.subst (lift σ)) (a.subst σ) (b.subst σ)
+  | _, sndBeta B a b, σ => sndBeta (B.subst (lift σ)) (a.subst σ) (b.subst σ)
   | _, pairEta s, σ => pairEta (s.subst σ)
   | _, jBeta C a d, σ => jBeta (C.subst (lift (lift σ))) (a.subst σ) (d.subst σ)
   | _, triangle X B h s, σ =>
@@ -290,6 +299,8 @@ def subst : {k : Kind} → Exp S k → (Nat → Tm S) → Exp S k
   | _, lamBeta b a, σ => lamBeta (b.subst (lift σ)) (a.subst σ)
   | _, fnExt A B f f' h, σ =>
       fnExt (A.subst σ) (B.subst (lift σ)) (f.subst σ) (f'.subst σ) (h.subst σ)
+  | _, fnExtBeta A B f f' h a, σ =>
+      fnExtBeta (A.subst σ) (B.subst (lift σ)) (f.subst σ) (f'.subst σ) (h.subst σ) (a.subst σ)
   | _, univ, _ => univ
   | _, el a, σ => el (a.subst σ)
   | _, code A, σ => code (A.subst σ)
@@ -473,8 +484,12 @@ def obsEta (X B : Ty S) (h s : Tm S) : Tm S := map X (onPair h) (eta B s) s (.pa
 
 /-- The computation of `h` at the projections of `eta s` by the two beta steps. -/
 def obsBeta (X B : Ty S) (h s : Tm S) : Tm S :=
-  map₂ X B h (.fst (eta B s)) (.fst s) (.fstBeta (.fst s) (.snd s)) (.snd (eta B s)) (.snd s)
-    (.sndBeta (.fst s) (.snd s))
+  map₂ X B h (.fst (eta B s)) (.fst s) (.fstBeta B (.fst s) (.snd s)) (.snd (eta B s)) (.snd s)
+    (.sndBeta B (.fst s) (.snd s))
+
+/-- The value at `a` of a path `p` from `f` to `f'`, for functions with values in `B`. -/
+def valueAt (B : Ty S) (f f' p a : Tm S) : Tm S :=
+  map (B.subst (inst a)) (.app (.var 1) a.wk.wk) f f' p
 
 end Tm
 
@@ -596,6 +611,23 @@ theorem obsBeta_ren (X B : Ty S) (h s : Tm S) (ρ : Nat → Nat) :
       obsBeta (X.ren ρ) (B.ren (liftRen ρ)) (h.ren (liftRen (liftRen ρ))) (s.ren ρ) := by
   simp only [Exp.ren_eq_subst _ ρ, Exp.ren_eq_subst _ (liftRen _), ← Exp.lift_var_comp,
     obsBeta_subst]
+
+theorem valueAt_subst (B : Ty S) (f f' p a : Tm S) (σ : Nat → Tm S) :
+    (valueAt B f f' p a).subst σ =
+      valueAt (B.subst (lift σ)) (f.subst σ) (f'.subst σ) (p.subst σ) (a.subst σ) := by
+  have e : (B.subst (inst a)).subst σ = (B.subst (lift σ)).subst (inst (a.subst σ)) := by
+    rw [Exp.subst_subst, Exp.subst_subst]
+    refine Exp.subst_congr _ ?_
+    rintro (_ | i)
+    · rfl
+    · exact (Exp.wk_inst (σ i) _).symm
+  simp only [valueAt, map_subst, e, Exp.subst, wk_subst_lift]; rfl
+
+theorem valueAt_ren (B : Ty S) (f f' p a : Tm S) (ρ : Nat → Nat) :
+    (valueAt B f f' p a).ren ρ =
+      valueAt (B.ren (liftRen ρ)) (f.ren ρ) (f'.ren ρ) (p.ren ρ) (a.ren ρ) := by
+  simp only [Exp.ren_eq_subst _ ρ, Exp.ren_eq_subst _ (liftRen _), ← Exp.lift_var_comp,
+    valueAt_subst]
 
 theorem at₂_ren (h a b : Tm S) (ρ : Nat → Nat) :
     (at₂ h a b).ren ρ = at₂ (h.ren (liftRen (liftRen ρ))) (a.ren ρ) (b.ren ρ) := by

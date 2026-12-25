@@ -323,6 +323,38 @@ private theorem J_spec {g : EHom M} (hg : C.Hom g) :
       T.mul (endHom a (.step a) g) (pathHom a b p g.tgt) (d.hom g)
         (T.lift (pathHom a b p g.tgt) (d.obj g.tgt))) ⟨s.ar, hs, k⟩
 
+omit hT hd hb in
+/-- The path that `u` gives along `p` is the action of `u` on the arrow of `p`. -/
+theorem map_path {X : SemTy M} {v u : SemTm M} (hX : GoodTy C X) (hv : GoodTm C X v)
+    (hu : GoodTm (motiveCtx C A a) X.wk.wk u) {γ : Env M} (hγ : C.Ob γ)
+    (hs : u.obj (pathHom a b p γ).src = v.obj γ) :
+    ((SemTm.J (.id X.wk.wk v.wk.wk u) a (.step v) b p).obj γ).toAr =
+      u.arr (pathHom a b p γ) := by
+  have hc := GoodCtx.motive hC hA ha
+  have hP := hom_path hC ha hA hp hγ
+  have o := hC.one hγ
+  have L := (GoodTy.id hc hX.wk.wk hv.wk.wk hu).lift (x := (SemTm.step v).obj γ) hP (by
+    refine ⟨congrArg Skel.id (hX.ob_sk hγ (hv.ob hγ)), ?_⟩
+    have : SemTm.path v.wk.wk u (pathHom a b p γ).src ((SemTm.step v).obj γ) = .one (v.obj γ) :=
+      Arrow.ext _root_.rfl hs _root_.rfl
+    rw [this]; exact hX.one hγ (hv.ob hγ))
+  have e₀ : SemTm.path v.wk.wk u (pathHom a b p γ).src
+      ((SemTy.id X.wk.wk v.wk.wk u).lift (pathHom a b p γ) ((SemTm.step v).obj γ)).src =
+        .one (v.obj γ) := by
+    rw [L.2]; exact Arrow.ext _root_.rfl hs _root_.rfl
+  have q := L.1.2.2.1
+  dsimp only at q
+  rw [e₀] at q
+  have q : X.mul γ.one γ.one (v.hom γ.one) _ = X.mul γ.one γ.one (.one (v.obj γ))
+    (u.hom (pathHom a b p γ)) := q
+  rw [hv.hom_one hγ] at q
+  have l := hX.one_mul o L.1.2.1.2
+  have hu' : X.Hom γ.one (u.hom (pathHom a b p γ)) := hu.hom hP
+  have r := hX.one_mul o hu'
+  have r' : X.mul γ.one γ.one (.one (v.obj γ)) (u.hom (pathHom a b p γ)) =
+      u.hom (pathHom a b p γ) := by rw [← hs]; exact r
+  exact congrArg Arrow.ar (l.symm.trans (q.trans r'))
+
 /-- **Path induction** in the model. -/
 theorem GoodTm.J : GoodTm C (T.pull (cons p (cons b (.var M)))) (.J T a d b p) := by
   have hr := GoodTm.refl hC hA ha
