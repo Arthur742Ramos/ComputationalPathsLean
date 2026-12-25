@@ -65,6 +65,10 @@ it are in [`ERRATA.md`](ERRATA.md).
   `refl v` to itself, also without cells (`infinite_twoPath_of_not_triangle`), because the new loop
   of `etaLoop_not_connected` can be exchanged with itself. So for the calculi without functions the
   condition is exact (`cells_generate_iff`).
+- With functions that theorem also needs the value rule `fnExtBeta`: among the calculi without
+  universe, rule for sets and `TriangleAll`, the cells generate all paths between base paths exactly
+  in the coherent ones (`cells_generate_iff_coherent`). The proof uses a new model with functions, in
+  which types are sets with continuous families and paths between paths are not unique (`Plot.sound`).
 - The points of a family need not form a set in that calculus. Over the disc, whose closed loops
   are all trivial, a family with one given point has a different loop at it for each integer
   (`disc_family_loops`).

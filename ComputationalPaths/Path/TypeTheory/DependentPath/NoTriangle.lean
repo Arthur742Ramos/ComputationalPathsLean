@@ -25,7 +25,7 @@ relation gives it:
   2-complex with a vertex, every closed path between two base paths comes from a derivation if and
   only if the calculus has the triangle rule and does not have a triangle of its own for every term.
   So without functions the assumptions of `exists_connected_derivTerm` are the weakest possible
-  ones.
+  ones.  `PlotExact.lean` has the condition with functions.
 
 The proof uses two weights of `ChainModel.lean` for the eta step: a constant one, `Weight.eta`, and
 one for the way the step changes along a path, `Weight.slide`.  The exchange has the weight

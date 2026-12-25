@@ -12,9 +12,10 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.ExtSound
 
 Take the dependent calculus over a 2-complex with pairs and the triangle rule, without a universe or
 the rule for sets.  It may have dependent functions with extensionality, if it also has the value
-rule `fnExtBeta`.  Then every closed path between two base paths `p` and `q` is connected to the
-term of a derivation of `p = q` from the cells (`exists_connected_derivTerm`).  So functions add no
-paths between base paths, and no paths between those.
+rule `fnExtBeta`; both rules are needed (`PlotExact.lean`).  Then every closed path between two base
+paths `p` and `q` is connected to the term of a derivation of `p = q` from the cells
+(`exists_connected_derivTerm`).  So functions add no paths between base paths, and no paths between
+those.
 
 Without functions this describes the closed paths between paths completely.  Equal derivations have
 connected terms (`connected_of_derivEq`), and if no two cells have the same sides, then the terms of
