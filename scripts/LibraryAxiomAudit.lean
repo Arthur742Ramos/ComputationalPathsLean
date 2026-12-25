@@ -3,7 +3,8 @@ import ComputationalPaths
 /-!
 Check the axioms of the whole compiled library: no declaration of a `ComputationalPaths`
 module is an axiom, and none refers directly to an axiom other than Lean's own three.
-Dependencies outside the library are Mathlib's, which are held to the same three axioms.
+What Lean's and Mathlib's own proofs use is not traced here.  `ComputationalPaths/MainResults.lean`
+traces the main theorems all the way down.
 -/
 
 open Lean

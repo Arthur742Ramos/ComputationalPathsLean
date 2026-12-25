@@ -125,7 +125,7 @@ main_result TypedPath.pair_triangle_independent uses [propext, Quot.sound]
 main_result TypedPath.lam_triangle_independent uses [propext, Quot.sound]
 
 -- Closed typed paths between vertices are the arrows of the presented groupoid.
-main_result TypedPath.presentedEquivTyped uses [propext, Quot.sound]
+main_result TypedPath.presentedEquivTyped uses [propext, Classical.choice, Quot.sound]
 
 -- The same description in every context and at every type, by normal terms.
 main_result TypedPath.openEquiv uses [propext, Classical.choice, Quot.sound]
