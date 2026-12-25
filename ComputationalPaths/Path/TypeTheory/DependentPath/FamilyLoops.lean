@@ -21,7 +21,8 @@ the same, and they need not be trivial.
   relation that fills the loop with a disc.  All closed loops of the base are trivial, but a
   family with one point has a loop for each integer.
 
-So the points of a family do not form a set, although the groupoid model reads them as one.
+So the points of a family do not form a set, although the groupoid model reads them as one.  The
+optional rule `Derivable.isSet` makes them a set (`SetRule.lean`).
 Homotopy theory explains this.  In the example the pairs of a vertex and a point over it form a
 circle, because the relation of the base says nothing about paths between these pairs, and the
 base is a disc, which can be shrunk to a point.  So the family has to be a circle too.
@@ -208,7 +209,7 @@ abbrev OnePointCover : Families.{0} circle where
   Over _ _ _ := True
   Triangle := True
 
-theorem OnePointCover.pairsOnly : OnePointCover.PairsOnly := ⟨⟨id, id⟩, trivial⟩
+theorem OnePointCover.pairsOnly : OnePointCover.PairsOnly := ⟨⟨id, id, id⟩, trivial⟩
 
 /-- **A family over the disc with one given point has a loop for each integer.**  The base has
 only trivial closed loops (`disc_loops_trivial`). -/

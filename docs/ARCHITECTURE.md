@@ -141,6 +141,13 @@ gives the point back form a loop at it. This loop is not connected to `refl`
 point has a different loop for each integer (`disc_family_loops`). The groupoid model reads
 families as sets, so it does not see these loops.
 
+The rule `Derivable.isSet` makes paths between paths unique (`SetRule.lean`). A calculus has it
+if its families have `Sets`. It says that any two paths between the same points are connected, in
+each type with a code (see below), such as a family or an identity type of the base. It adds no
+loops and identifies none, also together with all other optional rules
+(`Families.coherent_all`). So with the rule the closed terms describe the presented groupoid
+completely (`Families.Coherent.presented_groupoid`). It is off by default.
+
 Dependent functions are off by default too. The groupoid model covers them, so the
 results of `Conservative.lean` hold with them. `connected_pi_iff` says that the paths
 between two functions are the paths between their values at a variable. The rule
@@ -181,8 +188,11 @@ are connected at a variable (`univ_connected_iff`), every path between codes is 
 (`ua_connected_iff`). The main step is that a function has one inverse up to a path
 (`Inverses.lean`). This proof uses no choice.
 
-Limits. The model reads the elements of a code as a set, but no rule of the calculus says that
-two paths between them are connected. It is not known whether the value rule is needed for
+With the value rule and `Sets`, any two paths between the same paths of codes are connected too
+(`Connected.univ_two_path`), although `univ` has no code itself.
+
+Limits. The model reads the elements of a code as a set, but only the rule `Derivable.isSet`
+says so in the calculus. It is not known whether the value rule is needed for
 the results on univalence. There is one universe, not a hierarchy.
 
 ### Layer E: Extended domain ecosystems

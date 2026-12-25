@@ -27,10 +27,11 @@ it with other ones.
   relation, which is the presentation of the sphere.  Then there is only one closed loop,
   and at least one path from it to itself for each integer.
 
-So "any two paths between the same paths are connected" is false, and no rule of the
-calculus can be read as saying it.  It is not proved here that the paths of the
-relations generate all paths between base paths.  The model behind the weights has no
-dependent functions and no universe, so the results that use weights assume `S.Basic`.
+So "any two paths between the same paths are connected" is false, and the rules of a
+basic calculus do not say it.  The optional rule `Derivable.isSet` does (`SetRule.lean`).  It is
+not proved here that the paths of the relations generate all paths between base paths.  The model
+behind the weights has no dependent functions and no universe, so the results that use weights
+assume `S.Basic`.
 -/
 
 namespace ComputationalPaths.DependentPath

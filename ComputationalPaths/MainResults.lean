@@ -220,6 +220,12 @@ main_result DependentPath.liftLoop_not_refl uses [propext, Classical.choice, Quo
 main_result DependentPath.disc_loops_trivial uses [propext, Quot.sound]
 main_result DependentPath.disc_family_loops uses [propext, Classical.choice, Quot.sound]
 
+-- With the optional rule that types with a code are sets, the closed terms describe the presented
+-- groupoid completely, and paths between paths are unique, also between codes.
+main_result DependentPath.Families.Coherent.presented_groupoid
+    uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.Connected.univ_two_path uses [propext, Quot.sound]
+
 /-! ## Higher structure -/
 
 -- Paths, rewrites and a coskeletal extension form a weak omega-groupoid in all dimensions.

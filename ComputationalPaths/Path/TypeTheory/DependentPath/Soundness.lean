@@ -72,6 +72,7 @@ noncomputable def eval (M : Model S) : {k : Kind} → Exp S k → At M k
   | _, .packUnpack _ x => SemTm.step (eval M x)
   | _, .ua a b f _ _ _ => SemTm.ua (eval M a) (eval M b) (eval M f)
   | _, .uaBeta _ _ f _ _ _ x => SemTm.step (SemTm.app (eval M f) (eval M x))
+  | _, .isSet _ q => SemTm.step (eval M q)
 
 /-! ## Change of environment -/
 
@@ -255,6 +256,7 @@ private theorem eval_subst_aux {k : Kind} (t : Exp S k) (P : (Nat → Tm S) → 
       intro σ hσ; simp only [Exp.subst, eval, ia σ hσ, ib σ hσ, ih σ hσ]; rfl
   | uaBeta a b f g h h' x _ _ ih _ _ _ ix =>
       intro σ hσ; simp only [Exp.subst, eval, ih σ hσ, ix σ hσ]; rfl
+  | isSet p q _ iq => intro σ hσ; simp only [Exp.subst, eval, iq σ hσ]; rfl
 
 /-- Renaming is a change of environment. -/
 theorem eval_ren {k : Kind} (t : Exp S k) (ρ : Nat → Nat) :
@@ -1039,6 +1041,9 @@ theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
       have hy := GoodTm.app ia.1 hA (.mem (ia.1.ext hA) ib.2.2.wk) hf ix.2.2
       have e := fun {g} hk => transport_ua (k := g) ia.1 ia.2.2 ib.2.2 hf hg hp hq ix.2.2 hk
       exact ⟨ia.1, .id ia.1 hB (.congr ia.1 hy e) hy, .step ia.1 hB hy e fun _ => rfl⟩
+  | isSet _ s _ _ _ iA ip iq =>
+      have e := fun {g} hg => (iA.2.2 s).path_hom (g := g) iA.1 iA.2.1 ip.2.2 iq.2.2 hg
+      exact ⟨iA.1, .id iA.1 iq.2.1 ip.2.2 iq.2.2, .step iA.1 iq.2.1 iq.2.2 e fun _ => rfl⟩
 
 end Sound
 

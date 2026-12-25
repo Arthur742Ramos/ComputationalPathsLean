@@ -195,6 +195,11 @@ inductive Derivable (R : Relations G) : Judgement S → Prop where
       Derivable R (tm Γ h' (.retract b g f)) → Derivable R (tm Γ x (.el a)) →
       Derivable R (tm Γ (.uaBeta a b f g h h' x)
         (.id (.el b) (Tm.transport (.el (.var 0)) a b (.ua a b f g h h') x) (.app f x)))
+  /-- **Types with a code are sets**, for calculi that have this rule: two paths `p` and `q`
+  between the same points are connected. -/
+  | isSet {Γ : Ctx S} {A : Ty S} {a b p q : Tm S} : S.Sets → A.HasCode → Derivable R (ty Γ A) →
+      Derivable R (tm Γ p (.id A a b)) → Derivable R (tm Γ q (.id A a b)) →
+      Derivable R (tm Γ (.isSet p q) (.id (.id A a b) p q))
 
 variable {R : Relations G}
 
@@ -394,6 +399,8 @@ theorem renStable {j : Judgement S} (h : Derivable R j) : RenStable R j := by
       have hq := iq Δ ρ hΔ hρ
       simp only [Exp.ren, wk_ren, liftRen_zero, transport_ren] at hf hg hp hq ⊢
       exact .uaBeta t t' (ia Δ ρ hΔ hρ) (ib Δ ρ hΔ hρ) hf hg hp hq (ix Δ ρ hΔ hρ)
+  | isSet t s _ _ _ iA ip iq =>
+      exact fun Δ ρ hΔ hρ => .isSet t (s.ren ρ) (iA Δ ρ hΔ hρ) (ip Δ ρ hΔ hρ) (iq Δ ρ hΔ hρ)
 
 /-- Weakening of types. -/
 theorem wk_ty {Γ : Ctx S} {A B : Ty S} (h : Derivable R (ty Γ A))
@@ -610,6 +617,8 @@ theorem subStable {j : Judgement S} (h : Derivable R j) : SubStable R j := by
       have hq := iq Δ σ hΔ hσ
       simp only [Exp.subst, wk_subst_lift, lift_zero, transport_subst] at hf hg hp hq ⊢
       exact .uaBeta t t' (ia Δ σ hΔ hσ) (ib Δ σ hΔ hσ) hf hg hp hq (ix Δ σ hΔ hσ)
+  | isSet t s _ _ _ iA ip iq =>
+      exact fun Δ σ hΔ hσ => .isSet t (s.subst σ) (iA Δ σ hΔ hσ) (ip Δ σ hΔ hσ) (iq Δ σ hΔ hσ)
 
 end Derivable
 

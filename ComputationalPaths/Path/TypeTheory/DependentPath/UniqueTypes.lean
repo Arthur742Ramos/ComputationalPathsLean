@@ -54,6 +54,7 @@ private theorem unique_aux {j : Judgement S} (h : Derivable R j) : Unique R j :=
   | lamBeta _ _ _ _ _ _ _ ib ia =>
       intro _ h
       cases h with | lamBeta _ _ _ hb ha => cases ia _ ha; cases ib _ hb; rfl
+  | isSet _ _ _ _ _ _ ip _ => intro _ h; cases h with | isSet _ _ _ hp _ => cases ip _ hp; rfl
   | _ => intro _ h; cases h; rfl
 
 /-- **Uniqueness of types.**  A raw term has at most one type in a context. -/

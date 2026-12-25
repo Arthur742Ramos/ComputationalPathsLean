@@ -487,6 +487,7 @@ theorem _root_.ComputationalPaths.DependentPath.Derivable.glued
   | packUnpack hU => exact absurd hU hS.noUniverse
   | ua hU => exact absurd hU hS.noUniverse
   | uaBeta hU => exact absurd hU hS.noUniverse
+  | isSet hT => exact absurd hT hS.noSets
 
 end Terms
 

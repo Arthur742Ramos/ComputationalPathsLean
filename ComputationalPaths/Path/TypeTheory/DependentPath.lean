@@ -23,6 +23,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.PathsBetweenPaths
 import ComputationalPaths.Path.TypeTheory.DependentPath.PresentedModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.Reach
 import ComputationalPaths.Path.TypeTheory.DependentPath.SetGroupoid
+import ComputationalPaths.Path.TypeTheory.DependentPath.SetRule
 import ComputationalPaths.Path.TypeTheory.DependentPath.Soundness
 import ComputationalPaths.Path.TypeTheory.DependentPath.Syntax
 import ComputationalPaths.Path.TypeTheory.DependentPath.TermModel

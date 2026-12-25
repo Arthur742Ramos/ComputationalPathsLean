@@ -95,6 +95,7 @@ has codes for families, identity types, and pairs and functions of these, but no
 | With functions and the same value rule the universe has full univalence: two paths between codes are connected exactly when their transports are connected at a variable | [`univ_connected_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/Univalence.lean) |
 | Without functions and universe, paths between paths are not unique: a relation between a path and itself gives a new one, and its integer powers are all different | [`intEmbedding_injective`](ComputationalPaths/Path/TypeTheory/DependentPath/PathsBetweenPaths.lean) |
 | The points of a family can have loops: over the disc, whose closed loops are all trivial, a family with one given point has a different loop at it for each integer | [`disc_family_loops`](ComputationalPaths/Path/TypeTheory/DependentPath/FamilyLoops.lean) |
+| An optional rule says that families and the other types with a code are sets. With it paths between paths are unique, no loop is added or identified, and the closed terms describe the presented groupoid completely | [`Families.Coherent.presented_groupoid`](ComputationalPaths/Path/TypeTheory/DependentPath/SetRule.lean) |
 | The sphere, one vertex with one relation, has only trivial closed loops and at least one path between paths for each integer | [`sphereWeight_surjective`](ComputationalPaths/Path/TypeTheory/DependentPath/PathsBetweenPaths.lean) |
 
 **Higher structure.**
