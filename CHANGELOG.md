@@ -83,6 +83,11 @@ it are in [`ERRATA.md`](ERRATA.md).
   (`hom₂EquivTwoPath`), and those from a trivial path to itself are the second homotopy group
   (`piTwoEquivTwoPath`). The proof counts how often a square covers a projective line at each place,
   in a space whose loops are those of the 2-complex (`Plot.count_derivTerm`).
+- Counts decide equality of paths between paths with functions too: in those calculi two closed paths
+  between base paths are connected exactly when they use each cell equally often at each place
+  (`connected_iff_cellCount`). An example over the projective plane, where `a · a` is trivial: the two
+  ways to simplify `a · a · a` to `a` have different counts, and their terms are not connected
+  (`TwoWays.uses_ne`, `TwoWays.cancel_not_connected`).
 - The points of a family need not form a set in that calculus. Over the disc, whose closed loops
   are all trivial, a family with one given point has a different loop at it for each integer
   (`disc_family_loops`).

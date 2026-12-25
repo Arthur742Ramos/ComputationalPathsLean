@@ -239,7 +239,11 @@ cell (`PlotCells.lean`). How often a square covers the line at each place can be
 derivations. So connected terms come from derivations with the same uses of the cells, and these are
 equal (`derivEq_of_same₂`). The condition is that no two cells have the same sides, and it is exact
 (`derivations_apart_iff`). Together with `exists_connected_derivTerm` the closed paths between two
-base paths are exactly the derivations, with functions or without (`hom₂EquivTwoPath`).
+base paths are exactly the derivations, with functions or without (`hom₂EquivTwoPath`). So each has a
+count of the cells it uses at each place, and two of them are connected exactly when their counts are
+equal (`CellCounts.lean`: `connected_iff_cellCount`). `TwoWays.lean` is the smallest example: the two
+ways to simplify `a · a · a` to `a` over the projective plane, with a count of one at the start and a
+count of one after `a`.
 
 The points of a family can have loops as well (`FamilyLoops.lean`). If a relation identifies a
 loop with the trivial one and the loop carries a point to itself, the two reasons why transport

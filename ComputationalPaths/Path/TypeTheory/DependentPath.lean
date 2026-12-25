@@ -7,6 +7,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.BackFormula
 import ComputationalPaths.Path.TypeTheory.DependentPath.BasePathValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.BasePull
 import ComputationalPaths.Path.TypeTheory.DependentPath.Carry
+import ComputationalPaths.Path.TypeTheory.DependentPath.CellCounts
 import ComputationalPaths.Path.TypeTheory.DependentPath.ChainModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.CodeCovers
 import ComputationalPaths.Path.TypeTheory.DependentPath.CodeLemmas
@@ -109,6 +110,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Transport
 import ComputationalPaths.Path.TypeTheory.DependentPath.Triangle
 import ComputationalPaths.Path.TypeTheory.DependentPath.TriangleAll
 import ComputationalPaths.Path.TypeTheory.DependentPath.TriangleLoops
+import ComputationalPaths.Path.TypeTheory.DependentPath.TwoWays
 import ComputationalPaths.Path.TypeTheory.DependentPath.Typing
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniqueTypes
 import ComputationalPaths.Path.TypeTheory.DependentPath.Univalence

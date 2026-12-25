@@ -305,6 +305,12 @@ main_result DependentPath.extBeta_iff uses [propext, Quot.sound]
 main_result DependentPath.derivations_apart_iff uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.hom₂EquivTwoPath uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.piTwoEquivTwoPath uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.connected_iff_cellCount uses [propext, Classical.choice, Quot.sound]
+
+-- An example: over the projective plane the path `a · a · a` becomes `a` in two ways, and the terms
+-- of the two are not connected.
+main_result DependentPath.TwoWays.cancel_not_connected
+    uses [propext, Classical.choice, Quot.sound]
 
 -- With the optional rule that types with a code are sets, the closed terms describe the presented
 -- groupoid completely, and paths between paths are unique, also between codes.
