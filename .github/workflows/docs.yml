@@ -1,0 +1,19 @@
+name: Documentation
+
+# The Lean workflow skips changes to Markdown alone, so this check runs separately.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  names:
+    name: Check the files, links and Lean names in the documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/check_docs.py

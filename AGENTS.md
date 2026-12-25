@@ -90,6 +90,8 @@ or reflexive theorem stubs. When deepening these files:
 - `ComputationalPaths/Path/`: the core (`Basic/`, `Rewrite/`, `OmegaGroupoid/`)
   and the developments on it (`CompPath/`, `Homotopy/`, `Algebra/`, `Topology/`,
   `Category/`, `Logic/`, `TypeTheory/`). `docs/ARCHITECTURE.md` has the details.
+- `ComputationalPaths/MainResults.lean`: the principal theorems and their axioms,
+  checked by the build. `README.md` states them in words.
 - `ComputationalPaths/*/`: companion developments, such as `Motivic/` and `Topos/`.
 - `Challenge.lean`, `Solution.lean`, `comparator.json`: the Palomar submission.
 - `paper/`: the manuscripts. `paper/README.md` says how to build each one.
@@ -107,6 +109,7 @@ lake build ComputationalPaths.Path.Module    # while working
 lake build                                   # everything, before a PR
 python3 scripts/check_invariants.py          # sorry, admit, axiom
 python3 scripts/check_library_coverage.py    # every module is reachable
+python3 scripts/check_docs.py                # files and names in the documentation
 git diff --check
 ```
 

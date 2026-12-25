@@ -1,13 +1,13 @@
 # ComputationalPathsLean
 
 [![CI](https://github.com/Arthur742Ramos/ComputationalPathsLean/actions/workflows/lean_action_ci.yml/badge.svg)](https://github.com/Arthur742Ramos/ComputationalPathsLean/actions/workflows/lean_action_ci.yml)
-[![Lean](https://img.shields.io/badge/Lean-4.33.0-orange)](https://leanprover.github.io/)
-[![Mathlib](https://img.shields.io/badge/Mathlib-v4.33.0-blue)](https://github.com/leanprover-community/mathlib4)
 [![Palomar Readiness](https://github.com/Arthur742Ramos/ComputationalPathsLean/actions/workflows/palomar-readiness.yml/badge.svg)](https://github.com/Arthur742Ramos/ComputationalPathsLean/actions/workflows/palomar-readiness.yml)
+[![Lean](https://img.shields.io/badge/Lean-4.33.0-orange)](https://lean-lang.org/)
+[![Mathlib](https://img.shields.io/badge/Mathlib-v4.33.0-blue)](https://github.com/leanprover-community/mathlib4)
 
-A Lean 4 book companion repository for **computational paths**: explicit, trace-carrying witnesses of equality built on top of Lean's `Eq`.
-
-At the core, a path records both an equality proof and its rewrite trace:
+A Lean 4 library about **computational paths**: equality proofs that keep a record of the
+rewrite steps behind them. It accompanies the book *Computational Paths: The Calculus of
+Equality* (College Publications, 2026) and several papers.
 
 ```lean
 structure Path {A : Type u} (a b : A) where
@@ -15,292 +15,148 @@ structure Path {A : Type u} (a b : A) where
   proof : a = b
 ```
 
-This library develops:
-- the computational-path rewrite system (`Step`, `Rw`, `RwEq`, normalization),
-- genuine loop quotients (`PathRwQuot`) together with separate synthetic
-  winding-expression presentations (including circle and torus case studies),
-- weak higher-groupoid structure (`OmegaGroupoid`),
-- and a broad collection of mathematical modules under `ComputationalPaths/`.
+On these paths the library defines a rewrite relation `Step` with 77 rules, its closure
+`RwEq`, and the quotient `PathRwQuot`. It then asks what the recorded steps can and cannot
+tell us, and builds calculi in which different loops stay different.
 
-## Palomar associativity certificate
+## Main results
 
-The standalone Palomar boundary proves termination, canonical normalization,
-global confluence, and semantic completeness for proof-relevant associativity
-rewriting on Mathlib free magmas. It also constructs and separates the two
-directed routes around Mac Lane's pentagon. The eight selected declarations are
-stated in [`Challenge.lean`](Challenge.lean), proved in
-[`Solution.lean`](Solution.lean), and explained in
-[`docs/ASSOCIATIVITY_COHERENCE_CERTIFICATE.md`](docs/ASSOCIATIVITY_COHERENCE_CERTIFICATE.md).
+[`ComputationalPaths/MainResults.lean`](ComputationalPaths/MainResults.lean) lists the
+results below with the axioms each one uses, and the build checks that list. The library
+contains no `sorry` and declares no axioms. Its results use at most Lean's own three:
+`propext`, `Quot.sound` and `Classical.choice`.
 
-Run the complete local audit with:
+**The rewrite quotient is ambient equality.** `RwEq` relates any two paths with the same
+ends. This comes from the rules for functions: the groupoid rules alone do not do it.
 
-```bash
-scripts/check-palomar-associativity.sh
-```
+| Result | Lean name |
+|---|---|
+| Any two parallel paths are rewrite equivalent | [`rweqAny`](ComputationalPaths/Path/Rewrite/TraceCollapse.lean) |
+| `PathRwQuot A a b ≃ PLift (a = b)`, for every type `A` | [`pathRwQuotEquivPLiftEq`](ComputationalPaths/Path/TypeTheory/QuotientPathInduction.lean) |
+| The groupoid rules alone keep some parallel paths apart | [`groupoid_fragment_not_total`](ComputationalPaths/Path/TypeTheory/QuotientPathInduction.lean) |
+| Equality with extra data has unrestricted path induction exactly when the data over reflexivity is contractible | [`metadata_fiber_criterion`](ComputationalPaths/Path/TypeTheory/MetadataJ.lean) |
 
-The pinned Comparator/NanoDa replay runs in the Palomar Readiness workflow.
-Submissions use the current [Palomar submission form](https://submit.palomar-registry.org/).
+**Rewriting on path expressions.** Expressions are syntax, so here rewriting does tell them
+apart. The system has the eight groupoid rules and two cancellation rules.
 
-### Higher-coherence extension
+| Result | Lean name |
+|---|---|
+| The system terminates | [`cstep_termination`](ComputationalPaths/Path/Rewrite/GroupoidConfluence.lean) |
+| The system is confluent | [`confluence`](ComputationalPaths/Path/Rewrite/GroupoidConfluence.lean) |
+| Without the two cancellation rules it is not | [`step_not_locally_confluent`](ComputationalPaths/Path/Rewrite/NewmanLemma.lean) |
 
-`AssocHigher.allParallel` connects all parallel signed associativity traces
-using explicit pentagon, interchange, naturality and structural higher cells.
-`evalHigherRwEq` interprets these witnesses in the existing computational-path
-tower. See [the higher-coherence scope and verification note](docs/ASSOCIATIVITY_HIGHER_COHERENCE.md)
-for the proof architecture, comparison with existing work, and limitations.
-This extension is separate from the original eight-declaration Comparator
-boundary; it has not been externally submitted or independently replayed by
-that Comparator.
+**Fundamental groups of presented spaces.** A space is given by generating loops and
+relators, and its loops are taken up to the groupoid laws and the relators.
 
-```bash
-lake build ComputationalPaths.Path.OmegaGroupoid.AssocHigherBridge
-lake env lean scripts/AssocHigherAudit.lean
-```
+| Result | Lean name |
+|---|---|
+| Circle: `ℤ` | [`CirclePresented.OneGenerator.piOneGroupEquivInt`](ComputationalPaths/Path/CompPath/CirclePresented.lean) |
+| Torus: `ℤ × ℤ` | [`TorusPresented.piOneGroupEquivIntProd`](ComputationalPaths/Path/CompPath/TorusPresented.lean) |
+| Klein bottle: `ℤ ⋊ ℤ` | [`KleinBottlePresented.piOneGroupEquiv`](ComputationalPaths/Path/CompPath/KleinBottleStep.lean) |
+| Real projective space of dimension at least 2: two elements | [`rpnPiOneEquivZ2`](ComputationalPaths/Path/CompPath/RealProjective.lean) |
+| Seifert–van Kampen, for presentations with one vertex | [`presentedSeifertVanKampenEquiv`](ComputationalPaths/Path/CompPath/PresentedSeifertVanKampen.lean) |
+| Figure-eight: the free product of two copies of `ℤ` | [`figureEightPresentedPiOneEquiv`](ComputationalPaths/Path/CompPath/PresentedSeifertVanKampen.lean) |
+| The figure-eight group is not commutative | [`figureEightPresented_noncommutative`](ComputationalPaths/Path/CompPath/PresentedSeifertVanKampen.lean) |
+| The genus-2 surface group is not commutative | [`Genus2Surface.loop_a₁_b₁_not_commute`](ComputationalPaths/Path/CompPath/SeifertVanKampenDerived.lean) |
+| The geometric realization of a presented groupoid has that groupoid as its fundamental groupoid | [`topologicalFundamentalGroupoidEquivalence`](ComputationalPaths/Path/Homotopy/PresentedGroupoidRealization.lean) |
 
-## Certified finite-torus preimages
+**Typed paths.** A calculus of path terms with products and functions, over a graph or a
+presented groupoid. Its own equality keeps distinct loops distinct.
 
-The library includes a certificate-driven solver for preimages of loop classes
-under continuous maps between finite tori induced by rectangular integer
-matrices. The topology-independent core checks finite integer data and returns
-one of three distinct outcomes: an invalid certificate, a concrete solution
-with the complete affine kernel lattice, or an explicit divisibility row that
-proves nonexistence. The torus bridge proves that the same answer is correct
-for the actual quotient fundamental groups and winding classifier.
+| Result | Lean name |
+|---|---|
+| Any two beta-eta computations between the same points are equal | [`PathEq.coherence`](ComputationalPaths/Path/TypeTheory/TypedPath/Coherence.lean) |
+| The triangle rule for pairs, which coherence uses, does not follow from the other rules | [`pair_triangle_independent`](ComputationalPaths/Path/TypeTheory/TypedPath/Independence.lean) |
+| Neither does the triangle rule for functions | [`lam_triangle_independent`](ComputationalPaths/Path/TypeTheory/TypedPath/Independence.lean) |
+| Closed typed paths between vertices are the arrows of the presented groupoid | [`presentedEquivTyped`](ComputationalPaths/Path/TypeTheory/TypedPath/PresentedFull.lean) |
+| A description of the path terms in every context and at every type, by normal terms | [`openEquiv`](ComputationalPaths/Path/TypeTheory/TypedPath/Open.lean) |
 
-The optional SymPy producer is untrusted: Lean rechecks every certificate,
-literal answer, kernel projection, and obstruction used by the checked-in
-fixtures. The producer is not a verified Smith-normal-form implementation and
-no complexity bound is claimed.
+**Higher structure.**
 
-```bash
-python3 -m pip install -r scripts/requirements-torus-preimage.txt
-scripts/check-torus-preimage.sh
-python3 scripts/torus-preimage-certificate.py \
-  examples/torus-preimage-coupled.json --verify
-```
+| Result | Lean name |
+|---|---|
+| Computational paths form a weak omega-groupoid in all dimensions ([scope](docs/FULL_OMEGA_COMPLETION_AUDIT.md)) | [`fullWeakOmegaGroupoid`](ComputationalPaths/Path/OmegaGroupoid/NativeWeakOmegaGroupoid.lean) |
+| Pentagons, interchange and naturality connect all parallel associativity traces ([scope](docs/ASSOCIATIVITY_HIGHER_COHERENCE.md)) | [`AssocHigher.allParallel`](ComputationalPaths/Path/OmegaGroupoid/AssocHigher.lean) |
 
-See [the scope and verification note](docs/CERTIFIED_TORUS_PREIMAGES.md). The
-underlying winding and integer linear algebra are classical; the note makes no
-publication, priority, or independent-review claim for this research prototype.
+**Continuous paths.** In these results a path is a continuous map from the interval.
 
-## Project scope
+| Result | Lean name |
+|---|---|
+| Loops in the `n`-torus up to homotopy are `ℤⁿ`, also as a topological group | [`loopQuotContinuousMulEquivIntVector`](ComputationalPaths/Path/Topology/FiniteTorusWinding.lean) |
+| The fundamental group of two circles joined at a point is free on two generators | [`RoseFundamentalGroup.freeGroupEquiv`](ComputationalPaths/Path/Topology/RoseFundamentalGroup.lean) |
+| A certified solver for preimages of loop classes under an integer matrix is correct ([scope](docs/CERTIFIED_TORUS_PREIMAGES.md)) | [`solve_topologically_correct`](ComputationalPaths/Path/Topology/CertifiedTorusPreimage.lean) |
 
-Representative results and modules include:
-- `ComputationalPaths/Path/CompPath/CirclePresented.lean` (`ℤ` as the
-  fundamental group of the presented circle: one generator, with homotopy
-  generated by the groupoid laws)
-- `ComputationalPaths/Path/CompPath/TorusPresented.lean` (`ℤ × ℤ` as the
-  fundamental group of the presented torus: two generators and the commutator
-  relator)
-- `ComputationalPaths/Path/CompPath/PresentedSeifertVanKampen.lean`
-  (Seifert–van Kampen for presented loops, and the non-abelian figure-eight
-  group `ℤ * ℤ`)
-- `ComputationalPaths/Path/CompPath/CircleStep.lean` and `TorusStep.lean` (the
-  older quotients, which identify loops by winding number by definition)
-- `ComputationalPaths/Path/CompPath/KleinBottle.lean` (`π₁(K) ≃ ℤ ⋊ ℤ` via loop-expression quotients)
-- `ComputationalPaths/Path/CompPath/KleinBottleStep.lean` (`ℤ ⋊ ℤ` as the group
-  presented by `⟨a, b | a b a⁻¹ b⟩`, and the proof that the quotient of
-  `KleinBottle.lean` identifies the same loops)
-- `ComputationalPaths/Path/CompPath/RealProjective.lean` (`ℤ/2` as the group
-  presented by the 2-skeleton of `RPⁿ`, for `n ≥ 2`)
-- `ComputationalPaths/Path/OmegaGroupoid.lean` (weak ω-groupoid-style hierarchy)
-- `ComputationalPaths/Path/Rewrite/Step.lean` (primitive rewrite-step relation)
-- `ComputationalPaths/Path/TypeTheory/MetadataJ.lean` (metadata-fiber
-  classification for based elimination, factorizing motives, and the
-  computational-trace obstruction)
-- `ComputationalPaths/Path/TypeTheory/MetadataRepair.lean` (universal setoid
-  repair, projection/kernel and `PathRwQuot`/K criteria, raw-vs-`RwEq` traces,
-  and genuine-vs-synthetic circle/torus no-bridge theorems)
-- `ComputationalPaths/Path/TypeTheory/TypedPath/` (a typed calculus of path terms
-  with products and functions over a graph, where distinct loops stay distinct.
-  Over a groupoid presented by generators and relations, closed typed paths
-  between base points, up to the calculus's own equality `PathEqR`, are the
-  arrows of that groupoid (`presentedEquivTyped`).  For a presented torus, which
-  is not the Lean type `Torus`, the closed loops up to `PathEqR` are `ℤ × ℤ`
-  (`torusEquiv`).  Between any two terms, in every context and at every type, the
-  path terms up to `PathEqR` are the normal terms whose constants are arrows of
-  the presented groupoid, with sources and targets given by the normal forms of
-  the two ends (`openEquiv`).
-  Any two beta-eta computations between the same points are equal
-  (`PathEq.coherence`), derived from two local triangles and the naturality
-  rules.  Neither triangle follows from the other rules)
-- `ComputationalPaths/Path/Algebra/CertifiedIntegerMatrixPreimage.lean`
-  (validated integer-matrix certificates, complete affine solution sets, and
-  explicit obstructions)
-- `ComputationalPaths/Path/Topology/CertifiedTorusPreimage.lean` (transport of
-  the certified solver to actual finite-torus loop homotopy classes)
+## What is not claimed
 
-The current `Circle` is a one-constructor Lean type and `Torus` is its product.
-Their genuine `PathRwQuot` loop fibers are therefore contractible.  The
-noncontractible `ℤ` and `ℤ × ℤ` results belong to explicitly synthetic
-expression quotients; the library proves that no `SimpleEquiv` can bridge those
-quotients to the current genuine loop fibers.
+- **`PathRwQuot` has no nontrivial fundamental groups.** Every loop quotient is trivial, for
+  every type. The groups above belong to presentations and to continuous paths. The older
+  `circlePiOneEquivInt` and `torusPiOneEquivIntProd` are about loop expressions identified by
+  winding number. Those quotients are not equivalent to the loop quotients of `Circle` and
+  `Torus` (`no_circle_genuine_synthetic_bridge`, `no_torus_genuine_synthetic_bridge`).
+- **The weak omega-groupoid is not evidence of higher homotopy.** From dimension three up, a
+  cell is determined by its boundary.
+- **Confluence and termination are proved for the ten rules above**, not for all 77.
+- This is not homotopy type theory. Equality is Lean's proof-irrelevant `Eq`, and there is no
+  univalence.
 
-More strongly, `PathRwQuot A a b ≃ PLift (a = b)` for *every* carrier `A`
-(`ComputationalPaths/Path/TypeTheory/QuotientPathInduction.lean`): the rewrite
-quotient is ambient equality, so it supports unrestricted based path induction
-precisely because it retains no computational-path information.  See
-[`ERRATA.md`](ERRATA.md) for the corrections this implies for earlier public
-descriptions of the library, including the arXiv preprint and the companion book
-*Computational Paths: The Calculus of Equality*.
+[`ERRATA.md`](ERRATA.md) corrects earlier descriptions of the library, including those in
+the book and in arXiv:2511.19142.
 
-Beyond `Path/`, the repository also includes broad companion developments such as arithmetic, geometric, motivic, topos-theoretic, and representation-theoretic modules.
+## Build
 
-## Repository structure overview
-
-Top-level layout:
-
-```text
-ComputationalPathsLean/
-├── ComputationalPaths.lean           # Root import hub
-├── Main.lean                         # CLI entry (prints libraryVersion)
-├── lakefile.lean                     # Lake package configuration
-├── lake-manifest.json                # Lake dependency manifest
-├── lean-toolchain                    # Pinned Lean toolchain
-├── Challenge.lean                    # Palomar statement boundary
-├── Solution.lean                     # Palomar checked proofs
-├── comparator.json                   # Selected declaration contract
-├── formalization.yaml                # Provenance and scope metadata
-├── ComputationalPaths/
-│   ├── Basic.lean                    # Core exports + libraryVersion
-│   ├── Path/                         # Computational paths core ecosystem
-│   │   ├── Basic/                    # Path/Step core definitions
-│   │   ├── Rewrite/                  # Step, Rw, RwEq, normalization, tactics
-│   │   ├── Homotopy/                 # Loop spaces, π₁, πₙ, fibrations, etc.
-│   │   ├── CompPath/                 # Circle/Torus/Sphere/Pushout constructions
-│   │   ├── OmegaGroupoid/            # Higher coherence and derived omega-groupoid APIs
-│   │   ├── Algebra/                  # Algebraic constructions over paths
-│   │   ├── Topology/                 # Topological applications
-│   │   ├── Category/                 # Category-theoretic path developments
-│   │   ├── Logic/                    # Logic/type-theoretic path modules
-│   │   ├── TypeTheory/               # Metadata-J, raw calculus, typed paths
-│   │   └── …                         # HoTT, Computation, Polygraph, Groupoid, etc.
-│   └── …                             # Companion developments (listed below)
-├── docs/
-│   ├── ARCHITECTURE.md               # Canonical architecture overview
-│   ├── axioms.md                     # Canonical axiom/typeclass inventory
-│   ├── ASSOCIATIVITY_*.md            # Palomar certificate and higher-coherence notes
-│   ├── FULL_OMEGA_*.md               # Full omega-groupoid construction and audit
-│   └── archive/                      # Historical notes
-├── paper/                            # Paper/book source material
-└── scripts/                          # Checks, audits and helper scripts
-```
-
-The companion developments are the other folders of `ComputationalPaths/`:
-`AlgebraicGeometry`, `Arithmetic`, `Birational`, `CategoricalLogic`,
-`Categorification`, `Chromatic`, `Cluster`, `Coherence`, `Comparison`,
-`Crystalline`, `CwF`, `Deformation`, `Descent`, `Etale`, `Examples`,
-`Factorization`, `Floer`, `GIT`, `GeometricSatake`, `HigherCategory`,
-`Hodge`, `Homological`, `Intersection`, `KacMoody`, `LieAlgebra`,
-`Localization`, `Log`, `Moduli`, `Motivic`, `MotivicCohomology`, `NCG`,
-`OperadicAlgebra`, `Padic`, `Perfectoid`, `Prismatic`, `Quantum`,
-`RepStability`, `Sheaf`, `SheafCohomology`, `Simplicial`,
-`SpectralSequence`, `Stable`, `Synthetic`, `TFT`, `Topos`, `Tropical`,
-`TropicalGeometry`, `VertexAlgebra`.
-
-## Getting started
-
-### Prerequisites
-
-- [elan](https://github.com/leanprover/elan) (Lean toolchain manager)
-- `git`
-
-This project is pinned to:
-- Lean `v4.33.0` (`lean-toolchain`)
-- Mathlib `v4.33.0` (`lakefile.lean`)
-
-### Build
+Install [elan](https://github.com/leanprover/elan), which provides the Lean version in
+`lean-toolchain`. Then:
 
 ```bash
-# Clone
 git clone https://github.com/Arthur742Ramos/ComputationalPathsLean.git
 cd ComputationalPathsLean
-
-# Download prebuilt Mathlib files before the first build
-lake exe cache get
-
-# Build all modules
-lake build
+lake exe cache get     # prebuilt Mathlib, before the first build
+lake build             # the whole library
 ```
 
-`scripts/fetch-mathlib-cache.sh` downloads only the Mathlib files that this
-repository imports.
+`scripts/fetch-mathlib-cache.sh` downloads only the Mathlib files that the library imports.
+To build one module, name it: `lake build ComputationalPaths.Path.CompPath.CirclePresented`.
 
-### Run executable
+To use the library in another project, add this to its `lakefile.lean`:
 
-```bash
-lake exe computational_paths
+```lean
+require computational_paths from git
+  "https://github.com/Arthur742Ramos/ComputationalPathsLean.git" @ "main"
 ```
 
-### Build specific modules
+`import ComputationalPaths.Basic` gives the core definitions, and `import ComputationalPaths`
+gives everything.
 
-```bash
-lake build ComputationalPaths.Path.CompPath.CircleStep
-lake build ComputationalPaths.Path.CompPath.TorusStep
-lake build ComputationalPaths.Path.CompPath.KleinBottleStep
-lake build ComputationalPaths.Path.OmegaGroupoid
-lake build ComputationalPaths.Path.TypeTheory.MetadataJ
-lake build ComputationalPaths.Path.TypeTheory.MetadataRepair
-```
+## Where things are
 
-## Metadata-J paper and companion
+| Place | Contents |
+|---|---|
+| `ComputationalPaths/Path/Basic/`, `ComputationalPaths/Path/Rewrite/` | paths, rewrite rules, quotients and tactics |
+| `ComputationalPaths/Path/CompPath/`, `ComputationalPaths/Path/Homotopy/` | presented spaces, loop spaces and fundamental groups |
+| `ComputationalPaths/Path/TypeTheory/` | path induction, raw and typed calculi |
+| `ComputationalPaths/Path/OmegaGroupoid/` | higher cells and coherence |
+| `ComputationalPaths/Path/Topology/` | continuous paths and applications |
+| other folders of `ComputationalPaths/` | companion developments in algebra, geometry and category theory |
+| `Challenge.lean`, `Solution.lean` | the Palomar certificate |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | the layers of the library and its import hubs |
+| [`docs/axioms.md`](docs/axioms.md) | axioms, and which typeclass assumptions hold or fail |
+| [`paper/`](paper/README.md) | manuscripts and how to build them |
 
-The focused theory paper is `paper/adequacy/main.tex`.  It develops diagnosis
-and universal setoid repair for equality metadata, the projection/kernel
-classification, the exact `PathRwQuot`/local-K criterion, and the
-genuine-versus-synthetic circle/torus audit.
+## Palomar certificate
 
-The stable Lean names for the headline chain are
-`based_identity_total_space_contractible`,
-`unrestricted_based_elimination_iff_contractible`, and
-`metadata_fiber_criterion`.
+Eight theorems about associativity rewriting on Mathlib's free magmas are packaged for
+independent checking: termination, normal forms, confluence, completeness for two standard
+semantics, and two different routes around Mac Lane's pentagon.
+[`Challenge.lean`](Challenge.lean) states them, with a deliberate `sorry` for each proof, and
+[`Solution.lean`](Solution.lean) proves them.
+[The certificate note](docs/ASSOCIATIVITY_COHERENCE_CERTIFICATE.md) explains the scope.
+`scripts/check-palomar-associativity.sh` runs the checks.
 
-The earlier raw, scope-indexed de Bruijn calculus is preserved independently at
-`paper/adequacy/companion/main.tex`; it is not folded into the theory article.
-See `paper/README.md` for the manuscript build matrix and the external
-`BSLstyle.cls`/`BSLbibstyle.bst` prerequisites of the separate legacy
-`paper/main.tex` source.
-Build the manuscripts separately:
+## Contributing and citing
 
-```bash
-cd paper/adequacy
-latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
-
-cd companion
-latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
-```
-
-### Useful maintenance checks
-
-```bash
-# Find placeholders
-rg "sorry" --glob "*.lean" ComputationalPaths
-
-# Find custom axiom declarations
-rg "^axiom " --glob "*.lean" ComputationalPaths
-```
-
-## CI status
-
-GitHub Actions workflow: **Lean Action CI**
-- Workflow file: `.github/workflows/lean_action_ci.yml`
-- Triggers: pushes to `main`, pull requests, manual dispatch
-- Runner: `ubuntu-latest`
-- Main step: `lake build` of every module, reusing the library build cached by earlier runs and the prebuilt Mathlib files the library imports (`scripts/fetch-mathlib-cache.sh`)
-- Skipped for changes to `paper/` or Markdown files only
-
-Use the badge at the top of this README to check live build status.
-
-## Contributing
-
-- Keep proofs `sorry`-free and avoid new global axioms.
-- Prefer `Path`/`RwEq`-based reasoning for equality developments.
-- Run `lake build` before opening a PR.
-- Keep canonical documentation under `docs/`; move historical audits or generated run logs to `docs/archive/` rather than leaving them in the repository root.
-
-## License
-
-MIT License — see [LICENSE](LICENSE).
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the rules and the checks to run, and
+[`CITATION.cff`](CITATION.cff) for how to cite the library. Its authors are Arthur Freitas
+Ramos, David Barros Hulak and Ruy J. G. B. de Queiroz. The license is [MIT](LICENSE).
 
 ## References
 

@@ -14,17 +14,10 @@ python3 scripts/check_invariants.py
 ```
 
 It reports any `sorry`, `admit` or custom `axiom` under `ComputationalPaths/`.
+`scripts/LibraryAxiomAudit.lean` checks the compiled library: no declaration uses an
+axiom other than the three below.
 A plain `grep "^axiom "` also matches a few docstring lines that happen to start
 with that word.
-
-An earlier revision of this document listed 30 `axiom` declarations (HoTT higher
-inductive-type constructors, univalence, propositional/n-truncation, and SKI
-combinator equations).  **Those axioms and the files that declared them have been
-removed** (`Path/Algebra/HigherInductiveDeep.lean`, `Path/HoTT/UnivalenceDeep.lean`,
-`Path/HoTT/UnivalencePaths.lean`, `Path/Homotopy/HigherInductiveTypes.lean`,
-`Path/Homotopy/TruncationTheory.lean`, `Path/Homotopy/UnivalenceApplications.lean`,
-`Path/Rewriting/CombinatorReductionDeep.lean`).  Removing them is a rigor
-improvement: the library now stands on Lean's kernel axioms alone.
 
 ### Kernel-axiom footprint
 
@@ -36,7 +29,8 @@ Definitions and theorems depend only on the standard Lean/Mathlib kernel axioms:
 | `Quot.sound` | Quotient soundness — `RwEq`/`Quot`-based constructions. |
 | `Classical.choice` | Only where classical/noncomputable Mathlib machinery is invoked. A **choice-free core** exists and is verified: e.g. `ContractibilityIrrelevance` and `compPathOmegaGroupoidIrrel` depend on `propext`/`Quot.sound` only. |
 
-Many core results are fully choice-free.  Check any declaration with:
+`ComputationalPaths/MainResults.lean` records the axioms of each main result, and the
+build checks them.  Check any other declaration with:
 
 ```lean
 #print axioms <declarationName>
@@ -50,12 +44,12 @@ These classes have concrete, `sorry`-free instances.
 
 | Class | Instance | File | Technique |
 |-------|----------|------|-----------|
-| `HasTerminationProp` | `instHasTerminationProp` | `Path/Rewrite/ConfluenceProof.lean:590` | Polynomial weight function on `Expr` |
-| `HasConfluencePropExpr` | `instHasConfluencePropExpr` | `Path/Rewrite/ConfluenceProof.lean:637` | Free group interpretation (`toRW`) of groupoid TRS |
-| `HasCirclePiOneEncode` | `instHasCirclePiOneEncode` | `Path/CompPath/CircleStep.lean:42` | Winding number (`windingNumber`) |
-| `HasTorusPiOneEncode` | `instHasTorusPiOneEncode_ofCircle` | `Path/CompPath/TorusStep.lean:97` | Delegates to circle via projection |
-| `HasGlueNaturalLoopRwEq` | `instHasGlueNaturalLoopRwEq_Wedge` | `Path/CompPath/PushoutCompPath.lean:458` | Wedge specialisation (`C = PUnit'`) |
-| `HasWedgeProvenanceEncode` | `instHasWedgeProvenanceEncode_FigureEight` | `Path/CompPath/FigureEight.lean:135` | Provenance tagging for figure-eight |
+| `HasTerminationProp` | `instHasTerminationProp` | `Path/Rewrite/ConfluenceProof.lean` | Polynomial weight function on `Expr` |
+| `HasConfluencePropExpr` | `instHasConfluencePropExpr` | `Path/Rewrite/ConfluenceProof.lean` | Free group interpretation (`toRW`) of groupoid TRS |
+| `HasCirclePiOneEncode` | `instHasCirclePiOneEncode` | `Path/CompPath/CircleStep.lean` | Winding number (`windingNumber`) |
+| `HasTorusPiOneEncode` | `instHasTorusPiOneEncode_ofCircle` | `Path/CompPath/TorusStep.lean` | Delegates to circle via projection |
+| `HasGlueNaturalLoopRwEq` | `instHasGlueNaturalLoopRwEq_Wedge` | `Path/CompPath/PushoutCompPath.lean` | Wedge specialisation (`C = PUnit'`) |
+| `HasWedgeProvenanceEncode` | `instHasWedgeProvenanceEncode_FigureEight` | `Path/CompPath/FigureEight.lean` | Provenance tagging for figure-eight |
 | `HasDifferentialSquaredZero` | `(trivialPage r)` | `Path/Homotopy/AdamsSpectralSequence.lean` | Trivial spectral sequence page |
 | `HasVcompAssoc` | every `StrictTwoCategory`, and `instHasVcompAssoc_EqTwoCat` | `Path/Category/TwoCategories.lean`, `TwoCategoryInstances.lean` | The law is a field of `StrictTwoCategory` |
 | `HasHcompFunctorial` | every `StrictTwoCategory`, and `instHasHcompFunctorial_EqTwoCat` | `Path/Category/TwoCategories.lean`, `TwoCategoryInstances.lean` | The law is a field of `StrictTwoCategory` |
@@ -95,9 +89,8 @@ Declarations that are vacuous for this reason include `seifertVanKampenEquiv`,
 `figureEightPiOneEquiv`, `figureEightPiOneEquivFreeGroup` (through
 `HasWedgeSVKDecodeBijective`).
 
-The formerly “open” circle bridge
-`SimpleEquiv (π₁(Circle, circleBase)) circlePiOne` is also impossible under the
-current definitions; see
+An equivalence `SimpleEquiv (π₁(Circle, circleBase)) circlePiOne` is also
+impossible under the current definitions; see
 `MetadataRepair.no_circle_genuine_synthetic_bridge`.  The analogous torus
 bridge is ruled out by `no_torus_genuine_synthetic_bridge`.  These are
 no-bridge theorems rather than missing encode/decode instances.
@@ -110,8 +103,7 @@ no-bridge theorems rather than missing encode/decode instances.
 
 ## §4  Path-level confluence classes: hold only by collapse 🟡
 
-An earlier revision said these classes cannot be instantiated for `Path`
-values.  They can.  `Rw` relates every two parallel raw paths
+`Rw` relates every two parallel raw paths
 (`QuotientPathInduction.rw_any`), so each has a proof for every universe.  None
 is registered as an instance.  Because the proofs use only that fact, the
 classes say nothing about the rewrite rules.
@@ -126,8 +118,8 @@ classes say nothing about the rewrite rules.
 
 ## §5  SVK interfaces that hold only by collapse 🟡
 
-An earlier revision listed these classes as open problems that need a universal
-cover.  They are not open.  `RwEq` relates all parallel paths, so every genuine
+These classes were once listed as open problems that need a universal cover.  They
+are not open.  `RwEq` relates all parallel paths, so every genuine
 loop quotient has one element, and the constant encoder at the empty word
 satisfies each class.  The proofs are in `Path/CompPath/PushoutSVKInstances.lean`,
 namespace `PushoutSVKInstances.CollapsedFullTarget`.  They are not registered as

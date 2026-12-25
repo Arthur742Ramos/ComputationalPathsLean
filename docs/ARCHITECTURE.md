@@ -6,6 +6,7 @@ This document summarizes the current architecture of the `ComputationalPathsLean
 
 - `ComputationalPaths.lean` is the library root import hub.
   - It imports `ComputationalPaths.Basic`, `ComputationalPaths.Path`, and many domain infrastructure modules (Motivic, Topos, Arithmetic, TFT, etc.).
+- `ComputationalPaths/MainResults.lean` names the principal theorems and records their axioms.
 - `ComputationalPaths/Basic.lean` provides the compact "core exports" surface:
   - `Path.Basic`, rewrite core (`Step`, `Rw`, `RwEq`, `Quot`), and `Path.Groupoid`.
 - `ComputationalPaths/Path.lean` is the large umbrella for the computational-path stack.
@@ -115,6 +116,16 @@ Beyond the core and CompPath layers, `Path.lean` imports broad developments acro
 | `Computation/`, `Rewriting/` | computation and term rewriting |
 
 The `.lean` files directly in `Path/` are import hubs and general developments.
+
+The other folders of `ComputationalPaths/` are companion developments, which apply
+paths to a subject: `AlgebraicGeometry`, `Arithmetic`, `Birational`, `CategoricalLogic`,
+`Categorification`, `Chromatic`, `Cluster`, `Coherence`, `Comparison`, `Crystalline`,
+`CwF`, `Deformation`, `Descent`, `Etale`, `Examples`, `Factorization`, `Floer`, `GIT`,
+`GeometricSatake`, `HigherCategory`, `Hodge`, `Homological`, `Intersection`, `KacMoody`,
+`LieAlgebra`, `Localization`, `Log`, `Moduli`, `Motivic`, `MotivicCohomology`, `NCG`,
+`OperadicAlgebra`, `Padic`, `Perfectoid`, `Prismatic`, `Quantum`, `RepStability`, `Sheaf`,
+`SheafCohomology`, `Simplicial`, `SpectralSequence`, `Stable`, `Synthetic`, `TFT`,
+`Topos`, `Tropical`, `TropicalGeometry`, `VertexAlgebra`.
 
 ## 4. Core architectural types
 

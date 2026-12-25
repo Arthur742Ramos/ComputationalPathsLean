@@ -11,8 +11,8 @@ native tower and its endomorphism evaluation, by definitional equality.
 
 The entry point is
 `ComputationalPaths/Path/OmegaGroupoid/NativeWeakOmegaGroupoid.lean`.
-Import this module explicitly; the repository-wide umbrella import is not
-the build or audit boundary for this result.
+The default build includes it. To build and audit this result alone, use the
+commands at the end.
 
 ## Definition correspondence
 
@@ -70,9 +70,6 @@ semantics, or faithfulness of an unrestricted higher rewriting theory.
 
 ## Reproduction and delivery boundary
 
-Use the checked-in toolchain (`leanprover/lean4:v4.33.0` at this audit), rather
-than the older version stated in the introductory project instructions.
-
 ```sh
 lake build ComputationalPaths.Path.OmegaGroupoid.NativeWeakOmegaGroupoid
 lake env lean scripts/FullOmegaAudit.lean
@@ -80,18 +77,13 @@ lake env lean scripts/AssocHigherAudit.lean
 git diff --check
 ```
 
-The dedicated CI job builds this same entry point and runs the full audit.
-The local entry-point build passed (719 jobs), both audit commands exited
-successfully, and `git diff --check` passed. The final package's printed
-dependencies are only `propext`, `Classical.choice`, and `Quot.sound`;
+The Palomar Readiness workflow builds this entry point and runs both audits. The
+final package's printed dependencies are only `propext`, `Classical.choice`, and `Quot.sound`;
 the semantic diagnostic theorems require only the applicable subset.
 The audited construction sources contain no `sorry`, custom axiom declaration,
 `unsafe` definition, `implemented_by`, or `native_decide` proof shortcut.
-Local verification and hosted CI are separate claims: this completion audit
-does not report a new hosted run, a pull request, a remote merge, publication,
-or an independently checked external certificate for the full construction.
-It also does not certify unrelated repository-wide modules.
+No external checker has replayed the full construction, and this audit does not
+cover unrelated modules of the repository.
 
-`FULL_OMEGA_GROUPOID.md` retains the incremental development record. Its older
-milestone descriptions are historical; this document is the final scope and
-definition-obligation map.
+[The development record](archive/FULL_OMEGA_GROUPOID.md) keeps the milestones that led
+here. It is historical; this document states the final scope.

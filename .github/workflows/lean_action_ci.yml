@@ -67,6 +67,9 @@ jobs:
           path: .lake/build
           key: ${{ steps.library-cache.outputs.cache-primary-key }}
 
+      - name: Check the axioms of every declaration
+        run: lake env lean scripts/LibraryAxiomAudit.lean
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
