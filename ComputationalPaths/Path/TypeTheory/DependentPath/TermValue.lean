@@ -15,8 +15,8 @@ every stage `c` and for every assignment of terms, values and codes to the varia
 
 * `Asg`: an assignment.  `Asg.res` restricts it, `Asg.cons` adds a variable.
 * `sem`: the recursion.  `val` is the value of a term and `code` is the code of a type, or of the
-  type of a term.  Terms do not name their types, but path induction has to know the type of the start of
-  the path, so a term carries this code.
+  type of a term.  Terms do not name their types, but path induction has to know the type of the
+  start of the path, so a term carries this code.
 * The values of `refl`, `J`, `pair` and of their computation rules are the ones that satisfy
   `IsRefl`, `IsInduction`, `IsBeta` and `IsPair`.  The value of the eta step is the one for which
   the triangle rule holds (`IsEta`).  A path between paths (`rel`, `triangle`) has a constant value.
@@ -104,8 +104,10 @@ theorem Value.the_eq {P : Value c → Prop} {x : Value c} (h : P x) (u : ∀ y, 
 
 /-- The link that a value of a path consists of. -/
 noncomputable def Value.link : Value c → Value c.sq
-  | .path z => z
+  | ⟨.path s, z⟩ => ⟨s, z⟩
   | x => x.res c.pr
+
+theorem Value.link_path (z : Value c.sq) : (Value.path z).link = z := rfl
 
 /-- The code of the first component. -/
 def Code.fst : Code c → Code c

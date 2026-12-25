@@ -111,7 +111,7 @@ theorem exists_connected_derivTerm (hS : S.PairsOnly) (hT : ¬ S.TriangleAll)
   have h₂ : (baseLink c p).comp ((vertexNet c w).cellLink (quotedCell _ ht')) = baseLink c q := by
     refine Net.Link.value_injective ((Net.Link.value_comp _ _).symm.trans (Eq.trans ?_
       (h₁.symm.trans (read_quote .nil f q))))
-    exact congrArg₂ Value.comp (read_quote .nil f p).symm (cellRead_quote ht').symm
+    exact congrArg₂ (Value.compAt · _) (read_quote .nil f p).symm (cellRead_quote ht').symm
   obtain ⟨d, hd⟩ := (baseLink_eq_iff (c := c) _).1 h₂
   refine ⟨d, ?_⟩
   rw [World.reading_der] at hd

@@ -84,6 +84,9 @@ structure PathLinks (E : EdgeVals S) (Γ : Ctx S) (A : Ty S) (a : Tm S) (F G : L
   /-- They have the same sides. -/
   side : ∀ ⦃c : Stage S⦄ ⦃e : Asg c⦄, Fits E (pathCtx Γ A a) e → ∀ i,
     (F c e).res (c.side i) = (G c e).res (c.side i)
+  /-- They are right for the base type, at one point. -/
+  rt : ∀ ⦃c : Stage S⦄ ⦃e : Asg c⦄, Fits E (pathCtx Γ A a) e → ∃ u,
+    (Code.base : Code c.sq).Rt _ (.id _) u (F c e) ∧ (Code.base : Code c.sq).Rt _ (.id _) u (G c e)
 
 section
 
@@ -112,7 +115,9 @@ theorem PathLinks.along (hz : (Code.id (code E a e) (a.subst e.tm) b (val E a e)
       rw [pathAsg_res, Stage.sub_side, Exp.subst_var, Exp.subst_var, Stage.pr_side]; rfl
   have k : F c.sq (pathAsg E a e c.pr b q z (.path (z.res c.conn))) =
       G c.sq (pathAsg E a e c.pr b q z (.path (z.res c.conn))) := by
-    refine Value.box_ext i ?_ (H.side g false) (H.side g true)
+    obtain ⟨u, r₁, r₂⟩ := H.rt g
+    refine (Code.Good.nice (T := (.base : Code c.sq.sq)) trivial).box_ext i r₁ r₂ ?_
+      (H.side g false) (H.side g true)
     rw [show c.first i = (c.side i).sq from rfl, ← H.left g, ← H.right g, r]; exact h
   rw [← r, H.left g, H.right g, k]
 
@@ -146,7 +151,7 @@ theorem PathLinks.eq_of_start
         (c.at h hq) = pathAsg E a e (.id c) b q (Y.res (c.at h hq))
           (.path ((Y.res (c.at h hq)).res c.pr)) := fun hq => by
     rw [pathAsg_res, Stage.back_at]
-    refine congrArg _ (congrArg Value.path ?_)
+    refine congrArg _ ((Value.res_path _ _).trans (congrArg Value.path ?_))
     exact (Value.res_res Y _ _).trans ((congrArg Y.res (Stage.pr_at h hq)).trans
       (Value.res_res Y _ _).symm)
   have k := H.along ha ta f (I.path_right rfl) true (by
@@ -154,7 +159,9 @@ theorem PathLinks.eq_of_start
   rw [c₀, I.start] at k
   have hk : F _ (pathAsg E a e (c.back h) (.var 1) (.var 0) Y (.path (Y.res (c.path h).pr))) =
       G _ (pathAsg E a e (c.back h) (.var 1) (.var 0) Y (.path (Y.res (c.path h).pr))) := by
-    refine Value.link_ext h (.refl h.regular.2 h) ?_ (H.side hV)
+    obtain ⟨u, r₁, r₂⟩ := H.rt hV
+    refine Code.Nice.link_ext h (.refl h.regular.2 h) (E := .base)
+      (Code.Good.nice trivial) r₁ r₂ ?_ (H.side hV)
     rw [← H.left hV, ← H.right hV, rV]; exact k
   have := H.along ha ta f hq false (by
     rw [c₀, hT.mv_unique m (I.mv rfl hq'), ← rV hq', H.left hV, H.right hV, hk]) true

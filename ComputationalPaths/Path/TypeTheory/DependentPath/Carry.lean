@@ -28,74 +28,7 @@ universe u
 
 variable {X : TwoComplex.{u}} {S : Families.{u} X.graph} {c c' : Stage S}
 
-theorem lift_var : lift (S := S) .var = .var := by
-  funext i; cases i <;> rfl
-
-/-! ## Squares -/
-
-namespace Value
-
-/-- Exchange the two directions of a square. -/
-def _root_.ComputationalPaths.DependentPath.Stage.swap (c : Stage S) : Map c.sq.sq c.sq.sq :=
-  ⟨.id _, fun x => ((x.1.1, x.2), x.1.2)⟩
-
-theorem _root_.ComputationalPaths.DependentPath.Stage.swap_side (e : Bool) :
-    c.swap.comp (c.sq.side e) = c.first e := rfl
-
-theorem _root_.ComputationalPaths.DependentPath.Stage.swap_first (e : Bool) :
-    c.swap.comp (c.first e) = c.sq.side e := rfl
-
-/-- A value over a square is determined by three sides, of which two are opposite sides in the
-first direction. -/
-theorem box_ext₂ {x y : Value c.sq.sq} (e : Bool) (h : x.res (c.sq.side e) = y.res (c.sq.side e))
-    (h' : ∀ i, x.res (c.first i) = y.res (c.first i)) : x = y := by
-  have : x.res c.swap = y.res c.swap := box_ext e
-    (by rw [res_res, res_res, Stage.swap_first, h])
-    (by rw [res_res, res_res, Stage.swap_side, h'])
-    (by rw [res_res, res_res, Stage.swap_side, h'])
-  have e₁ := congrArg (Value.res · c.swap) this
-  rwa [res_res, res_res, show c.swap.comp c.swap = .id c.sq.sq from rfl, res_id, res_id] at e₁
-
-end Value
-
-/-- **Three sides of a square can be filled**, of which two are opposite in the first
-direction. -/
-theorem Code.Good.box₂ {T : Code c.sq.sq} (hT : T.Good) (e : Bool) {t : Tm S} {w : Value c.sq}
-    {z : Bool → Value c.sq} (hw : (T.res (c.sq.side e)).Rt _ (.id _) t w)
-    (hz : ∀ i, (T.res (c.first i)).Rt _ (.id _) t (z i))
-    (h : ∀ i, w.res (c.side i) = (z i).res (c.side e)) :
-    ∃ Z, T.Rt _ (.id _) t Z ∧ Z.res (c.sq.side e) = w ∧ ∀ i, Z.res (c.first i) = z i := by
-  obtain ⟨Z, r, e₁, e₂, e₃⟩ := (hT.res c.swap).box e (z := w) (v := z false) (w := z true)
-    (hw.cast (by rw [Code.res_res, Stage.swap_first]))
-    ((hz false).cast (by rw [Code.res_res, Stage.swap_side]))
-    ((hz true).cast (by rw [Code.res_res, Stage.swap_side])) (h false) (h true)
-  refine ⟨Z.res c.swap, ?_, ?_, ?_⟩
-  · have := (hT.res c.swap).res_var r (ρ := c.swap) rfl
-    exact this.cast (by rw [Code.res_res, show c.swap.comp c.swap = .id c.sq.sq from rfl,
-      Code.res_id])
-  · rw [Value.res_res, Stage.swap_side, e₁]
-  · rintro (_ | _)
-    · rw [Value.res_res, Stage.swap_first, e₂]
-    · rw [Value.res_res, Stage.swap_first, e₃]
-
 /-! ## Extension to both sides -/
-
-theorem StdExt.res {x : Value c} {y : Value c.sq} (H : StdExt x y) (ρ : Map c' c) :
-    StdExt (x.res ρ) (y.res ρ.sq) := by
-  induction H with
-  | star => exact .star
-  | path z z' => exact .path _ _
-  | dots D => exact .dots _
-  | pair _ _ ih ih' => exact .pair ih ih'
-
-/-- An extension also extends its other side. -/
-theorem StdExt.side {x : Value c} {y : Value c.sq} (H : StdExt x y) (e : Bool) :
-    StdExt (y.res (c.side e)) y := by
-  induction H with
-  | star => exact .star
-  | path z z' => exact .path _ _
-  | dots D => exact (Value.res_dots_side (c := c) e (D.along Prod.fst)).symm ▸ .dots D
-  | pair _ _ ih ih' => exact .pair ih ih'
 
 /-- `y` is the value `x` of `t`, extended from the side `e` of the code `E` to both sides. -/
 structure Ext (E : Code c.sq) (e : Bool) (t : Tm S) (x : Value c) (y : Value c.sq) : Prop where
@@ -104,29 +37,29 @@ structure Ext (E : Code c.sq) (e : Bool) (t : Tm S) (x : Value c) (y : Value c.s
   /-- It extends `x`. -/
   side : y.res (c.side e) = x
   /-- Its data are constant. -/
-  std : StdExt x y
+  flat : y.Flat
 
 namespace Ext
 
 variable {E : Code c.sq} {e : Bool} {t : Tm S} {x : Value c} {y y' : Value c.sq}
 
-theorem «exists» (hE : E.Good) (h : (E.res (c.side e)).Rt _ (.id _) t x) : ∃ y, Ext E e t x y := by
+theorem «exists» (hE : E.Nice) (h : (E.res (c.side e)).Rt _ (.id _) t x) : ∃ y, Ext E e t x y := by
   obtain ⟨y, r, s, d⟩ := hE.ext e h; exact ⟨y, r, s, d⟩
 
-theorem unique (hE : E.Good) (H : Ext E e t x y) (H' : Ext E e t x y') : y = y' :=
-  hE.ext_unique e H.right H'.right H.std H'.std (H.side.trans H'.side.symm)
+theorem unique (hE : E.Nice) (H : Ext E e t x y) (H' : Ext E e t x y') : y = y' :=
+  hE.ext_unique e H.right H'.right H.flat H'.flat (H.side.trans H'.side.symm)
 
 /-- The extension from the other side is the same value. -/
 theorem other (H : Ext E e t x y) (i : Bool) : Ext E i t (y.res (c.side i)) y :=
-  ⟨H.right, rfl, H.std.side i⟩
+  ⟨H.right, rfl, H.flat⟩
 
-theorem res (hE : E.Good) (H : Ext E e t x y) (ρ : Map c' c) :
+theorem res (hE : E.Nice) (H : Ext E e t x y) (ρ : Map c' c) :
     Ext (E.res ρ.sq) e (t.subst ρ.sub) (x.res ρ) (y.res ρ.sq) :=
-  ⟨hE.res_right H.right ρ.sq, by rw [Value.res_res, Stage.side_comp, ← Value.res_res, H.side],
-    H.std.res ρ⟩
+  ⟨hE.good.res_right H.right ρ.sq, by rw [Value.res_res, Stage.side_comp, ← Value.res_res, H.side],
+    H.flat.res_sq ρ⟩
 
 /-- **Every link between extended values comes from a link.** -/
-theorem full {E : Code c.sq.sq} (hE : E.Good) {x : Bool → Value c} {y : Bool → Value c.sq}
+theorem full {E : Code c.sq.sq} (hE : E.Nice) {x : Bool → Value c} {y : Bool → Value c.sq}
     (H : ∀ i, Ext (E.res (c.first i)) e t (x i) (y i)) {r : Value c.sq}
     (hr : (E.res (c.sq.side !e)).Rt _ (.id _) t r)
     (h : ∀ i, r.res (c.side i) = (y i).res (c.side !e)) :
@@ -142,7 +75,7 @@ theorem full {E : Code c.sq.sq} (hE : E.Good) {x : Bool → Value c} {y : Bool �
   exact congrArg Z.res (Stage.side_comp (c.side i) e).symm
 
 /-- Links with the same extended link are equal. -/
-theorem faithful {E : Code c.sq.sq} (hE : E.Good) {z z' : Value c.sq} {Z Z' : Value c.sq.sq}
+theorem faithful {E : Code c.sq.sq} (hE : E.Nice) {z z' : Value c.sq} {Z Z' : Value c.sq.sq}
     (H : Ext E e t z Z) (H' : Ext E e t z' Z')
     (h : Z.res (c.sq.side !e) = Z'.res (c.sq.side !e)) : z = z' ∧ Z = Z' := by
   have K := H'.other (!e)
@@ -164,19 +97,14 @@ variable {A : Ty S} {a b p b' p' u : Tm S} (h : c.world.Has a A) (hp : c.world.H
 def Carry (T : Code (c.path h)) (u : Tm S) (x y : Value c) : Prop :=
   ∃ Y κ, IsLift h hp T (T.atEnd hp) u x Y κ ∧ Y.res (c.at h hp') = y
 
-/-- The code at the end `(b, p)` is the code between the two sides there, at each side. -/
-theorem Code.atEnd_side (T : Code (c.path h)) (e : Bool) :
-    (T.atEnd hp).res (c.side e) = T.res (c.at h hp) := by
-  rw [Code.atEnd, Code.res_res, Map.assoc, Stage.pr_side, Map.comp_id]
-
-variable {h hp hp'} {T : Code (c.path h)} {x y : Value c} (hT : T.Good)
+variable {h hp hp'} {T : Code (c.path h)} {x y : Value c} (hT : T.Nice)
 include hT
 
 /-- A lift is unique. -/
 theorem IsLift.unique {Y Y' : Value (c.path h)} {κ κ' : Value c.sq}
     (H : IsLift h hp T (T.atEnd hp) u x Y κ) (H' : IsLift h hp T (T.atEnd hp) u x Y' κ') :
     Y = Y' ∧ κ = κ' :=
-  hT.lift_unique h hp (hT.res _) (Code.atEnd_side h hp T false).symm H H'
+  hT.lift_unique h hp H H'
 
 namespace Carry
 
@@ -184,7 +112,7 @@ theorem «exists» (hu : (c.path h).world.Has u T.ty)
     (hx : (T.res (c.at h hp)).Rt _ (.id _) (u.subst (inst₂ b p)) x) :
     ∃ y, Carry h hp hp' T u x y ∧ (T.res (c.at h hp')).Rt _ (.id _) (u.subst (inst₂ b' p')) y := by
   obtain ⟨Y, κ, H⟩ := hT.lift h hp hu hx
-  exact ⟨_, ⟨Y, κ, H, rfl⟩, hT.res_right H.right (c.at h hp')⟩
+  exact ⟨_, ⟨Y, κ, H, rfl⟩, hT.good.res_right H.right (c.at h hp')⟩
 
 theorem unique {y' : Value c} (H : Carry h hp hp' T u x y) (H' : Carry h hp hp' T u x y') :
     y = y' := by
@@ -197,10 +125,7 @@ theorem _root_.ComputationalPaths.DependentPath.IsLift.res' {Y : Value (c.path h
     IsLift (h.sub ρ.map) (hp.sub' ρ.map) (T.res (Stage.over h ρ))
       ((T.res (Stage.over h ρ)).atEnd (hp.sub' ρ.map)) (u.subst (lift (lift ρ.sub))) (x.res ρ)
       (Y.res (Stage.over h ρ)) (κ.res ρ.sq) := by
-  have e : (T.atEnd hp).res ρ.sq = (T.res (Stage.over h ρ)).atEnd (hp.sub' ρ.map) := by
-    simp only [Code.atEnd, Code.res_res]
-    rw [Map.assoc, Stage.pr_comp, ← Map.assoc, ← Stage.over_at, Map.assoc]
-  exact e ▸ H.res hT (hT.res _) ρ
+  rw [← Code.atEnd_res]; exact H.res hT.good (hT.good.res _) ρ
 
 /-- Restriction of a lift, with other names for the results of the substitution. -/
 theorem _root_.ComputationalPaths.DependentPath.IsLift.res_of {Y : Value (c.path h)}
@@ -229,7 +154,7 @@ end Path
 section Path
 
 variable {A : Ty S} {a b p b' p' u : Tm S} {h : c.world.Has a A} {hp : c.world.Has p (.id A a b)}
-  {hp' : c.world.Has p' (.id A a b')} {E : Code (c.path h).sq} (hE : E.Good)
+  {hp' : c.world.Has p' (.id A a b')} {E : Code (c.path h).sq} (hE : E.Nice)
 include hE
 
 /-- The sides of a lift are the lifts of the sides. -/
@@ -252,14 +177,14 @@ theorem Carry.full {x y : Bool → Value c}
       (E.res (c.at h hp).sq).Rt _ (.id _) (u.subst (inst₂ b p)) z ∧
         ∀ i, z.res (c.side i) = x i := by
   choose Y κ HL hy using H
-  obtain ⟨Z, hZ, z₀, z₁, e'⟩ := hE.full_link h hp' (HL false).right (HL true).right hr
+  obtain ⟨Z, hZ, z₀, z₁, e'⟩ := hE.full_link h hp' (HL false).rt (HL true).rt hr
     ((e false).trans (hy false).symm) ((e true).trans (hy true).symm)
   have hz : ∀ i, Z.res ((c.path h).side i) = Y i := by rintro (_ | _) <;> assumption
   -- the square between the lifts at `(b, p)` and the given values
   obtain ⟨K, hK, k₀, k⟩ := ((hE.res (c.at h hp).sq).res c.sq.pr).box₂ false
     (w := Z.res (c.at h hp).sq) (z := κ) (t := u.subst (inst₂ b p))
-    ((hE.res_right hZ (c.at h hp).sq).cast (by rw [Code.pr_side]))
-    (fun i => (HL i).cyl.cast (by
+    ((hE.good.res_right hZ (c.at h hp).sq).cast (by rw [Code.pr_side]))
+    (fun i => (HL i).link.cast (by
       simp only [Code.res_res, Code.atEnd]
       exact congrArg E.res (Map.ext (World.Hom.comp_id _) rfl)))
     fun i => by
@@ -268,14 +193,16 @@ theorem Carry.full {x y : Bool → Value c}
     rw [← (HL i).end, ← k i, Value.res_res, Value.res_res]
     exact congrArg K.res (Stage.side_comp (c.side i) true).symm
   have r₁ : (E.res (c.at h hp).sq).Rt _ (.id _) (u.subst (inst₂ b p)) (K.res (c.sq.side true)) :=
-    (((hE.res _).res _).res_var hK (ρ := c.sq.side true) rfl).cast (by rw [Code.pr_side])
-  obtain ⟨Z', K', H'⟩ := Code.Good.lift (c := c.sq) h hp hE hu r₁
+    (((hE.res _).res _).good.res_var hK (ρ := c.sq.side true) rfl).cast (by rw [Code.pr_side])
+  obtain ⟨Z', K', H'⟩ := Code.Nice.lift (c := c.sq) h hp hE hu r₁
   have hs : ∀ i, Z'.res ((c.path h).side i) = Y i ∧ K'.res (c.first i) = κ i := fun i => by
     have := H'.side hE i
     rw [hz' i] at this
     exact this.unique (hE.res _) (HL i)
-  obtain rfl : K' = K := Value.box_ext₂ true H'.end fun i => (hs i).2.trans (k i).symm
-  obtain rfl : Z' = Z := Value.link_ext h hp (H'.start.symm.trans k₀) fun i =>
+  obtain rfl : K' = K := ((hE.res (c.at h hp).sq).res c.sq.pr).box_ext₂ true
+    (H'.link.cast (by simp only [Code.res_res, Code.atEnd]; rfl)) hK H'.end fun i => (hs i).2.trans
+      (k i).symm
+  obtain rfl : Z' = Z := hE.link_ext h hp H'.rt hZ (H'.start.symm.trans k₀) fun i =>
     (hs i).1.trans (hz i).symm
   exact ⟨_, ⟨Z', K', H', e'⟩, r₁, hz'⟩
 
@@ -290,8 +217,9 @@ theorem Carry.faithful {z z' r : Value c.sq} (H : Carry (c := c.sq) h hp hp' E u
     have := HL.side hE i
     rw [e i] at this
     exact this.unique (hE.res _) (HL'.side hE i)
-  obtain rfl : Z = Z' := Value.link_ext h hp' (er.trans er'.symm) fun i => (hs i).1
-  obtain rfl : K = K' := Value.box_ext₂ false (HL.start.trans HL'.start.symm) fun i => (hs i).2
+  obtain rfl : Z = Z' := hE.link_ext h hp' HL.rt HL'.rt (er.trans er'.symm) fun i => (hs i).1
+  obtain rfl : K = K' := (hE.res _).box_ext₂ false HL.link HL'.link (HL.start.trans HL'.start.symm)
+    fun i => (hs i).2
   exact HL.end.symm.trans HL'.end
 
 end Path

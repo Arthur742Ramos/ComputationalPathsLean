@@ -126,7 +126,7 @@ theorem transRead_quote {p : BasePath X.graph v w} {q : BasePath X.graph w z}
         ((vertexNet c z).assocLink (c.world.reading.path p) (c.world.reading.path q)))).value := by
   rw [transRead, hr, hs, val_vertex, quote_subst, quote_subst, ← Net.Link.value_comp,
     ← Net.Link.value_comp, ← c.world.graphReading_path p, ← c.world.graphReading_path q]
-  exact congrArg r.value.comp (congrArg₂ Value.comp
+  exact congrArg (r.value.compAt _) (congrArg₂ (Value.compAt · _)
     (Net.Link.pull_value (c.world.reading.path p) s)
     (Net.assoc_value (c.world.reading.path p) (c.world.reading.path q) (vertexNet c z)))
 
@@ -207,7 +207,7 @@ theorem read_quote (hΓ : Derivable X.rel (.ctx Γ)) (f : Fits (edgeVals S) Γ e
             (Net.Link.comp_right_cancel (m := (vertexNet c v).cellLink t)
               (Net.Link.value_injective ?_)))))
       refine Eq.trans ?_ ((hc.symm.trans h₂).trans (congrArg Net.Link.value ?_))
-      · exact (Net.Link.value_comp _ _).symm.trans (congrArg₂ Value.comp h₁.symm ht.symm)
+      · exact (Net.Link.value_comp _ _).symm.trans (congrArg₂ (Value.compAt · _) h₁.symm ht.symm)
       · exact h₃.symm.trans (congrArg (Net.Link.comp · _) (baseLink_trans p p.symm))
 
 namespace TmSound
@@ -262,7 +262,7 @@ theorem rel (hΓ : Derivable X.rel (.ctx Γ)) {p q : BasePath X.graph v w} (hr :
     have h₃ : read (edgeVals S) (.vertex v) (.vertex w) (.var 1) e' =
         read (edgeVals S) (.vertex v) (.vertex w) (quote S (X.right cl)) e := by
       refine hc.trans (Eq.trans ?_ ((congrArg Net.Link.value h₂).trans (read_quote hΓ f _).symm))
-      exact (congrArg₂ Value.comp (read_quote hΓ' g _) h₁).trans (Net.Link.value_comp _ _)
+      exact (congrArg₂ (Value.compAt · _) (read_quote hΓ' g _) h₁).trans (Net.Link.value_comp _ _)
     rw [read, read, val_vertex, val_vertex, quote_subst,
       show val (edgeVals S) (.var 1) e' = y from congrArg Prod.fst (sem_var _ _ _)] at h₃
     rw [code_vertices] at ry rQ
@@ -283,7 +283,7 @@ theorem rel (hΓ : Derivable X.rel (.ctx Γ)) {p q : BasePath X.graph v w} (hr :
   · rw [code, code, ev, sem_id, quote_subst, quote_subst]
     exact Code.id_congr hQ.code_eq rfl rfl rfl rfl
   · rw [val, val, ev, sem_rel, hQ.val_res ρ]
-    refine congrArg Value.path ?_
+    refine Eq.trans (congrArg Value.path ?_) (Value.res_path _ ρ).symm
     rw [Value.res_res, Value.res_res, Stage.pr_comp]
 
 theorem point (hΓ : Derivable X.rel (.ctx Γ)) {F : S.Sym} (x : S.Pt F v) :

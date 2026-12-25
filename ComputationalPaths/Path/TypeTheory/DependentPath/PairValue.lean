@@ -211,7 +211,7 @@ theorem full {x y x' y' : Bool → Value c} {l ζ : Bool → Value c.sq}
   have eL : ∀ i, L.res (c.first i) = l i := fun i => by
     have := B₁.res hT.1 (c.side i)
     rw [Stage.sub_side, Exp.subst_var, Exp.subst_var, Exp.subst_var, e, sz] at this
-    exact (this.unique (hT.1.res _) (H i).fst).2
+    exact (this.unique (hT.1.res _).nice (H i).fst).2
   obtain rfl : l = fun i => L.res (c.first i) := funext fun i => (eL i).symm
   have hD := sndFamily_good hT hB hr
   have K := fun i => (H i).snd.source (sndFamily_side _ _ i).symm

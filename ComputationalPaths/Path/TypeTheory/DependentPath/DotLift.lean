@@ -208,6 +208,62 @@ theorem cyl_res (θ : Hom Δ' Δ) {a : PointOf Δ .base} (o o' : K → Δ.Data a
   · rw [along_res, cyl_end, cyl_end]; rfl
   · rw [cyl_map]; exact heq_of_eq (congrArg _ (cyl_map o o' m mc c k))
 
+/-- **Data over two copies of the corners are determined by one side and by the two copies of each
+single corner.** -/
+theorem comb_ext [Nonempty K] {D D' : Dots Δ (K × Bool)}
+    (h : D.along (fun k => (k, false)) = D'.along fun k => (k, false))
+    (h' : ∀ k, D.along (fun e : Bool => (k, e)) = D'.along fun e => (k, e)) : D = D' := by
+  obtain ⟨k₀⟩ := ‹Nonempty K›
+  have hp : D.pt = D'.pt := Dots.pt_eq h
+  obtain ⟨p, o, m, mc⟩ := D
+  obtain ⟨p', o', m', mc'⟩ := D'
+  dsimp only at hp
+  subst hp
+  simp only [Dots.along, Dots.mk.injEq, heq_eq_eq, true_and] at h h'
+  obtain rfl : o = o' := funext fun x => congrFun (h' x.1).1 x.2
+  simp only [heq_eq_eq, true_and] at h h'
+  refine Dots.ext_of (k₀, false) rfl (fun _ => rfl) (fun _ => rfl) fun ⟨k, e⟩ => heq_of_eq ?_
+  dsimp only
+  rw [← mc _ (k, false), ← mc' _ (k, false)]
+  exact congrArg₂ _ (congrFun (congrFun h k₀) k) (congrFun (congrFun (h' k) false) e)
+
+/-- **Such data can be prescribed.** -/
+theorem exists_comb [Nonempty K] (D : Dots Δ K) (E : K → Dots Δ Bool)
+    (h : ∀ k, (E k).along (fun _ : Unit => false) = D.along fun _ => k) :
+    ∃ F : Dots Δ (K × Bool), F.along (fun k => (k, false)) = D ∧
+      ∀ k, F.along (fun e : Bool => (k, e)) = E k := by
+  have key : ∀ k, ∃ (o : Δ.Data D.pt) (m : o ⟶ D.obj k), ∀ G : Dots Δ Bool,
+      G.pt = D.pt → HEq (G.obj false) (D.obj k) → HEq (G.obj true) o →
+        HEq (G.map true false) m → G = E k := fun k => by
+    have hk := h k
+    generalize E k = G' at hk
+    have hp : G'.pt = D.pt := Dots.pt_eq hk
+    obtain ⟨p, o, m, mc⟩ := D
+    obtain ⟨p', o', m', mc'⟩ := G'
+    dsimp only at hp
+    subst hp
+    simp only [Dots.along, Dots.mk.injEq, heq_eq_eq, true_and] at hk
+    have e₀ : o' false = o k := congrFun hk.1 ()
+    dsimp only
+    refine ⟨o' true, m' true false ≫ eqToHom e₀, ?_⟩
+    rintro ⟨q, r, n, nc⟩ h₁ h₂ h₃ h₄
+    dsimp only at h₁ h₂ h₃ h₄
+    subst h₁
+    have h₂ := eq_of_heq h₂
+    have h₃ := eq_of_heq h₃
+    obtain rfl : r = o' := funext fun e => by
+      cases e
+      · exact h₂.trans e₀.symm
+      · exact h₃
+    refine Dots.ext_of true rfl (fun _ => rfl) (fun _ => rfl) fun e => heq_of_eq ?_
+    cases e
+    · exact eq_of_heq (h₄.trans (comp_eqToHom_heq _ _))
+    · exact (Dots.map_self ⟨_, _, n, nc⟩ true).trans (Dots.map_self ⟨_, _, m', mc'⟩ true).symm
+  choose o m H using key
+  let C := Dots.cyl D.obj o D.map D.map_comp m
+  refine ⟨C.along fun x => (x.1, !x.2), Dots.cyl_end _ _ _ _ _, fun k => H k _ rfl HEq.rfl HEq.rfl
+    (heq_of_eq (Dots.cyl_map _ _ _ D.map_comp _ k))⟩
+
 end Dots
 
 /-! ## The lift -/

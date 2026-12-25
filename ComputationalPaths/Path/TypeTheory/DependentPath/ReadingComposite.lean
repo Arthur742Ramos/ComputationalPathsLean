@@ -30,8 +30,9 @@ variable {E : EdgeVals S} {Γ Δ : Ctx S} {a b d p p' q t : Tm S} {e : Asg c} {�
 
 /-- The reading of `p`, followed by the reading of `q` pulled back along `p`. -/
 noncomputable def transRead (E : EdgeVals S) (a b d p q : Tm S) (e : Asg c) : Value c.sq :=
-  (read E a b p e).comp (((read E b d q e).pull (a.subst e.tm) (p.subst e.tm)).comp
-    ((val E d e).assoc (a.subst e.tm) (b.subst e.tm) (p.subst e.tm) (q.subst e.tm)))
+  (read E a b p e).compAt (a.subst e.tm) (((read E b d q e).pull (a.subst e.tm)
+    (p.subst e.tm)).compAt (a.subst e.tm) ((val E d e).assoc (a.subst e.tm) (b.subst e.tm)
+      (p.subst e.tm) (q.subst e.tm)))
 
 theorem transRead_subst (h : ∀ i, Natural E (τ i) e) :
     transRead E (a.subst τ) (b.subst τ) (d.subst τ) (p.subst τ) (q.subst τ) e =
@@ -51,7 +52,8 @@ theorem transRead_eq {N : Net (ha.point f) c.corners} {M : Net (hb.point f) c.co
     transRead E a b d p q e = (r.comp ((s.pull (ha.path hb hp f)).comp
       (Net.assocLink (ha.path hb hp f) (hb.path hd hq f) K))).value := by
   rw [transRead, hK, hr, hs, ← Net.Link.value_comp, ← Net.Link.value_comp]
-  exact congrArg r.value.comp (congrArg₂ Value.comp (Net.Link.pull_value (ha.path hb hp f) s)
+  exact congrArg (r.value.compAt _) (congrArg₂ (Value.compAt · _)
+    (Net.Link.pull_value (ha.path hb hp f) s)
     (Net.assoc_value (ha.path hb hp f) (hb.path hd hq f) K))
 
 include ha hb hd hp hq f
@@ -64,6 +66,13 @@ theorem transRead_link {N : Net (ha.point f) c.corners} (hN : val E a e = N.valu
   obtain ⟨r, hr⟩ := exists_read_link ha hb hp f hN hM
   obtain ⟨s, hs⟩ := exists_read_link hb hd hq f hM hK
   exact ⟨_, transRead_eq ha hb hd hp hq f hK hr hs⟩
+
+theorem transRead_right :
+    (Code.base : Code c.sq).Rt _ (.id _) (a.subst e.tm) (transRead E a b d p q e) := by
+  obtain ⟨N, hN⟩ := ha.net f
+  obtain ⟨K, hK⟩ := hd.net f
+  obtain ⟨r, hr⟩ := transRead_link ha hb hd hp hq f hN hK
+  exact hr ▸ r.right
 
 theorem transRead_side (i : Bool) : (transRead E a b d p q e).res (c.side i) =
     cond i ((val E d e).pull (a.subst e.tm) ((Tm.trans .base a b d p q).subst e.tm))
@@ -84,19 +93,34 @@ theorem transRead_res (ρ : Map c' c) :
   obtain ⟨K, hK⟩ := hd.net f
   obtain ⟨r, hr⟩ := exists_read_link ha hb hp f hN hM
   obtain ⟨s, hs⟩ := exists_read_link hb hd hq f hM hK
-  rw [transRead_eq ha hb hd hp hq f hK hr hs, ← Net.Link.value_comp, ← Net.Link.value_comp,
-    ← Value.comp_res, ← Value.comp_res, ← hr, ← read_res ha hb hp f]
-  · refine congrArg _ (congrArg₂ Value.comp ?_ ?_)
-    · refine Eq.trans ?_ ((Value.pull_res (c := c.sq) s.right (ha.path hb hp f).2 ρ.sq).symm.trans
-        (congrArg (Value.res · ρ.sq) (Net.Link.pull_value (ha.path hb hp f) s)))
-      rw [read_res hb hd hq f, hs]
-      simp only [TmOk.point, TmOk.path, Exp.subst_subst]; rfl
-    · refine Eq.trans ?_ ((Value.assoc_res (ha.path hb hp f) (hb.path hd hq f) K ρ).symm.trans
-        (congrArg (Value.res · ρ.sq) (Net.assoc_value (ha.path hb hp f) (hb.path hd hq f) K)))
-      rw [(hd f).val_res, hK]
-      simp only [TmOk.point, TmOk.path, Exp.subst_subst]; rfl
-  · rw [Net.Link.value_side, Net.Link.value_side]; rfl
-  · rw [Net.Link.value_comp, Net.Link.value_side, Net.Link.value_side]; rfl
+  have r₁ : (Code.base : Code c.sq).Rt _ (.id _) (a.subst e.tm)
+      (s.pull (ha.path hb hp f)).value := (s.pull (ha.path hb hp f)).right
+  have r₂ : (Code.base : Code c.sq).Rt _ (.id _) (a.subst e.tm)
+      (Net.assocLink (ha.path hb hp f) (hb.path hd hq f) K).value :=
+    Net.Link.right (a := ha.point f) _
+  have m₂ := (Net.Link.value_side (s.pull (ha.path hb hp f)) true).trans
+    (Net.Link.value_side (Net.assocLink (ha.path hb hp f) (hb.path hd hq f) K) false).symm
+  have r₀ : (Code.base : Code c.sq).Rt _ (.id _) (a.subst e.tm) r.value := r.right
+  have m₁ := (r.value_side true).trans ((Value.compAt_start r₁ r₂ m₂).trans
+    (Net.Link.value_side _ false)).symm
+  have e₀ : transRead E a b d p q e = r.value.compAt (a.subst e.tm)
+      ((s.pull (ha.path hb hp f)).value.compAt (a.subst e.tm)
+        (Net.assocLink (ha.path hb hp f) (hb.path hd hq f) K).value) := by
+    rw [transRead, hK, hr, hs]
+    exact congrArg (r.value.compAt _) (congrArg₂ (Value.compAt · _)
+      (Net.Link.pull_value (ha.path hb hp f) s)
+      (Net.assoc_value (ha.path hb hp f) (hb.path hd hq f) K))
+  rw [e₀, Value.compAt_res r₀ (Value.compAt_right r₁ r₂ m₂) m₁,
+    Value.compAt_res r₁ r₂ m₂, ← hr, ← read_res ha hb hp f, Exp.subst_subst]
+  refine congrArg _ (congrArg₂ (Value.compAt · _) ?_ ?_)
+  · refine Eq.trans ?_ ((Value.pull_res (c := c.sq) s.right (ha.path hb hp f).2 ρ.sq).symm.trans
+      (congrArg (Value.res · ρ.sq) (Net.Link.pull_value (ha.path hb hp f) s)))
+    rw [read_res hb hd hq f, hs]
+    simp only [TmOk.point, TmOk.path, Exp.subst_subst]; rfl
+  · refine Eq.trans ?_ ((Value.assoc_res (ha.path hb hp f) (hb.path hd hq f) K ρ).symm.trans
+      (congrArg (Value.res · ρ.sq) (Net.assoc_value (ha.path hb hp f) (hb.path hd hq f) K)))
+    rw [(hd f).val_res, hK]
+    simp only [TmOk.point, TmOk.path, Exp.subst_subst]; rfl
 
 end
 
@@ -116,7 +140,9 @@ theorem read_trans (ha : TmSound E Γ a .base) (hb : TmSound E Γ b .base)
     ⟨read_natural ha₂.2 hb.endVar.2 hc₂.2,
       fun _ _ f _ ρ => transRead_res ha₂.2 hb₂.2 hb.endVar.2 hp₂.2 hb.pathVar.2 f ρ,
       fun _ _ f i => (read_side ha₂.2 hb.endVar.2 hc₂.2 f i).trans
-        (transRead_side ha₂.2 hb₂.2 hb.endVar.2 hp₂.2 hb.pathVar.2 f i).symm⟩
+        (transRead_side ha₂.2 hb₂.2 hb.endVar.2 hp₂.2 hb.pathVar.2 f i).symm,
+      fun _ _ f => ⟨_, read_right ha₂.2 hb.endVar.2 hc₂.2 f,
+        transRead_right ha₂.2 hb₂.2 hb.endVar.2 hp₂.2 hb.pathVar.2 f⟩⟩
     hb.2 hb.1 (fun c e f => ?_) (((SubFits.path hb.ty.2 hb.2 hd.2 hq.2) f).2)
   · have n := ((SubFits.path hb.ty.2 hb.2 hd.2 hq.2) f).1
     rw [← read_subst n, ← transRead_subst n] at key
@@ -141,7 +167,7 @@ theorem read_trans (ha : TmSound E Γ a .base) (hb : TmSound E Γ b .base)
     have e₃ : r = T.comp (Net.cellLink (Cell.runit P) M) := by
       refine Net.Link.value_injective (e₁.trans ?_)
       rw [← Net.Link.value_comp]
-      exact congrArg T.value.comp (Net.recell_value (q := P₁) (q' := P) P.2.runit M)
+      exact congrArg (T.value.compAt _) (Net.recell_value (q := P₁) (q' := P) P.2.runit M)
     have hs : read E b b (.refl b) e = M.unitLink.value :=
       (read_refl hb.2 f).trans (by rw [hM]; rfl)
     have e₂ := transRead_eq ha.2 hb.2 hb.2 hp.2 hb.refl.2 f hM hr (s := M.unitLink) hs
