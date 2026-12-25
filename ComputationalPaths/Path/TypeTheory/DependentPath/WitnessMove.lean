@@ -59,6 +59,9 @@ def snd : W Δ → W Δ
 def Rel (z : W Δ) (ρ : Hom Δ' Δ) (a : Tm S) (x y : W Δ') : Prop :=
   ∃ s t φ u v, z = ⟨.fn s t, φ⟩ ∧ x = ⟨s, u⟩ ∧ y = ⟨t, v⟩ ∧ φ Δ' ρ a u v
 
+/-- The witness `z` of a point of the universe counts the element `t` as right. -/
+def El (z : W Δ) (ρ : Hom Δ' Δ) (t : Tm S) : Prop := ∃ P, z = ⟨.univ, P⟩ ∧ P Δ' ρ t
+
 theorem res_id (x : W Δ) : x.res (.id Δ) = x := by
   rw [res, DependentPath.res_id]
 
@@ -71,10 +74,10 @@ theorem res_star (θ : Hom Δ' Δ) : (star : W Δ).res θ = star := rfl
 theorem res_pair (θ : Hom Δ' Δ) (x y : W Δ) : (pair x y).res θ = pair (x.res θ) (y.res θ) := rfl
 
 theorem res_fst (θ : Hom Δ' Δ) : ∀ x : W Δ, x.fst.res θ = (x.res θ).fst
-  | ⟨.leaf, _⟩ | ⟨.pair _ _, _⟩ | ⟨.fn _ _, _⟩ | ⟨.none, _⟩ => rfl
+  | ⟨.leaf, _⟩ | ⟨.pair _ _, _⟩ | ⟨.fn _ _, _⟩ | ⟨.univ, _⟩ | ⟨.none, _⟩ => rfl
 
 theorem res_snd (θ : Hom Δ' Δ) : ∀ x : W Δ, x.snd.res θ = (x.res θ).snd
-  | ⟨.leaf, _⟩ | ⟨.pair _ _, _⟩ | ⟨.fn _ _, _⟩ | ⟨.none, _⟩ => rfl
+  | ⟨.leaf, _⟩ | ⟨.pair _ _, _⟩ | ⟨.fn _ _, _⟩ | ⟨.univ, _⟩ | ⟨.none, _⟩ => rfl
 
 theorem rel_res {z : W Δ} {θ : Hom Δ' Δ} {ρ : Hom Δ'' Δ'} {x y : W Δ''} :
     (z.res θ).Rel ρ a x y ↔ z.Rel (θ.comp ρ) a x y := by
@@ -87,6 +90,18 @@ theorem rel_res {z : W Δ} {θ : Hom Δ' Δ} {ρ : Hom Δ'' Δ'} {x y : W Δ''} 
     exact ⟨_, _, _, _, _, rfl, ex, ey, h⟩
   · rintro ⟨s, t, φ, u, v, rfl, ex, ey, h⟩
     exact ⟨_, _, _, _, _, rfl, ex, ey, h⟩
+
+theorem el_res {z : W Δ} {θ : Hom Δ' Δ} {ρ : Hom Δ'' Δ'} :
+    (z.res θ).El ρ a ↔ z.El (θ.comp ρ) a := by
+  constructor
+  · rintro ⟨P, e, h⟩
+    obtain ⟨s, P'⟩ := z
+    simp only [res, Sigma.mk.injEq] at e
+    obtain ⟨rfl, e⟩ := e
+    obtain rfl := eq_of_heq e
+    exact ⟨_, rfl, h⟩
+  · rintro ⟨P, rfl, h⟩
+    exact ⟨_, rfl, h⟩
 
 end W
 
@@ -180,6 +195,47 @@ theorem fn_ext (h : Is (.fn s t) f z) {f' : Tm S} {z' : W Δ} (h' : Is (.fn s t)
     exact H
   exact propext ⟨key φ φ' fun _ _ _ _ _ => (H _ _ _ _ _).1,
     key φ' φ fun _ _ _ _ _ => (H _ _ _ _ _).2⟩
+
+/-! ### Points of the universe -/
+
+/-- What a right element of a code is. -/
+theorem el (h : Is .univ u z) {ρ : Hom Δ' Δ} (H : z.El ρ c) : Δ'.Has c (.el (u.subst ρ.sub)) ∧
+    ∀ {Δ''} (θ : Hom Δ'' Δ'), z.El (ρ.comp θ) (c.subst θ.sub) := by
+  obtain ⟨P, rfl, g⟩ := h
+  obtain ⟨_, e, H⟩ := H
+  obtain rfl := eq_of_heq (Sigma.mk.inj e).2
+  exact ⟨(g.1 _ _ _ H).1, fun θ => ⟨_, rfl, (g.1 _ _ _ H).2 _ θ⟩⟩
+
+/-- An element that is right at some end of a path is right along the path. -/
+theorem el_of_end (h : Is .univ u z) (h' : Δ'.Has a A) (hp : Δ'.Has p (.id A a b))
+    {ρ : Hom (Δ'.path h') Δ} (hc : (Δ'.path h').Has c (.el (u.subst ρ.sub)))
+    (H : z.El (ρ.comp (Hom.at h' hp)) (c.subst (Hom.at h' hp).sub)) : z.El ρ c := by
+  obtain ⟨P, rfl, g⟩ := h
+  obtain ⟨_, e, H⟩ := H
+  obtain rfl := eq_of_heq (Sigma.mk.inj e).2
+  exact ⟨_, rfl, g.univ_of_end h' hp ρ hc H⟩
+
+/-- Elements that are connected to a right one are right. -/
+theorem el_congr (h : Is .univ u z) {ρ : Hom Δ' Δ}
+    (e : Connected R Δ'.ctx (.el (u.subst ρ.sub)) c c') (H : z.El ρ c) : z.El ρ c' := by
+  obtain ⟨P, rfl, g⟩ := h
+  obtain ⟨_, e', H⟩ := H
+  obtain rfl := eq_of_heq (Sigma.mk.inj e').2
+  exact ⟨_, rfl, g.univ_congr e H⟩
+
+/-- Witnesses in the universe with the same right elements are equal. -/
+theorem el_ext (h : Is .univ u z) {u' : Tm S} {z' : W Δ} (h' : Is .univ u' z')
+    (H : ∀ Δ' (ρ : Hom Δ' Δ) c, z.El ρ c ↔ z'.El ρ c) : z = z' := by
+  obtain ⟨P, rfl, g⟩ := h
+  obtain ⟨P', rfl, g'⟩ := h'
+  congr 1
+  funext Δ' ρ c
+  have key : ∀ P P' : Val .univ Δ, (W.El ⟨_, P⟩ ρ c → W.El ⟨_, P'⟩ ρ c) → P Δ' ρ c → P' Δ' ρ c := by
+    intro P P' H h
+    obtain ⟨_, e, H⟩ := H ⟨_, rfl, h⟩
+    obtain rfl := eq_of_heq (Sigma.mk.inj e).2
+    exact H
+  exact propext ⟨key P P' (H _ _ _).1, key P' P (H _ _ _).2⟩
 
 /-! ### Unique lifts -/
 

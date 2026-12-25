@@ -14,8 +14,8 @@ import ComputationalPaths.Path.TypeTheory.TypedPath.Torus
 closed loops that are not base paths.  This file shows that the rule removes all of
 them, for every graph, all relations and all families, if the calculus has no dependent
 functions and no universe.  `Functions.lean` shows that functions add other loops, and
-`NoNewLoopsFunctions.lean` that one more rule removes those too.  Whether the universe alone
-adds loops is open.
+`NoNewLoopsFunctions.lean` that one more rule removes those too, and that a universe adds
+none.
 
 * `exists_connected_quote`: every closed path between two vertices is connected to
   the term of a base path.

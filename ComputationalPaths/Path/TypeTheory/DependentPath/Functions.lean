@@ -55,8 +55,8 @@ theorem Families.withFunctions_functions (S : Families.{u} G) : S.withFunctions.
 def Families.withExtBeta (S : Families.{u} G) : Families.{u} G := { S with ExtBeta := True }
 
 /-- With the two rules on, dependent functions are allowed in a coherent calculus. -/
-theorem Families.coherent_withFunctions (S : Families.{u} G) (hU : ¬ S.Universe) :
-    S.withTriangle.withFunctions.withExtBeta.Coherent := ⟨trivial, fun _ => trivial, hU⟩
+theorem Families.coherent_withFunctions (S : Families.{u} G) :
+    S.withTriangle.withFunctions.withExtBeta.Coherent := ⟨trivial, fun _ => trivial⟩
 
 /-! ## Laws of functions -/
 

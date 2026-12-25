@@ -95,19 +95,17 @@ structure Families.PairsOnly {G : Graph.{u}} (S : Families.{u} G) : Prop extends
   /-- The triangle rule for pairs is on. -/
   triangle : S.Triangle
 
-/-- The calculus has the triangle rule for pairs, the value rule for extensionality if it has
-dependent functions, and no universe.  These are exactly the calculi without a universe where
-every closed path between vertices is a base path (`coherent_iff`). -/
+/-- The calculus has the triangle rule for pairs and, if it has dependent functions, the value
+rule for extensionality.  It may have a universe.  These are exactly the calculi where every
+closed path between vertices is a base path (`coherent_iff`). -/
 structure Families.Coherent {G : Graph.{u}} (S : Families.{u} G) : Prop where
   /-- The triangle rule for pairs is on. -/
   triangle : S.Triangle
   /-- The value rule for extensionality is on if there are functions. -/
   extBeta : S.Functions → S.ExtBeta
-  /-- There is no universe. -/
-  noUniverse : ¬ S.Universe
 
 theorem Families.PairsOnly.coherent {G : Graph.{u}} {S : Families.{u} G} (h : S.PairsOnly) :
-    S.Coherent := ⟨h.triangle, fun hF => absurd hF h.noFunctions, h.noUniverse⟩
+    S.Coherent := ⟨h.triangle, fun hF => absurd hF h.noFunctions⟩
 
 /-- The two kinds of expression. -/
 inductive Kind where

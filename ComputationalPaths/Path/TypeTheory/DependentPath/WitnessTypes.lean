@@ -13,7 +13,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessTerm
 * `TyOk R Γ A`: the right witnesses of the points of `A` are stable under maps of worlds, and
   a witness over a path is right if it is right at the start.  `TyOk.of_end` says that it is
   enough to be right at any end.  Each form of type has this property (`TyOk.sig`, `TyOk.id`,
-  `TyOk.pi`, `TyOk.fam`).
+  `TyOk.pi`, `TyOk.fam`), and `WitnessUniverse.lean` has those of the universe.
 * `TmOk R Γ t A`: the witness of `t` is a right one, and it commutes with maps of worlds.
 * `Moves.fits_iff`: a path moves right witnesses to right witnesses, in both directions.
 * `TyOk.subst`, `TmOk.subst`: both properties are stable under substitution.

@@ -15,7 +15,8 @@ One recursion over the raw syntax gives every type and every term a meaning in e
   `Fits A Δ σ w` of a point and a witness of it, that the witness is *the right one*.
 * For the base every witness is right.  A point of a family has to come from a given point
   (`Reached`).  A path from `a` to `b` has to move the witness of `a` to that of `b`.  A
-  function has to have right values at the right witnesses, and no other values.
+  function has to have right values at the right witnesses, and no other values.  The witness of
+  a point `a` of the universe says which elements of `el a` are right.
 * `sem_subst`: the meaning of `t.subst τ` is the meaning of `t` at the meanings of `τ`, if
   these commute with maps of worlds (`Natural`).
 
@@ -68,6 +69,11 @@ noncomputable def witPair (Δ : World S R) (B : Ty S) (a b : Tm S) (x y : W Δ) 
 def W.fn (s t : Form) (P : ∀ Δ' : World S R, Hom Δ' Δ → Tm S → W Δ' → W Δ' → Prop) : W Δ :=
   ⟨.fn s t, fun Δ' ρ c x y => P Δ' ρ c ⟨s, x⟩ ⟨t, y⟩⟩
 
+open Classical in
+/-- The witness of the form `s` for `t` that has the property `P`, if there is one. -/
+noncomputable def W.right (s : Form) (P : Tm S → W Δ → Prop) (t : Tm S) : W Δ :=
+  if H : ∃ x, Is s t x ∧ P t x then H.choose else .star
+
 /-- What the gluing gives for a type and for a term: a property of the witnesses of its points,
 and a witness. -/
 def Sem (Δ : World S R) : Kind → Type u
@@ -77,7 +83,8 @@ def Sem (Δ : World S R) : Kind → Type u
 /-- **The meaning of types and terms.**  A type gives the property that a witness of a point of
 the type is the right one.  For an identity type it says that the path moves the witness of
 the one end to that of the other.  For a function type it says that the function has right
-values, exactly at the right witnesses.  A term gives a witness. -/
+values, exactly at the right witnesses.  A term gives a witness.  That of `code A` says that
+`t` is right if `unpack A t` has a right witness, and `unpack` gives this witness. -/
 noncomputable def sem :
     {k : Kind} → Exp S k → (Δ : World S R) → (Nat → Tm S) → (Nat → W Δ) → Sem Δ k
   | _, .base, _, _, _ => ⟨fun _ _ => True⟩
@@ -94,7 +101,7 @@ noncomputable def sem :
       ∀ Δ' (ρ : Hom Δ' Δ) c x y, z.Rel ρ c x y →
         (sem A Δ' (thenSub σ ρ.sub) (resAll w ρ)).down c x⟩
   | _, .univ, _, _, _ => ⟨fun _ _ => True⟩
-  | _, .el _, _, _, _ => ⟨fun _ _ => True⟩
+  | _, .el a, Δ, σ, w => ⟨fun t _ => W.El (sem a Δ σ w) (.id Δ) t⟩
   | _, .var i, _, _, w => w i
   | _, .vertex v, Δ, _, _ => (⟨.leaf, cls Δ (.vertex v) v (.refl (.vertex v))⟩ : W Δ)
   | _, .pair B a b, Δ, σ, w =>
@@ -111,12 +118,18 @@ noncomputable def sem :
         (.lamBeta (b.subst (lift (thenSub σ ρ.sub))) c) y
         (sem b Δ' (cons c (thenSub σ ρ.sub)) (cons x (resAll w ρ))) : W Δ)
   | _, .app f a, Δ, σ, w => W.ap (sem f Δ σ w) (a.subst σ) (sem a Δ σ w)
+  | _, .code A, Δ, σ, w => (⟨.univ, fun Δ' ρ t =>
+      Δ'.Has t (.el (.code (A.subst (thenSub σ ρ.sub)))) ∧
+      ∃ x, Is (form A) (.unpack (A.subst (thenSub σ ρ.sub)) t) x ∧
+        (sem A Δ' (thenSub σ ρ.sub) (resAll w ρ)).down
+          (.unpack (A.subst (thenSub σ ρ.sub)) t) x⟩ : W Δ)
+  | _, .unpack A x, Δ, σ, w => W.right (form A) (sem A Δ σ w).down (.unpack (A.subst σ) (x.subst σ))
   | _, .point _, Δ, _, _ | _, .edge _, Δ, _, _ | _, .rel _ _, Δ, _, _
   | _, .over _ _ _, Δ, _, _ | _, .refl _, Δ, _, _ | _, .fstBeta _ _ _, Δ, _, _
   | _, .sndBeta _ _ _, Δ, _, _ | _, .pairEta _, Δ, _, _ | _, .jBeta _ _ _, Δ, _, _
   | _, .triangle _ _ _ _, Δ, _, _ | _, .lamBeta _ _, Δ, _, _ | _, .fnExt _ _ _ _ _, Δ, _, _
-  | _, .fnExtBeta _ _ _ _ _ _, Δ, _, _ | _, .code _, Δ, _, _ | _, .pack _ _, Δ, _, _
-  | _, .unpack _ _, Δ, _, _ | _, .unpackPack _ _, Δ, _, _ | _, .packUnpack _ _, Δ, _, _
+  | _, .fnExtBeta _ _ _ _ _ _, Δ, _, _ | _, .pack _ _, Δ, _, _
+  | _, .unpackPack _ _, Δ, _, _ | _, .packUnpack _ _, Δ, _, _
   | _, .ua _ _ _ _ _ _, Δ, _, _ | _, .uaBeta _ _ _ _ _ _ _, Δ, _, _ => (W.star : W Δ)
 
 /-- The witness of a term. -/
@@ -233,6 +246,15 @@ theorem sem_subst {k : Kind} (t : Exp S k) : ∀ {τ : Nat → Tm S} {Δ : World
       simp only [Exp.subst, sem, id h, Exp.subst_subst, e₅, e₇]; rfl
   | app f a ih ia => intro τ Δ σ w h; simp only [Exp.subst, sem, ih h, ia h, Exp.subst_subst]; rfl
   | fam F a => intro τ Δ σ w h; simp only [Exp.subst, sem, Exp.subst_subst]; rfl
+  | el a ih => intro τ Δ σ w h; simp only [Exp.subst, sem, ih h]; rfl
+  | code A iA =>
+      intro τ Δ σ w h
+      have iA' := fun {Δ'} (ρ : Hom Δ' Δ) => iA fun i => Natural.res (h i) ρ
+      simp only [e₃ _ _ _ _ h, e₄] at iA'
+      simp only [Exp.subst, sem, iA', form_subst, Exp.subst_subst A]
+      simp only [← e₄]; rfl
+  | unpack A x iA _ =>
+      intro τ Δ σ w h; simp only [Exp.subst, sem, iA h, form_subst, Exp.subst_subst]; rfl
   | _ => intros; rfl
 
 end ComputationalPaths.DependentPath

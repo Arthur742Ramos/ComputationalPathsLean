@@ -10,7 +10,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.WorldWitness
 
 **A witness at `(a, refl a)` comes from exactly one witness over `Δ.path a`**, for types of
 every form (`Lifts.all`).  Base types and pairs are in `WorldWitness.lean`, and this file has
-the functions (`Lifts.fn`).
+the functions (`Lifts.fn`) and the universe (`Lifts.univ`).
 
 A witness `φ` of a function over `Δ` has to give values in every world over `Δ.path a`.  Such
 a world names an end `b` with a path from `a`, and an argument `c` at this end.  Four steps
@@ -637,11 +637,94 @@ theorem Lifts.fn (Hs : Lifts S R s) (Ht : Lifts S R t) : Lifts S R (.fn s t) := 
 
 end Fn
 
+section Univ
+
+variable {P : Val .univ Δ} {u c c' : Tm S}
+
+/-- A point that is right at the end of a path is right along the path. -/
+theorem Good.univ_of_end (hP : Good .univ u P) (h : Δ'.Has a A) {b p : Tm S}
+    (hp : Δ'.Has p (.id A a b)) (ρ : Hom (Δ'.path h) Δ)
+    (hc : (Δ'.path h).Has c (.el (u.subst ρ.sub)))
+    (H : P Δ' (ρ.comp (Hom.at h hp)) (c.subst (Hom.at h hp).sub)) : P (Δ'.path h) ρ c := by
+  refine hP.2 _ _ _ h ρ c hc (Hom.chain h (fun θ => P Δ' (ρ.comp θ) (c.subst θ.sub))
+    (fun h' hp' m H => ?_) hp H)
+  rw [← Hom.assoc, Hom.subst_comp] at H ⊢
+  refine (hP.1 _ _ _ (hP.2 _ _ _ h' (ρ.comp m) (c.subst m.sub) ?_ H)).2 _ _
+  have := hc.sub m
+  rwa [Exp.subst, ← Hom.subst_comp] at this
+
+/-- Points that are connected to a right one are right. -/
+theorem Good.univ_congr (hP : Good .univ u P) {ρ : Hom Δ' Δ}
+    (e : Connected R Δ'.ctx (.el (u.subst ρ.sub)) c c') (H : P Δ' ρ c) : P Δ' ρ c' := by
+  obtain ⟨q, hq⟩ := e
+  have hq : Δ'.Has q _ := hq
+  have h := hq.regular.2.id_inv.2.1
+  have w := Hom.end_ok h
+  rw [← Hom.subst_back _ h, Exp.subst, ← Hom.subst_comp] at w
+  have := (hP.1 _ _ _ (hP.2 _ _ _ h (ρ.comp (Hom.back h)) (.var 1) w (by
+    rw [Hom.assoc, Hom.base, Hom.back_at, Hom.comp_id]; exact H))).2 _ (Hom.at h hq)
+  rw [Hom.assoc, Hom.back_at, Hom.comp_id] at this
+  exact this
+
+theorem Lifts.univ : Lifts S R .univ := by
+  intro Δ A T a u h hu eT φ hφ
+  obtain rfl : T = .univ := by cases T <;> simp only [form, reduceCtorEq] at eT ⊢
+  have hU : S.Universe := by cases hu.regular.2 with | univ hU _ => exact hU
+  have hX : Derivable R (.ty (Δ.path h).ctx (.el u)) := .el hU hu
+  obtain ⟨z, k, F⟩ := exists_universal_filler h hX
+  have F : IsFiller h (.el u) z k := F
+  let ψ : Val .univ (Δ.path h) := fun Δ' ρ c => Δ'.Has c (.el (u.subst ρ.sub)) ∧
+    φ Δ' ((Hom.back h).comp ρ) (startArg (.el u) a (z.subst (cons c ρ.sub)) ρ.sub)
+  -- at the start, the four steps give a point connected to the given one
+  have conn : ∀ {Δ' : World S R} {θ : Hom Δ' Δ} {c},
+      Δ'.Has c (.el (u.subst ((Hom.base h).comp θ).sub)) →
+      Connected R Δ'.ctx (.el ((u.subst (Hom.base h).sub).subst θ.sub))
+        (startArg (.el u) a (z.subst (cons c ((Hom.base h).comp θ).sub))
+          ((Hom.base h).comp θ).sub) c :=
+    fun {_ θ _} hc => by
+      have := (F ((Hom.base h).comp θ) hc).2
+      rw [← Hom.subst_comp]
+      exact ⟨_, this⟩
+  have iff : ∀ {Δ' : World S R} {θ : Hom Δ' Δ} {c}, ψ Δ' ((Hom.base h).comp θ) c ↔ φ Δ' θ c := by
+    refine fun {Δ' θ c} => ⟨fun ⟨hc, H⟩ => hφ.univ_congr (conn hc) H, fun H => ?_⟩
+    have hc := (hφ.1 _ _ _ H).1
+    rw [← Hom.subst_comp] at hc
+    exact ⟨hc, hφ.univ_congr (conn hc).flip H⟩
+  have hψ : Good .univ u ψ := by
+    refine ⟨fun Δ' ρ c ⟨hc, H⟩ => ⟨hc, fun Δ'' θ => ⟨?_, ?_⟩⟩,
+      fun Δ' A' a' h' ρ c hc ⟨_, H⟩ => ⟨hc, ?_⟩⟩
+    · rw [Hom.subst_comp]; exact hc.sub θ
+    · have := (hφ.1 _ _ _ H).2 _ θ
+      rwa [Hom.assoc, ← startArg_subst, ← subst_cons_comp] at this
+    · refine hφ.2 _ _ _ h' ((Hom.back h).comp ρ) _ ?_ (by
+        rwa [Hom.assoc, ← startArg_subst, ← subst_cons_comp])
+      have := (filler_ok (ρ := ρ) hX (F ρ hc).1).sub (Hom.base (start_ok h ρ))
+      rw [filler_base, ← Hom.subst_comp, square_base, Hom.subst_comp] at this
+      exact this
+  refine ⟨ψ, hψ, funext fun Δ' => funext fun θ => funext fun c => propext iff, fun ψ' hψ' eψ => ?_⟩
+  have key : ∀ {Δ' : World S R} {ρ : Hom Δ' (Δ.path h)} {c : Tm S},
+      Δ'.Has c (.el (u.subst ρ.sub)) → (ψ' Δ' ρ c ↔ ψ Δ' ρ c) := fun hc =>
+    points_ind (s := .none) (x := ⟨⟩) F hX Lifts.none rfl (fun ρ c _ => ψ' _ ρ c ↔ ψ _ ρ c)
+      (fun h' hp' ρ c x hc' _ H =>
+        ⟨fun H' => (hψ.1 _ _ _ (H.1 (hψ'.univ_of_end h' hp' ρ hc' H'))).2 _ _,
+          fun H' => (hψ'.1 _ _ _ (H.2 (hψ.univ_of_end h' hp' ρ hc' H'))).2 _ _⟩)
+      (fun h' ρ c x hc' _ H =>
+        ⟨fun H' => hψ.2 _ _ _ h' ρ c hc' (H.1 ((hψ'.1 _ _ _ H').2 _ _)),
+          fun H' => hψ'.2 _ _ _ h' ρ c hc' (H.2 ((hψ.1 _ _ _ H').2 _ _))⟩)
+      (fun θ c x _ _ => (show ψ' _ ((Hom.base h).comp θ) c ↔ φ _ θ c by
+        rw [← eψ]; rfl).trans iff.symm)
+      hc trivial
+  funext Δ' ρ c
+  exact propext ⟨fun H => (key (hψ'.1 _ _ _ H).1).1 H, fun H => (key H.1).2 H⟩
+
+end Univ
+
 /-- **Witnesses of every form lift along paths**, each in exactly one way. -/
 theorem Lifts.all : ∀ s : Form, Lifts S R s
   | .leaf => Lifts.leaf
   | .pair s t => Lifts.pair (all s) (all t)
   | .fn s t => Lifts.fn (all s) (all t)
+  | .univ => Lifts.univ
   | .none => Lifts.none
 
 end ComputationalPaths.DependentPath

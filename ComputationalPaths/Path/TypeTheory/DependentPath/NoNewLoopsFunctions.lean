@@ -8,16 +8,16 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Functions
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessSound
 
 /-!
-# With the value rule for extensionality there are no new loops
+# With the value rule for extensionality there are no new loops, also with a universe
 
 `Functions.lean` shows that dependent functions with extensionality add a closed loop at each
 vertex that is not a base path.  The loop compares the value at `a` of the path that
 extensionality makes from `h` with `h a`.  The rule `Derivable.fnExtBeta` connects the two.
 This file shows that this one rule removes all new loops.
 
-A calculus is `Coherent` if it has the triangle rule for pairs, the value rule if it has
-functions, and no universe.  For these calculi, over every graph, all relations and all
-families:
+A calculus is `Coherent` if it has the triangle rule for pairs and, if it has functions, the
+value rule.  It may have a universe, which is univalent if there are functions.  For these
+calculi, over every graph, all relations and all families:
 
 * `Families.Coherent.exists_connected_quote`: every closed path between two vertices is
   connected to the term of a base path.
@@ -27,12 +27,12 @@ families:
   connection, are the arrows of the presented groupoid.
 * `Families.Coherent.exists_connected_transport`: every closed point of a family is connected
   to the transport of a given point along a base path.
-* `coherent_iff`: among the calculi without a universe, the coherent ones are the only ones
-  without new loops.
+* `coherent_iff`: the coherent calculi are the only ones without new loops.  So a universe adds
+  no loops of the base, with univalence or without it, and it removes none.
 
 The proof is by gluing over all contexts (`Worlds.lean` to `WitnessSound.lean`).  It uses
-choice.  The proof in `GluingSound.lean`, for the calculi without functions, does not.
-Whether a universe adds loops of the base is open.
+choice.  The proof in `GluingSound.lean`, for the calculi without functions and universe, does
+not.  All results are about closed terms.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -48,9 +48,9 @@ private abbrev emptyWorld (S : Families.{u} G) (R : Relations G) : World S R := 
 
 namespace Families.Coherent
 
-/-- **No new loops with functions.**  In a calculus with the triangle rule for pairs and the
-value rule for extensionality, every closed path between two vertices is connected to a base
-path. -/
+/-- **No new loops with functions and a universe.**  In a calculus with the triangle rule for
+pairs and, if it has functions, the value rule for extensionality, every closed path between
+two vertices is connected to a base path. -/
 theorem exists_connected_quote (hS : S.Coherent) {v w : G.Vertex} {t : Tm S}
     (h : Derivable R (tm [] t (.id .base (.vertex v) (.vertex w)))) :
     ∃ p : BasePath G v w,
@@ -109,15 +109,16 @@ theorem exists_connected_transport (hS : S.Coherent) {F : S.Sym} {w : G.Vertex} 
 
 end Families.Coherent
 
-/-- **When there are no new loops.**  Over a graph with a vertex, and without a universe, every
-closed path between vertices is connected to a base path if and only if the calculus has the
-triangle rule for pairs and, if it has functions, the value rule for extensionality. -/
-theorem coherent_iff (hU : ¬ S.Universe) (v₀ : G.Vertex) :
+/-- **When there are no new loops.**  Over a graph with a vertex, every closed path between
+vertices is connected to a base path if and only if the calculus has the triangle rule for
+pairs and, if it has functions, the value rule for extensionality.  Whether it has a universe
+makes no difference. -/
+theorem coherent_iff (v₀ : G.Vertex) :
     S.Coherent ↔ ∀ (v w : G.Vertex) (t : Tm S),
       Derivable R (tm [] t (.id .base (.vertex v) (.vertex w))) →
       ∃ p : BasePath G v w,
         Connected R [] (.id .base (.vertex v) (.vertex w)) t (quote S p) := by
-  refine ⟨fun hS v w t h => hS.exists_connected_quote h, fun h => ⟨?_, fun hF => ?_, hU⟩⟩
+  refine ⟨fun hS v w t h => hS.exists_connected_quote h, fun h => ⟨?_, fun hF => ?_⟩⟩
   · refine Classical.byContradiction fun hS => ?_
     obtain ⟨p, hp⟩ := h _ _ _ (.etaLoop .nil v₀)
     exact etaLoop_not_connected hS v₀ p hp

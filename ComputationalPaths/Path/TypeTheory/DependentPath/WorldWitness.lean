@@ -14,10 +14,11 @@ witness of a pair is a pair of witnesses.  **A witness of a function `f` in `Δ`
 witnesses of `a`, in any world over `Δ`, to witnesses of `f a`**, and it commutes with maps
 of worlds.  It is a partial function: `WitnessTerm.lean` asks for values at the witnesses
 that are the right ones for the type of `a`, and two functions with the same values have the
-same witness only if there are no values elsewhere.  Identity types and families carry no
-data.
+same witness only if there are no values elsewhere.  A witness of a point `u` of the universe is a
+set of elements of `el u` in all worlds over `Δ`, the *right* ones.  Identity types, families
+and the elements of a code carry no data.
 
-* `Form`, `form`: the form of a type, with its base types, pairs and functions.
+* `Form`, `form`: the form of a type, with its base types, universes, pairs and functions.
 * `Val s Δ`: the raw data of a witness, and `res θ`: its restriction along a map of worlds.
   Restriction is strictly functorial, because substitution is.
 * `Good s u x`: `x` is a witness of `u`.
@@ -46,7 +47,9 @@ inductive Form where
   | pair (s t : Form)
   /-- A function type. -/
   | fn (s t : Form)
-  /-- A type without data: a family, an identity type or a type of the universe. -/
+  /-- The universe. -/
+  | univ
+  /-- A type without data: a family, an identity type or the elements of a code. -/
   | none
 
 /-- The form of a type. -/
@@ -54,6 +57,7 @@ def form : {k : Kind} → Exp S k → Form
   | _, .base => .leaf
   | _, .sig A B => .pair (form A) (form B)
   | _, .pi A B => .fn (form A) (form B)
+  | _, .univ => .univ
   | _, _ => .none
 
 @[simp] theorem form_subst {k : Kind} (t : Exp S k) : ∀ σ : Nat → Tm S,
@@ -69,6 +73,7 @@ def Val : Form → World S R → Type u
   | .leaf, Δ => ∀ Δ', Hom Δ' Δ → G.Vertex → Tm S → Prop
   | .pair s t, Δ => Val s Δ × Val t Δ
   | .fn s t, Δ => ∀ Δ', Hom Δ' Δ → Tm S → Val s Δ' → Val t Δ' → Prop
+  | .univ, Δ => ∀ Δ', Hom Δ' Δ → Tm S → Prop
   | .none, _ => PUnit
 
 /-- Restriction along a map of worlds. -/
@@ -76,6 +81,7 @@ def res : {s : Form} → {Δ Δ' : World S R} → Hom Δ' Δ → Val s Δ → Va
   | .leaf, _, _, θ, c => fun Δ'' ρ => c Δ'' (θ.comp ρ)
   | .pair _ _, _, _, θ, x => (res θ x.1, res θ x.2)
   | .fn _ _, _, _, θ, φ => fun Δ'' ρ => φ Δ'' (θ.comp ρ)
+  | .univ, _, _, θ, P => fun Δ'' ρ => P Δ'' (θ.comp ρ)
   | .none, _, _, _, x => x
 
 variable {s t : Form} {Δ Δ₁ Δ₂ : World S R}
@@ -84,6 +90,7 @@ theorem res_id : ∀ {s : Form} (x : Val s Δ), res (.id Δ) x = x
   | .leaf, _ => rfl
   | .pair _ _, x => Prod.ext (res_id x.1) (res_id x.2)
   | .fn _ _, _ => rfl
+  | .univ, _ => rfl
   | .none, _ => rfl
 
 theorem res_res : ∀ {s : Form} (θ : Hom Δ₁ Δ) (ρ : Hom Δ₂ Δ₁) (x : Val s Δ),
@@ -91,6 +98,7 @@ theorem res_res : ∀ {s : Form} (θ : Hom Δ₁ Δ) (ρ : Hom Δ₂ Δ₁) (x :
   | .leaf, θ, ρ, c => funext fun Δ' => funext fun τ => congrArg (c Δ') (Hom.assoc θ ρ τ).symm
   | .pair _ _, θ, ρ, x => Prod.ext (res_res θ ρ x.1) (res_res θ ρ x.2)
   | .fn _ _, θ, ρ, φ => funext fun Δ' => funext fun τ => congrArg (φ Δ') (Hom.assoc θ ρ τ).symm
+  | .univ, θ, ρ, P => funext fun Δ' => funext fun τ => congrArg (P Δ') (Hom.assoc θ ρ τ).symm
   | .none, _, _, _ => rfl
 
 /-! ## Witnesses -/
@@ -109,7 +117,8 @@ theorem res_cls (θ : Hom Δ₁ Δ) (u : Tm S) (v : G.Vertex) (p : Tm S) :
 /-- `x` is a witness of `u` in the world `Δ`.  A witness `φ` of a function `f` is a relation
 between arguments and values: `φ ρ a x y` says that `φ` sends the witness `x` of `a` to the
 witness `y` of `f a`.  It is a partial function, it commutes with maps of worlds, and if it
-has a value at the start of a path then it has a value along the path. -/
+has a value at the start of a path then it has a value along the path.  The elements that a
+witness of a point of the universe counts as right move in the same two ways. -/
 def Good : (s : Form) → {Δ : World S R} → Tm S → Val s Δ → Prop
   | .leaf, Δ, u, c => ∃ v p, Δ.Has p (.id .base u (.vertex v)) ∧ c = cls Δ u v p
   | .pair s t, _, u, x => Good s (.fst u) x.1 ∧ Good t (.snd u) x.2
@@ -123,6 +132,12 @@ def Good : (s : Form) → {Δ : World S R} → Tm S → Val s Δ → Prop
         (∃ T, (Δ'.path h).Has (.app (f.subst ρ.sub) a) T) → Good s a x →
         φ Δ' (ρ.comp (Hom.base h)) (a.subst (Hom.base h).sub) (res (Hom.base h) x) y →
           ∃ y', φ (Δ'.path h) ρ a x y'
+  | .univ, Δ, a, P =>
+      (∀ Δ' (ρ : Hom Δ' Δ) t, P Δ' ρ t →
+        Δ'.Has t (.el (a.subst ρ.sub)) ∧ ∀ Δ'' (θ : Hom Δ'' Δ'), P Δ'' (ρ.comp θ) (t.subst θ.sub)) ∧
+      ∀ Δ' A c (h : Δ'.Has c A) (ρ : Hom (Δ'.path h) Δ) t,
+        (Δ'.path h).Has t (.el (a.subst ρ.sub)) →
+        P Δ' (ρ.comp (Hom.base h)) (t.subst (Hom.base h).sub) → P (Δ'.path h) ρ t
   | .none, _, _, _ => True
 
 theorem Good.res : ∀ {s : Form} {Δ Δ₁ : World S R} {u : Tm S} {x : Val s Δ}, Good s u x →
@@ -139,6 +154,16 @@ theorem Good.res : ∀ {s : Form} {Δ Δ₁ : World S R} {u : Tm S} {x : Val s �
         rwa [Hom.assoc] at this
       · rw [← Hom.subst_comp] at ha
         refine h.2.2 Δ' A c h' (θ.comp ρ) a x y ha hx ?_
+        rw [Hom.assoc]; exact H
+  | .univ, _, _, _, _, h, θ => by
+      refine ⟨fun Δ' ρ t H => ?_, fun Δ' A c h' ρ t ht H => ?_⟩
+      · have := h.1 Δ' (θ.comp ρ) t H
+        rw [Hom.subst_comp] at this
+        refine ⟨this.1, fun Δ'' τ => ?_⟩
+        have := this.2 Δ'' τ
+        rwa [Hom.assoc] at this
+      · rw [← Hom.subst_comp] at ht
+        refine h.2 Δ' A c h' (θ.comp ρ) t ht ?_
         rw [Hom.assoc]; exact H
   | .none, _, _, _, _, _, _ => trivial
 
