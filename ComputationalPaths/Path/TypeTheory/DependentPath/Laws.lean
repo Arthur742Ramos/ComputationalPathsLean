@@ -31,21 +31,6 @@ universe u
 
 variable {G : Graph.{u}} {S : Families.{u} G} {R : Relations G}
 
-/-! ## Substitution in the defined path operations -/
-
-namespace Tm
-
-@[simp] theorem symm_subst (A : Ty S) (a b p : Tm S) (σ : Nat → Tm S) :
-    (symm A a b p).subst σ = symm (A.subst σ) (a.subst σ) (b.subst σ) (p.subst σ) := by
-  simp only [symm, Exp.subst, wk_subst_lift, lift_succ, lift_zero]; rfl
-
-@[simp] theorem trans_subst (A : Ty S) (a b c p q : Tm S) (σ : Nat → Tm S) :
-    (trans A a b c p q).subst σ =
-      trans (A.subst σ) (a.subst σ) (b.subst σ) (c.subst σ) (p.subst σ) (q.subst σ) := by
-  simp only [trans, Exp.subst, wk_subst_lift, lift_succ, lift_zero]; rfl
-
-end Tm
-
 /-! ## Typing of the defined path operations -/
 
 namespace Derivable

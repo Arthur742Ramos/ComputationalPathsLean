@@ -55,6 +55,8 @@ structure Model (S : Families.{u} G) extends Interp G where
   tgt_turn : ∀ v, B.tgt (turn v) = v
   turn_natural : ∀ p, B.mul (turn (B.src p)) p (tgt_turn _) =
     B.mul p (turn (B.tgt p)) (src_turn _).symm
+  /-- If the calculus has the triangle rule for pairs, there is no turn. -/
+  turn_eq : S.Triangle → ∀ v, turn v = B.one v
 
 attribute [simp] Model.src_turn Model.tgt_turn
 
@@ -147,6 +149,11 @@ first component, and elsewhere it is the identity. -/
 def turn : Val M → Val M
   | pair (ob x) (ob y) => pair (ar (M.turn x)) (ar (M.B.one y))
   | x => x.one
+
+theorem turn_eq_one (h : S.Triangle) (x : Val M) : x.turn = x.one := by
+  cases x with
+  | pair x y => cases x <;> cases y <;> first | rfl | simp only [turn, one, M.turn_eq h]
+  | _ => rfl
 
 theorem mul_ar {p q : M.B.Ar} (h : M.B.tgt p = M.B.src q) :
     mul (ar p) (ar q) = (ar (M.B.mul p q h) : Val M) := by

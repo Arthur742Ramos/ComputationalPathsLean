@@ -27,8 +27,10 @@ closed loop at a vertex.
 * `triangle_not_connected`: the two computations are not connected.
 
 `TypedPath` has the rule `pair_triangle` for this, and `Independence.lean` shows
-there that it does not follow from the other rules.  Whether closed paths are
-base paths after such rules are added here is open.
+there that it does not follow from the other rules.  Here the rule is
+`Derivable.triangle`, for families with `Triangle`, so the results of this file are
+about families without it.  `NoNewLoops.lean` proves that with this rule every closed
+path between vertices is a base path.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -60,22 +62,19 @@ theorem Derivable.mapFst {Γ : Ctx S} {A B : Ty S} {s t p : Tm S} (hΓ : Derivab
     (d := .refl (.fst s)) (by simpa [Exp.subst] using .refl hA (.fst hA hB hs))
   simpa [Exp.subst, Tm.mapFst] using this
 
-/-- The pair of the projections of `s`. -/
-abbrev Tm.eta (s : Tm S) : Tm S := .pair (.fst s) (.snd s)
-
 /-- The first way to compute `fst (eta s)`, by the eta step of `s`. -/
-abbrev Tm.fstEta (A : Ty S) (s : Tm S) : Tm S := Tm.mapFst A (Tm.eta s) s (.pairEta s)
+abbrev Tm.fstEta (A B : Ty S) (s : Tm S) : Tm S := Tm.mapFst A (Tm.eta B s) s (.pairEta s)
 
 /-- The pair of a vertex with itself. -/
-abbrev diag (S : Families.{u} G) (v : G.Vertex) : Tm S := .pair (.vertex v) (.vertex v)
+abbrev diag (S : Families.{u} G) (v : G.Vertex) : Tm S := .pair .base (.vertex v) (.vertex v)
 
 /-- The loop at `fst (diag v)` that goes back by one computation and forward by the
 other. -/
 abbrev etaTurn (S : Families.{u} G) (v : G.Vertex) : Tm S :=
-  Tm.trans .base (.fst (diag S v)) (.fst (Tm.eta (diag S v))) (.fst (diag S v))
-    (Tm.symm .base (.fst (Tm.eta (diag S v))) (.fst (diag S v))
+  Tm.trans .base (.fst (diag S v)) (.fst (Tm.eta .base (diag S v))) (.fst (diag S v))
+    (Tm.symm .base (.fst (Tm.eta .base (diag S v))) (.fst (diag S v))
       (.fstBeta (.fst (diag S v)) (.snd (diag S v))))
-    (Tm.fstEta .base (diag S v))
+    (Tm.fstEta .base .base (diag S v))
 
 /-- The same loop, moved to the vertex `v` along the step from `fst (diag v)`. -/
 def etaLoop (S : Families.{u} G) (v : G.Vertex) : Tm S :=
@@ -100,15 +99,15 @@ private theorem fst_diag_typed : Derivable R (tm Γ (.fst (diag S v)) .base) :=
 private theorem snd_diag_typed : Derivable R (tm Γ (.snd (diag S v)) .base) :=
   .snd (.base hΓ) (base_wk hΓ) (diag_typed hΓ v)
 
-private theorem eta_diag_typed : Derivable R (tm Γ (Tm.eta (diag S v)) (.sig .base .base)) :=
+private theorem eta_diag_typed : Derivable R (tm Γ (Tm.eta .base (diag S v)) (.sig .base .base)) :=
   .pair (.base hΓ) (base_wk hΓ) (fst_diag_typed hΓ v) (snd_diag_typed hΓ v)
 
 private theorem beta_eta_typed : Derivable R (tm Γ (.fstBeta (.fst (diag S v)) (.snd (diag S v)))
-    (.id .base (.fst (Tm.eta (diag S v))) (.fst (diag S v)))) :=
+    (.id .base (.fst (Tm.eta .base (diag S v))) (.fst (diag S v)))) :=
   .fstBeta (.base hΓ) (base_wk hΓ) (fst_diag_typed hΓ v) (snd_diag_typed hΓ v)
 
-private theorem fstEta_typed : Derivable R (tm Γ (Tm.fstEta .base (diag S v))
-    (.id .base (.fst (Tm.eta (diag S v))) (.fst (diag S v)))) :=
+private theorem fstEta_typed : Derivable R (tm Γ (Tm.fstEta .base .base (diag S v))
+    (.id .base (.fst (Tm.eta .base (diag S v))) (.fst (diag S v)))) :=
   .mapFst hΓ (.base hΓ) (base_wk hΓ) (eta_diag_typed hΓ v) (diag_typed hΓ v)
     (.pairEta (.base hΓ) (base_wk hΓ) (diag_typed hΓ v))
 
@@ -151,7 +150,7 @@ def twistGpd (B : Gpd.{u}) : Gpd.{u} where
 
 /-- The twisted version of a model.  The new loops act trivially on families, and
 the eta step for pairs of base points turns once. -/
-def Model.twist (M : Model S) : Model S where
+def Model.twist (M : Model S) (hS : ¬ S.Triangle) : Model S where
   B := twistGpd M.B
   vertex := M.vertex
   edge e := (M.edge e, 0)
@@ -171,10 +170,11 @@ def Model.twist (M : Model S) : Model S where
   tgt_turn := M.B.tgt_one
   turn_natural _ := Prod.ext ((M.B.one_mul _ _ _).trans (M.B.mul_one _ _ _).symm)
     (Int.add_comm _ _)
+  turn_eq h := absurd h hS
 
 /-- Base paths have no new loops. -/
-theorem Model.twist_arrow (M : Model S) {v w : G.Vertex} (p : BasePath G v w) :
-    M.twist.arrow p = (M.arrow p, 0) := by
+theorem Model.twist_arrow (M : Model S) (hS : ¬ S.Triangle) {v w : G.Vertex} (p : BasePath G v w) :
+    (M.twist hS).arrow p = (M.arrow p, 0) := by
   induction p with
   | edge e => rfl
   | refl v => rfl
@@ -183,77 +183,78 @@ theorem Model.twist_arrow (M : Model S) {v w : G.Vertex} (p : BasePath G v w) :
       exact Gpd.mul_congr (twistGpd M.B) ih ih' _
         ((M.tgt_arrow p).trans (M.src_arrow q).symm)
 
-theorem Model.Validates.twist {M : Model S} (h : M.Validates R) : M.twist.Validates R :=
-  fun v w p q r => by rw [M.twist_arrow, M.twist_arrow, h v w p q r]
+theorem Model.Validates.twist {M : Model S} (h : M.Validates R) (hS : ¬ S.Triangle) :
+    (M.twist hS).Validates R :=
+  fun v w p q r => by rw [M.twist_arrow hS, M.twist_arrow hS, h v w p q r]
 
 /-! ## The loop is new -/
 
 section Value
 
-variable (M : Model S)
+variable (M : Model S) (hS : ¬ S.Triangle)
 
 /-- The `n`-fold new loop at the point `x`. -/
-private abbrev turns (x : M.B.Ob) (n : Int) : Val M.twist := .ar (M.B.one x, n)
+private abbrev turns (x : M.B.Ob) (n : Int) : Val (M.twist hS) := .ar (M.B.one x, n)
 
 private theorem turns_mul (x : M.B.Ob) (m n : Int) :
-    (turns M x m).mul (turns M x n) = turns M x (m + n) :=
-  (Val.mul_ar (M := M.twist) (p := (M.B.one x, m)) (q := (M.B.one x, n))
+    (turns M hS x m).mul (turns M hS x n) = turns M hS x (m + n) :=
+  (Val.mul_ar (M := M.twist hS) (p := (M.B.one x, m)) (q := (M.B.one x, n))
     ((M.B.tgt_one x).trans (M.B.src_one x).symm)).trans
     (congrArg Val.ar (Prod.ext (M.B.one_mul _ _ _) rfl))
 
-private theorem turns_inv (x : M.B.Ob) (n : Int) : (turns M x n).inv = turns M x (-n) := by
+private theorem turns_inv (x : M.B.Ob) (n : Int) : (turns M hS x n).inv = turns M hS x (-n) := by
   have h := Val.inv_one (M := M) (.ob x)
   injection h with h
   exact congrArg Val.ar (Prod.ext h rfl)
 
 /-- The step `fstBeta` denotes no turn, and the first projection of the eta step
 denotes one. -/
-private theorem eval_fstEta (v : G.Vertex) (γ : Env M.twist) :
-    (eval M.twist (Tm.fstEta .base (diag S v)) γ).obj = turns M (M.vertex v) 1 := by
-  change (turns M (M.vertex v) 0).inv.mul
-    ((turns M (M.vertex v) 0).mul (turns M (M.vertex v) 1)) = _
+private theorem eval_fstEta (v : G.Vertex) (γ : Env (M.twist hS)) :
+    (eval (M.twist hS) (Tm.fstEta .base .base (diag S v)) γ).obj = turns M hS (M.vertex v) 1 := by
+  change (turns M hS (M.vertex v) 0).inv.mul
+    ((turns M hS (M.vertex v) 0).mul (turns M hS (M.vertex v) 1)) = _
   simp only [turns_inv, turns_mul]; rfl
 
-private theorem eval_etaLoop (v : G.Vertex) (γ : Env M.twist) :
-    (eval M.twist (etaLoop S v) γ).obj = turns M (M.vertex v) 1 := by
-  have h := eval_fstEta M v γ
-  let O := turns M (M.vertex v) 0
+private theorem eval_etaLoop (v : G.Vertex) (γ : Env (M.twist hS)) :
+    (eval (M.twist hS) (etaLoop S v) γ).obj = turns M hS (M.vertex v) 1 := by
+  have h := eval_fstEta M hS v γ
+  let O := turns M hS (M.vertex v) 0
   change O.inv.mul ((O.inv.mul (O.mul O)).mul (O.inv.mul ((O.inv.mul ((O.inv.mul (O.mul O)).mul
-    (eval M.twist (Tm.fstEta .base (diag S v)) γ).obj)).mul O))) = _
+    (eval (M.twist hS) (Tm.fstEta .base .base (diag S v)) γ).obj)).mul O))) = _
   rw [h]
   simp only [O, turns_inv, turns_mul]; rfl
 
 end Value
 
 /-- **There are new loops.**  At every vertex `v` the closed loop `etaLoop v` is not
-connected to any base path.  There is no condition on the graph, the relations or
-the families. -/
-theorem etaLoop_not_connected (v : G.Vertex) (p : BasePath G v v) :
+connected to any base path.  There is no other condition on the graph, the relations
+or the families. -/
+theorem etaLoop_not_connected (hS : ¬ S.Triangle) (v : G.Vertex) (p : BasePath G v v) :
     ¬ Connected R [] (.id .base (.vertex v) (.vertex v)) (etaLoop S v) (quote S p) := by
   rintro ⟨t, ht⟩
   let M := presentedModel S R
-  obtain ⟨x, _, e, _⟩ := ht.closed_point (M := M.twist) presentedModel_validates.twist
-  rw [eval_etaLoop, eval_quote, M.twist_arrow] at e
+  obtain ⟨x, _, e, _⟩ := ht.closed_point (M := M.twist hS) (presentedModel_validates.twist hS)
+  rw [eval_etaLoop, eval_quote, M.twist_arrow hS] at e
   injection e with e
   exact Int.one_ne_zero (congrArg Prod.snd e)
 
 /-- So the statement "every closed path between vertices is connected to a base
 path" fails over every graph with a vertex. -/
-theorem exists_new_loop (v : G.Vertex) : ∃ t : Tm S,
+theorem exists_new_loop (hS : ¬ S.Triangle) (v : G.Vertex) : ∃ t : Tm S,
     Derivable R (tm [] t (.id .base (.vertex v) (.vertex v))) ∧
       ∀ p : BasePath G v v, ¬ Connected R [] (.id .base (.vertex v) (.vertex v)) t (quote S p) :=
-  ⟨etaLoop S v, .etaLoop .nil v, etaLoop_not_connected v⟩
+  ⟨etaLoop S v, .etaLoop .nil v, etaLoop_not_connected hS v⟩
 
 /-- **The triangle for pairs is not derivable.**  The two computations of
 `fst (eta s)` to `fst s` are not connected, for `s` a pair of vertices. -/
-theorem triangle_not_connected (v : G.Vertex) :
-    ¬ Connected R [] (.id .base (.fst (Tm.eta (diag S v))) (.fst (diag S v)))
-      (Tm.fstEta .base (diag S v)) (.fstBeta (.fst (diag S v)) (.snd (diag S v))) := by
+theorem triangle_not_connected (hS : ¬ S.Triangle) (v : G.Vertex) :
+    ¬ Connected R [] (.id .base (.fst (Tm.eta .base (diag S v))) (.fst (diag S v)))
+      (Tm.fstEta .base .base (diag S v)) (.fstBeta (.fst (diag S v)) (.snd (diag S v))) := by
   rintro ⟨t, ht⟩
   let M := presentedModel S R
-  obtain ⟨x, _, e, _⟩ := ht.closed_point (M := M.twist) presentedModel_validates.twist
+  obtain ⟨x, _, e, _⟩ := ht.closed_point (M := M.twist hS) (presentedModel_validates.twist hS)
   rw [eval_fstEta] at e
-  have e : turns M v 1 = turns M v 0 := e
+  have e : turns M hS v 1 = turns M hS v 0 := e
   injection e with e
   exact Int.one_ne_zero (congrArg Prod.snd e)
 

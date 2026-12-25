@@ -80,7 +80,9 @@ merges no loops. There is no equality judgment for points: each computation is i
 | The rules, path induction included, identify no loops: two base paths are connected exactly when they are equal in the presented groupoid | [`connected_quote_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/Conservative.lean) |
 | Transport carries a point of a family exactly where the edges carry it | [`transport_connected_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/Conservative.lean) |
 | The paths between two pairs come from the base paths that carry one point to the other | [`pair_connected_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/Conservative.lean) |
-| The converse fails: at every vertex there is a closed loop that is no base path, because two computations of a projection are not connected | [`etaLoop_not_connected`](ComputationalPaths/Path/TypeTheory/DependentPath/NewLoops.lean) |
+| Without a triangle rule for pairs there is a closed loop at every vertex that is no base path, because two computations of a projection are not connected | [`etaLoop_not_connected`](ComputationalPaths/Path/TypeTheory/DependentPath/NewLoops.lean) |
+| With that rule every closed path between vertices is connected to a base path | [`exists_connected_quote`](ComputationalPaths/Path/TypeTheory/DependentPath/NoNewLoops.lean) |
+| So its closed paths between vertices are exactly the arrows of the presented groupoid | [`presentedEquivClosed`](ComputationalPaths/Path/TypeTheory/DependentPath/NoNewLoops.lean) |
 
 **Higher structure.**
 

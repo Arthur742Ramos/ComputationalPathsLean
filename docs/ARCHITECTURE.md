@@ -112,13 +112,17 @@ two-point family over the circle that the loop swaps.
 
 Limits. `J` applies to types of the calculus and not to Lean predicates on its
 paths (`no_unrestricted_elimination`). The families are sets with an action, so
-they have no loops of their own. Not every closed path between vertices is
-connected to a base path. The first projection of the pair of the projections of
-`s` computes to the first projection of `s` by `fstBeta` and also by `pairEta`, no
-rule relates the two, and `etaLoop_not_connected` proves that they give a new loop
-at every vertex. `TypedPath` has the rule `pair_triangle` for this; this calculus
-has no such rule yet. Dependent functions, universes and the simply typed
-functions of `TypedPath` are not included.
+they have no loops of their own. The first projection of the pair of the
+projections of `s` computes to the first projection of `s` by `fstBeta` and also
+by `pairEta`. The rule `Derivable.triangle` relates the two, and a calculus has it
+if its families have `Triangle`. It is off by default. Without it
+`etaLoop_not_connected` gives a new loop at every vertex. With it
+`exists_connected_quote` proves that every closed path between vertices is
+connected to a base path. The proof assigns to each closed term the vertices that
+its components of base type reach, together with the paths to them (`Witness.lean`
+to `GluingSound.lean`). This covers the empty context and the base type, not the
+points of a family and not paths between paths. Dependent functions, universes and
+the simply typed functions of `TypedPath` are not included.
 
 ### Layer E: Extended domain ecosystems
 

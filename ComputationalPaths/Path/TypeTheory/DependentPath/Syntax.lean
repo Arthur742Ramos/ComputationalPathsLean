@@ -50,6 +50,11 @@ structure Families (G : Graph.{u}) where
   Pt : Sym → G.Vertex → Type u
   /-- `Over e x y`: the edge `e` carries the point `x` to the point `y`. -/
   Over : ∀ {F : Sym} {v w : G.Vertex}, G.Edge v w → Pt F v → Pt F w → Prop
+  /-- Whether the calculus has the triangle rule for pairs, `Derivable.triangle`.
+  Without it the calculus has closed loops that are not base paths
+  (`etaLoop_not_connected`), and with it there are none
+  (`exists_connected_quote`). -/
+  Triangle : Prop := False
 
 /-- The two kinds of expression. -/
 inductive Kind where
@@ -77,7 +82,9 @@ inductive Exp (S : Families.{u} G) : Kind → Type u where
   /-- The dependent path that an edge provides between two points of a family. -/
   | over {F : S.Sym} {v w : G.Vertex} (e : G.Edge v w) (x : S.Pt F v) (y : S.Pt F w) : Exp S .tm
   | refl (a : Exp S .tm) : Exp S .tm
-  | pair (a b : Exp S .tm) : Exp S .tm
+  /-- The pair of `a` and `b : B[a]`.  It carries `B`, which has one more
+  variable. -/
+  | pair (B : Exp S .ty) (a b : Exp S .tm) : Exp S .tm
   | fst (s : Exp S .tm) : Exp S .tm
   | snd (s : Exp S .tm) : Exp S .tm
   /-- Path induction from `a`: the motive `C` has two more variables, an end `y`
@@ -92,6 +99,10 @@ inductive Exp (S : Families.{u} G) : Kind → Type u where
   | pairEta (s : Exp S .tm) : Exp S .tm
   /-- Path induction at `refl a` computes to `d`. -/
   | jBeta (C : Exp S .ty) (a d : Exp S .tm) : Exp S .tm
+  /-- The two computations of a term `h` that depends on the two components of `s`
+  agree: by the eta step of `s`, and by the two beta steps.  `h` has two more
+  variables. -/
+  | triangle (X B : Exp S .ty) (h s : Exp S .tm) : Exp S .tm
 
 /-- Raw types. -/
 abbrev Ty (S : Families.{u} G) := Exp S .ty
@@ -135,7 +146,7 @@ def ren : {k : Kind} → Exp S k → (Nat → Nat) → Exp S k
   | _, rel p q, _ => rel p q
   | _, over e x y, _ => over e x y
   | _, refl a, ρ => refl (a.ren ρ)
-  | _, pair a b, ρ => pair (a.ren ρ) (b.ren ρ)
+  | _, pair B a b, ρ => pair (B.ren (liftRen ρ)) (a.ren ρ) (b.ren ρ)
   | _, fst s, ρ => fst (s.ren ρ)
   | _, snd s, ρ => snd (s.ren ρ)
   | _, J C a d b p, ρ =>
@@ -144,6 +155,8 @@ def ren : {k : Kind} → Exp S k → (Nat → Nat) → Exp S k
   | _, sndBeta a b, ρ => sndBeta (a.ren ρ) (b.ren ρ)
   | _, pairEta s, ρ => pairEta (s.ren ρ)
   | _, jBeta C a d, ρ => jBeta (C.ren (liftRen (liftRen ρ))) (a.ren ρ) (d.ren ρ)
+  | _, triangle X B h s, ρ =>
+      triangle (X.ren ρ) (B.ren (liftRen ρ)) (h.ren (liftRen (liftRen ρ))) (s.ren ρ)
 
 /-- Weaken by one variable. -/
 abbrev wk (t : Exp S k) : Exp S k := t.ren Nat.succ
@@ -179,7 +192,7 @@ def subst : {k : Kind} → Exp S k → (Nat → Tm S) → Exp S k
   | _, rel p q, _ => rel p q
   | _, over e x y, _ => over e x y
   | _, refl a, σ => refl (a.subst σ)
-  | _, pair a b, σ => pair (a.subst σ) (b.subst σ)
+  | _, pair B a b, σ => pair (B.subst (lift σ)) (a.subst σ) (b.subst σ)
   | _, fst s, σ => fst (s.subst σ)
   | _, snd s, σ => snd (s.subst σ)
   | _, J C a d b p, σ =>
@@ -188,6 +201,8 @@ def subst : {k : Kind} → Exp S k → (Nat → Tm S) → Exp S k
   | _, sndBeta a b, σ => sndBeta (a.subst σ) (b.subst σ)
   | _, pairEta s, σ => pairEta (s.subst σ)
   | _, jBeta C a d, σ => jBeta (C.subst (lift (lift σ))) (a.subst σ) (d.subst σ)
+  | _, triangle X B h s, σ =>
+      triangle (X.subst σ) (B.subst (lift σ)) (h.subst (lift (lift σ))) (s.subst σ)
 
 /-! ### Substitution lemmas -/
 
@@ -267,6 +282,170 @@ def symm (A : Ty S) (a b p : Tm S) : Tm S := .J (.id A.wk.wk (.var 1) a.wk.wk) a
 
 /-- The composite of a path `p` from `a` to `b` and a path `q` from `b` to `c`. -/
 def trans (A : Ty S) (a b c p q : Tm S) : Tm S := .J (.id A.wk.wk a.wk.wk (.var 1)) b p c q
+
+/-- Apply a term `u` of type `X` to a path `p` from `a` to `b`.  `u` has two more
+variables, an end `y` and a path from `a` to `y`.  The result is a path from
+`u[a, refl a]` to `u[b, p]`. -/
+def map (X : Ty S) (u a b p : Tm S) : Tm S :=
+  .J (.id X.wk.wk (u.subst (inst₂ a (.refl a))).wk.wk u) a (.refl (u.subst (inst₂ a (.refl a)))) b p
+
+/-! ### The two computations of a term that depends on the components of a pair
+
+Here `h` has two more variables, `x : A` and `y : B[x]`. -/
+
+/-- The pair of the projections of `s`. -/
+abbrev eta (B : Ty S) (s : Tm S) : Tm S := .pair B (.fst s) (.snd s)
+
+/-- `h` at `a` and `b`. -/
+abbrev at₂ (h a b : Tm S) : Tm S := h.subst (inst₂ a b)
+
+/-- `h` at `a` and the end of a path. -/
+def onSnd (h a : Tm S) : Tm S := h.subst (cons (.var 1) (cons a.wk.wk fun i => .var (i + 2)))
+
+/-- `h` at the end of a path from `a` and the transport of `z : B[a]` to it. -/
+def onFst (B : Ty S) (h a z : Tm S) : Tm S :=
+  h.subst (cons (transport ((B.ren (liftRen Nat.succ)).ren (liftRen Nat.succ)) a.wk.wk (.var 1)
+    (.var 0) z.wk.wk) (cons (.var 1) fun i => .var (i + 2)))
+
+/-- `h` at the projections of the end of a path. -/
+def onPair (h : Tm S) : Tm S :=
+  h.subst (cons (.snd (.var 1)) (cons (.fst (.var 1)) fun i => .var (i + 2)))
+
+/-- Paths `p` from `a` to `a'` and `q` from the transport of `z` along `p` to `z'`
+give a path from `h[a, z]` to `h[a', z']`. -/
+def map₂ (X B : Ty S) (h a a' p z z' q : Tm S) : Tm S :=
+  trans X (at₂ h a z) (at₂ h a (transport B a a (.refl a) z)) (at₂ h a' z')
+    (symm X (at₂ h a (transport B a a (.refl a) z)) (at₂ h a z)
+      (map X (onSnd h a) (transport B a a (.refl a) z) z (.jBeta B.wk a z)))
+    (trans X (at₂ h a (transport B a a (.refl a) z)) (at₂ h a' (transport B a a' p z)) (at₂ h a' z')
+      (map X (onFst B h a z) a a' p) (map X (onSnd h a') (transport B a a' p z) z' q))
+
+/-- The computation of `h` at the projections of `eta s` by the eta step. -/
+def obsEta (X B : Ty S) (h s : Tm S) : Tm S := map X (onPair h) (eta B s) s (.pairEta s)
+
+/-- The computation of `h` at the projections of `eta s` by the two beta steps. -/
+def obsBeta (X B : Ty S) (h s : Tm S) : Tm S :=
+  map₂ X B h (.fst (eta B s)) (.fst s) (.fstBeta (.fst s) (.snd s)) (.snd (eta B s)) (.snd s)
+    (.sndBeta (.fst s) (.snd s))
+
+end Tm
+
+theorem wk_subst_lift {k : Kind} (t : Exp S k) (σ : Nat → Tm S) :
+    t.wk.subst (lift σ) = (t.subst σ).wk := by
+  rw [Exp.wk, Exp.subst_ren, Exp.wk, Exp.ren_subst]; rfl
+
+/-! ## Substitution in the defined path operations -/
+
+namespace Tm
+
+@[simp] theorem symm_subst (A : Ty S) (a b p : Tm S) (σ : Nat → Tm S) :
+    (symm A a b p).subst σ = symm (A.subst σ) (a.subst σ) (b.subst σ) (p.subst σ) := by
+  simp only [symm, Exp.subst, wk_subst_lift, lift_succ, lift_zero]; rfl
+
+@[simp] theorem trans_subst (A : Ty S) (a b c p q : Tm S) (σ : Nat → Tm S) :
+    (trans A a b c p q).subst σ =
+      trans (A.subst σ) (a.subst σ) (b.subst σ) (c.subst σ) (p.subst σ) (q.subst σ) := by
+  simp only [trans, Exp.subst, wk_subst_lift, lift_succ, lift_zero]; rfl
+
+theorem transport_subst (B : Ty S) (a b p x : Tm S) (σ : Nat → Tm S) :
+    (transport B a b p x).subst σ =
+      transport (B.subst (lift σ)) (a.subst σ) (b.subst σ) (p.subst σ) (x.subst σ) := by
+  simp only [transport, Exp.subst, wk_subst_lift]
+
+/-- Substitute after filling in an end and a path. -/
+theorem subst_inst₂ {k : Kind} (t : Exp S k) (b p : Tm S) (σ : Nat → Tm S) :
+    (t.subst (inst₂ b p)).subst σ =
+      (t.subst (lift (lift σ))).subst (inst₂ (b.subst σ) (p.subst σ)) := by
+  rw [Exp.subst_subst, Exp.subst_subst]
+  refine Exp.subst_congr _ ?_
+  rintro (_ | _ | i)
+  · rfl
+  · rfl
+  · exact (Exp.wk_wk_inst₂ (σ i) _ _).symm
+
+@[simp] theorem map_subst (X : Ty S) (u a b p : Tm S) (σ : Nat → Tm S) :
+    (map X u a b p).subst σ =
+      map (X.subst σ) (u.subst (lift (lift σ))) (a.subst σ) (b.subst σ) (p.subst σ) := by
+  simp only [map, Exp.subst, wk_subst_lift, subst_inst₂]
+
+/-- Two substitutions agree if they agree on the two newest variables and behind
+them. -/
+private theorem subst_ext₂ {σ τ : Nat → Tm S} (h : Tm S) (h₀ : σ 0 = τ 0) (h₁ : σ 1 = τ 1)
+    (h₂ : ∀ i, σ (i + 2) = τ (i + 2)) : h.subst σ = h.subst τ :=
+  Exp.subst_congr _ fun
+    | 0 => h₀
+    | 1 => h₁
+    | i + 2 => h₂ i
+
+private theorem wk_wk_subst_keep (t : Tm S) {τ : Nat → Tm S} (h : ∀ i, τ (i + 2) = .var (i + 2)) :
+    t.wk.wk = t.wk.wk.subst τ := by
+  simp only [Exp.wk, Exp.ren_ren, Exp.subst_ren]
+  rw [Exp.ren_eq_subst]
+  exact Exp.subst_congr _ fun i => (h i).symm
+
+theorem onSnd_subst (h a : Tm S) (σ : Nat → Tm S) :
+    (onSnd h a).subst (lift (lift σ)) = onSnd (h.subst (lift (lift σ))) (a.subst σ) := by
+  simp only [onSnd, Exp.subst_subst]
+  refine subst_ext₂ h rfl ?_ fun i => ?_
+  · simp only [cons_succ, cons_zero, wk_subst_lift, lift_succ, lift_zero]; rfl
+  · exact wk_wk_subst_keep _ fun _ => rfl
+
+theorem wkUnder_subst (B : Ty S) (σ : Nat → Tm S) :
+    (B.ren (liftRen Nat.succ)).subst (lift (lift σ)) =
+      (B.subst (lift σ)).ren (liftRen Nat.succ) := by
+  rw [Exp.subst_ren, Exp.ren_subst]
+  refine Exp.subst_congr _ ?_
+  rintro (_ | i)
+  · rfl
+  · simp only [liftRen_succ, lift_succ, Exp.wk, Exp.ren_ren]
+
+theorem onFst_subst (B : Ty S) (h a z : Tm S) (σ : Nat → Tm S) :
+    (onFst B h a z).subst (lift (lift σ)) =
+      onFst (B.subst (lift σ)) (h.subst (lift (lift σ))) (a.subst σ) (z.subst σ) := by
+  simp only [onFst, Exp.subst_subst h]
+  refine subst_ext₂ h ?_ rfl fun i => ?_
+  · simp only [cons_zero, transport_subst, wk_subst_lift, wkUnder_subst]; rfl
+  · exact wk_wk_subst_keep _ fun _ => rfl
+
+theorem onPair_subst (h : Tm S) (σ : Nat → Tm S) :
+    (onPair h).subst (lift (lift σ)) = onPair (h.subst (lift (lift σ))) := by
+  simp only [onPair, Exp.subst_subst]
+  refine subst_ext₂ h rfl rfl fun i => ?_
+  exact wk_wk_subst_keep _ fun _ => rfl
+
+theorem map₂_subst (X B : Ty S) (h a a' p z z' q : Tm S) (σ : Nat → Tm S) :
+    (map₂ X B h a a' p z z' q).subst σ = map₂ (X.subst σ) (B.subst (lift σ))
+      (h.subst (lift (lift σ))) (a.subst σ) (a'.subst σ) (p.subst σ) (z.subst σ) (z'.subst σ)
+      (q.subst σ) := by
+  simp only [map₂, at₂, trans_subst, symm_subst, map_subst, onSnd_subst, onFst_subst, subst_inst₂,
+    transport_subst, Exp.subst, wk_subst_lift]
+
+theorem obsEta_subst (X B : Ty S) (h s : Tm S) (σ : Nat → Tm S) :
+    (obsEta X B h s).subst σ =
+      obsEta (X.subst σ) (B.subst (lift σ)) (h.subst (lift (lift σ))) (s.subst σ) := by
+  simp only [obsEta, map_subst, onPair_subst, Exp.subst]
+
+theorem obsBeta_subst (X B : Ty S) (h s : Tm S) (σ : Nat → Tm S) :
+    (obsBeta X B h s).subst σ =
+      obsBeta (X.subst σ) (B.subst (lift σ)) (h.subst (lift (lift σ))) (s.subst σ) := by
+  simp only [obsBeta, map₂_subst, Exp.subst]
+
+theorem obsEta_ren (X B : Ty S) (h s : Tm S) (ρ : Nat → Nat) :
+    (obsEta X B h s).ren ρ =
+      obsEta (X.ren ρ) (B.ren (liftRen ρ)) (h.ren (liftRen (liftRen ρ))) (s.ren ρ) := by
+  simp only [Exp.ren_eq_subst _ ρ, Exp.ren_eq_subst _ (liftRen _), ← Exp.lift_var_comp,
+    obsEta_subst]
+
+theorem obsBeta_ren (X B : Ty S) (h s : Tm S) (ρ : Nat → Nat) :
+    (obsBeta X B h s).ren ρ =
+      obsBeta (X.ren ρ) (B.ren (liftRen ρ)) (h.ren (liftRen (liftRen ρ))) (s.ren ρ) := by
+  simp only [Exp.ren_eq_subst _ ρ, Exp.ren_eq_subst _ (liftRen _), ← Exp.lift_var_comp,
+    obsBeta_subst]
+
+theorem at₂_ren (h a b : Tm S) (ρ : Nat → Nat) :
+    (at₂ h a b).ren ρ = at₂ (h.ren (liftRen (liftRen ρ))) (a.ren ρ) (b.ren ρ) := by
+  simp only [Exp.ren_eq_subst _ ρ, Exp.ren_eq_subst _ (liftRen _), ← Exp.lift_var_comp, at₂,
+    subst_inst₂]
 
 end Tm
 
