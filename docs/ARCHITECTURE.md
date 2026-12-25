@@ -206,6 +206,16 @@ it a weight (`Weight.slide`, `ChainModel.lean`), while derivations from cells wi
 nothing. So among the calculi without functions, universe and the rule for sets, exactly those with
 the triangle rule and without `TriangleAll` have this property (`cells_generate_iff`).
 
+With functions the value rule for extensionality is needed as well (`PlotExact.lean`:
+`cells_generate_iff_coherent`, for calculi without `TriangleAll`). The model in abelian groups has no
+functions, so this uses another one (`PlotValues.lean` to `PlotSound.lean`). A type is a set with a
+notion of continuous family over a topological space, a path is a continuous family over the unit
+interval, and values are carried along paths of environments (`Plot.Fib`). The base is the infinite
+complex projective space, one point for all vertices. In a calculus without the value rule the path
+that extensionality gives may be multiplied with a square that covers a projective line once. This
+square can not be contracted (`Plot.turnAt_not_contractible`), and derivations do not see it
+(`Plot.eval_changed`).
+
 The points of a family can have loops as well (`FamilyLoops.lean`). If a relation identifies a
 loop with the trivial one and the loop carries a point to itself, the two reasons why transport
 gives the point back form a loop at it. This loop is not connected to `refl`
