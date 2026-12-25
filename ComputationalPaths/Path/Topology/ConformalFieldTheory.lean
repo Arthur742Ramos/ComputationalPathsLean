@@ -35,7 +35,7 @@ Conformal blocks aren't constructed here as sections of a bundle; only their dim
 occur, as `FusionRules.blockDim`.  A `ModularFunctor` is only an action of a groupoid on sets,
 without vector spaces, disjoint unions or gluing.
 
-`ComputationalPaths/VertexAlgebra/OPEPaths.lean` has the products of a vertex algebra with the
+`ComputationalPaths/RepresentationTheory/OPEPaths.lean` has the products of a vertex algebra with the
 identity of Borcherds.  `VertexAlgebra` here asks for two cases of that identity, the
 commutator and associativity formulas.  What is proved here beyond that file is
 `modes_commute`, `vacuum_unique` and `translation_mode`.

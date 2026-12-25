@@ -3,7 +3,7 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-import ComputationalPaths.InfinityCategoryPaths
+import ComputationalPaths.HigherCategory.InfinityCategoryPaths
 import ComputationalPaths.Path.Homotopy.NerveRealization
 import ComputationalPaths.Path.Homotopy.HoTT
 import ComputationalPaths.Path.Rewrite.RwEq

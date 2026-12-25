@@ -15,7 +15,7 @@ import Mathlib.RingTheory.WittVector.Teichmuller
 Divided powers, PD-envelopes, F-crystals, Dieudonné modules and Witt vectors, with laws
 given by computational paths.  Neither the crystalline site nor its cohomology is defined
 here.  Several records hold only part of the usual definition; their docstrings say which
-part.  For de Rham-Witt complexes see `ComputationalPaths/Crystalline/DeRhamWittPaths.lean`.
+part.  For de Rham-Witt complexes see `ComputationalPaths/AlgebraicGeometry/DeRhamWittPaths.lean`.
 
 The operators satisfy `F V = p` (`fv_witt`, `fv_relation`), where `p · x` is
 the sum of `p` copies of `x`, and divided powers satisfy

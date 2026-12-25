@@ -5,7 +5,7 @@ This document summarizes the current architecture of the `ComputationalPathsLean
 ## 1. Entry points and import hubs
 
 - `ComputationalPaths.lean` is the library root import hub.
-  - It imports `ComputationalPaths.Basic`, `ComputationalPaths.Path`, and many domain infrastructure modules (Motivic, Topos, Arithmetic, TFT, etc.).
+  - It imports `ComputationalPaths.Basic`, `ComputationalPaths.Path`, and the subject folders listed in section 3.
 - `ComputationalPaths/MainResults.lean` names the principal theorems and records their axioms.
 - `ComputationalPaths/Basic.lean` provides the compact "core exports" surface:
   - `Path.Basic`, rewrite core (`Step`, `Rw`, `RwEq`, `Quot`), and `Path.Groupoid`.
@@ -118,14 +118,20 @@ Beyond the core and CompPath layers, `Path.lean` imports broad developments acro
 The `.lean` files directly in `Path/` are import hubs and general developments.
 
 The other folders of `ComputationalPaths/` are companion developments, which apply
-paths to a subject: `AlgebraicGeometry`, `Arithmetic`, `Birational`, `CategoricalLogic`,
-`Categorification`, `Chromatic`, `Cluster`, `Coherence`, `Comparison`, `Crystalline`,
-`CwF`, `Deformation`, `Descent`, `Etale`, `Examples`, `Factorization`, `Floer`, `GIT`,
-`GeometricSatake`, `HigherCategory`, `Hodge`, `Homological`, `Intersection`, `KacMoody`,
-`LieAlgebra`, `Localization`, `Log`, `Moduli`, `Motivic`, `MotivicCohomology`, `NCG`,
-`OperadicAlgebra`, `Padic`, `Perfectoid`, `Prismatic`, `Quantum`, `RepStability`, `Sheaf`,
-`SheafCohomology`, `Simplicial`, `SpectralSequence`, `Stable`, `Synthetic`, `TFT`,
-`Topos`, `Tropical`, `TropicalGeometry`, `VertexAlgebra`.
+paths to a subject. Each has an index file of the same name that imports all of it.
+
+| Folder | Contents |
+|---|---|
+| `AlgebraicGeometry/` | schemes, sheaves and their cohomology, moduli, motives and p-adic geometry |
+| `Coherence/` | the pentagon, unit, inverse and interchange laws |
+| `Comparison/` | comparisons with homotopy type theory and univalence |
+| `Examples/` | worked examples: the circle and the torus |
+| `Geometry/` | Floer theory, noncommutative geometry and tropical geometry |
+| `HigherCategory/` | 2-categories, bicategories, Gray categories and infinity-categories |
+| `HomotopyTheory/` | chain complexes, spectral sequences, simplicial sets, operads, localization and field theories |
+| `Logic/` | categorical logic, categories with families, synthetic homotopy theory and toposes |
+| `NumberTheory/` | automorphic forms, Galois representations and p-divisible groups |
+| `RepresentationTheory/` | Lie algebras and quantum groups, cluster and vertex algebras, and categorification |
 
 ## 4. Core architectural types
 

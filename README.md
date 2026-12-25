@@ -157,6 +157,7 @@ semantics, and two different routes around Mac Lane's pentagon.
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the rules and the checks to run, and
 [`CITATION.cff`](CITATION.cff) for how to cite the library. Its authors are Arthur Freitas
 Ramos, David Barros Hulak and Ruy J. G. B. de Queiroz. The license is [MIT](LICENSE).
+[`CHANGELOG.md`](CHANGELOG.md) says what changed since the last release.
 
 ## References
 

@@ -4,7 +4,7 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Homological.ChainComplexes
+import ComputationalPaths.HomotopyTheory.ChainComplexes
 import ComputationalPaths.Path.Algebra.GroupComplex
 
 /-!

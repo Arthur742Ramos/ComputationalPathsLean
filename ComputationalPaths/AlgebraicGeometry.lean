@@ -4,10 +4,36 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.AlgebraicGeometry.AffineSchemePaths
+import ComputationalPaths.AlgebraicGeometry.CechDescent
+import ComputationalPaths.AlgebraicGeometry.ChowRingsPaths
+import ComputationalPaths.AlgebraicGeometry.CycleClassPaths
+import ComputationalPaths.AlgebraicGeometry.DeRhamWittPaths
+import ComputationalPaths.AlgebraicGeometry.Deformation.DifferentialLInfinity
+import ComputationalPaths.AlgebraicGeometry.Deformation.LInfinityPaths
+import ComputationalPaths.AlgebraicGeometry.Deformation.MaurerCartanPaths
+import ComputationalPaths.AlgebraicGeometry.DeformationSpacesPaths
+import ComputationalPaths.AlgebraicGeometry.EtaleSitePaths
+import ComputationalPaths.AlgebraicGeometry.FlipsFlopsPaths
+import ComputationalPaths.AlgebraicGeometry.LogStructuresPaths
+import ComputationalPaths.AlgebraicGeometry.MixedHodgePaths
+import ComputationalPaths.AlgebraicGeometry.Motivic.CycleMapPaths
+import ComputationalPaths.AlgebraicGeometry.Motivic.MotivicCohomologyOps
+import ComputationalPaths.AlgebraicGeometry.Motivic.MotivicComplexPaths
+import ComputationalPaths.AlgebraicGeometry.PrismPaths
+import ComputationalPaths.AlgebraicGeometry.QuotientStackPaths
 import ComputationalPaths.AlgebraicGeometry.SchemeCohomologyPaths
+import ComputationalPaths.AlgebraicGeometry.Sheaf.Cohomology
+import ComputationalPaths.AlgebraicGeometry.Sheaf.CohomologySequences
+import ComputationalPaths.AlgebraicGeometry.Sheaf.Descent
+import ComputationalPaths.AlgebraicGeometry.Sheaf.SixFunctors
+import ComputationalPaths.AlgebraicGeometry.Sheaf.SpectralSequencePaths
+import ComputationalPaths.AlgebraicGeometry.Sheaf.StackCondition
+import ComputationalPaths.AlgebraicGeometry.StabilityConditionPaths
+import ComputationalPaths.AlgebraicGeometry.TiltingEquivalences
+import ComputationalPaths.AlgebraicGeometry.VirtualFundamentalClassPaths
 
 /-!
 # Algebraic geometry
 
-Affine schemes, and the cohomology of line bundles on the projective line.
+Schemes, sheaves and their cohomology, moduli, motives and p-adic geometry.
 -/

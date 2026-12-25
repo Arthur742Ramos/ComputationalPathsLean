@@ -92,7 +92,8 @@ or reflexive theorem stubs. When deepening these files:
   `Category/`, `Logic/`, `TypeTheory/`). `docs/ARCHITECTURE.md` has the details.
 - `ComputationalPaths/MainResults.lean`: the principal theorems and their axioms,
   checked by the build. `README.md` states them in words.
-- `ComputationalPaths/*/`: companion developments, such as `Motivic/` and `Topos/`.
+- `ComputationalPaths/*/`: companion developments, one folder per
+  subject, such as `AlgebraicGeometry/` and `Logic/`.
 - `Challenge.lean`, `Solution.lean`, `comparator.json`: the Palomar submission.
 - `paper/`: the manuscripts. `paper/README.md` says how to build each one.
 - `lean-toolchain` and `lakefile.lean` pin Lean and Mathlib to the same version.
