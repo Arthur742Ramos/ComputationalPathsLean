@@ -22,7 +22,8 @@ connected terms (`connected_of_derivEq`), and if no two cells have the same side
 different derivations are not connected (`derivEq_of_connected`).  So the closed paths between `p`
 and `q` are the derivations of `p = q` up to the laws of a 2-groupoid (`twoPathEquiv`), and the
 closed paths from the trivial path at `v` to itself are the second homotopy group of the complex
-(`loopLoopEquiv`, `loopLoopEquiv_trans`).
+(`loopLoopEquiv`, `loopLoopEquiv_trans`).  `PlotApart.lean` proves the same with functions
+(`hom₂EquivTwoPath`).
 
 The proof gives every term a value (`TermValue.lean`).  Every rule respects the values
 (`Derivable.valued`).  The value of a base path is its arrow in the data over its start, and the

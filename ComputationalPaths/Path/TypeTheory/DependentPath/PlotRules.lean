@@ -225,37 +225,46 @@ theorem continuous_dip : Continuous dip := continuous_cl.comp (by fun_prop)
 
 theorem side_zero_one : side 0 1 = 1 / 3 := by simp [side]
 
-theorem sMap_eq (_ : A.Ok) (hp : TmOk K p (A.id a b)) {ρ : Env X}
-    (hρ : K.Pl fun _ : Unit => ρ) :
+theorem toward_dip {τ : I} (h : (τ : ℝ) ≤ 1 / 3) : toward 0 1 τ = dip τ := by
+  have := τ.2.1
+  refine congrArg cl ?_
+  rw [Set.Icc.coe_one, Set.Icc.coe_zero, max_eq_left (by linarith : 3 * (τ : ℝ) - 2 ≤ _),
+    min_eq_right (by linarith), max_eq_left (by linarith)]
+  ring
+
+theorem toward_symm {τ : I} (h : 2 / 3 ≤ (τ : ℝ)) : toward 0 1 (σ τ) = dip τ := by
+  have := τ.2.2
+  refine congrArg cl ?_
+  rw [Set.Icc.coe_one, Set.Icc.coe_zero, unitInterval.coe_symm_eq,
+    max_eq_right (by linarith : 1 - 3 * (τ : ℝ) ≤ _),
+    min_eq_right (by linarith), max_eq_left (by linarith)]
+  ring
+
+theorem dip_eq_zero {τ : I} (h : 1 / 3 ≤ (τ : ℝ)) (h' : (τ : ℝ) ≤ 2 / 3) : dip τ = 0 :=
+  cl_zero (max_le (by linarith) (by linarith))
+
+/-- The value of a function that is mapped over a path. -/
+theorem sMap_eq' {ρ : Env X} {s : ValShape} (h₁ : (p ρ).1 = .path s) (h₀ : (p ρ).at 0 = a ρ) :
     sMap Y u a p ρ = .path Y.sh fun τ => Y.T (fun _ => ρ) (dip τ) 1
         (u (cons ((p ρ).upto (late τ)) (cons ((p ρ).at (late τ)) ρ))) := by
-  have h := hp.pl hρ
   refine congrArg (V.path Y.sh) (funext fun τ => ?_)
   have h0 : u (at₂ a (sRefl a) ρ) = u (cons ((p ρ).upto 0) (cons ((p ρ).at 0) ρ)) := by
-    rw [V.upto_zero (h.1 ()), (h.2.2 ()).1]; rfl
-  have h0τ := τ.2.1
-  have h1τ := τ.2.2
+    rw [V.upto_zero h₁, h₀]; rfl
   unfold STy.idT
   rw [side_zero_one]
   split_ifs with h₁ h₂
-  · have e₁ : toward 0 1 τ = dip τ := by
-      refine congrArg cl ?_
-      rw [Set.Icc.coe_one, Set.Icc.coe_zero, max_eq_left (by linarith : 3 * (τ : ℝ) - 2 ≤ _),
-        min_eq_right (by linarith), max_eq_left (by linarith)]
-      ring
-    have e₂ : late τ = 0 := cl_zero (by linarith)
-    rw [e₁, e₂, ← h0]; rfl
-  · have e₁ : dip τ = 0 := cl_zero (max_le (by linarith) (by linarith))
-    have e₂ : late τ = 0 := cl_zero (by linarith)
-    rw [e₁, e₂, ← h0]; rfl
-  · have e₁ : toward 0 1 (σ τ) = dip τ := by
-      refine congrArg cl ?_
-      rw [Set.Icc.coe_one, Set.Icc.coe_zero, unitInterval.coe_symm_eq,
-        max_eq_right (by linarith : 1 - 3 * (τ : ℝ) ≤ _),
-        min_eq_right (by linarith), max_eq_left (by linarith)]
-      ring
-    have e₂ : dip τ = late τ := congrArg cl (max_eq_right (by linarith))
-    rw [e₁, e₂]; rfl
+  · rw [toward_dip h₁, show late τ = 0 from cl_zero (by linarith), ← h0]; rfl
+  · rw [dip_eq_zero (by linarith) (by linarith), show late τ = 0 from cl_zero (by linarith), ← h0]
+    rfl
+  · have e : dip τ = late τ := congrArg cl (max_eq_right (by linarith))
+    rw [toward_symm (by linarith), ← e]; rfl
+
+theorem sMap_eq (_ : A.Ok) (hp : TmOk K p (A.id a b)) {ρ : Env X}
+    (hρ : K.Pl fun _ : Unit => ρ) :
+    sMap Y u a p ρ = .path Y.sh fun τ => Y.T (fun _ => ρ) (dip τ) 1
+        (u (cons ((p ρ).upto (late τ)) (cons ((p ρ).at (late τ)) ρ))) :=
+  have h := hp.pl hρ
+  sMap_eq' (h.1 ()) (h.2.2 ()).1
 
 /-- What `V.unmap` connects. -/
 theorem unmap_ok (hY : Fib K Y) {P : Type} [TopologicalSpace P] {ρ : P → Env X} (hρ : K.Pl ρ)
