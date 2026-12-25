@@ -5,6 +5,8 @@ This covers `def`, `abbrev`, `structure`, `inductive` and `class`. Theorems and
 instances are left out, because their statement says what they are, and so are
 private and local declarations. The rule is the one that Mathlib's linter
 `docBlame` applies.
+
+It also reports a docstring that no declaration follows, which Lean rejects.
 """
 
 import re
@@ -23,6 +25,12 @@ DECLARATION = re.compile(
     r"(?P<kind>def|abbrev|structure|inductive|class(?!\s+inductive)|class\s+inductive)\s+"
     r"(?P<name>[^\s:({\[]+)",
     re.M,
+)
+
+# A docstring followed by another one, by a command that takes none, or by nothing.
+STRAY = re.compile(
+    rf"{DOCSTRING}(?=\s*(?:{DOCSTRING}|\Z"
+    r"|(?:end|namespace|section|open|variable|universe|omit|include)(?![\w'.])))"
 )
 
 
@@ -60,16 +68,27 @@ def undocumented(source: str) -> list[tuple[int, str]]:
     ]
 
 
+def stray(source: str) -> list[int]:
+    """The line on which each docstring without a declaration ends."""
+    code = mark_docstrings(source)
+    return [code.count("\n", 0, match.end()) + 1 for match in STRAY.finditer(code)]
+
+
 def main() -> int:
-    missing = [
-        f"{path.relative_to(ROOT)}:{line}: {name}"
-        for path in sorted([*LIBRARY.rglob("*.lean"), LIBRARY.with_suffix(".lean")])
-        for line, name in undocumented(path.read_text(encoding="utf-8"))
-    ]
-    if missing:
-        print(f"{len(missing)} public definition(s) without a docstring:")
-        for entry in missing:
-            print(f"  {entry}")
+    missing, unattached = [], []
+    for path in sorted([*LIBRARY.rglob("*.lean"), LIBRARY.with_suffix(".lean")]):
+        source, name = path.read_text(encoding="utf-8"), path.relative_to(ROOT)
+        missing += [f"{name}:{line}: {definition}" for line, definition in undocumented(source)]
+        unattached += [f"{name}:{line}" for line in stray(source)]
+    for title, entries in (
+        ("public definition(s) without a docstring", missing),
+        ("docstring(s) that no declaration follows", unattached),
+    ):
+        if entries:
+            print(f"{len(entries)} {title}:")
+            for entry in entries:
+                print(f"  {entry}")
+    if missing or unattached:
         return 1
     print("Every public definition has a docstring.")
     return 0

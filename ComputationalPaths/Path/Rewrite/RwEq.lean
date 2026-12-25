@@ -164,11 +164,9 @@ namespace RewriteLift
 
 variable {A : Type u} {B : Type u}
 
-/-- Any `RewriteLift` functor transports symmetric rewrite equality.  This
+/-- A map of paths that preserves steps preserves rewrite equivalence.  This
 statement mirrors `rw_of_rw` from `Rw.lean` and underpins the downstream
 `Context`/`BiContext` congruence lemmas. -/
-
-/-- A map of paths that preserves steps preserves rewrite equivalence. -/
 noncomputable def rweq_of_rweq (F : RewriteLift A B)
   {a b : A} {p q : Path (A := A) a b}
   (h : RwEq p q) :
