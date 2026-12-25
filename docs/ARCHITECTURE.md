@@ -120,9 +120,12 @@ if its families have `Triangle`. It is off by default. Without it
 `exists_connected_quote` proves that every closed path between vertices is
 connected to a base path. The proof assigns to each closed term the vertices that
 its components of base type reach, together with the paths to them (`Witness.lean`
-to `GluingSound.lean`). This covers the empty context and the base type, not the
-points of a family and not paths between paths. Dependent functions, universes and
-the simply typed functions of `TypedPath` are not included.
+to `GluingSound.lean`). For a family it says that each closed point is connected to
+the transport of a given point along a base path (`exists_connected_transport`).
+`familyEquivClosed` lists the closed points up to connection. They can be more than
+the given points: `coverEquivClosed` gets the universal cover from one given point.
+All this is about the empty context. Paths between paths are not covered. Dependent
+functions, universes and the simply typed functions of `TypedPath` are not included.
 
 ### Layer E: Extended domain ecosystems
 

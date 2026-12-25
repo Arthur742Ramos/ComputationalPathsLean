@@ -164,6 +164,13 @@ main_result DependentPath.exists_connected_quote uses [propext, Quot.sound]
 -- So the closed paths are exactly the arrows of the presented groupoid.
 main_result DependentPath.presentedEquivClosed uses [propext, Classical.choice, Quot.sound]
 
+-- With that rule every closed point of a family is the transport of a given point along a
+-- base path.
+main_result DependentPath.exists_connected_transport uses [propext, Quot.sound]
+
+-- So the closed points of a family are the given points carried along the presented groupoid.
+main_result DependentPath.familyEquivClosed uses [propext, Classical.choice, Quot.sound]
+
 /-! ## Higher structure -/
 
 -- Paths, rewrites and a coskeletal extension form a weak omega-groupoid in all dimensions.

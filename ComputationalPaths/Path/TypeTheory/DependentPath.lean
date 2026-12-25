@@ -5,6 +5,7 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.Conservative
 import ComputationalPaths.Path.TypeTheory.DependentPath.Examples
+import ComputationalPaths.Path.TypeTheory.DependentPath.FamilyPoints
 import ComputationalPaths.Path.TypeTheory.DependentPath.Gluing
 import ComputationalPaths.Path.TypeTheory.DependentPath.GluingSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.Laws
@@ -13,6 +14,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Model
 import ComputationalPaths.Path.TypeTheory.DependentPath.NewLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.NoNewLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.PresentedModel
+import ComputationalPaths.Path.TypeTheory.DependentPath.Reach
 import ComputationalPaths.Path.TypeTheory.DependentPath.Soundness
 import ComputationalPaths.Path.TypeTheory.DependentPath.Syntax
 import ComputationalPaths.Path.TypeTheory.DependentPath.Transport

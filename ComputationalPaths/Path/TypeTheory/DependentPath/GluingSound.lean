@@ -65,7 +65,9 @@ theorem TyOk.base : TyOk R Γ .base := by
 theorem TyOk.fam {F : S.Sym} : TyOk R Γ (.fam F a) := by
   intro A' a b p u σ w w' x l hu hx
   cases hx
-  exact ⟨fun _ => rfl, fun _ => rfl⟩
+  refine and_congr Iff.rfl ?_
+  have := Reach.iff l.step hu
+  rwa [Exp.subst_subst, Exp.subst_subst] at this
 
 theorem TyOk.sig (hA : TyOk R Γ A) (hB : TyOk R (A :: Γ) B) : TyOk R Γ (.sig A B) := by
   intro A' a b p u σ w w' z l hu hz
@@ -399,6 +401,19 @@ private theorem TmOk.quote {v v' : G.Vertex} (r : BasePath G v v') :
     rw [quote_subst]
     exact Same.map_end (.vertex v .nil) (.vertex v' .nil) (Derivable.quote .nil r)))⟩
 
+private theorem TmOk.point {F : S.Sym} {v : G.Vertex} (x : S.Pt F v) :
+    TmOk R Γ (.point x) (.fam F (.vertex v)) :=
+  .star (fun _ _ => rfl) fun _ => ⟨rfl, .point x⟩
+
+private theorem TmOk.carried {F : S.Sym} {v w : G.Vertex} (e : G.Edge v w) (x : S.Pt F v) :
+    TmOk R Γ (Tm.transport (famTy F) (.vertex v) (.vertex w) (.edge e) (.point x))
+      (.fam F (.vertex w)) :=
+  .star (fun _ _ => rfl) fun _ => ⟨rfl, by
+    have h : IsPath (S := S) R (.vertex v) (.vertex w) (.edge e) := .edge e .nil
+    have hx := h.transport (.point x .nil)
+    rw [Derivable.transport_subst]
+    exact ⟨v, x, _, h, .rfl hx.regular.2 hx⟩⟩
+
 /-- The two sides of `sndBeta`. -/
 private theorem TmOk.transport_snd (h : PairData R Γ A B a b) (ha : TmOk R Γ a A)
     (hb : TmOk R Γ b (B.subst (inst a))) (hA : TyOk R Γ A) (hB : TyOk R (A :: Γ) B) :
@@ -423,15 +438,14 @@ theorem Derivable.glued (hS : S.Triangle) {j : Judgement S} (h : Derivable R j) 
   | id _ _ tb _ ia ib => exact TyOk.id ia.2 ib.2 tb
   | var _ l ih => exact ⟨ih _ _ l, .var l⟩
   | vertex v => exact ⟨TyOk.base, .vertex v⟩
-  | point x => exact ⟨TyOk.fam, .star (fun _ _ => rfl) fun _ => rfl⟩
+  | point x => exact ⟨TyOk.fam, .point x⟩
   | edge e hΓ => exact ⟨TyOk.id (.vertex _) (.vertex _) (.vertex _ hΓ), .edge e⟩
   | @rel Γ v w p q hΓ _ _ =>
       refine ⟨TyOk.id (.quote p) (.quote q) (.quote hΓ q),
         .star (fun _ _ => rfl) fun _ => ⟨rfl, ?_⟩⟩
       rw [wit_quote, wit_quote]; rfl
   | @over Γ F v w e x y hΓ _ _ =>
-      exact ⟨TyOk.id (A := .fam F (.vertex w)) (.star (fun _ _ => rfl) fun _ => rfl)
-        (.star (fun _ _ => rfl) fun _ => rfl) (.point _ hΓ),
+      exact ⟨TyOk.id (A := .fam F (.vertex w)) (.carried e x) (.point y) (.point _ hΓ),
         .star (fun _ _ => rfl) fun _ => ⟨rfl, rfl⟩⟩
   | pair _ tB ta tb iA iB ia ib =>
       exact ⟨TyOk.sig iA iB, .pair ⟨tB, ta, tb⟩ ia.2 ib.2 iA iB⟩

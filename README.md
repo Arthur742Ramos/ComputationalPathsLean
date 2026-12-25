@@ -83,6 +83,8 @@ merges no loops. There is no equality judgment for points: each computation is i
 | Without a triangle rule for pairs there is a closed loop at every vertex that is no base path, because two computations of a projection are not connected | [`etaLoop_not_connected`](ComputationalPaths/Path/TypeTheory/DependentPath/NewLoops.lean) |
 | With that rule every closed path between vertices is connected to a base path | [`exists_connected_quote`](ComputationalPaths/Path/TypeTheory/DependentPath/NoNewLoops.lean) |
 | So its closed paths between vertices are exactly the arrows of the presented groupoid | [`presentedEquivClosed`](ComputationalPaths/Path/TypeTheory/DependentPath/NoNewLoops.lean) |
+| With that rule every closed point of a family is the transport of a given point along a base path | [`exists_connected_transport`](ComputationalPaths/Path/TypeTheory/DependentPath/FamilyPoints.lean) |
+| One given point and no rule for the edges gives the universal cover: its closed points over a vertex are the arrows to that vertex | [`coverEquivClosed`](ComputationalPaths/Path/TypeTheory/DependentPath/FamilyPoints.lean) |
 
 **Higher structure.**
 

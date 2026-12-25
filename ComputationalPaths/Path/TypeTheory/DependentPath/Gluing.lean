@@ -3,7 +3,7 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-import ComputationalPaths.Path.TypeTheory.DependentPath.Witness
+import ComputationalPaths.Path.TypeTheory.DependentPath.Reach
 
 /-!
 # Witnesses of open terms
@@ -15,7 +15,7 @@ steps say how: a witness of `a` moves back along `fstBeta a b` to a witness of
 
 * `Fits R A σ w t x`: the witnesses `x` of `t : A[σ]` are the right ones.  For an
   identity type this says that the path moves the witnesses of one end to those of
-  the other.
+  the other, and for a family that `t` comes from a given point (`Reach`).
 * `Closing`, `Link`: closed terms for a context with witnesses, and a change of them
   along one closed path.
 * `TyOk`, `TmOk`: what a type and a term have to satisfy.
@@ -127,6 +127,7 @@ def Fits (R : Relations G) : {k : Kind} → Exp S k → (Nat → Tm S) → (Nat 
   | _, .base, _, _, t, x => Good R .leaf t x
   | _, .sig A B, σ, w, t, z => ∃ x y, z = .pair x y ∧ Fits R A σ w (.fst t) x ∧
       Fits R B (cons (.fst t) σ) (cons x w) (.snd t) y
+  | _, .fam F a, σ, _, t, x => x = .star ∧ Reach R F (a.subst σ) t
   | _, .id _ a b, σ, w, t, x => x = .star ∧
       fwd R (a.subst σ) (b.subst σ) t (wit R a σ w) = wit R b σ w
   | _, _, _, _, _, x => x = .star
@@ -137,6 +138,7 @@ theorem Fits.good {k : Kind} {A : Exp S k} {σ : Nat → Tm S} {w : Nat → W S}
   | base => exact h
   | sig A B iA iB => obtain ⟨x, y, rfl, hx, hy⟩ := h; exact ⟨x, y, rfl, iA hx, iB hy⟩
   | id => exact h.1
+  | fam => exact h.1
   | _ => exact h
 
 theorem cons_subst (a : Tm S) (σ τ : Nat → Tm S) :
@@ -169,7 +171,9 @@ theorem fits_subst {k : Kind} (A : Exp S k) : ∀ {τ σ : Nat → Tm S} {w : Na
       intro τ σ w t x
       simp only [Exp.subst, Fits, Exp.subst_subst, wit_subst]
   | base => intros; exact Iff.rfl
-  | fam => intros; exact Iff.rfl
+  | fam F a _ =>
+      intro τ σ w t x
+      simp only [Exp.subst, Fits, Exp.subst_subst]
   | _ => intros; exact (fits_tm _).trans (fits_tm _).symm
 
 theorem fits_wk {k : Kind} (A : Exp S k) {a t : Tm S} {x y : W S} {σ : Nat → Tm S}

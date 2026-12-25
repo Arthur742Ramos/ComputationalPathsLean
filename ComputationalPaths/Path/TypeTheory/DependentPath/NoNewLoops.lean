@@ -22,8 +22,8 @@ them, for every graph, all relations and all families.
 * `torusClosedEquiv`: for the presented torus they are `ℤ × ℤ`, next to any
   families, dependent pairs and path induction.
 
-All of this is about the empty context and the base type.  The points of a family
-and the paths between paths are not covered.
+All of this is about the empty context and the base type.  `FamilyPoints.lean` treats
+the points of a family.  Paths between paths are not covered.
 -/
 
 namespace ComputationalPaths.DependentPath
