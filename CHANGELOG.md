@@ -51,6 +51,13 @@ it are in [`ERRATA.md`](ERRATA.md).
 - The types without functions and universe have values over all contexts, which extend these data to
   pairs and to paths of every dimension (`DependentPath.Value`, `DependentPath.Code`). Values lift
   along a path in exactly one way (`Code.Good.lift`, `Code.Good.lift_unique`).
+- The cells generate all paths between paths. In that calculus with the triangle rule for pairs,
+  and without functions, universe and the rule for sets, every closed path between two base paths
+  is connected to the term of a derivation from the cells (`exists_connected_derivTerm`). If no
+  two cells have the same sides, the closed paths are exactly the derivations (`twoPathEquiv`),
+  and two of them are connected exactly when they use each cell equally often at each place
+  (`connected_iff_cellUses`). Over an aspherical complex they are unique
+  (`connected_of_aspherical`).
 - The points of a family need not form a set in that calculus. Over the disc, whose closed loops
   are all trivial, a family with one given point has a different loop at it for each integer
   (`disc_family_loops`).

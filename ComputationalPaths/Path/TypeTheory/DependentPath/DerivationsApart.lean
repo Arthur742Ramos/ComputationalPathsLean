@@ -34,7 +34,8 @@ for sets (`Families.Basic`).  With the rule for sets any two closed paths betwee
 connected, so there nothing like this holds.
 
 It is not proved here that `toHom₂` is injective, that is, that the cells generate all closed
-paths between paths.  This would be false for `Families.TriangleAll` (`TriangleLoops.lean`).
+paths between paths.  `GeneratedPaths.lean` proves this for calculi with the triangle rule.  It is
+false for `Families.TriangleAll` (`TriangleLoops.lean`).
 `DerivationsCoherent.lean` shows that equal derivations have connected terms.
 -/
 
