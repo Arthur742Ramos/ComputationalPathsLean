@@ -14,6 +14,7 @@ between their quotations.  It uses no relations.
 
 * `lawTerm`: the term.
 * `lawTerm_ok`: it is typed, over any relations.
+* `lawTerm_subst`: it has no variables.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -57,9 +58,11 @@ def lawTerm (S : Families.{u} G) :
 theorem quote_ok (p : BasePath G a b) : (empty S R).Has (quote S p) (Coef.pathTy S a b) :=
   .quote .nil p
 
-/-- The term of a use of the laws is a path between the two sides, over any relations. -/
-theorem lawTerm_ok {p q : BasePath G a b} (s : Law p q) :
-    (empty S R).Has (lawTerm S s) (.id (Coef.pathTy S a b) (quote S p) (quote S q)) := by
+/-- The term of a use of the laws is a path between the two sides, in every world. -/
+theorem World.lawTerm_ok (Δ : World S R) {p q : BasePath G a b} (s : Law p q) :
+    Δ.Has (lawTerm S s) (.id (Coef.pathTy S a b) (quote S p) (quote S q)) := by
+  have quote_ok {a b : G.Vertex} (p : BasePath G a b) :
+      Δ.Has (quote S p) (Coef.pathTy S a b) := .quote Δ.ok p
   induction s with
   | rfl p => exact (quote_ok p).refl₁
   | sym _ ih => exact ih.symm₂
@@ -72,5 +75,27 @@ theorem lawTerm_ok {p q : BasePath G a b} (s : Law p q) :
   | trans_refl p => exact (quote_ok p).runit
   | trans_symm p => exact (quote_ok p).rinv
   | symm_trans p => exact (quote_ok p).linv
+
+/-- The term of a use of the laws is a closed path between the two sides. -/
+theorem lawTerm_ok {p q : BasePath G a b} (s : Law p q) :
+    (empty S R).Has (lawTerm S s) (.id (Coef.pathTy S a b) (quote S p) (quote S q)) :=
+  World.lawTerm_ok _ s
+
+/-- The term of a use of the laws has no variables. -/
+theorem lawTerm_subst {p q : BasePath G a b} (s : Law p q) (σ : Nat → Tm S) :
+    (lawTerm S s).subst σ = lawTerm S s := by
+  induction s with
+  | rfl p => simp only [lawTerm, Exp.subst, quote_subst]
+  | sym _ ih => simp only [lawTerm, Tm.symm_subst, Exp.subst, quote_subst, ih]
+  | tr _ _ ih ih' => simp only [lawTerm, Tm.trans_subst, Exp.subst, quote_subst, ih, ih']
+  | symm_congr _ ih => simp only [lawTerm, Tm.compI_subst, Exp.subst, quote_subst, ih]
+  | trans_congr _ _ ih ih' =>
+      simp only [lawTerm, Tm.trans_subst, Tm.compL_subst, Tm.compR_subst, Exp.subst, quote_subst,
+        ih, ih']
+  | assoc => simp only [lawTerm, Tm.assoc_subst, Exp.subst, quote_subst]
+  | refl_trans => simp only [lawTerm, Tm.lunit_subst, Exp.subst, quote_subst]
+  | trans_refl => simp only [lawTerm, Tm.runit_subst, Exp.subst, quote_subst]
+  | trans_symm => simp only [lawTerm, Tm.rinv_subst, Exp.subst, quote_subst]
+  | symm_trans => simp only [lawTerm, Tm.linv_subst, Exp.subst, quote_subst]
 
 end ComputationalPaths.DependentPath
