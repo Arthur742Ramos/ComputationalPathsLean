@@ -23,6 +23,9 @@ it are in [`ERRATA.md`](ERRATA.md).
   gives a path between paths that is not connected to the trivial one, and its integer powers
   are all different (`rel_not_connected_refl`, `intEmbedding_injective`). The proof is a second
   model, in abelian groups with a differential (`Derivable.chain`).
+- The points of a family need not form a set in that calculus. Over the disc, whose closed loops
+  are all trivial, a family with one given point has a different loop at it for each integer
+  (`disc_family_loops`).
 - Dependent functions with extensionality in that calculus, if its families have `Functions`.
   The groupoid model covers them (`Derivable.sound`), so loops and points of families are still
   not identified. Extensionality adds a closed loop at every vertex that is no base path

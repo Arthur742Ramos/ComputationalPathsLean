@@ -94,6 +94,7 @@ has codes for families, identity types, and pairs and functions of these, but no
 | The universe has a loop that is not trivial, from the two-point family that the loop of the circle swaps | [`codeLoop_not_refl`](ComputationalPaths/Path/TypeTheory/DependentPath/Universe.lean) |
 | With functions and the same value rule the universe has full univalence: two paths between codes are connected exactly when their transports are connected at a variable | [`univ_connected_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/Univalence.lean) |
 | Without functions and universe, paths between paths are not unique: a relation between a path and itself gives a new one, and its integer powers are all different | [`intEmbedding_injective`](ComputationalPaths/Path/TypeTheory/DependentPath/PathsBetweenPaths.lean) |
+| The points of a family can have loops: over the disc, whose closed loops are all trivial, a family with one given point has a different loop at it for each integer | [`disc_family_loops`](ComputationalPaths/Path/TypeTheory/DependentPath/FamilyLoops.lean) |
 | The sphere, one vertex with one relation, has only trivial closed loops and at least one path between paths for each integer | [`sphereWeight_surjective`](ComputationalPaths/Path/TypeTheory/DependentPath/PathsBetweenPaths.lean) |
 
 **Higher structure.**
