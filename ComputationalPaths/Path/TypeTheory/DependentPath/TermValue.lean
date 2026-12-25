@@ -19,7 +19,10 @@ every stage `c` and for every assignment of terms, values and codes to the varia
   start of the path, so a term carries this code.
 * The values of `refl`, `J`, `pair` and of their computation rules are the ones that satisfy
   `IsRefl`, `IsInduction`, `IsBeta` and `IsPair`.  The value of the eta step is the one for which
-  the triangle rule holds (`IsEta`).  A path between paths (`rel`, `triangle`) has a constant value.
+  the triangle rule holds (`IsEta`).  A path between paths (`rel`, `triangle`, `fnExtBeta`) has a
+  constant value.
+* The value of `lam` at an argument is the value of the body, moved back along the computation rule
+  (`lamVal`).  The value of `fnExt` is the one for which the value rule holds (`ExtSpec`).
 * `sem_sig`, `sem_J`, …: the equations of the recursion.
 
 The recursion is on the depth and the size of a term, because the value of the eta step mentions the
@@ -119,6 +122,41 @@ def Code.snd : Code c → Tm S → Value c → Code c
   | .sig _ _ B, t, x => B c (.id c) t x
   | _, _, _ => .base
 
+/-- The code of the values of a function at the argument `t` with the value `x`. -/
+def Code.cod : Code c → Tm S → Value c → Code c
+  | .pi _ _ B, t, x => B c (.id c) t x
+  | _, _, _ => .base
+
+/-- The value of a function at the argument `a` with the value `v`. -/
+noncomputable def Value.ap (x : Value c) (a : Tm S) (v : Value c) : Value c :=
+  .the (x.App c (.id c) a v)
+
+/-- The value of `lam A B b`.  At the argument `a` it is the value `y` of `b[a]`, moved back along
+the computation rule. -/
+def lamVal (T : Code c) (B : Ty S) (F : SndCode c) (A : Ty S) (b : Tm S)
+    (y : ∀ c' : Stage S, Map c' c → Tm S → Value c' → Value c') : Value c :=
+  .fn T.ty.valShape B.valShape fun c' ρ a v w => T.Rt c' ρ a v ∧ ∃ l, IsBack (F c' ρ a v)
+    (.app ((Exp.lam A B b).subst ρ.sub) a) (b.subst (cons a ρ.sub))
+    (.lamBeta (b.subst (lift ρ.sub)) a) (y c' ρ a v) w l
+
+instance : Nonempty (Tm S) := ⟨.var 0⟩
+
+/-- The function that `lamBeta b a` is about.  It is a part of the type of this term. -/
+noncomputable def Tm.lamOf (Δ : World S X.rel) (b a : Tm S) : Tm S :=
+  Classical.epsilon fun p => ∃ C, Δ.Has (.lamBeta b a) (.id C (.app p a) (b.subst (inst a)))
+
+/-- The value of `app (lam A B b) a` and the link of the computation rule, if `b[a]` has the value
+`y` in a type with the code `T`. -/
+noncomputable def betaVals (T : Code c) (b a : Tm S) (y : Value c) : Value c × Value c.sq :=
+  Classical.epsilon fun r => IsBack T (.app (Tm.lamOf c.world b a) a) (b.subst (inst a))
+    (.lamBeta b a) y r.1 r.2
+
+/-- `z` is the value of a path `q` between functions such that its value at an argument, by path
+induction, is the value `w` of `β`, moved back along `τ`. -/
+def IsExt (D : Family c) (d : Tm S) (x : Value c) (b q : Tm S) (Q : Code c) (β τ : Tm S)
+    (w : Value c) (z : Value c.sq) : Prop :=
+  ∃ v l, IsInduction D d x b q z v ∧ IsBack Q (.J D.mot D.pt d b q) β τ w v l
+
 /-- The value of `refl a`. -/
 noncomputable def reflVal (T : Code c) (a : Tm S) (x : Value c) : Value c :=
   Value.the fun v => ∃ (h : c.world.Has a T.ty) (Y : Value (c.path h)) (κ : Value c.sq),
@@ -216,6 +254,15 @@ theorem depth_etaMot_zeros (A B : Ty S) (s : Tm S) :
   have h := Tm.depth_etaMot_lt A B s fun _ => 0
   rwa [cons_zeros, cons_zeros] at h
 
+theorem depth_extMot_zeros (A B : Ty S) (f f' h : Tm S) :
+    (Tm.mapMot B Tm.argApp f.wk).depth (fun _ => 0) <
+      (Exp.fnExt A B f f' h).depth fun _ => 0 := by
+  have h := Tm.depth_extMot_lt A B f f' h fun _ => 0
+  rwa [cons_zeros, cons_zeros, cons_zeros] at h
+
+theorem depth_wk_zeros {k : Kind} (t : Exp S k) :
+    t.wk.depth (fun _ => 0) = t.depth fun _ => 0 := by rw [Exp.wk, Exp.depth_ren]
+
 /-- `t` comes before `t'` in the recursion: it has a smaller depth, or it is not deeper and has a
 smaller size. -/
 abbrev Exp.Smaller {k k' : Kind} (t : Exp S k) (t' : Exp S k') : Prop :=
@@ -229,7 +276,9 @@ macro "smaller" : tactic => `(tactic| first
   | with_reducible exact lex_lt (Tm.depth_obsEta_lt_triangle _ _ _ _ _ _)
   | with_reducible exact lex_lt (Tm.depth_etaStart_lt _ _ _ _)
   | with_reducible exact lex_lt (depth_etaMot_zeros _ _ _)
-  | (apply lex_lt; simp only [Exp.depth, cons_zeros, depth_quote] <;> omega)
+  | with_reducible exact lex_lt (Tm.depth_valueAt_lt _ _ _ _ _ _ _)
+  | with_reducible exact lex_lt (depth_extMot_zeros _ _ _ _ _)
+  | (apply lex_lt; simp only [Exp.depth, cons_zeros, depth_quote, depth_wk_zeros] <;> omega)
   | (apply lex_le
      · simp only [Exp.depth, cons_zeros] <;> omega
      · simp <;> omega))
@@ -238,8 +287,8 @@ namespace Values
 
 /-- **The values of all terms and the codes of all types.**  A term has a value and the code of its
 type.  A type has a code, and the first component means nothing.  The numbers of the recursion are
-the depth and the size of the term.  Terms of functions, of the universe and of the rule for sets
-get no meaning here. -/
+the depth and the size of the term.  Terms of the universe and of the rule for sets get no meaning
+here. -/
 noncomputable def sem (E : EdgeVals S) :
     {k : Kind} → Exp S k → {c : Stage S} → Asg c → Value c × Code c
   | _, .base, _, _ => (.star, .base)
@@ -326,8 +375,53 @@ noncomputable def sem (E : EdgeVals S) :
       let β := sem E (Tm.obsBeta P B h s) e
       (.path (β.1.res c.pr), .id β.2 ((Tm.obsEta A P B h s).subst e.tm)
         ((Tm.obsBeta P B h s).subst e.tm) (sem E (Tm.obsEta A P B h s) e).1 β.1)
-  | _, .pi _ _, _, _ | _, .univ, _, _ | _, .el _, _, _ | _, .lam _ _ _, _, _ | _, .app _ _, _, _
-  | _, .lamBeta _ _, _, _ | _, .fnExt _ _ _ _ _, _, _ | _, .fnExtBeta _ _ _ _ _ _, _, _
+  | _, .pi A B, _, e =>
+      let T := (sem E A e).2
+      (.star, .pi T (B.subst (lift e.tm)) fun _ ρ t x =>
+        (sem E B ((e.res ρ).cons t x (T.res ρ))).2)
+  | _, .lam A B b, c, e =>
+      let T := (sem E A e).2
+      let F : SndCode c := fun _ ρ t x => (sem E B ((e.res ρ).cons t x (T.res ρ))).2
+      (lamVal T (B.subst (lift e.tm)) F (A.subst e.tm) (b.subst (lift e.tm)) fun _ ρ t x =>
+        (sem E b ((e.res ρ).cons t x (T.res ρ))).1, .pi T (B.subst (lift e.tm)) F)
+  | _, .app f a, _, e =>
+      let x := sem E f e
+      let y := sem E a e
+      (x.1.ap (a.subst e.tm) y.1, x.2.cod (a.subst e.tm) y.1)
+  | _, .lamBeta b a, c, e =>
+      let x := sem E a e
+      let a' := a.subst e.tm
+      let b' := b.subst (lift e.tm)
+      let y := sem E b (e.cons a' x.1 x.2)
+      let p := betaVals y.2 b' a' y.1
+      (.path p.2, .id y.2 (.app (Tm.lamOf c.world b' a') a') (b'.subst (inst a')) p.1 y.1)
+  | _, .fnExt A B f f' h, c, e =>
+      let q := Exp.fnExt A B f f' h
+      let C := Tm.mapMot B Tm.argApp f.wk
+      let T := (sem E A e).2
+      let P := (sem E (.pi A B) e).2
+      let x := (sem E f e).1
+      let y := (sem E f' e).1
+      (.the fun v => ∃ z, v = .path z ∧
+          (Code.id P (f.subst e.tm) (f'.subst e.tm) x y).Rt c (.id c) (q.subst e.tm) (.path z) ∧
+          ∀ (c' : Stage S) (ρ : Map c' c) (a : Tm S) (v : Value c'), T.Rt c' ρ a v →
+            let e' := (e.res ρ).cons a v (T.res ρ)
+            let x' := sem E f.wk e'
+            let D := jFamily x'.2 (f.wk.subst e'.tm) x'.1 (C.subst (lift (lift e'.tm)))
+              fun _ σ y q vy vq =>
+                (sem E C (e'.path x'.2 (f.wk.subst e'.tm) x'.1 σ y q vy vq)).2
+            let β := sem E (.app h.wk (.var 0)) e'
+            IsExt D ((Exp.refl (.app f.wk (.var 0))).subst e'.tm)
+              (sem E (.refl (.app f.wk (.var 0))) e').1 (f'.wk.subst e'.tm) (q.wk.subst e'.tm)
+              β.2 ((Exp.app h.wk (.var 0)).subst e'.tm)
+              ((Exp.fnExtBeta A.wk B.wkUnder f.wk f'.wk h.wk (.var 0)).subst e'.tm) β.1
+              (z.res ρ.sq),
+        .id P (f.subst e.tm) (f'.subst e.tm) x y)
+  | _, .fnExtBeta A B f f' h a, c, e =>
+      let β := sem E (.app h a) e
+      let t := Tm.valueAt B f f' (.fnExt A B f f' h) a
+      (.path (β.1.res c.pr), .id β.2 (t.subst e.tm) ((Exp.app h a).subst e.tm) (sem E t e).1 β.1)
+  | _, .univ, _, _ | _, .el _, _, _
   | _, .code _, _, _ | _, .pack _ _, _, _ | _, .unpack _ _, _, _ | _, .unpackPack _ _, _, _
   | _, .packUnpack _ _, _, _ | _, .ua _ _ _ _ _ _, _, _ | _, .uaBeta _ _ _ _ _ _ _, _, _
   | _, .isSet _ _, _, _ => (.star, .base)
@@ -453,6 +547,70 @@ theorem sem_pairEta (A B : Ty S) (s : Tm S) : sem E (.pairEta A B s) e =
       .id (code E (.sig A B) e) ((Tm.eta B s).subst e.tm) (s.subst e.tm)
         (val E (Tm.eta B s) e) (val E s e)) := by
   rw [sem]; rfl
+
+theorem sem_pi (A B : Ty S) : sem E (.pi A B) e =
+    (.star, .pi (code E A e) (B.subst (lift e.tm)) (sndCode E B (code E A e) e)) := by
+  rw [sem]; rfl
+
+/-- The values of `b`, with one more variable of a type with the code `T`. -/
+noncomputable def sndVal (b : Tm S) (T : Code c) (e : Asg c) (c' : Stage S) (ρ : Map c' c)
+    (t : Tm S) (x : Value c') : Value c' := val E b ((e.res ρ).cons t x (T.res ρ))
+
+theorem sem_lam (A B : Ty S) (b : Tm S) : sem E (.lam A B b) e =
+    (lamVal (code E A e) (B.subst (lift e.tm)) (sndCode E B (code E A e) e) (A.subst e.tm)
+        (b.subst (lift e.tm)) (sndVal E b (code E A e) e),
+      .pi (code E A e) (B.subst (lift e.tm)) (sndCode E B (code E A e) e)) := by
+  rw [sem]; rfl
+
+theorem sem_app (f a : Tm S) : sem E (.app f a) e =
+    ((val E f e).ap (a.subst e.tm) (val E a e), (code E f e).cod (a.subst e.tm) (val E a e)) := by
+  rw [sem]
+
+/-- The assignment with the variable `a`. -/
+noncomputable abbrev instAsg (a : Tm S) (e : Asg c) : Asg c :=
+  e.cons (a.subst e.tm) (val E a e) (code E a e)
+
+/-- The values for `lamBeta b a`. -/
+noncomputable def semBeta (b a : Tm S) (e : Asg c) : Value c × Value c.sq :=
+  betaVals (code E b (instAsg E a e)) (b.subst (lift e.tm)) (a.subst e.tm)
+    (val E b (instAsg E a e))
+
+theorem sem_lamBeta (b a : Tm S) : sem E (.lamBeta b a) e =
+    (.path (semBeta E b a e).2, .id (code E b (instAsg E a e))
+      (.app (Tm.lamOf c.world (b.subst (lift e.tm)) (a.subst e.tm)) (a.subst e.tm))
+      ((b.subst (lift e.tm)).subst (inst (a.subst e.tm))) (semBeta E b a e).1
+      (val E b (instAsg E a e))) := by
+  rw [sem]; rfl
+
+/-- The rule for the values of extensionality, at the newest variable. -/
+abbrev extTri (A B : Ty S) (f f' h : Tm S) : Tm S :=
+  .fnExtBeta A.wk B.wkUnder f.wk f'.wk h.wk (.var 0)
+
+/-- What the value `z` of `fnExt A B f f' h` satisfies at an argument. -/
+def ExtAt (A B : Ty S) (f f' h : Tm S) (e : Asg c) (z : Value c.sq) : Prop :=
+  IsExt (semFamily E (Tm.mapMot B Tm.argApp f.wk) f.wk e)
+    ((Exp.refl (.app f.wk (.var 0))).subst e.tm) (val E (.refl (.app f.wk (.var 0))) e)
+    (f'.wk.subst e.tm) ((Exp.fnExt A B f f' h).wk.subst e.tm) (code E (.app h.wk (.var 0)) e)
+    ((Exp.app h.wk (.var 0)).subst e.tm) ((extTri A B f f' h).subst e.tm)
+    (val E (.app h.wk (.var 0)) e) z
+
+/-- What the value `z` of `fnExt A B f f' h` satisfies. -/
+def ExtSpec (A B : Ty S) (f f' h : Tm S) (e : Asg c) (z : Value c.sq) : Prop :=
+  (Code.id (code E (.pi A B) e) (f.subst e.tm) (f'.subst e.tm) (val E f e) (val E f' e)).Rt c
+      (.id c) ((Exp.fnExt A B f f' h).subst e.tm) (.path z) ∧
+    ∀ (c' : Stage S) (ρ : Map c' c) (a : Tm S) (v : Value c'), (code E A e).Rt c' ρ a v →
+      ExtAt E A B f f' h ((e.res ρ).cons a v ((code E A e).res ρ)) (z.res ρ.sq)
+
+theorem sem_fnExt (A B : Ty S) (f f' h : Tm S) : sem E (.fnExt A B f f' h) e =
+    (.the fun v => ∃ z, v = .path z ∧ ExtSpec E A B f f' h e z,
+      .id (code E (.pi A B) e) (f.subst e.tm) (f'.subst e.tm) (val E f e) (val E f' e)) := by
+  rw [sem]; rfl
+
+theorem sem_fnExtBeta (A B : Ty S) (f f' h a : Tm S) : sem E (.fnExtBeta A B f f' h a) e =
+    (.path ((val E (.app h a) e).res c.pr), .id (code E (.app h a) e)
+      ((Tm.valueAt B f f' (.fnExt A B f f' h) a).subst e.tm) ((Exp.app h a).subst e.tm)
+      (val E (Tm.valueAt B f f' (.fnExt A B f f' h) a) e) (val E (.app h a) e)) := by
+  rw [sem]
 
 end Equations
 

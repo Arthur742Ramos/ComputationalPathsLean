@@ -10,7 +10,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Links
 
 The eight statements of `Below` for the codes of the base, of families, of types of pairs and of
 types of paths, from the statements for the parts of these codes.  Functions are in
-`FunctionSteps.lean`.
+the files `FunctionCovers.lean`, `FunctionLift.lean` and `FunctionFill.lean`.
 -/
 
 namespace ComputationalPaths.DependentPath

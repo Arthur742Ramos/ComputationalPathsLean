@@ -5,20 +5,23 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.ConstantSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.DerivationsCoherent
+import ComputationalPaths.Path.TypeTheory.DependentPath.ExtSound
 
 /-!
 # The cells generate all paths between paths
 
-Take the dependent calculus over a 2-complex with pairs and the triangle rule, without functions, a
-universe or the rule for sets.  Then every closed path between two base paths `p` and `q` is
-connected to the term of a derivation of `p = q` from the cells (`exists_connected_derivTerm`).
+Take the dependent calculus over a 2-complex with pairs and the triangle rule, without a universe or
+the rule for sets.  It may have dependent functions with extensionality, if it also has the value
+rule `fnExtBeta`.  Then every closed path between two base paths `p` and `q` is connected to the
+term of a derivation of `p = q` from the cells (`exists_connected_derivTerm`).  So functions add no
+paths between base paths, and no paths between those.
 
-Together with the earlier results this describes the closed paths between paths completely.  Equal
-derivations have connected terms (`connected_of_derivEq`), and if no two cells have the same sides,
-then the terms of different derivations are not connected (`derivEq_of_connected`).  So the closed
-paths between `p` and `q` are the derivations of `p = q` up to the laws of a 2-groupoid
-(`twoPathEquiv`), and the closed paths from the trivial path at `v` to itself are the second
-homotopy group of the complex (`loopLoopEquiv`, `loopLoopEquiv_trans`).
+Without functions this describes the closed paths between paths completely.  Equal derivations have
+connected terms (`connected_of_derivEq`), and if no two cells have the same sides, then the terms of
+different derivations are not connected (`derivEq_of_connected`).  So the closed paths between `p`
+and `q` are the derivations of `p = q` up to the laws of a 2-groupoid (`twoPathEquiv`), and the
+closed paths from the trivial path at `v` to itself are the second homotopy group of the complex
+(`loopLoopEquiv`, `loopLoopEquiv_trans`).
 
 The proof gives every term a value (`TermValue.lean`).  Every rule respects the values
 (`Derivable.valued`).  The value of a base path is its arrow in the data over its start, and the
@@ -39,6 +42,25 @@ universe u
 
 variable {X : TwoComplex.{u}} {S : Families.{u} X.graph} {v w : X.graph.Vertex}
 
+/-- The calculi where the proof below works.  They have the triangle rule for pairs and, if they
+have dependent functions, the value rule for extensionality.  They don't have a triangle for every
+term `h`, a universe, or the rule for sets. -/
+structure Families.Cellular {G : Graph.{u}} (S : Families.{u} G) : Prop extends S.Coherent where
+  /-- The rule `triangle` is there only for the pairs themselves. -/
+  noTriangleAll : ¬ S.TriangleAll
+  /-- There is no universe. -/
+  noUniverse : ¬ S.Universe
+  /-- There is no rule that types with a code are sets. -/
+  noSets : ¬ S.Sets
+
+theorem Families.PairsOnly.cellular {G : Graph.{u}} {S : Families.{u} G} (h : S.PairsOnly)
+    (hT : ¬ S.TriangleAll) : S.Cellular := ⟨h.coherent, hT, h.noUniverse, h.noSets⟩
+
+/-- Functions with extensionality and its value rule can be added to every such calculus. -/
+theorem Families.Cellular.withFunctions {G : Graph.{u}} {S : Families.{u} G} (h : S.Cellular) :
+    S.withFunctions.withExtBeta.Cellular :=
+  ⟨⟨h.triangle, fun _ => trivial⟩, h.noTriangleAll, h.noUniverse, h.noSets⟩
+
 /-- What a judgement says about values. -/
 def Valued (E : EdgeVals S) : Judgement S → Prop
   | .ctx _ => True
@@ -47,7 +69,7 @@ def Valued (E : EdgeVals S) : Judgement S → Prop
 
 open Values in
 /-- **All rules respect the values.** -/
-theorem Derivable.valued (hS : S.PairsOnly) (hT : ¬ S.TriangleAll) {j : Judgement S}
+theorem Derivable.valued (hS : S.Cellular) {j : Judgement S}
     (h : Derivable X.rel j) : Valued (edgeVals S) j := by
   induction h with
   | nil => trivial
@@ -72,14 +94,16 @@ theorem Derivable.valued (hS : S.PairsOnly) (hT : ¬ S.TriangleAll) {j : Judgeme
   | pairEta _ _ _ iA iB is => exact TmSound.pairEta iA iB is hS.triangle
   | jBeta _ _ _ _ _ ia iC id => exact TmSound.jBeta ia iC id
   | triangle hS' o _ _ _ _ _ _ _ iA iB is =>
-      obtain ⟨rfl, rfl⟩ := o.resolve_left hT
+      obtain ⟨rfl, rfl⟩ := o.resolve_left hS.noTriangleAll
       exact TmSound.triangle iA iB is hS'
-  | pi hF => exact absurd hF hS.noFunctions
-  | lam hF => exact absurd hF hS.noFunctions
-  | app hF => exact absurd hF hS.noFunctions
-  | lamBeta hF => exact absurd hF hS.noFunctions
-  | fnExt hF => exact absurd hF hS.noFunctions
-  | fnExtBeta hF => exact absurd hF hS.noFunctions
+  | pi hF _ _ iA iB => exact TySound.pi hF iA iB
+  | lam hF _ _ _ iA iB ib => exact TmSound.lam hF iA iB ib
+  | app hF _ _ _ _ iA iB ih ia => exact TmSound.app hF iA iB ih ia
+  | lamBeta hF _ _ _ _ iA iB ib ia => exact TmSound.lamBeta hF iA iB ib ia
+  | fnExt hF _ _ _ _ _ iA iB i₁ i₂ ih =>
+      exact TmSound.fnExt ⟨hF, iA, iB, i₁, i₂, ih⟩ (hS.extBeta hF)
+  | fnExtBeta hF hE _ _ _ _ _ _ _ _ iA iB i₁ i₂ ih ia =>
+      exact TmSound.fnExtBeta ⟨hF, iA, iB, i₁, i₂, ih⟩ hE ia
   | univ hU => exact absurd hU hS.noUniverse
   | el hU => exact absurd hU hS.noUniverse
   | code hU => exact absurd hU hS.noUniverse
@@ -89,12 +113,12 @@ theorem Derivable.valued (hS : S.PairsOnly) (hT : ¬ S.TriangleAll) {j : Judgeme
   | packUnpack hU => exact absurd hU hS.noUniverse
   | ua hU => exact absurd hU hS.noUniverse
   | uaBeta hU => exact absurd hU hS.noUniverse
-  | isSet hT => exact absurd hT hS.noSets
+  | isSet hs => exact absurd hs hS.noSets
 
 open Values in
-/-- **The cells generate all paths between paths.**  Every closed path between two base paths is
-connected to the term of a derivation. -/
-theorem exists_connected_derivTerm (hS : S.PairsOnly) (hT : ¬ S.TriangleAll)
+/-- **The cells generate all paths between paths**, in every calculus as above, with functions or
+without them.  Every closed path between two base paths is connected to the term of a derivation. -/
+theorem exists_connected_derivTerm (hS : S.Cellular)
     {p q : BasePath X.graph v w} {t : Tm S}
     (h : IsPath₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) t) : ∃ d : Deriv X p q,
       Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d) t := by
@@ -102,7 +126,7 @@ theorem exists_connected_derivTerm (hS : S.PairsOnly) (hT : ¬ S.TriangleAll)
   let e : Asg c := ⟨.var, fun _ => .star, fun _ => .base⟩
   have f : Fits (edgeVals S) [] e := trivial
   have ht : TmSound (edgeVals S) [] t (.id (.id .base (.vertex v) (.vertex w)) (quote S p)
-    (quote S q)) := h.valued hS hT
+    (quote S q)) := h.valued hS
   have hv := fun v => TmSound.vertex (edgeVals S) (Γ := []) .nil v
   have h₁ := read_cell (hv v) (hv w) (.quoted .nil p) (.quoted .nil q) ht f
   have et : t.subst e.tm = t := t.subst_var
@@ -123,27 +147,29 @@ theorem exists_connected_derivTerm (hS : S.PairsOnly) (hT : ¬ S.TriangleAll)
 
 section
 
-variable (hS : S.PairsOnly) (hT : ¬ S.TriangleAll) {p q : BasePath X.graph v w}
-include hS hT
+variable {p q : BasePath X.graph v w}
 
-theorem TwoPath.ofHom₂_surjective :
+theorem TwoPath.ofHom₂_surjective (hS : S.Cellular) :
     Function.Surjective (TwoPath.ofHom₂ : Hom₂ X p q → TwoPath S X.rel p q) := fun t => by
   induction t using Quotient.ind with | _ t =>
-    obtain ⟨d, h⟩ := exists_connected_derivTerm hS hT t.2
+    obtain ⟨d, h⟩ := exists_connected_derivTerm hS t.2
     exact ⟨.mk d, Quotient.sound h⟩
 
 /-- **Paths between paths are unique if the complex is aspherical.** -/
-theorem connected_of_aspherical (hX : X.Aspherical) {s t : Tm S}
+theorem connected_of_aspherical (hS : S.Cellular) (hX : X.Aspherical) {s t : Tm S}
     (hs : IsPath₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) s)
     (ht : IsPath₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) t) :
     Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) s t := by
-  obtain ⟨d, hd⟩ := exists_connected_derivTerm hS hT hs
-  obtain ⟨e, he⟩ := exists_connected_derivTerm hS hT ht
+  obtain ⟨d, hd⟩ := exists_connected_derivTerm hS hs
+  obtain ⟨e, he⟩ := exists_connected_derivTerm hS ht
   have hY := hs.regular.2
   have hd' := derivTerm_isPath (S := S) d
   have he' := derivTerm_isPath (S := S) e
   exact (hd.sym .nil hY hd' hs).tr .nil hY hs hd' ht
     ((connected_of_derivEq (hX _ _ d e)).tr .nil hY hd' he' ht he)
+
+variable (hS : S.PairsOnly) (hT : ¬ S.TriangleAll)
+include hS hT
 
 variable (hX : ∀ ⦃a b⦄ (c c' : X.Cell a b), X.left c = X.left c' → X.right c = X.right c' → c = c')
 
@@ -153,7 +179,7 @@ noncomputable def twoPathEquiv : TwoPath S X.rel p q ≃ Hom₂ X p q where
   toFun := TwoPath.toHom₂ hS.toBasic
   invFun := TwoPath.ofHom₂
   left_inv t := by
-    obtain ⟨d, rfl⟩ := TwoPath.ofHom₂_surjective hS hT t
+    obtain ⟨d, rfl⟩ := TwoPath.ofHom₂_surjective (hS.cellular hT) t
     rw [TwoPath.toHom₂_ofHom₂ hX]
   right_inv := TwoPath.toHom₂_ofHom₂ hX hS.toBasic
 
@@ -198,11 +224,11 @@ end
 any two closed paths between the same base paths are connected. -/
 theorem surface_connected {C : Path.CompPath.SurfaceClass}
     (hC : C ≠ .orientable 0 0 ∧ C ≠ .nonorientable 0 0 ∧ C ≠ .nonorientable 1 0)
-    {S : Families.{0} (surface C).graph} (hS : S.PairsOnly) (hT : ¬ S.TriangleAll)
+    {S : Families.{0} (surface C).graph} (hS : S.Cellular)
     {v w : (surface C).graph.Vertex} {p q : BasePath (surface C).graph v w} {s t : Tm S}
     (hs : IsPath₂ (surface C).rel (.vertex v) (.vertex w) (quote S p) (quote S q) s)
     (ht : IsPath₂ (surface C).rel (.vertex v) (.vertex w) (quote S p) (quote S q) t) :
     Same₂ (surface C).rel (.vertex v) (.vertex w) (quote S p) (quote S q) s t :=
-  connected_of_aspherical hS hT ((surface_aspherical_iff C).2 hC) hs ht
+  connected_of_aspherical hS ((surface_aspherical_iff C).2 hC) hs ht
 
 end ComputationalPaths.DependentPath

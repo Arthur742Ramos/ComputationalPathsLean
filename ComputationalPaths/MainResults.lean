@@ -273,8 +273,9 @@ main_result DependentPath.liftLoop_not_refl uses [propext, Classical.choice, Quo
 main_result DependentPath.disc_loops_trivial uses [propext, Quot.sound]
 main_result DependentPath.disc_family_loops uses [propext, Classical.choice, Quot.sound]
 
--- With the triangle rule, and without functions, universe and the rule for sets, the cells generate
--- all closed paths between base paths. If no two cells have the same sides, these paths are exactly
+-- With the triangle rule, and without a universe and the rule for sets, the cells generate all
+-- closed paths between base paths. The calculus may have functions, if it has the value rule for
+-- extensionality. Without functions, if no two cells have the same sides, these paths are exactly
 -- the derivations.
 main_result DependentPath.exists_connected_derivTerm uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.twoPathEquiv uses [propext, Classical.choice, Quot.sound]

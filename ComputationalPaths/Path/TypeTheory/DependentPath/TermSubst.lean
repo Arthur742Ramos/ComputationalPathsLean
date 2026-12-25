@@ -97,6 +97,32 @@ theorem SubstEq.pair {B : Ty S} {a b : Tm S} (iB : SubstEq E M B) (ia : SubstEq 
     semPair E (B.subst (lift τ)) (a.subst τ) (b.subst τ) e = semPair E B a b e' := by
   simp only [semPair, code, val, ia h, ib h, hM.subst h, hM.subst₁ h, iB.snd hM h]
 
+theorem SubstEq.extAt {A B : Ty S} {f f' b : Tm S} (iC : SubstEq E M (Tm.mapMot B Tm.argApp f.wk))
+    (i₁ : SubstEq E M f.wk) (i₂ : SubstEq E M (.refl (.app f.wk (.var 0))))
+    (i₃ : SubstEq E M (.app b.wk (.var 0))) {τ : Nat → Tm S} {e e' : Asg c}
+    (h : M (lift τ) e e') (z : Value c.sq) :
+    ExtAt E (A.subst τ) (B.subst (lift τ)) (f.subst τ) (f'.subst τ) (b.subst τ) e z =
+      ExtAt E A B f f' b e' z := by
+  have w : ∀ {k} (t : Exp S k), (t.subst τ).wk = t.wk.subst (lift τ) := fun t =>
+    (wk_subst_lift t τ).symm
+  have wu : (B.subst (lift τ)).wkUnder = B.wkUnder.subst (lift (lift τ)) :=
+    (Tm.wkUnder_subst B τ).symm
+  have eC : Tm.mapMot (B.subst (lift τ)) Tm.argApp (f.subst τ).wk =
+      (Tm.mapMot B Tm.argApp f.wk).subst (lift (lift (lift τ))) := by
+    change Exp.id _ (Exp.app (f.subst τ).wk (.var 0)).wk.wk _ =
+      .id (B.wk.wk.subst _) ((Exp.app f.wk (.var 0)).wk.wk.subst _) _
+    simp only [wk_subst_lift, Exp.subst]; rfl
+  have e₂ : Exp.refl (.app (f.subst τ).wk (.var 0)) =
+      (Exp.refl (.app f.wk (.var 0))).subst (lift τ) := by rw [w]; rfl
+  have e₃ : Exp.app (b.subst τ).wk (.var 0) = (Exp.app b.wk (.var 0)).subst (lift τ) := by
+    rw [w]; rfl
+  have e₄ : extTri (A.subst τ) (B.subst (lift τ)) (f.subst τ) (f'.subst τ) (b.subst τ) =
+      (extTri A B f f' b).subst (lift τ) := by simp only [extTri, w, wu]; rfl
+  have e₅ : (Exp.fnExt (A.subst τ) (B.subst (lift τ)) (f.subst τ) (f'.subst τ) (b.subst τ)).wk =
+      (Exp.fnExt A B f f' b).wk.subst (lift τ) := w (Exp.fnExt A B f f' b)
+  rw [ExtAt, ExtAt, eC, e₂, e₃, e₄, e₅, w f, w f']
+  simp only [iC.family hM i₁ h, hM.subst h, code, val, i₂ h, i₃ h]
+
 /-- **Substitution**, for all such substitutions. -/
 theorem sem_act {k : Kind} (t : Exp S k) : SubstEq E M t := by
   induction t using Exp.smaller_induction with | h t ih => ?_
@@ -197,6 +223,59 @@ theorem sem_act {k : Kind} (t : Exp S k) : SubstEq E M t := by
       have e₇ : Tm.eta (B.subst (lift τ)) (s.subst τ) = (Tm.eta B s).subst τ := rfl
       rw [Exp.subst, sem_pairEta, sem_pairEta, F, e₁, e₂, e₄, e₅, e₆, e₇]
       simp only [hM.subst h, code, val, i₁, i₂, i₃ h, i₅, i₆]
+  | pi A B =>
+      have iA := ih A (by smaller) h
+      have iB := ih B (by smaller)
+      simp only [Exp.subst, sem_pi, code, iA, hM.subst₁ h, iB.snd hM h]
+  | lam A B b =>
+      have iA := ih A (by smaller) h
+      have iB := ih B (by smaller)
+      have ib := ih b (by smaller)
+      have ev : ∀ T : Code c, sndVal E (b.subst (lift τ)) T e = sndVal E b T e' := fun T => by
+        funext c' ρ t x
+        exact congrArg Prod.fst (ib (hM.cons (hM.res h ρ) _ _ _))
+      simp only [Exp.subst, sem_lam, code, iA, hM.subst h, hM.subst₁ h, iB.snd hM h, ev]
+  | app f a =>
+      have i₁ := ih f (by smaller) h
+      have i₂ := ih a (by smaller) h
+      simp only [Exp.subst, sem_app, code, val, i₁, i₂, hM.subst h]
+  | lamBeta b a =>
+      have ia := ih a (by smaller) h
+      have ib := ih b (by smaller) (hM.cons h (a.subst e'.tm) (sem E a e').1 (sem E a e').2)
+      simp only [Exp.subst, sem_lamBeta, semBeta, instAsg, code, val, ia, ib, hM.subst h,
+        hM.subst₁ h]
+  | fnExt A B f f' b =>
+      have iA := ih A (by smaller) h
+      have iP := ih (.pi A B) (by smaller) h
+      have i₁ := ih f (by smaller) h
+      have i₂ := ih f' (by smaller) h
+      have iC := ih (Tm.mapMot B Tm.argApp f.wk) (by smaller)
+      have i₃ := ih f.wk (by smaller)
+      have i₄ := ih (.refl (.app f.wk (.var 0))) (by smaller)
+      have i₅ := ih (.app b.wk (.var 0)) (by smaller)
+      have e₀ : ∀ z, ExtSpec E (A.subst τ) (B.subst (lift τ)) (f.subst τ) (f'.subst τ) (b.subst τ)
+          e z = ExtSpec E A B f f' b e' z := fun z => by
+        have eP : Exp.pi (A.subst τ) (B.subst (lift τ)) = (Exp.pi A B).subst τ := rfl
+        have eq : Exp.fnExt (A.subst τ) (B.subst (lift τ)) (f.subst τ) (f'.subst τ) (b.subst τ) =
+          (Exp.fnExt A B f f' b).subst τ := rfl
+        rw [ExtSpec, ExtSpec, eP, eq]
+        simp only [hM.subst h, code, val, iA, iP, i₁, i₂]
+        refine congrArg (_ ∧ ·) (propext (forall_congr' fun c' => forall_congr' fun ρ =>
+          forall_congr' fun a => forall_congr' fun v => imp_congr_right fun _ => ?_))
+        exact iff_of_eq (iC.extAt hM i₃ i₄ i₅ (hM.cons (hM.res h ρ) _ _ _) _)
+      rw [Exp.subst, sem_fnExt, sem_fnExt]
+      simp only [e₀, hM.subst h, code, val, i₁, i₂]
+      rw [show sem E (.pi (A.subst τ) (B.subst (lift τ))) e = _ from iP]
+  | fnExtBeta A B f f' b a =>
+      have i₁ := ih (.app b a) (by smaller) h
+      have i₂ := ih (Tm.valueAt B f f' (.fnExt A B f f' b) a) (by smaller) h
+      have e₁ : Exp.app (b.subst τ) (a.subst τ) = (Exp.app b a).subst τ := rfl
+      have e₂ : Tm.valueAt (B.subst (lift τ)) (f.subst τ) (f'.subst τ) (.fnExt (A.subst τ)
+          (B.subst (lift τ)) (f.subst τ) (f'.subst τ) (b.subst τ)) (a.subst τ) =
+            (Tm.valueAt B f f' (.fnExt A B f f' b) a).subst τ :=
+        (Tm.valueAt_subst B f f' (.fnExt A B f f' b) a τ).symm
+      rw [Exp.subst, sem_fnExtBeta, sem_fnExtBeta, e₁, e₂, hM.subst h, hM.subst h]
+      simp only [code, val, i₁, i₂]
   | point x => rw [Exp.subst, sem, sem]
   | edge p => rw [Exp.subst, sem, sem]
   | over p x y => rw [Exp.subst, sem, sem]
