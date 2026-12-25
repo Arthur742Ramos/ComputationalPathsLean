@@ -18,6 +18,7 @@ and transport lemmas, including compatibility with rewrite equality (`RwEq`).
 
 - `pathJ_toEq`: J-elimination on `Path.toEq`
 - `pathJ`: Path induction for motives stable under `toEq`
+- `pathJ_respect_needed`: `pathJ` fails for motives that depend on the steps
 - `toEq_unique`: uniqueness of identity proofs at the path level
 - `transport_eq_pathJ`: transport derived from `pathJ_toEq`
 - `transport_of_rweq`: transport respects rewrite equality
@@ -59,6 +60,16 @@ noncomputable def pathJ {a : A}
         (p := Path.refl a)
         (q := Path.mk steps rfl)
         rfl base
+
+/-- The hypothesis `respect` of `pathJ` is needed: the motive "this path has no steps" holds for
+the reflexive path and fails for the path with one step from `a` to `a`. -/
+theorem pathJ_respect_needed (a : A) :
+    ¬ ∀ C : (b : A) → Path a b → Prop, C a (Path.refl a) →
+      ∀ (b : A) (p : Path a b), C b p := by
+  intro h
+  have h' : (Path.stepChain (rfl : a = a)).steps = [] :=
+    h (fun _ p => p.steps = []) rfl a (Path.stepChain rfl)
+  exact List.cons_ne_nil _ _ h'
 
 /-! ## Path-level uniqueness of identity proofs -/
 

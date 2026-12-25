@@ -245,6 +245,13 @@ theorem rightDerivedFunctor_universal {A B : Type u} {f : A -> B}
           (forall {a b : A} (p : Path a b), G'.map (localize p) = F.map p) -> G' = G)) := by
   simpa [rightDerivedFunctorOn] using leftDerivedFunctor_universal (F := F)
 
+/-- The object map determines the functor: any functor with object map `f` is the left derived
+functor of `F`, whether or not it is related to `F` on paths.  So the universal property says no
+more than that a derived functor exists. -/
+theorem eq_leftDerivedFunctorOn {A B : Type u} {f : A -> B}
+    (F : PreFunctor A B f) (G : FunctorOn A B f) : G = leftDerivedFunctorOn F :=
+  FunctorOn.ext (fun _ => FundamentalGroupoid.hom_eq B _ _)
+
 /-! ## Summary
 
 We defined path-level data that respects rewrite equality, constructed left and

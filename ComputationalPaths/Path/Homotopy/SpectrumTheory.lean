@@ -3,6 +3,7 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
+import ComputationalPaths.Path.Homotopy.LoopSpaceAdjunction
 import ComputationalPaths.Path.Homotopy.SuspensionLoop
 
 /-!
@@ -11,7 +12,8 @@ import ComputationalPaths.Path.Homotopy.SuspensionLoop
 This module introduces a minimal spectrum interface that records basepoint
 preservation using the computational `Path` type. The definitions are intended
 as lightweight data structures that parallel the classical pointed-spectrum
-setup while remaining fully constructive.
+setup.  The suspension is a quotient type with one point, so the structure maps
+are constant (`structureMap_apply`).
 
 ## Key Results
 
@@ -144,6 +146,16 @@ theorem id_map_pt_is_refl (X : Pointed) :
 theorem constantSpectrum_shift_level (X : Pointed) (n : Nat) :
     (constantSpectrum X).level (n + 1) = X := by
   rfl
+
+/-- The structure maps of every spectrum send everything to the basepoint, because the suspension
+of a pointed type is a quotient with one point.  So these spectra are sequences of pointed types
+and carry no stable homotopy. -/
+theorem structureMap_apply (E : Spectrum) (n : Nat) (x : (sigmaPointed (E.level n)).carrier) :
+    (E.structureMap n).toFun x = (E.level (n + 1)).pt := by
+  have hx : x = (sigmaPointed (E.level n)).pt :=
+    (LoopSpaceAdjunction.suspension_subsingleton (E.level n)).allEq _ _
+  rw [hx]
+  exact (E.structureMap n).map_pt.toEq
 
 /-- The identity pointed map composes to the identity on the underlying function. -/
 theorem pathPointedMap_id_comp_id_toFun (X : Pointed) :

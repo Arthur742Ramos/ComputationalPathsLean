@@ -66,6 +66,26 @@ noncomputable def rweq_snd_prodMk {α β : Type u} {a₁ a₂ : α} {b₁ b₂ :
     RwEq (Path.snd (Path.prodMk p q)) q :=
   rweq_prod_snd_beta p q
 
+/-- The first projection of `prodMk p q` keeps a step for each step of `q`. -/
+theorem steps_length_fst_prodMk {α β : Type u} {a₁ a₂ : α} {b₁ b₂ : β}
+    (p : Path a₁ a₂) (q : Path b₁ b₂) :
+    (Path.fst (Path.prodMk p q)).steps.length = p.steps.length + q.steps.length := by
+  have h : (Path.fst (Path.prodMk p q)).steps =
+      ((p.steps.map (ComputationalPaths.Step.map fun a => (a, b₁))) ++
+        (q.steps.map (ComputationalPaths.Step.map fun b => (a₂, b)))).map
+          (ComputationalPaths.Step.map Prod.fst) := rfl
+  rw [h, List.length_map, List.length_append, List.length_map, List.length_map]
+
+/-- The β-rule `rweq_fst_prodMk` holds up to `RwEq` and not as an equality of paths. -/
+theorem fst_prodMk_ne {α β : Type u} (a : α) (b : β) :
+    Path.fst (Path.prodMk (Path.refl a) (Path.stepChain (rfl : b = b))) ≠ Path.refl a := by
+  intro h
+  have h₁ := _root_.congrArg (fun r : Path a a => r.steps.length) h
+  have h₂ : (Path.refl a).steps.length + (Path.stepChain (rfl : b = b)).steps.length = 0 :=
+    (steps_length_fst_prodMk (Path.refl a) (Path.stepChain (rfl : b = b))).symm.trans h₁
+  have h₃ : (Path.stepChain (rfl : b = b)).steps.length = 1 := rfl
+  omega
+
 /-! ## Product eta -/
 
 /-- Product η: rebuilding a product path from its projections. -/

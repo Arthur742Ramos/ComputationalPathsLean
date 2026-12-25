@@ -130,6 +130,22 @@ noncomputable def fiberTransportQuot {P : A → Type u} {a b : A} :
   simpa [fiberTransportQuot_mk] using
     (fiberTransport_symm_right (P := P) (p := p') (y := y))
 
+/-- Two quotient paths with the same end points give the same transport. -/
+theorem fiberTransportQuot_eq {P : A → Type u} {a b : A}
+    (p q : PathRwQuot A a b) (x : P a) :
+    fiberTransportQuot (P := P) p x = fiberTransportQuot (P := P) q x := by
+  refine Quot.inductionOn p (fun p' => ?_)
+  refine Quot.inductionOn q (fun q' => ?_)
+  rfl
+
+/-- Transport along a quotient loop is the identity, so this notion of covering has no
+monodromy.  For coverings of graphs a loop can move the points of a fiber: see
+`circleDoubleCover` in `CoveringDeep.lean`. -/
+theorem fiberTransportQuot_loop {P : A → Type u} {a : A}
+    (p : PathRwQuot A a a) (x : P a) :
+    fiberTransportQuot (P := P) p x = x :=
+  (fiberTransportQuot_eq p (PathRwQuot.refl a) x).trans (fiberTransportQuot_refl x)
+
 end CoveringSpace
 end Path
 end ComputationalPaths

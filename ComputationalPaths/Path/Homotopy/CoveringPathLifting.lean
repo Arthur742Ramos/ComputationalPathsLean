@@ -16,6 +16,7 @@ paths and the uniqueness of lifted endpoints.
 - `fiberTransport_respects_rweq`
 - `projPath_transport_eq`
 - `lifted_endpoint_eq_of_proj_toEq`
+- `fiber_eq_of_path`
 
 ## References
 
@@ -71,10 +72,18 @@ theorem lifted_endpoint_eq_of_proj_toEq {P : A → Type u} {a b : A}
       exact hproj
     _ = fiberTransport (P := P) p x := htransport
 
+/-- Two points of one fiber are joined by a path in the total space only if they are equal.  In
+the universal covering of a circle all points of a fiber are joined, so that covering is not a
+family of types over a type. -/
+theorem fiber_eq_of_path {P : A → Type u} {a : A} {x y : P a}
+    (q : Path (TotalPoint (P := P) a x) (TotalPoint a y)) : x = y :=
+  (lifted_endpoint_eq_of_proj_toEq (P := P) (Path.refl a) q rfl).symm
+
 /-! ## Summary
 
 The path lifting lemmas show that transport depends only on the projection of
 a path in the total space, giving a uniqueness statement for lifted endpoints.
+A lifted loop therefore ends where it starts (`fiber_eq_of_path`).
 -/
 
 end CoveringSpace

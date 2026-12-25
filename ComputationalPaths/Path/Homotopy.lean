@@ -61,13 +61,11 @@ import ComputationalPaths.Path.Homotopy.IntArith
 import ComputationalPaths.Path.Homotopy.IteratedLoopSpace
 import ComputationalPaths.Path.Homotopy.JamesConstruction
 import ComputationalPaths.Path.Homotopy.KanComplex
-import ComputationalPaths.Path.Homotopy.LocalizationCategory
 import ComputationalPaths.Path.Homotopy.LocalizationTheory
 import ComputationalPaths.Path.Homotopy.LongExactSequence
 import ComputationalPaths.Path.Homotopy.LoopGroupAlgebra
 import ComputationalPaths.Path.Homotopy.LoopIteration
 import ComputationalPaths.Path.Homotopy.LoopSpace
-import ComputationalPaths.Path.Homotopy.LoopSpaceDelooping
 import ComputationalPaths.Path.Homotopy.MayerVietoris
 import ComputationalPaths.Path.Homotopy.NerveRealization
 import ComputationalPaths.Path.Homotopy.OmegaSpectrum
@@ -110,7 +108,6 @@ import ComputationalPaths.Path.Homotopy.TopologicalRealizationOpen
 import ComputationalPaths.Path.Homotopy.TopologicalSimplexCoordinates
 import ComputationalPaths.Path.Homotopy.TopologicalSimplexStar
 import ComputationalPaths.Path.Homotopy.UniversalCover
-import ComputationalPaths.Path.Homotopy.UnstableStemsLow
 import ComputationalPaths.Path.Homotopy.VectorBundle
 
 /-!
