@@ -97,7 +97,7 @@ theorem Derivable.valueAt {p : Tm S} (hf : Derivable R (tm Γ f (.pi A B)))
       (.id (B.subst (inst a)) (.app f a) (.app f' a))) := by
   have hP := Derivable.pi hF hA hB
   have hc := Derivable.pathCtx hΓ hP hf
-  have hu := Derivable.app hF (.wk₂_ty hΓ hP hf hA) 
+  have hu := Derivable.app hF (.wk₂_ty hΓ hP hf hA)
     (.wkUnder hc (hA.wk_ty (hΓ.cons hP)) (.wkUnder (hΓ.cons hP) hA hB))
     (.endVar hΓ hP hf) (.wk₂_tm hΓ hP hf ha)
   rw [wkUnder_inst, wkUnder_inst] at hu
