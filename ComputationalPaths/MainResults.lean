@@ -291,6 +291,15 @@ main_result DependentPath.cells_generate_iff uses [propext, Classical.choice, Qu
 main_result DependentPath.cells_generate_iff_coherent
     uses [propext, Classical.choice, Quot.sound]
 
+-- What the two rules say. The eta step of pairs can be corrected to satisfy the triangle rule, and
+-- the rule says that the eta step of a pair is the path of its two beta steps. The value rule says
+-- that extensionality of the trivial family is trivial, and that every family of paths between
+-- the values of two functions comes from a path.
+main_result DependentPath.Connected.etaCorrected_triangle uses [propext, Quot.sound]
+main_result DependentPath.triangle_iff_pairEta uses [propext, Quot.sound]
+main_result DependentPath.extCorrected_hasValues_iff uses [propext, Quot.sound]
+main_result DependentPath.extBeta_iff uses [propext, Quot.sound]
+
 -- With functions too, the terms of different derivations are not connected, exactly if no two cells
 -- have the same sides. Then the closed paths between base paths are the derivations.
 main_result DependentPath.derivations_apart_iff uses [propext, Classical.choice, Quot.sound]

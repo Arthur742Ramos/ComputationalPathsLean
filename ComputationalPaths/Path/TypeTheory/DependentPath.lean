@@ -25,9 +25,11 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.DotLift
 import ComputationalPaths.Path.TypeTheory.DependentPath.DotLinks
 import ComputationalPaths.Path.TypeTheory.DependentPath.Dots
 import ComputationalPaths.Path.TypeTheory.DependentPath.EndLinks
+import ComputationalPaths.Path.TypeTheory.DependentPath.EtaCorrected
 import ComputationalPaths.Path.TypeTheory.DependentPath.EtaSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.EtaValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.Examples
+import ComputationalPaths.Path.TypeTheory.DependentPath.ExtCorrected
 import ComputationalPaths.Path.TypeTheory.DependentPath.ExtLink
 import ComputationalPaths.Path.TypeTheory.DependentPath.ExtSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.FamilyLoops
