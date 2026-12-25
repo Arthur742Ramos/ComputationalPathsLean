@@ -130,6 +130,18 @@ main_result TwoComplex.exists_uses_iff uses [propext, Classical.choice, Quot.sou
 -- The second homotopy group is the kernel of the boundary, for every 2-complex.
 main_result TwoComplex.piTwoEquiv uses [propext, Classical.choice, Quot.sound]
 
+-- A criterion for asphericity: each cell has an edge of its own, which it meets once, or twice with
+-- a loop of infinite order between the two places.
+main_result TwoComplex.aspherical_of_private uses [propext, Classical.choice, Quot.sound]
+
+-- The presentation of a compact surface is aspherical, except for the sphere and the projective
+-- plane.
+main_result TwoComplex.surface_aspherical_iff uses [propext, Classical.choice, Quot.sound]
+
+-- The second homotopy group of the sphere, and of the projective plane, is `ℤ`.
+main_result TwoComplex.spherePiTwo uses [propext, Classical.choice, Quot.sound]
+main_result TwoComplex.projectivePlanePiTwo uses [propext, Classical.choice, Quot.sound]
+
 /-! ## Typed paths
 
 A calculus of path terms over a graph, with products and functions. `PathEq` and `PathEqR` are its
