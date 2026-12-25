@@ -731,7 +731,8 @@ example (s : Step p q) :
 example (s : Step p q) :
     has_adjacent_inverse (reduce_signed [SignedStep.pos s, SignedStep.neg s]) = false := by
   classical
-  simp [reduce_signed, reduce_signed_aux, has_adjacent_inverse, is_adjacent_inverse, SignedStep.flip]
+  simp [reduce_signed, reduce_signed_aux, has_adjacent_inverse, is_adjacent_inverse,
+    SignedStep.flip]
 
 example (s : Step p q) (t : Step q r) :
     reduce_signed [SignedStep.pos s, SignedStep.pos t, SignedStep.neg t] = [SignedStep.pos s] := by
@@ -739,9 +740,11 @@ example (s : Step p q) (t : Step q r) :
   simp [reduce_signed, reduce_signed_aux, is_adjacent_inverse, SignedStep.flip]
 
 example (s : Step p q) (t : Step q r) :
-    has_adjacent_inverse (reduce_signed [SignedStep.pos s, SignedStep.pos t, SignedStep.neg t]) = false := by
+    has_adjacent_inverse (reduce_signed [SignedStep.pos s, SignedStep.pos t, SignedStep.neg t]) =
+    false := by
   classical
-  simp [reduce_signed, reduce_signed_aux, has_adjacent_inverse, is_adjacent_inverse, SignedStep.flip]
+  simp [reduce_signed, reduce_signed_aux, has_adjacent_inverse, is_adjacent_inverse,
+    SignedStep.flip]
 
 end SignedStepReducerChecks
 
@@ -2094,7 +2097,8 @@ noncomputable def inv_inv_step_triangle_loop_contract {p q r : Path a b}
     (s : Step q p) (t : Step r q) (u : Step r p)
     {rest : Derivation₂ p p}
     (hrest : Derivation₃ rest (.refl p)) :
-    Derivation₃ (.vcomp (.inv (.step s)) (.vcomp (.inv (.step t)) (.vcomp (.step u) rest))) (.refl p) :=
+    Derivation₃ (.vcomp (.inv (.step s)) (.vcomp (.inv (.step t)) (.vcomp (.step u) rest)))
+    (.refl p) :=
   let htriangle : Derivation₃ (.step u) (.vcomp (.step t) (.step s)) :=
     .inv (connect_cons_step_stepstar_to_step t u
       (rest := .step s) (st := StepStar.single s) rfl)
@@ -2653,9 +2657,11 @@ noncomputable def strict_loop_contract_go {p : Path a b} :
                                               Derivation₃ (.vcomp (.inv (.step s₃)) dTail) dTail :=
                                             absorb_atomic_inv_loop_head s₃ dTail
                                           let hRest : StrictNormalForm
-                                              (.vcomp (.inv (.step s₂)) (.vcomp (.inv (.step s₃)) dTail)) :=
+                                              (.vcomp (.inv (.step s₂))
+                                                (.vcomp (.inv (.step s₃)) dTail)) :=
                                             strict_tail_of_cons_step hd
-                                          let hDR : StrictNormalForm (.vcomp (.inv (.step s₃)) dTail) :=
+                                          let hDR :
+                                            StrictNormalForm (.vcomp (.inv (.step s₃)) dTail) :=
                                             strict_tail_of_cons_inv hRest
                                           let hDTail : StrictNormalForm dTail :=
                                             strict_tail_of_cons_inv hDR
@@ -2721,7 +2727,9 @@ noncomputable def strict_loop_contract_go {p : Path a b} :
                                 · subst hself₃
                                   let h_inner : Derivation₃ (.vcomp (.step s₃) dTail) dTail :=
                                     absorb_atomic_loop_head s₃ dTail
-                                  let hRest : StrictNormalForm (.vcomp (.step s₂) (.vcomp (.step s₃) dTail)) :=
+                                  let hRest :
+                                    StrictNormalForm (.vcomp (.step s₂)
+                                      (.vcomp (.step s₃) dTail)) :=
                                     strict_tail_of_cons_step hd
                                   let hDR : StrictNormalForm (.vcomp (.step s₃) dTail) :=
                                     strict_tail_of_cons_step hRest
@@ -2746,7 +2754,9 @@ noncomputable def strict_loop_contract_go {p : Path a b} :
                                       let h_inner :
                                           Derivation₃ (.vcomp (.inv (.step s₃)) dTail) dTail :=
                                         absorb_atomic_inv_loop_head s₃ dTail
-                                      let hRest : StrictNormalForm (.vcomp (.step s₂) (.vcomp (.inv (.step s₃)) dTail)) :=
+                                      let hRest :
+                                        StrictNormalForm (.vcomp (.step s₂)
+                                          (.vcomp (.inv (.step s₃)) dTail)) :=
                                         strict_tail_of_cons_step hd
                                       let hDR : StrictNormalForm (.vcomp (.inv (.step s₃)) dTail) :=
                                         strict_tail_of_cons_step hRest
@@ -2827,7 +2837,9 @@ noncomputable def strict_loop_contract_go {p : Path a b} :
                                     · subst hself₃
                                       let h_inner : Derivation₃ (.vcomp (.step s₃) dTail) dTail :=
                                         absorb_atomic_loop_head s₃ dTail
-                                      let hRest : StrictNormalForm (.vcomp (.step s₂) (.vcomp (.step s₃) dTail)) :=
+                                      let hRest :
+                                        StrictNormalForm (.vcomp (.step s₂)
+                                          (.vcomp (.step s₃) dTail)) :=
                                         strict_tail_of_cons_inv hd
                                       let hDR : StrictNormalForm (.vcomp (.step s₃) dTail) :=
                                         strict_tail_of_cons_step hRest
@@ -2852,9 +2864,12 @@ noncomputable def strict_loop_contract_go {p : Path a b} :
                                           let h_inner :
                                               Derivation₃ (.vcomp (.inv (.step s₃)) dTail) dTail :=
                                             absorb_atomic_inv_loop_head s₃ dTail
-                                          let hRest : StrictNormalForm (.vcomp (.step s₂) (.vcomp (.inv (.step s₃)) dTail)) :=
+                                          let hRest :
+                                            StrictNormalForm (.vcomp (.step s₂)
+                                              (.vcomp (.inv (.step s₃)) dTail)) :=
                                             strict_tail_of_cons_inv hd
-                                          let hDR : StrictNormalForm (.vcomp (.inv (.step s₃)) dTail) :=
+                                          let hDR :
+                                            StrictNormalForm (.vcomp (.inv (.step s₃)) dTail) :=
                                             strict_tail_of_cons_step hRest
                                           let hDTail : StrictNormalForm dTail :=
                                             strict_tail_of_cons_inv hDR
@@ -2885,14 +2900,16 @@ noncomputable def strict_loop_contract_go {p : Path a b} :
                               let hrest : Derivation₃ dR (.refl p) :=
                                 strict_loop_contract_go _fuel dR (strict_tail_of_cons_inv htail)
                               let hpair :
-                                  Derivation₃ (.vcomp (.inv (.step s)) (.inv (.step s₂))) (.refl p) :=
+                                  Derivation₃ (.vcomp (.inv (.step s)) (.inv (.step s₂)))
+                                    (.refl p) :=
                                 strict_loop_via_inverse
                                   (.vcomp (.inv (.step s)) (.inv (.step s₂)))
                                   (forward_stepstar_loop_contract s₂ (rest := .step s)
                                     (st := StepStar.single s) rfl)
                               exact
                                 .vcomp
-                                  (.inv (.step (.vcomp_assoc (.inv (.step s)) (.inv (.step s₂)) dR)))
+                                  (.inv (.step (.vcomp_assoc (.inv (.step s))
+                                    (.inv (.step s₂)) dR)))
                                   (.vcomp
                                     (Derivation₃.whiskerRight₃ hpair dR)
                                     (.vcomp
@@ -2930,24 +2947,28 @@ noncomputable def strict_loop_contract_go {p : Path a b} :
                                           exact inv_inv_step_triangle_loop_contract s s₂ s₃ hrest
                                         · by_cases hself₃ : m = r
                                           · subst hself₃
-                                            let h_inner : Derivation₃ (.vcomp (.step s₃) dTail) dTail :=
+                                            let h_inner :
+                                              Derivation₃ (.vcomp (.step s₃) dTail) dTail :=
                                               absorb_atomic_loop_head s₃ dTail
                                             let hRest : StrictNormalForm
-                                                (.vcomp (.inv (.step s₂)) (.vcomp (.step s₃) dTail)) :=
+                                                (.vcomp (.inv (.step s₂))
+                                                  (.vcomp (.step s₃) dTail)) :=
                                               strict_tail_of_cons_inv hd
                                             let hDR : StrictNormalForm (.vcomp (.step s₃) dTail) :=
                                               strict_tail_of_cons_inv hRest
                                             let hDTail : StrictNormalForm dTail :=
                                               strict_tail_of_cons_step hDR
                                             let loop' : Derivation₂ p p :=
-                                              .vcomp (.inv (.step s)) (.vcomp (.inv (.step s₂)) dTail)
+                                              .vcomp (.inv (.step s))
+                                                (.vcomp (.inv (.step s₂)) dTail)
                                             let hLoop : StrictNormalForm loop' :=
                                               strict_prepend_inv s (strict_prepend_inv s₂ hDTail)
                                             let h_rec : Derivation₃ loop' (.refl p) :=
                                               strict_loop_contract_go _fuel loop' hLoop
                                             exact .vcomp
                                               (Derivation₃.whiskerLeft₃ (.inv (.step s))
-                                                (Derivation₃.whiskerLeft₃ (.inv (.step s₂)) h_inner))
+                                                (Derivation₃.whiskerLeft₃
+                                                  (.inv (.step s₂)) h_inner))
                                               h_rec
                                           · exact fallback
                                     | @inv _ _ dInner' =>
@@ -2956,24 +2977,29 @@ noncomputable def strict_loop_contract_go {p : Path a b} :
                                             by_cases hself₃ : m = r
                                             · subst hself₃
                                               let h_inner :
-                                                  Derivation₃ (.vcomp (.inv (.step s₃)) dTail) dTail :=
+                                                  Derivation₃ (.vcomp (.inv (.step s₃)) dTail)
+                                                    dTail :=
                                                 absorb_atomic_inv_loop_head s₃ dTail
                                               let hRest : StrictNormalForm
-                                                  (.vcomp (.inv (.step s₂)) (.vcomp (.inv (.step s₃)) dTail)) :=
+                                                  (.vcomp (.inv (.step s₂))
+                                                    (.vcomp (.inv (.step s₃)) dTail)) :=
                                                 strict_tail_of_cons_inv hd
-                                              let hDR : StrictNormalForm (.vcomp (.inv (.step s₃)) dTail) :=
+                                              let hDR :
+                                                StrictNormalForm (.vcomp (.inv (.step s₃)) dTail) :=
                                                 strict_tail_of_cons_inv hRest
                                               let hDTail : StrictNormalForm dTail :=
                                                 strict_tail_of_cons_inv hDR
                                               let loop' : Derivation₂ p p :=
-                                                .vcomp (.inv (.step s)) (.vcomp (.inv (.step s₂)) dTail)
+                                                .vcomp (.inv (.step s))
+                                                  (.vcomp (.inv (.step s₂)) dTail)
                                               let hLoop : StrictNormalForm loop' :=
                                                 strict_prepend_inv s (strict_prepend_inv s₂ hDTail)
                                               let h_rec : Derivation₃ loop' (.refl p) :=
                                                 strict_loop_contract_go _fuel loop' hLoop
                                               exact .vcomp
                                                 (Derivation₃.whiskerLeft₃ (.inv (.step s))
-                                                  (Derivation₃.whiskerLeft₃ (.inv (.step s₂)) h_inner))
+                                                  (Derivation₃.whiskerLeft₃
+                                                    (.inv (.step s₂)) h_inner))
                                                 h_rec
                                             · exact fallback
                                         | _ =>
