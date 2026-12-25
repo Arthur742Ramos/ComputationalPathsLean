@@ -130,7 +130,8 @@ noncomputable def sem :
   | _, .triangle _ _ _ _, Δ, _, _ | _, .lamBeta _ _, Δ, _, _ | _, .fnExt _ _ _ _ _, Δ, _, _
   | _, .fnExtBeta _ _ _ _ _ _, Δ, _, _ | _, .pack _ _, Δ, _, _
   | _, .unpackPack _ _, Δ, _, _ | _, .packUnpack _ _, Δ, _, _
-  | _, .ua _ _ _ _ _ _, Δ, _, _ | _, .uaBeta _ _ _ _ _ _ _, Δ, _, _ => (W.star : W Δ)
+  | _, .ua _ _ _ _ _ _, Δ, _, _ | _, .uaBeta _ _ _ _ _ _ _, Δ, _, _
+  | _, .isSet _ _, Δ, _, _ => (W.star : W Δ)
 
 /-- The witness of a term. -/
 noncomputable abbrev wit (t : Tm S) (Δ : World S R) (σ : Nat → Tm S) (w : Nat → W Δ) : W Δ :=

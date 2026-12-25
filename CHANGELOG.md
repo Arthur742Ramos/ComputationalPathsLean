@@ -26,6 +26,10 @@ it are in [`ERRATA.md`](ERRATA.md).
 - The points of a family need not form a set in that calculus. Over the disc, whose closed loops
   are all trivial, a family with one given point has a different loop at it for each integer
   (`disc_family_loops`).
+- An optional rule in that calculus, `Derivable.isSet`, that types with a code are sets (if the
+  families have `Sets`). It adds no loops and identifies none, and with it paths between paths
+  are unique, so the closed terms describe the presented groupoid completely
+  (`Families.Coherent.presented_groupoid`).
 - Dependent functions with extensionality in that calculus, if its families have `Functions`.
   The groupoid model covers them (`Derivable.sound`), so loops and points of families are still
   not identified. Extensionality adds a closed loop at every vertex that is no base path

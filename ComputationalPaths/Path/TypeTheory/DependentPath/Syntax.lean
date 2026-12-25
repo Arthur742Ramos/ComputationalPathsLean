@@ -82,13 +82,21 @@ structure Families (G : Graph.{u}) where
   /-- Whether the calculus has a universe for types without loops at their points.  If it has
   functions too, the universe is univalent. -/
   Universe : Prop := False
+  /-- Whether any two paths between the same points of a type with a code are connected,
+  `Derivable.isSet`.  The types with a code (`Exp.HasCode`) are families, identity types over the
+  base, and what pairs and functions make of them.  Without this rule they can have loops
+  (`rel_not_connected_refl`, `liftLoop_not_refl`). -/
+  Sets : Prop := False
 
-/-- The calculus has no dependent functions and no universe. -/
+/-- The calculus has no dependent functions, no universe, and no rule that types with a code
+are sets. -/
 structure Families.Basic {G : Graph.{u}} (S : Families.{u} G) : Prop where
   /-- There are no dependent functions. -/
   noFunctions : ¬ S.Functions
   /-- There is no universe. -/
   noUniverse : ¬ S.Universe
+  /-- There is no rule that types with a code are sets. -/
+  noSets : ¬ S.Sets
 
 /-- The calculus has the triangle rule for pairs, no dependent functions and no universe.
 This is the fragment where `NoNewLoops.lean` proves that every closed path between
@@ -189,6 +197,8 @@ inductive Exp (S : Families.{u} G) : Kind → Type u where
   | ua (a b f g h h' : Exp S .tm) : Exp S .tm
   /-- The transport of `x` along `ua a b f g h h'` computes to `f x`. -/
   | uaBeta (a b f g h h' x : Exp S .tm) : Exp S .tm
+  /-- The path between two paths `p` and `q` with the same ends, in a type that is a set. -/
+  | isSet (p q : Exp S .tm) : Exp S .tm
 
 /-- Raw types. -/
 abbrev Ty (S : Families.{u} G) := Exp S .ty
@@ -262,6 +272,7 @@ def ren : {k : Kind} → Exp S k → (Nat → Nat) → Exp S k
       ua (a.ren ρ) (b.ren ρ) (f.ren ρ) (g.ren ρ) (h.ren ρ) (h'.ren ρ)
   | _, uaBeta a b f g h h' x, ρ =>
       uaBeta (a.ren ρ) (b.ren ρ) (f.ren ρ) (g.ren ρ) (h.ren ρ) (h'.ren ρ) (x.ren ρ)
+  | _, isSet p q, ρ => isSet (p.ren ρ) (q.ren ρ)
 
 /-- Weaken by one variable. -/
 abbrev wk (t : Exp S k) : Exp S k := t.ren Nat.succ
@@ -327,6 +338,7 @@ def subst : {k : Kind} → Exp S k → (Nat → Tm S) → Exp S k
       ua (a.subst σ) (b.subst σ) (f.subst σ) (g.subst σ) (h.subst σ) (h'.subst σ)
   | _, uaBeta a b f g h h' x, σ =>
       uaBeta (a.subst σ) (b.subst σ) (f.subst σ) (g.subst σ) (h.subst σ) (h'.subst σ) (x.subst σ)
+  | _, isSet p q, σ => isSet (p.subst σ) (q.subst σ)
 
 /-! ### Substitution lemmas -/
 

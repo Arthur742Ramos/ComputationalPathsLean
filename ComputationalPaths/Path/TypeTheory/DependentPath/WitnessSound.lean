@@ -97,5 +97,8 @@ theorem Derivable.respects (hS : S.Coherent) {j : Judgement S} (h : Derivable R 
       exact .of_none rfl (.uaBeta hU hF ta tb tf tg th th' tx) (fun _ _ _ => rfl)
         (fun e => wit_transport_star (Is.none.1 (ix.is e)))
         fun e => Is.none.1 ((TmOk.app (TyOk.el ia) ih tf ix tx).is e)
+  | isSet hT hc tA tp tq _ ip iq =>
+      exact .of_none rfl (.isSet hT hc tA tp tq) (fun _ _ _ => rfl)
+        (fun e => Is.none.1 (ip.is e)) fun e => Is.none.1 (iq.is e)
 
 end ComputationalPaths.DependentPath

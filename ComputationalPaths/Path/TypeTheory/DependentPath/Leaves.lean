@@ -100,6 +100,7 @@ private theorem regular_aux {j : Judgement S} (h : Derivable R j) : Regular R j 
       have v := Derivable.app hF hA (.el hU (hb.wk_tm (ih.1.cons hA))) hf hx
       simp only [Exp.subst, Exp.wk_inst] at v
       exact ⟨ih.1, .id (.el hU hb) t v⟩
+  | isSet _ _ _ hp hq ih ip _ => exact ⟨ih, .id ip.2 hp hq⟩
 
 /-- **Regularity.**  The type of a derivable term is derivable, and so is its
 context. -/

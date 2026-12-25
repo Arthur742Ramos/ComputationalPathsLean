@@ -264,6 +264,21 @@ theorem SemTy.Flat.oneToOne (hC : GoodCtx C) (hA : GoodTy C A) (fA : A.Flat C) {
     have := fA.eq (hC.src hg) ht
     rw [← e₁, ← k₁, ← f, ← f', this]
 
+/-- Two paths between the same points of a type without loops are equal. -/
+theorem SemTy.Flat.path_hom (hC : GoodCtx C) (hA : GoodTy C A) (fA : A.Flat C)
+    {a b p q : SemTm M} (hp : GoodTm C (.id A a b) p) (hq : GoodTm C (.id A a b) q) {g : EHom M}
+    (hg : C.Hom g) : p.hom g = q.hom g := by
+  have e : ∀ {γ}, C.Ob γ → p.obj γ = q.obj γ := fun {γ} hγ => by
+    have h := hp.ob hγ
+    have h' := hq.ob hγ
+    rw [← Pt.toPt_toAr (show (p.obj γ).sk = _ from h.1),
+      ← Pt.toPt_toAr (show (q.obj γ).sk = _ from h'.1)]
+    exact congrArg Ar.toPt (Ar.eq_of_plain fA.plain (hA.hom_sk (hC.one hγ) h.2)
+      (hA.hom_sk (hC.one hγ) h'.2))
+  refine Arrow.ext (e (hC.src hg)) (e (hC.tgt hg)) ?_
+  change p.arr g = q.arr g
+  rw [hp.arr_id hg, hq.arr_id hg, e (hC.tgt hg)]
+
 /-! ## Codes -/
 
 /-- The set of points of a type. -/

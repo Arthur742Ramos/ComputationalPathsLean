@@ -554,5 +554,6 @@ theorem Derivable.chain (hS : S.Basic) {R : Relations G} {j : Judgement S}
   | packUnpack hU => exact absurd hU hS.noUniverse
   | ua hU => exact absurd hU hS.noUniverse
   | uaBeta hU => exact absurd hU hS.noUniverse
+  | isSet hT => exact absurd hT hS.noSets
 
 end ComputationalPaths.DependentPath
