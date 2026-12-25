@@ -42,6 +42,8 @@ noncomputable section
 
 /-! ## Groupoid and Functor interfaces -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- Minimal groupoid interface: a category with inverses. -/
 structure CPGroupoid where
   Obj : Type u

@@ -42,6 +42,8 @@ open Path
 
 universe u₁ v₁ u₂ v₂
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A symmetric monoidal category, which is the structure of a category of cobordisms: `comp` is
 gluing and `tensorObj`, `tensorHom` are disjoint union. Composites are written in the order of the
 arrows. -/

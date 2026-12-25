@@ -495,6 +495,8 @@ theorem quotientCofiber_point (E F : CPathSpectrum) (n : Nat) :
     exact _root_.congrArg (Quot.lift _root_.id hr) h
   · exact fun z => Quot.exists_rep z
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- Maps `E → F → G → ΣE` with trivial composites. -/
 structure ExactTriangle.{u_1, u_2, u_3} where
   E : CPathSpectrum.{u_1}

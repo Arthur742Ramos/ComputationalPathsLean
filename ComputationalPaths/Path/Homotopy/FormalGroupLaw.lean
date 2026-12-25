@@ -259,7 +259,8 @@ noncomputable def assocRightCoeff {R : Type u} (RR : CommRingData R) (s : Formal
 
 /-- A commutative one-dimensional formal group law over a commutative ring.  Its laws are
 computational paths between the coefficients of the two sides. -/
-structure FormalGroupLaw (R : Type u) (RR : CommRingData R) where
+structure _root_.ComputationalPaths.Path.Homotopy.FormalGroupLaw (R : Type u)
+    (RR : CommRingData R) where
   /-- The series `F(x,y)`; `series.coeff i j` is the coefficient of `xⁱ yʲ`. -/
   series : FormalPowerSeries2 R
   /-- Unit law `F(x,0) = x`. -/
@@ -272,12 +273,12 @@ structure FormalGroupLaw (R : Type u) (RR : CommRingData R) where
   comm : ∀ i j, Path (series.coeff i j) (series.coeff j i)
 
 /-- The linear term is `x + y`: the `(1,0)` coefficient is one. -/
-noncomputable def FormalGroupLaw.linear {R : Type u} {RR : CommRingData R}
+noncomputable def linear {R : Type u} {RR : CommRingData R}
     (F : FormalGroupLaw R RR) : Path (F.series.coeff 1 0) RR.one :=
   F.unit_left 1
 
 /-- The formal group law of Mathlib with the same coefficients. -/
-noncomputable def FormalGroupLaw.toLaw {R : Type u} {RR : CommRingData R}
+noncomputable def toLaw {R : Type u} {RR : CommRingData R}
     (F : FormalGroupLaw R RR) : @Cobordism.FormalGroupLaw R (ringOf RR) :=
   letI := ringOf RR
   { law :=
@@ -334,7 +335,7 @@ noncomputable def FormalGroupLaw.toLaw {R : Type u} {RR : CommRingData R}
       funext d
       exact (F.comm (d 0) (d 1)).toEq⟩ }
 
-theorem FormalGroupLaw.toLaw_coeff {R : Type u} {RR : CommRingData R}
+theorem toLaw_coeff {R : Type u} {RR : CommRingData R}
     (F : FormalGroupLaw R RR) (i j : Nat) :
     @Cobordism.FormalGroupLaw.coeff R (ringOf RR) F.toLaw i j = F.series.coeff i j := by
   show F.series.coeff _ _ = _
@@ -366,7 +367,7 @@ noncomputable def ofLaw {R : Type u} [inst : CommRing R] (F : Cobordism.FormalGr
   comm := fun i j => Path.stepChain (F.comm i j)
 
 /-- The law of Mathlib with the same coefficients, for any description of the ring. -/
-theorem FormalGroupLaw.exists_law {R : Type u} {RR : CommRingData R} (F : FormalGroupLaw R RR)
+theorem exists_law {R : Type u} {RR : CommRingData R} (F : FormalGroupLaw R RR)
     [inst : CommRing R] (h : ringOf RR = inst) :
     ∃ G : Cobordism.FormalGroupLaw R, ∀ i j, G.coeff i j = F.series.coeff i j := by
   subst h
@@ -449,14 +450,14 @@ theorem no_symmetric_series (F : FormalGroupLaw ℤ (CommRingData.of ℤ)) :
   simp [x, y, z] at he
 
 /-- Commutativity of a formal group law, composed with its inverse, rewrites to `refl`. -/
-noncomputable def FormalGroupLaw.commInvCoh {R : Type u} {RR : CommRingData R}
+noncomputable def commInvCoh {R : Type u} {RR : CommRingData R}
     (F : FormalGroupLaw R RR) (i j : Nat) :
     RwEq (Path.trans (F.comm i j) (Path.symm (F.comm i j)))
          (Path.refl (F.series.coeff i j)) :=
   rweq_cmpA_inv_right (F.comm i j)
 
 /-- The two bracketings of `assoc · assoc⁻¹ · assoc` agree, for each coefficient. -/
-noncomputable def FormalGroupLaw.assocReassocCoh {R : Type u} {RR : CommRingData R}
+noncomputable def assocReassocCoh {R : Type u} {RR : CommRingData R}
     (F : FormalGroupLaw R RR) (i j k : Nat) :
     RwEq
       (Path.trans (Path.trans (F.assoc i j k) (Path.symm (F.assoc i j k))) (F.assoc i j k))
@@ -570,6 +571,8 @@ structure MUPlusRing where
   /-- The complex cobordism formal group law. -/
   fgl : FormalGroupLaw carrier ring
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- The conclusion of Quillen's theorem, `MU_* ≅ L`, as data: a ring isomorphism that carries the
 law of `MU_*` to the universal law.  It is assumed and not proved, and by itself it says that the
 law of the ring `muPlus` is universal. -/

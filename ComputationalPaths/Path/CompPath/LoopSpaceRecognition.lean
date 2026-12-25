@@ -69,7 +69,8 @@ noncomputable def simpleEquivToPathSimpleEquiv {α : Type u} {β : Type v} (e : 
 /-! ## Recognition data -/
 
 /-- Data recognizing a type as a loop space. -/
-structure LoopSpaceRecognition (L : Type u) : Type (u + 1) where
+structure _root_.ComputationalPaths.Path.CompPath.LoopSpaceRecognition (L : Type u) :
+    Type (u + 1) where
   /-- Underlying space whose loop space is recognized. -/
   space : Type u
   /-- Basepoint of the underlying space. -/

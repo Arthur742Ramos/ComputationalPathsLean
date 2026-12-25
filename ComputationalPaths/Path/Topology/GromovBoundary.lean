@@ -127,7 +127,8 @@ theorem rayEquiv_equivalence {X : Type u} (H : DeltaHyperbolic X) (basepoint : X
 
 /-- The Gromov boundary of a metric space as a quotient of geodesic rays
     by the fellow-travelling equivalence. -/
-noncomputable def GromovBoundary {X : Type u} (M : MetricData X) (basepoint : X) : Type u :=
+noncomputable def _root_.ComputationalPaths.Path.Topology.GromovBoundary {X : Type u}
+    (M : MetricData X) (basepoint : X) : Type u :=
   Quot (RayEquiv M basepoint)
 
 /-- Project a geodesic ray to its boundary class. -/

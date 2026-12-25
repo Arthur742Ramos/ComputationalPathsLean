@@ -226,6 +226,8 @@ noncomputable def circleAmbientGroupoidEquivalence :
 
 /-! ## A compact concrete certificate -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- The data connecting the presented circle to its actual ambient circle. -/
 structure Certificate.{u_1, u_2, u_3} where
   rawPath {p : RawPath.{u_1}} :

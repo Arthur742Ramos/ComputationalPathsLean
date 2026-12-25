@@ -149,6 +149,8 @@ def constSimplex (S : SSetData.{u}) (x : S.obj 0) : (n : Nat) → S.obj n
   | 0 => x
   | n + 1 => S.degen n ⟨0, Nat.succ_pos n⟩ (constSimplex S x n)
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A category enriched in Kan complexes (*Higher Topos Theory*, Definition 1.1.4.1 with
 fibrant mapping spaces): composition is a map of simplicial sets, and it is unital and
 associative in every dimension. -/
@@ -507,6 +509,8 @@ theorem discrete_not_cocomplete {X : Type u} {a b : X} (hab : a ≠ b) :
 
 /-! ## Presentable ∞-Categories -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- An ∞-category with all small limits and colimits that is generated under colimits by a set
 of objects.
 
@@ -597,6 +601,8 @@ def InfinityAdjunction.id (C : QuasiCategory.{u}) : InfinityAdjunction C C where
   triangle_left := (InfinityCategoryPaths.QAdj.id C.toQCat).triangle_left
   triangle_right := (InfinityCategoryPaths.QAdj.id C.toQCat).triangle_right
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- The data in the adjoint functor theorem (*Higher Topos Theory*, Corollary 5.5.2.9): a
 functor between presentable ∞-categories that preserves limits and filtered colimits, and a
 left adjoint of it.  The theorem says that the left adjoint always exists.  That is not proved
@@ -631,6 +637,8 @@ theorem adjoint_functor_exists (A : AdjointFunctorThm) :
 
 /-! ## ∞-Topoi -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- An ∞-topos: a presentable ∞-category in which colimits are universal and satisfy descent
 (*Higher Topos Theory*, Theorem 6.1.3.9), with a universal family for a class of small maps
 (Definition 6.1.6.1).  For the classifier only the existence of the classifying square is
@@ -678,6 +686,8 @@ theorem descent_property.{u_1, u_2, u_3, u_4, u_5} (T : InfinityTopos.{u_1, u_2,
     T.category.toSSet.HasDescent.{u_2, u_5} :=
   T.descent
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- An ∞-topos in which every object is a colimit of a diagram of terminal objects.  The
 ∞-category of spaces has this property and is an ∞-topos (*Higher Topos Theory*, Theorem
 5.1.5.6 and Proposition 6.3.4.1).  That category is not constructed here. -/
@@ -695,6 +705,8 @@ structure SpacesIsTopos.{u_1, u_2, u_3, u_4, u_5} where
 
 /-! ## Giraud's Theorem for ∞-Topoi -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- The presentation of an ∞-topos as an accessible left exact localization of a presheaf
 ∞-category (*Higher Topos Theory*, Definition 6.1.0.4): a left exact functor with a fully faithful
 right adjoint, which here means that the counit is an equivalence.  Accessibility is not

@@ -37,6 +37,8 @@ namespace Path
 
 universe u v w
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A 2-category: a bicategory where composition of 1-cells is strictly associative and
 unital, and where the associator and the unitors are identity 2-cells.  The last three
 fields are heterogeneous equalities, because the two sides have the same type only after

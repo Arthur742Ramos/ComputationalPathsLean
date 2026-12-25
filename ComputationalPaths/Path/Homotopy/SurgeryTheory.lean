@@ -171,6 +171,8 @@ def PoincareDualitySpace.toDuality {n : Nat} (X : PoincareDualitySpace.{u} n) :
   left_inv := X.duality_left_inv
   right_inv := X.duality_right_inv
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A Poincaré duality pair (X, ∂X) of formal dimension n.  Duality is relative to the
 boundary: the cap products with [X, ∂X] ∈ H_n(X, ∂X) give H^k(X) ≅ H_{n-k}(X, ∂X) and
 H^k(X, ∂X) ≅ H_{n-k}(X).  The space X itself need not satisfy Poincaré duality.  The relative groups
@@ -1012,6 +1014,8 @@ end EvenLGroups
 /-- The sign (-1)ᵏ. -/
 def evenSign (k : Nat) : ℤˣ := (-1) ^ k
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A Wall group L_n(π, w).  In even degrees `n = 2k` it is the group of quadratic forms with sign
 (-1)ᵏ.  In odd degrees, where the definition uses formations, only an abelian group is recorded. -/
 structure WallGroup.{u_1} (n : Nat) where
@@ -1064,6 +1068,8 @@ noncomputable def evenWallGroup (R : GroupRingData.{u}) (k : Nat) : WallGroup.{u
     obtain rfl : k = j := Nat.eq_of_mul_eq_mul_left Nat.two_pos hj
     exact ⟨AddEquiv.refl _⟩
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- L-groups are 4-periodic: an isomorphism L_n(π) ≅ L_{n+4}(π) for the same group.  For odd `n` the
 groups are only recorded, so this is data; for even `n` see `evenPeriodicity`. -/
 structure LGroupPeriodicity.{u_1, u_2, u_3} (n : Nat) where
@@ -1107,6 +1113,8 @@ noncomputable def evenPeriodicity (R : GroupRingData.{u}) (k : Nat) :
 
 /-! ## Surgery Exact Sequence -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- The surgery exact sequence (Wall, Chapter 10)
     L_{n+1}(π₁X) → S(X) → [X, G/O] → L_n(π₁X).
 The first arrow is an action of the group on the set S(X).  Exactness, which is a theorem for
@@ -1654,10 +1662,12 @@ section
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
 
+omit [DecidableEq ι] in
 theorem dot_transpose (A : Matrix ι ι (ZMod 2)) (v w : ι → ZMod 2) :
     v ⬝ᵥ (Aᵀ *ᵥ w) = w ⬝ᵥ (A *ᵥ v) := by
   rw [mulVec_transpose, dotProduct_mulVec, dotProduct_comm]
 
+omit [DecidableEq ι] in
 theorem quadOf_add (A : Matrix ι ι (ZMod 2)) (v w : ι → ZMod 2) :
     quadOf A (v + w) = quadOf A v + quadOf A w + v ⬝ᵥ ((A + Aᵀ) *ᵥ w) := by
   unfold quadOf

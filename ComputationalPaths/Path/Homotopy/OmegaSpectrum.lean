@@ -167,7 +167,7 @@ theorem constantLoopPrespectrum_not_surjective (X : Pointed) (n : Nat) :
 
 /-- Level `n` of an Omega-spectrum is recognized as the raw loops of level `n + 1`. -/
 noncomputable def OmegaSpectrum.levelRecognition (E : OmegaSpectrum) (n : Nat) :
-    CompPath.LoopSpaceRecognition.LoopSpaceRecognition (E.level n).carrier :=
+    CompPath.LoopSpaceRecognition (E.level n).carrier :=
   let e := Equiv.ofBijective (E.structureMap n).toFun
     ⟨E.structureMap_injective n, E.structureMap_surjective n⟩
   CompPath.LoopSpaceRecognition.recognizeLoopSpaceOfPathSimpleEquiv (E.level (n + 1)).pt

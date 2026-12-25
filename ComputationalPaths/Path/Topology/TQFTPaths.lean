@@ -54,6 +54,8 @@ universe u v
 
 /-! ## Cobordism categories -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A category, with the names of a category of cobordisms.  Any category is an example: that the
 morphisms are cobordisms isn't required, and the monoidal structure given by disjoint union is
 not included. -/

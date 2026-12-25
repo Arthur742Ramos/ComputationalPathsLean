@@ -331,6 +331,8 @@ theorem AdamsConvergenceTarget.trivial_of_boundary {r : Nat} {E2 : SpectralSeque
   have h1 := key N
   rwa [hN, AddSubgroup.mem_bot] at h1
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- An Adams E₂ page with a group to which it converges in one stem.  That the page is an Ext
     group over the Steenrod algebra and that the target is a stable homotopy group is not
     recorded. -/
@@ -344,6 +346,8 @@ structure AdamsConvergence.{u_1, u_2} where
   /-- The filtered target with E_∞^{s,t}, t-s = stem, as graded pieces -/
   target : AdamsConvergenceTarget.{u_2, _} E2 stem
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- Certificate tying an Adams convergence package to a sampled bidegree. -/
 structure AdamsConvergenceCertificate.{u_1, u_2} where
   /-- The convergence package being certified. -/

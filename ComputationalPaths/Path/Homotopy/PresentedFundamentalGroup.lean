@@ -47,6 +47,8 @@ structure GroupEquiv (G : Type u) (H : Type v)
   map_one : equiv.toFun oneG = oneH
   map_inv : ∀ x : G, equiv.toFun (invG x) = invH (equiv.toFun x)
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A proof-relevant directed graph of path generators. -/
 structure Graph where
   Point : Type u

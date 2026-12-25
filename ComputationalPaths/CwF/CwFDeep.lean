@@ -72,6 +72,8 @@ noncomputable def extSub {Γ Δ : Ctx} {A : Ty Γ} (σ : Sub Δ Γ) (t : Tm Δ (
 
 /-! ## The definition of a category with families -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A category with families: a category of contexts with a terminal object, types and terms over
 each context with functorial substitution, and context extension with its universal property.
 Laws between terms whose types agree only by a previous law are stated with `HEq`. -/

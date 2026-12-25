@@ -457,6 +457,8 @@ theorem not_int (B : BrownPetersonSpectrum.{0}) : IsEmpty (B.coeffRing ≃+* ℤ
 
 end BrownPetersonSpectrum
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- The ring of BP is a retract of the ring of MU localized at p, by ring maps.  That the first
 ring is a localization of `MU_*` is not part of the data; it follows that numbers prime to `p` are
 invertible in it (`BPSummand.isUnit_natCast`). -/

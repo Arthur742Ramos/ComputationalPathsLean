@@ -49,6 +49,8 @@ universe u v
 
 /-! ## Categories -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A category. -/
 structure Category where
   /-- The objects. -/

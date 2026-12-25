@@ -44,10 +44,8 @@ universe u
 /-! ## The notions of `NoncommutativeGeomDeep` -/
 
 /-- The C*-algebras of `NoncommutativeGeomDeep`. -/
-@[inherit_doc NoncommutativeGeomDeep.CStarAlg]
 abbrev CStarAlg := @NoncommutativeGeomDeep.CStarAlg
 /-- The spectral triples of `NoncommutativeGeomDeep`. -/
-@[inherit_doc NoncommutativeGeomDeep.SpectralTriple]
 abbrev SpectralTriple := @NoncommutativeGeomDeep.SpectralTriple
 
 /-! ## Gelfand-Naimark Representation Theory -/

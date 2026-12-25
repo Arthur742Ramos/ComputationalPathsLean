@@ -1636,6 +1636,8 @@ theorem two_point_spectrum_not_thom (M : ThomSpectrumMO.{0}) :
 
 /-! ## Pontryagin-Thom Construction -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- Pontryagin-Thom correspondence data in degree `n`: homomorphisms between the cobordism
 group and a group that stands for `π_n(MO)`.  That the group is the homotopy group of the
 recorded spectrum is not part of the data.  For `MO` itself the manifolds have to be smooth,
@@ -1652,6 +1654,8 @@ structure PontryaginThomMap.{u_1, u_2} (𝒢 : ManifoldClass.{u}) (n : Nat) wher
   /-- Backward map: the preimage of the zero section. -/
   backward : stable →+ UnorientedCobordismGroup 𝒢 n
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- The Pontryagin-Thom map is a bijection (structure). -/
 structure PontryaginThomBijection.{u_1, u_2} (𝒢 : ManifoldClass.{u}) (n : Nat) extends
     PontryaginThomMap.{u, u_1, u_2} 𝒢 n where

@@ -374,6 +374,8 @@ structure BousfieldClass where
   /-- The types of the acyclic complexes. -/
   acyclic : Nat → Prop
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- The Bousfield class of a Morava K-theory. -/
 structure MoravaKBousfieldClass.{u_1, u_2} (p : Prime) (n : Nat) where
   /-- The Morava K-theory. -/
@@ -400,6 +402,8 @@ theorem moravaKBousfieldClass_ne {p : Prime} {n m : Nat}
   rw [he] at h1
   exact Nat.lt_irrefl m ((M'.detects_acyclics m).1 h1)
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- The Bousfield classes of all the Morava K-theories at a prime. -/
 structure BousfieldClassFiltration.{u_1, u_2} (p : Prime) where
   /-- The `K(n)` Bousfield class at each height. -/

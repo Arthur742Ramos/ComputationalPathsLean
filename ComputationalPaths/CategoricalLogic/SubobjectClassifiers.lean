@@ -27,6 +27,8 @@ universe u v w
 
 /-! ## Core categorical infrastructure -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A category with objects, morphisms, identity, and composition. -/
 structure Cat where
   Obj : Type u

@@ -173,12 +173,14 @@ noncomputable def homotopyExtension_trivial (f : ContinuousMap X Y) (n : ENat) :
   extended := .refl _
   extends_partial := fun _ _ _ => rfl
 
+omit [T2Space Y] in
 /-- The extension of the constant homotopy doesn't move any point. -/
 theorem homotopyExtension_trivial_vanishes (f : ContinuousMap X Y) (n : ENat)
     (t : unitInterval) (x : (CWComplex.skeletonLT C (n + 1) : Set X)) :
     (homotopyExtension_trivial (C := C) f n).extended (t, x) = f x :=
   rfl
 
+omit [T2Space Y] in
 /-- An extension joins `f x` to `g x` for the points of the new cells. -/
 theorem HomotopyExtensionData.joined {f g : ContinuousMap X Y} {n : ENat}
     (H : HomotopyExtensionData C f g n) {x : X}
@@ -188,6 +190,7 @@ theorem HomotopyExtensionData.joined {f g : ContinuousMap X Y} {n : ENat}
      source' := H.extended.apply_zero _
      target' := H.extended.apply_one _ }⟩
 
+omit [T2Space Y] in
 /-- If `f` and `g` send a point of the new cells to different path components, no homotopy
 extends. -/
 theorem homotopyExtension_isEmpty {f g : ContinuousMap X Y} {n : ENat} {x : X}

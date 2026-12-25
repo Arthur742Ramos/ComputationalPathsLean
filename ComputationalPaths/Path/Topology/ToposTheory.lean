@@ -39,6 +39,8 @@ universe u v u' v'
 
 /-! ## Categories, products and terminal objects -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- A category with laws as paths. -/
 structure Category where
   /-- Objects. -/
@@ -215,6 +217,8 @@ structure ExponentialObject (C : Category.{u, v}) (A B : C.Obj) where
 
 /-! ## Elementary toposes -/
 
+-- The universes belong to different fields and are meant to be independent.
+set_option linter.checkUnivs false in
 /-- An elementary topos, with chosen structure except for pullbacks. -/
 structure ElementaryTopos where
   /-- The category. -/

@@ -193,7 +193,8 @@ section QuillenAdjunction
 variable {A : Type u} {B : Type v}
 
 /-- Quillen adjunction between model categories. -/
-structure QuillenAdjunction (M : ModelCategory A) (N : ModelCategory B) where
+structure _root_.ComputationalPaths.Path.Homotopy.QuillenAdjunction (M : ModelCategory A)
+    (N : ModelCategory B) where
   /-- Left adjoint functor. -/
   left : ModelFunctor M N
   /-- Right adjoint functor. -/
