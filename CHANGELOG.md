@@ -69,6 +69,13 @@ it are in [`ERRATA.md`](ERRATA.md).
   universe, rule for sets and `TriangleAll`, the cells generate all paths between base paths exactly
   in the coherent ones (`cells_generate_iff_coherent`). The proof uses a new model with functions, in
   which types are sets with continuous families and paths between paths are not unique (`Plot.sound`).
+- What the two rules say. The eta step of pairs can be corrected so that it satisfies the triangle
+  rule, in every calculus (`Connected.etaCorrected_triangle`), and the rule says that the eta step of
+  a pair is the path of its two beta steps (`triangle_iff_pairEta`). A path between functions is
+  determined by its values, also without the value rule (`Connected.of_values`). The value rule
+  holds exactly when extensionality of the trivial family is trivial and every family of paths
+  between the values of two functions comes from a path (`extBeta_iff`). Whether the second condition
+  always holds is open.
 - Functions keep derivations apart. Among the calculi without universe, rule for sets and
   `TriangleAll`, connected terms of derivations come from equal derivations exactly when no two cells
   have the same sides (`derivations_apart_iff`). So in the calculi where the cells generate all paths

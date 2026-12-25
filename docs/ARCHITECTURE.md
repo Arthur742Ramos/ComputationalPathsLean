@@ -217,6 +217,18 @@ that extensionality gives may be multiplied with a square that covers a projecti
 square can not be contracted (`Plot.turnAt_not_contractible`), and derivations do not see it
 (`Plot.eval_changed`).
 
+Both rules are about the chosen steps of the calculus (`EtaCorrected.lean`, `ExtCorrected.lean`). For
+pairs, the eta step of the pair of the projections reversed, then the beta steps, then the eta step
+satisfies the triangle rule in every calculus (`Connected.etaCorrected_triangle`), and the rule holds
+for the original eta step exactly when the eta step of a pair `(a, b)` is the path of its two beta
+steps (`triangle_iff_pairEta`). For functions, `fnExt` of the trivial family reversed, then `fnExt h`
+sends the trivial family to `refl` and the values of a path to that path
+(`Connected.extCorrected_values`). It has the values `h` exactly when some path has them
+(`extCorrected_hasValues_iff`). So the value rule is equivalent to two conditions: `fnExt` of the
+trivial family is `refl`, and every family of paths between values comes from a path (`extBeta_iff`).
+In a calculus whose computation rules are equations the second condition can be proved. Here the
+computation rules are paths, and it is open whether it follows from the other rules.
+
 The same model over another space shows that functions do not identify derivations
 (`PlotApart.lean`). Fix a vertex `v`. A point of the space is a function from the interval into the
 group of loops at `v` and a point of a projective line at each place of a cell, all up to the action
