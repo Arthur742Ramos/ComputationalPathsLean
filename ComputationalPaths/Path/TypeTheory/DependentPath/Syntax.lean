@@ -72,6 +72,12 @@ structure Families (G : Graph.{u}) where
   functions and without a universe (`exists_connected_quote`).  With dependent functions
   see `ExtBeta`. -/
   Triangle : Prop := False
+  /-- Whether the triangle rule has a path of its own for every term that depends on the
+  components of a pair (`Families.Observes`).  By default it has one only for the pair of the
+  components.  That already connects the two computations of every other term
+  (`Connected.triangle`).  With this field each term has its own path between them, and some of
+  these paths come from no relation (`infinite_twoPath`). -/
+  TriangleAll : Prop := False
   /-- Whether the calculus has dependent functions, with extensionality.  They add
   closed loops too (`extLoop_not_connected`). -/
   Functions : Prop := False
@@ -604,6 +610,18 @@ theorem onFst_subst (B : Ty S) (h a z : Tm S) (σ : Nat → Tm S) :
   · simp only [cons_zero, transport_subst, wk_subst_lift, wkUnder_subst]; rfl
   · exact wk_wk_subst_keep _ fun _ => rfl
 
+/-- The pair of the two newest variables, `x : A` and `y : B[x]`. -/
+def pairVars (B : Ty S) : Tm S :=
+  .pair ((B.ren (liftRen Nat.succ)).ren (liftRen Nat.succ)) (.var 1) (.var 0)
+
+theorem pairVars_subst (B : Ty S) (σ : Nat → Tm S) :
+    (pairVars B).subst (lift (lift σ)) = pairVars (B.subst (lift σ)) := by
+  simp only [pairVars, Exp.subst, wkUnder_subst]; rfl
+
+theorem pairVars_ren (B : Ty S) (ρ : Nat → Nat) :
+    (pairVars B).ren (liftRen (liftRen ρ)) = pairVars (B.ren (liftRen ρ)) := by
+  simp only [Exp.ren_eq_subst _ (liftRen _), ← Exp.lift_var_comp, pairVars_subst]
+
 theorem onPair_subst (h : Tm S) (σ : Nat → Tm S) :
     (onPair h).subst (lift (lift σ)) = onPair (h.subst (lift (lift σ))) := by
   simp only [onPair, Exp.subst_subst]
@@ -662,6 +680,21 @@ theorem at₂_ren (h a b : Tm S) (ρ : Nat → Nat) :
     subst_inst₂]
 
 end Tm
+
+/-- The terms `h` of type `X`, in two variables `x : A` and `y : B[x]`, for which the triangle rule
+has a path of its own.  By default this is only the pair of `x` and `y`. -/
+def Families.Observes (S : Families.{u} G) (A B X : Ty S) (h : Tm S) : Prop :=
+  S.TriangleAll ∨ X = .sig A B ∧ h = Tm.pairVars B
+
+theorem Families.Observes.subst {A B X : Ty S} {h : Tm S} (o : S.Observes A B X h)
+    (σ : Nat → Tm S) : S.Observes (A.subst σ) (B.subst (lift σ)) (X.subst σ)
+      (h.subst (lift (lift σ))) :=
+  o.imp id fun ⟨e, e'⟩ => ⟨by rw [e]; rfl, by rw [e', Tm.pairVars_subst]⟩
+
+theorem Families.Observes.ren {A B X : Ty S} {h : Tm S} (o : S.Observes A B X h)
+    (ρ : Nat → Nat) : S.Observes (A.ren ρ) (B.ren (liftRen ρ)) (X.ren ρ)
+      (h.ren (liftRen (liftRen ρ))) :=
+  o.imp id fun ⟨e, e'⟩ => ⟨by rw [e]; rfl, by rw [e', Tm.pairVars_ren]⟩
 
 /-- The term of a base path. -/
 def quote (S : Families.{u} G) : {v w : G.Vertex} → BasePath G v w → Tm S

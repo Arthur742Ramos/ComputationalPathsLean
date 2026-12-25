@@ -145,7 +145,7 @@ theorem derivable_relZpow (h : R v w p p) : ∀ n,
 
 /-- Every relation counts for one. -/
 abbrev unitWeight (S : Families.{u} G) : Weight S (ULift.{u} Int) :=
-  ⟨fun _ _ _ _ => ⟨1⟩, fun _ _ _ => 0⟩
+  ⟨fun _ _ _ _ => ⟨1⟩, fun _ _ _ => 0, 0⟩
 
 theorem weight_relPow (p : BasePath G v w) :
     ∀ n, weight (unitWeight S) (relPow S p n) = ⟨(n : Int)⟩

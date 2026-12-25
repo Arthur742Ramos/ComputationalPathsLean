@@ -68,8 +68,8 @@ theorem Derivable.respects (hS : S.Coherent) {j : Judgement S} (h : Derivable R 
   | pairEta tA tB ts iA iB is => exact .pairEta hS.triangle iA tA iB tB is ts
   | jBeta tA ta tC td iA ia iC id =>
       exact .jBeta ⟨iA, ia, ta, ia, .refl ia ta, .refl tA ta, iC, tC, id, td⟩
-  | triangle hT tA tB ts tX th t₁ t₂ _ _ _ _ _ i₁ i₂ =>
-      exact .of_none rfl (.triangle hT tA tB ts tX th t₁ t₂) (fun _ _ _ => rfl)
+  | triangle hT ho tA tB ts tX th t₁ t₂ _ _ _ _ _ i₁ i₂ =>
+      exact .of_none rfl (.triangle hT ho tA tB ts tX th t₁ t₂) (fun _ _ _ => rfl)
         (fun e => Is.none.1 (i₁.is e)) fun e => Is.none.1 (i₂.is e)
   | pi _ _ _ iA iB => exact TyOk.pi iA iB
   | lam hF tA tB tb iA iB ib => exact .lam ⟨hF, iA, tA, iB, tB, ib, tb⟩

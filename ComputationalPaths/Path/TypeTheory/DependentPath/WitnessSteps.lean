@@ -4,6 +4,7 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.Gluing
+import ComputationalPaths.Path.TypeTheory.DependentPath.TriangleAll
 
 /-!
 # Witnesses along the computation steps

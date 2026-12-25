@@ -16,9 +16,10 @@ pair `(fst s, snd s)` the term `h` computes to `h[fst s, snd s]` in two ways:
 * `Tm.obsBeta`: use the steps `fstBeta` and `sndBeta`.  The second one lies over the
   first, so a transport and its computation at `refl` occur between them.
 
-The rule `Derivable.triangle` connects the two.  A calculus has this rule if its
-families have `Triangle`.  This file shows that both sides are well typed, so the
-rule applies to every `s` and `h`, and it collects the laws of `Tm.map`.
+The rule `Derivable.triangle` connects the two for `h = (x, y)`.  A calculus has this rule if
+its families have `Triangle`.  This file shows that both sides are well typed for every `s` and
+`h`, and it collects the laws of `Tm.map`.  `TriangleAll.lean` proves that the two sides are
+connected for every `h`.
 
 One rule covers both components.  For `h = x` it says that the first projection of
 `pairEta s` is `fstBeta B (fst s) (snd s)`.  For `h = y`, if the type of the second
@@ -160,6 +161,45 @@ theorem subst_cons_shift₂ (B : Ty S) (a : Tm S) :
   rw [Exp.wkUnder, Exp.wkUnder, Exp.ren_ren, Exp.subst_ren]
   exact Exp.subst_congr _ (by rintro (_ | i) <;> rfl)
 
+/-- The substitution of `Tm.onSnd` is typed. -/
+theorem SubOk.onSnd (hΓ : Derivable R (ctx Γ)) (hB : Derivable R (ty (A :: Γ) B))
+    (ha : Derivable R (tm Γ a A)) (hz : Derivable R (tm Γ z (B.subst (inst a)))) :
+    SubOk R (B :: A :: Γ) (DependentPath.pathCtx Γ (B.subst (inst a)) z)
+      (DependentPath.cons (.var 1) (DependentPath.cons a.wk.wk fun i => .var (i + 2))) := by
+  have hBa := Derivable.inst_ty hΓ hB ha
+  have hc := Derivable.pathCtx hΓ hBa hz
+  exact ((SubOk.shift₂ hc).cons (by rw [subst_shift₂]; exact .wk₂_tm hΓ hBa hz ha)).cons
+    (by rw [subst_cons_shift₂, wkUnder_inst, wkUnder_inst]; exact .endVar hΓ hBa hz)
+
+/-- The substitution of `Tm.onFst` is typed. -/
+theorem SubOk.onFst (hΓ : Derivable R (ctx Γ)) (hA : Derivable R (ty Γ A))
+    (hB : Derivable R (ty (A :: Γ) B)) (ha : Derivable R (tm Γ a A))
+    (hz : Derivable R (tm Γ z (B.subst (inst a)))) :
+    SubOk R (B :: A :: Γ) (DependentPath.pathCtx Γ A a)
+      (DependentPath.cons (Tm.transport B.wkUnder.wkUnder a.wk.wk (.var 1) (.var 0) z.wk.wk)
+        (DependentPath.cons (.var 1) fun i => .var (i + 2))) := by
+  have hc := Derivable.pathCtx hΓ hA ha
+  refine ((SubOk.shift₂ hc).cons (a := .var 1)
+    (by rw [subst_shift₂]; exact .endVar hΓ hA ha)).cons ?_
+  rw [subst_cons_shift₂]
+  exact .transport hc (.wk₂_ty hΓ hA ha hA) (.wkUnder₂ hΓ hA ha hB) (.wk₂_tm hΓ hA ha ha)
+    (.endVar hΓ hA ha) (.pathVar hΓ hA ha)
+    (by rw [wkUnder_inst, wkUnder_inst]; exact .wk₂_tm hΓ hA ha hz)
+
+/-- The substitution of `Tm.onPair` is typed. -/
+theorem SubOk.onPair (hΓ : Derivable R (ctx Γ)) (hA : Derivable R (ty Γ A))
+    (hB : Derivable R (ty (A :: Γ) B)) {t : Tm S} (ht : Derivable R (tm Γ t (.sig A B))) :
+    SubOk R (B :: A :: Γ) (DependentPath.pathCtx Γ (.sig A B) t)
+      (DependentPath.cons (.snd (.var 1))
+        (DependentPath.cons (.fst (.var 1)) fun i => .var (i + 2))) := by
+  have hS := Derivable.sig hA hB
+  have hc := Derivable.pathCtx hΓ hS ht
+  have hv := Derivable.endVar hΓ hS ht
+  have hA' := Derivable.wk₂_ty hΓ hS ht hA
+  have hB' := Derivable.wkUnder hc (hA.wk_ty (hΓ.cons hS)) (.wkUnder (hΓ.cons hS) hA hB)
+  exact ((SubOk.shift₂ hc).cons (by rw [subst_shift₂]; exact .fst hA' hB' hv)).cons
+    (by rw [subst_cons_shift₂]; exact .snd hA' hB' hv)
+
 section
 
 variable (hΓ : Derivable R (ctx Γ)) (hA : Derivable R (ty Γ A)) (hB : Derivable R (ty (A :: Γ) B))
@@ -176,12 +216,7 @@ include hB
 theorem Derivable.onSnd (ha : Derivable R (tm Γ a A))
     (hz : Derivable R (tm Γ z (B.subst (inst a)))) :
     Derivable R (tm (DependentPath.pathCtx Γ (B.subst (inst a)) z) (Tm.onSnd h a) X.wk.wk) := by
-  have hBa := Derivable.inst_ty hΓ hB ha
-  have hc := Derivable.pathCtx hΓ hBa hz
-  have := hh.subStable _ (DependentPath.cons (.var 1) (DependentPath.cons a.wk.wk
-    fun i => .var (i + 2))) hc (((SubOk.shift₂ hc).cons
-      (by rw [subst_shift₂]; exact .wk₂_tm hΓ hBa hz ha)).cons
-      (by rw [subst_cons_shift₂, wkUnder_inst, wkUnder_inst]; exact .endVar hΓ hBa hz))
+  have := hh.subStable _ _ (.pathCtx hΓ (.inst_ty hΓ hB ha) hz) (SubOk.onSnd hΓ hB ha hz)
   rwa [wk_subst_cons, wk_subst_cons, subst_shift₂] at this
 
 include hA
@@ -189,26 +224,12 @@ include hA
 theorem Derivable.onFst (ha : Derivable R (tm Γ a A))
     (hz : Derivable R (tm Γ z (B.subst (inst a)))) :
     Derivable R (tm (DependentPath.pathCtx Γ A a) (Tm.onFst B h a z) X.wk.wk) := by
-  have hc := Derivable.pathCtx hΓ hA ha
-  have := hh.subStable _ _ hc (((SubOk.shift₂ hc).cons (a := .var 1)
-      (by rw [subst_shift₂]; exact .endVar hΓ hA ha)).cons
-      (by
-        rw [subst_cons_shift₂]
-        exact .transport hc (.wk₂_ty hΓ hA ha hA) (.wkUnder₂ hΓ hA ha hB) (.wk₂_tm hΓ hA ha ha)
-          (.endVar hΓ hA ha) (.pathVar hΓ hA ha)
-          (by rw [wkUnder_inst, wkUnder_inst]; exact .wk₂_tm hΓ hA ha hz)))
+  have := hh.subStable _ _ (.pathCtx hΓ hA ha) (SubOk.onFst hΓ hA hB ha hz)
   rwa [wk_subst_cons, wk_subst_cons, subst_shift₂] at this
 
 theorem Derivable.onPair {t : Tm S} (ht : Derivable R (tm Γ t (.sig A B))) :
     Derivable R (tm (DependentPath.pathCtx Γ (.sig A B) t) (Tm.onPair h) X.wk.wk) := by
-  have hS := Derivable.sig hA hB
-  have hc := Derivable.pathCtx hΓ hS ht
-  have hv := Derivable.endVar hΓ hS ht
-  have hA' := Derivable.wk₂_ty hΓ hS ht hA
-  have hB' := Derivable.wkUnder hc (hA.wk_ty (hΓ.cons hS)) (.wkUnder (hΓ.cons hS) hA hB)
-  have := hh.subStable _ _ hc (((SubOk.shift₂ hc).cons
-      (by rw [subst_shift₂]; exact .fst hA' hB' hv)).cons
-      (by rw [subst_cons_shift₂]; exact .snd hA' hB' hv))
+  have := hh.subStable _ _ (.pathCtx hΓ (.sig hA hB) ht) (SubOk.onPair hΓ hA hB ht)
   rwa [wk_subst_cons, wk_subst_cons, subst_shift₂] at this
 
 variable (hX : Derivable R (ty Γ X))
@@ -253,11 +274,13 @@ theorem Derivable.obsBeta (hs : Derivable R (tm Γ s (.sig A B))) :
   exact .map₂ hΓ hA hB hh hX (.fst hA hB he) h₁ (.fstBeta hA hB h₁ h₂) (.snd hA hB he) h₂
     (.sndBeta hA hB h₁ h₂)
 
-/-- **The triangle rule**, with only the premises that matter. -/
-theorem Connected.triangle (hS : S.Triangle) (hs : Derivable R (tm Γ s (.sig A B))) :
+/-- **The triangle rule**, with only the premises that matter.  `Connected.triangle` is the same
+without the premise `o`. -/
+theorem Connected.triangle_of_observes (hS : S.Triangle) (o : S.Observes A B X h)
+    (hs : Derivable R (tm Γ s (.sig A B))) :
     Connected R Γ (.id X (Tm.at₂ h (.fst (Tm.eta B s)) (.snd (Tm.eta B s)))
       (Tm.at₂ h (.fst s) (.snd s))) (Tm.obsEta X B h s) (Tm.obsBeta X B h s) :=
-  ⟨_, .triangle hS hA hB hs hX hh (.obsEta hΓ hA hB hh hX hs) (.obsBeta hΓ hA hB hh hX hs)⟩
+  ⟨_, .triangle hS o hA hB hs hX hh (.obsEta hΓ hA hB hh hX hs) (.obsBeta hΓ hA hB hh hX hs)⟩
 
 end
 

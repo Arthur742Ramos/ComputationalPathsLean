@@ -247,6 +247,14 @@ main_result DependentPath.sphereWeight_surjective uses [propext, Classical.choic
 main_result DependentPath.TwoPath.toHom₂_surjective uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.derivEq_of_connected uses [propext, Classical.choice, Quot.sound]
 
+-- The triangle rule for the pair of the two components gives the triangle for every term.
+main_result DependentPath.Connected.triangle uses [propext, Quot.sound]
+
+-- With a rule for every term, the trivial loop at a vertex has infinitely many paths to itself,
+-- also without relations. Then the relations do not generate all paths between paths.
+main_result DependentPath.infinite_twoPath uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.toHom₂_not_injective uses [propext, Classical.choice, Quot.sound]
+
 -- The projective plane has closed paths between paths for every integer.
 main_result DependentPath.projectivePlane_surjective uses [propext, Classical.choice, Quot.sound]
 

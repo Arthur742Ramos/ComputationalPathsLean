@@ -131,6 +131,9 @@ structure Weight (S : Families.{u} G) (K : Type u) where
   rel : ∀ v w : G.Vertex, BasePath G v w → BasePath G v w → K
   /-- The weight of the path that says that an edge carries one point of a family to another. -/
   over : ∀ {F : S.Sym} {v w : G.Vertex}, G.Edge v w → S.Pt F v → S.Pt F w → K
+  /-- The weight of the triangle for a term with values in the base.  A calculus has these only if
+  the triangle rule has a path of its own for every term (`Families.TriangleAll`). -/
+  triangle : K
 
 /-- Denotations: a differential for a type, a value for a term. -/
 abbrev Den (K : Type u) [AddCommGroup K] : Kind → Type u
@@ -160,6 +163,10 @@ def eval (W : Weight S K) : {k : Kind} → Exp S k → Den K k
         map_add' := fun _ _ => funext fun _ => add_zsmul _ _ _ }
   | _, .over e x y =>
       { toFun := fun γ _ => γ.1 • W.over e x y
+        map_zero' := funext fun _ => zero_zsmul _
+        map_add' := fun _ _ => funext fun _ => add_zsmul _ _ _ }
+  | _, .triangle .base _ _ _ =>
+      { toFun := fun γ _ => γ.1 • W.triangle
         map_zero' := funext fun _ => zero_zsmul _
         map_add' := fun _ _ => funext fun _ => add_zsmul _ _ _ }
   | _, .pair _ a b =>
@@ -238,6 +245,7 @@ private theorem renOK {k : Kind} (t : Exp S k) : RenOK W t := by
   | pi => intro ρ γ x; rfl
   | univ => intro ρ γ x; rfl
   | el => intro ρ γ x; rfl
+  | triangle X => intro ρ γ; cases X <;> rfl
   | _ => intro ρ γ; rfl
 
 theorem eval_wk_ty (A : Ty S) (γ : Env K) (x : Val K) :
@@ -280,6 +288,7 @@ private theorem subOK {k : Kind} (t : Exp S k) : SubOK W t := by
   | univ => intro σ γ x; rfl
   | el => intro σ γ x; rfl
   | var i => intro σ γ; rfl
+  | triangle X => intro σ γ; cases X <;> rfl
   | _ => intro σ γ; rfl
 
 theorem eval_subst_ty (A : Ty S) (σ : Nat → Tm S) (γ : Env K) (x : Val K) :
@@ -537,8 +546,15 @@ theorem Derivable.chain (hS : S.Basic) {R : Relations G} {j : Judgement S}
   | @jBeta Γ A C a d _ _ _ _ _ _ _ id =>
       have e : ∀ γ, eval W (.J C a d a (.refl a)) γ = eval W d γ := fun γ => eval_J_zero W rfl
       exact ⟨id.1.id (.congr e id.2) id.2, .step rfl e⟩
-  | triangle _ _ _ _ _ _ _ _ _ _ _ _ _ iE iE' =>
-      exact ⟨iE.1.id iE.2 iE'.2, .step rfl fun γ => by rw [eval_obsEta, eval_obsBeta]⟩
+  | @triangle _ _ _ X _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ iE iE' =>
+      refine ⟨iE.1.id iE.2 iE'.2, ?_⟩
+      cases X with
+      | base =>
+          refine fun γ => ?_
+          rw [eval_id, eval_id, eval_obsEta, eval_obsBeta, map_zero, map_zero]
+          change (0 : Val K) - 0 - (0 - 0 - 0) = fun _ => (boundary W _ γ).1 • W.triangle
+          rw [boundary_fst, zero_zsmul, sub_zero, sub_zero, sub_zero]; rfl
+      | _ => exact .step rfl fun γ => by rw [eval_obsEta, eval_obsBeta]
   | pi hF => exact absurd hF hS.noFunctions
   | lam hF => exact absurd hF hS.noFunctions
   | app hF => exact absurd hF hS.noFunctions

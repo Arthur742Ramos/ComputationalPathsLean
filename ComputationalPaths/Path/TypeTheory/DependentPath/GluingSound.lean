@@ -469,7 +469,7 @@ theorem _root_.ComputationalPaths.DependentPath.Derivable.glued
   | jBeta tA ta tC td _ ia iC id =>
       have h := JData.mk ta (.refl tA ta) tC td
       exact ⟨TyOk.id (.J h ia.2 (.refl ia.2 ta) iC id.2) id.2 td, .jBeta h id.2⟩
-  | triangle _ _ _ _ _ _ _ tE _ _ _ _ _ iE iE' =>
+  | triangle _ _ _ _ _ _ _ _ tE _ _ _ _ _ iE iE' =>
       refine ⟨TyOk.id iE.2 iE'.2 tE, .star (fun _ _ => rfl) fun e => ⟨rfl, ?_⟩⟩
       rw [(iE.2.fits e).1, (iE'.2.fits e).1]; rfl
   | pi hF => exact absurd hF hS.noFunctions

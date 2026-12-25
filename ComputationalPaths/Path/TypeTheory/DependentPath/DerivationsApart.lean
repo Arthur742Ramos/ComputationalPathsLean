@@ -33,7 +33,8 @@ for sets (`Families.Basic`).  With the rule for sets any two closed paths betwee
 connected, so there nothing like this holds.
 
 It is not proved here that `toHom₂` is injective, that is, that the cells generate all closed
-paths between paths.  In particular it is not proved that equal derivations have connected terms.
+paths between paths.  This would be false for `Families.TriangleAll` (`TriangleLoops.lean`).
+In particular it is not proved that equal derivations have connected terms.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -401,7 +402,7 @@ theorem Derivable.mono {G : Graph.{u}} {S : Families.{u} G} {R R' : Relations G}
     (h : Derivable R j) : Derivable R' j := by
   induction h with
   | rel _ r ih => exact .rel ih (hR r)
-  | triangle t _ _ _ _ _ _ _ a b c d e f g => exact .triangle t a b c d e f g
+  | triangle t o _ _ _ _ _ _ _ a b c d e f g => exact .triangle t o a b c d e f g
   | _ => constructor <;> assumption
 
 variable {X : TwoComplex.{u}} {S : Families.{u} X.graph} {v w : X.graph.Vertex}
