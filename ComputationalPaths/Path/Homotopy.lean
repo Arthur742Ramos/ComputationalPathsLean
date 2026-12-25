@@ -107,6 +107,7 @@ import ComputationalPaths.Path.Homotopy.TopologicalNerveCover
 import ComputationalPaths.Path.Homotopy.TopologicalRealizationOpen
 import ComputationalPaths.Path.Homotopy.TopologicalSimplexCoordinates
 import ComputationalPaths.Path.Homotopy.TopologicalSimplexStar
+import ComputationalPaths.Path.Homotopy.TwoComplex
 import ComputationalPaths.Path.Homotopy.UniversalCover
 import ComputationalPaths.Path.Homotopy.VectorBundle
 
