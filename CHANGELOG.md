@@ -69,6 +69,11 @@ it are in [`ERRATA.md`](ERRATA.md).
   universe, rule for sets and `TriangleAll`, the cells generate all paths between base paths exactly
   in the coherent ones (`cells_generate_iff_coherent`). The proof uses a new model with functions, in
   which types are sets with continuous families and paths between paths are not unique (`Plot.sound`).
+- With a universe that theorem fails, for calculi without functions and the rule for sets: the two
+  ways from `unpack (pack (unpack x))` to `unpack x` are not connected, and they give infinitely many
+  closed paths from `refl v` to itself (`infinite_twoPath_of_universe`). The simplest of them does not
+  come from the cells (`not_cells_generate_of_universe`). The proof is a model in abelian groups in
+  which the differential of a type depends on the points of the universe (`Derivable.shaped`).
 - What the two rules say. The eta step of pairs can be corrected so that it satisfies the triangle
   rule, in every calculus (`Connected.etaCorrected_triangle`), and the rule says that the eta step of
   a pair is the path of its two beta steps (`triangle_iff_pairEta`). A path between functions is

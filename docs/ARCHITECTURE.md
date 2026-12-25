@@ -217,6 +217,14 @@ that extensionality gives may be multiplied with a square that covers a projecti
 square can not be contracted (`Plot.turnAt_not_contractible`), and derivations do not see it
 (`Plot.eval_changed`).
 
+With a universe the cells do not generate all paths between paths (`UniverseLoops.lean`:
+`not_cells_generate_of_universe`), so far proved for calculi without functions and the rule for sets.
+Going from the points of a type to the elements of its code and back has one step in each
+direction, `unpackPack` and `packUnpack`, and no rule compares the two ways in which
+`unpack (pack (unpack x))` becomes `unpack x`. A model in abelian groups shows that they differ
+(`ShapeModel.lean`). There the differential of a type may depend on the points of the universe, so a
+point has a shape besides its value, and the step `packUnpack` weighs any chosen element.
+
 Both rules are about the chosen steps of the calculus (`EtaCorrected.lean`, `ExtCorrected.lean`). For
 pairs, the eta step of the pair of the projections reversed, then the beta steps, then the eta step
 satisfies the triangle rule in every calculus (`Connected.etaCorrected_triangle`), and the rule holds
