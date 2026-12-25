@@ -254,16 +254,6 @@ theorem wk_inst₂ (t : Exp S k) (b p : Tm S) : t.wk.subst (inst₂ b p) = t.sub
 
 end Exp
 
-/-- Prove an equation between substitution instances of the same expression, by
-composing the substitutions and comparing them variable by variable. -/
-macro "subst_tac" : tactic => `(tactic| (
-  simp only [Exp.wk, Exp.ren_eq_subst, Exp.subst_subst, Exp.subst, cons_zero, cons_succ, lift]
-  try rfl
-  all_goals
-    try refine Exp.subst_congr _ ?_
-    rintro (_ | _ | i) <;>
-    simp [Exp.wk, Exp.ren_eq_subst, Exp.subst_subst, Exp.subst, cons, Exp.subst_var]))
-
 /-! ## Path operations defined by path induction -/
 
 namespace Tm

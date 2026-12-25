@@ -308,7 +308,8 @@ private theorem eval_over {F : S.Sym} {v w : G.Vertex} {e : G.Edge v w} {x : S.P
   funext γ
   exact TmAt.ext (congrArg Val.el (M.act_pt h)) rfl
 
-private theorem eval_transport (B : Ty S) (a b p x : Tm S) (γ : Env M) :
+/-- Transport denotes transport in the family, along the arrow of the path. -/
+theorem eval_transport (B : Ty S) (a b p x : Tm S) (γ : Env M) :
     (eval M (Tm.transport B a b p x) γ).obj = (eval M B (cons (eval M b γ).obj γ)).tr
       (cons (eval M p γ).obj γ.one) (eval M x γ).obj := by
   change (eval M B.wk (cons _ (cons _ γ))).tr _ _ = _

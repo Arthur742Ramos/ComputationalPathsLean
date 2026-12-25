@@ -394,7 +394,7 @@ def SemTy.fam (F : S.Sym) (a : SemTm M) : SemTy M :=
   .discrete (fun γ g x => ((a γ).arr g).act x)
     fun γ x => ∃ v e, (a γ).obj = .ob v ∧ x = .el e ∧ M.Fib F v e
 
-theorem GoodTy.fam {C : SemCtx M} (hC : GoodCtx C) (F : S.Sym) {a : SemTm M}
+theorem GoodTy.fam {C : SemCtx M} (_hC : GoodCtx C) (F : S.Sym) {a : SemTm M}
     (ha : GoodTm C (.base M) a) : GoodTy C (.fam F a) := by
   have key : ∀ {γ γ' g}, C.Hom γ γ' g → ∃ p, (a γ).obj = .ob (M.B.src p) ∧
       (a γ').obj = .ob (M.B.tgt p) ∧ (a γ').arr g = .ar p := fun hg => ha.hom hg
