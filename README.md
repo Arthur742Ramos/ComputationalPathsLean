@@ -92,6 +92,7 @@ has codes for families, identity types, and pairs and functions of these, but no
 | With that rule functions add no loops, and neither does the universe. So there are no new loops exactly when the calculus has the triangle rule for pairs and, if it has functions, this value rule | [`coherent_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/NoNewLoopsFunctions.lean) |
 | Transport along the path of codes that a path gives is transport in the type itself | [`transport_codePath`](ComputationalPaths/Path/TypeTheory/DependentPath/Universe.lean) |
 | The universe has a loop that is not trivial, from the two-point family that the loop of the circle swaps | [`codeLoop_not_refl`](ComputationalPaths/Path/TypeTheory/DependentPath/Universe.lean) |
+| With functions and the same value rule the universe has full univalence: two paths between codes are connected exactly when their transports are connected at a variable | [`univ_connected_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/Univalence.lean) |
 | Without functions and universe, paths between paths are not unique: a relation between a path and itself gives a new one, and its integer powers are all different | [`intEmbedding_injective`](ComputationalPaths/Path/TypeTheory/DependentPath/PathsBetweenPaths.lean) |
 | The sphere, one vertex with one relation, has only trivial closed loops and at least one path between paths for each integer | [`sphereWeight_surjective`](ComputationalPaths/Path/TypeTheory/DependentPath/PathsBetweenPaths.lean) |
 
@@ -120,8 +121,9 @@ has codes for families, identity types, and pairs and functions of these, but no
 - **The weak omega-groupoid is not evidence of higher homotopy.** From dimension three up, a
   cell is determined by its boundary.
 - **Confluence and termination are proved for the ten rules above**, not for all 77.
-- This is not homotopy type theory. Equality is Lean's proof-irrelevant `Eq`, and there is no
-  univalence.
+- This is not homotopy type theory. Equality is Lean's proof-irrelevant `Eq`, and the library has
+  no univalence for Lean's own types. The univalence above is a theorem about a calculus that
+  is defined inside Lean.
 
 [`ERRATA.md`](ERRATA.md) corrects earlier descriptions of the library, including those in
 the book and in arXiv:2511.19142.

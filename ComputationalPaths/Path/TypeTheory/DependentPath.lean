@@ -11,6 +11,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.FunctionModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.Functions
 import ComputationalPaths.Path.TypeTheory.DependentPath.Gluing
 import ComputationalPaths.Path.TypeTheory.DependentPath.GluingSound
+import ComputationalPaths.Path.TypeTheory.DependentPath.Inverses
 import ComputationalPaths.Path.TypeTheory.DependentPath.Laws
 import ComputationalPaths.Path.TypeTheory.DependentPath.Leaves
 import ComputationalPaths.Path.TypeTheory.DependentPath.Model
@@ -28,6 +29,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Transport
 import ComputationalPaths.Path.TypeTheory.DependentPath.Triangle
 import ComputationalPaths.Path.TypeTheory.DependentPath.Typing
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniqueTypes
+import ComputationalPaths.Path.TypeTheory.DependentPath.Univalence
 import ComputationalPaths.Path.TypeTheory.DependentPath.Universe
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.Values

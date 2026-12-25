@@ -26,6 +26,7 @@ file adds the following.
 * `codeLoop_not_refl`: so the universe is not a set.  The double cover of the circle gives a
   loop in it that is not connected to `refl`.
 * `Connected.ua_app`: a univalence path determines the values of its function.
+  `Univalence.lean` proves the converse, and that every path in the universe is of this form.
 
 The model reads the points of the universe as sets.  The calculus has no rule that says that
 two paths in `el a` are connected.  This matches `rel_not_connected_refl`: the paths of the
