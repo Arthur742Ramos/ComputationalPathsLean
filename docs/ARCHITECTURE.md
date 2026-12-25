@@ -52,6 +52,7 @@ Key modules:
 - `Path/Homotopy/Loops.lean`: `LoopSpace`, `LoopQuot`, loop algebra on quotients.
 - `Path/Homotopy/FundamentalGroup.lean`: notation and API for `π₁(A, a)`.
 - `Path/Homotopy/FundamentalGroupoid.lean`: explicit `FundamentalGroupoid` and links to `π₁`.
+- `Path/Homotopy/TwoComplex/`: derivations over a 2-complex, that is, how groupoid laws and cells identify two base paths. `derivEq_iff_uses` and `exists_uses_iff` in `Exact.lean` describe them by counts of cells at places, and `piTwoEquiv` computes the second homotopy group. Uses of the groupoid laws alone count as equal by definition (`Deriv.law`). The base paths are those of `Path/TypeTheory/TypedPath/`.
 - `Path/OmegaGroupoid.lean`: derivation tower up to dimension five, with its coherence cells. It imports the parts `Derivation` to `DerivationTower` in `Path/OmegaGroupoid/`.
 - `Path/OmegaGroupoid/NativeWeakOmegaGroupoid.lean`: the weak omega-groupoid in all dimensions, as an algebra for a normalized contractible globular operad. `TowerComparison.lean` maps the derivation tower to it.
 

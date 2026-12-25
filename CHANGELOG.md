@@ -7,6 +7,13 @@ it are in [`ERRATA.md`](ERRATA.md).
 
 ### New results
 
+- Derivations over a 2-complex (`ComputationalPaths.Path.Homotopy.TwoComplex`): how two base paths
+  are identified, up to the laws of a 2-groupoid. Two derivations are equal exactly when they use
+  each cell equally often at each place (`derivEq_iff_uses`), and the counts that occur are the
+  solutions of one linear equation (`exists_uses_iff`, `hom₂Equiv`). So the second homotopy
+  group is the kernel of the boundary (`piTwoEquiv`), for every 2-complex.
+- Two base paths with the same ends are equal by the groupoid laws exactly when their words are
+  equal in the free group on the edges (`baseEq_iff_word`).
 - A dependent type theory over a presented groupoid, with families that vary along paths,
   dependent pairs and a rule for path induction
   (`ComputationalPaths.Path.TypeTheory.DependentPath`). The theorems say that these rules

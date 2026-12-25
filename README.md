@@ -60,6 +60,17 @@ relators, and its loops are taken up to the groupoid laws and the relators.
 | The genus-2 surface group is not commutative | [`Genus2Surface.loop_a₁_b₁_not_commute`](ComputationalPaths/Path/CompPath/SeifertVanKampenDerived.lean) |
 | The geometric realization of a presented groupoid has that groupoid as its fundamental groupoid | [`topologicalFundamentalGroupoidEquivalence`](ComputationalPaths/Path/Homotopy/PresentedGroupoidRealization.lean) |
 
+**Paths between paths in a 2-complex.** A 2-complex is a graph with cells, each with two paths as
+its sides. A derivation of `p = q` uses groupoid laws and cells. Derivations are taken up to the
+laws of a 2-groupoid, and a place is an arrow of the presented groupoid. These results are
+classical in topology. No condition on the complex is needed.
+
+| Result | Lean name |
+|---|---|
+| Two derivations of `p = q` are equal exactly when they use each cell equally often at each place | [`derivEq_iff_uses`](ComputationalPaths/Path/Homotopy/TwoComplex/Exact.lean) |
+| A count of cells comes from a derivation of `p = q` exactly when its boundary is the difference of the edge counts of `p` and `q` | [`exists_uses_iff`](ComputationalPaths/Path/Homotopy/TwoComplex/Exact.lean) |
+| So the second homotopy group, the derivations of `refl = refl`, is the kernel of the boundary | [`piTwoEquiv`](ComputationalPaths/Path/Homotopy/TwoComplex/Exact.lean) |
+
 **Typed paths.** A calculus of path terms with products and functions, over a graph or a
 presented groupoid. Its own equality keeps distinct loops distinct.
 

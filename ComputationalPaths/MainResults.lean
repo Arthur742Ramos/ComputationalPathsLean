@@ -115,6 +115,21 @@ main_result Path.Genus2Surface.loop_a₁_b₁_not_commute uses [propext, Classic
 main_result Path.Presented.Realization.topologicalFundamentalGroupoidEquivalence
     uses [propext, Classical.choice, Quot.sound]
 
+/-! ## Paths between paths in a 2-complex
+
+A derivation of `p = q` uses groupoid laws and the cells of the complex.  Derivations are taken up
+to the laws of a 2-groupoid. -/
+
+-- Two derivations are equal exactly when they use each cell equally often at each place.
+main_result TwoComplex.derivEq_iff_uses uses [propext, Classical.choice, Quot.sound]
+
+-- A count of cells comes from a derivation of `p = q` exactly when its boundary is the difference
+-- of the edge counts of `p` and `q`.
+main_result TwoComplex.exists_uses_iff uses [propext, Classical.choice, Quot.sound]
+
+-- The second homotopy group is the kernel of the boundary, for every 2-complex.
+main_result TwoComplex.piTwoEquiv uses [propext, Classical.choice, Quot.sound]
+
 /-! ## Typed paths
 
 A calculus of path terms over a graph, with products and functions. `PathEq` and `PathEqR` are its
