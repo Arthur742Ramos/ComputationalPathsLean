@@ -500,7 +500,8 @@ def CriticalPeak.resolve {f : CPFamily} {a b c : Expr} {s : CStep a b} {t : CSte
   | .cancel_left_assoc_root p q r =>
       ⟨_, .nil _,
         (
-        .cons (.trans_congr_right p (.trans_congr_right q (.trans_congr_left r (.symm_trans_congr p q)))) <|
+        .cons (.trans_congr_right p (.trans_congr_right q
+          (.trans_congr_left r (.symm_trans_congr p q)))) <|
         .cons (.trans_congr_right p (.trans_congr_right q (.trans_assoc _ _ r))) <|
         .cons (.trans_congr_right p (.trans_cancel_left q _)) <| .cons (.trans_cancel_left p r) <|
         .nil _)⟩

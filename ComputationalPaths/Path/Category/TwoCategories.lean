@@ -505,7 +505,8 @@ theorem pentagon_inv (f : B.Hom a b) (g : B.Hom b c) (h : B.Hom c d) (k : B.Hom 
       B.assocInv f g (h ⊚ k) ≫ B.assocInv (f ⊚ g) h k := by
   apply cancel_left (B.assoc_inv_hom f g (h ⊚ k))
   apply cancel_left (B.assoc_inv_hom (f ⊚ g) h k)
-  rw [← pentagon_assoc, hom_inv_cancel, B.assoc_hom_inv, ← B.vcomp_assoc (B.hcomp _ _) (B.hcomp _ _),
+  rw [← pentagon_assoc, hom_inv_cancel, B.assoc_hom_inv,
+    ← B.vcomp_assoc (B.hcomp _ _) (B.hcomp _ _),
     whiskerLeft_inv (B.assoc_hom_inv g h k), B.id_vcomp, hom_inv_cancel,
     whiskerRight_inv (B.assoc_hom_inv f g h)]
 
@@ -939,7 +940,8 @@ theorem mu_assoc {a b c d : B.Obj} (s : Str B a b) (t : Str B b c) (r : Str B c 
       B.assocHom (f ⊚ eval s) (eval t) (eval r) ≫
         ((B.id₂ (f ⊚ eval s) ◫ mu t r) ≫
           (B.assocHom f (eval s) (eval (append t r)) ≫ (B.id₂ f ◫ mu s (append t r))))
-    rw [cast_cons f (append_assoc s t r), whiskerRight_vcomp, B.vcomp_assoc, B.vcomp_assoc, ← whiskerLeft_vcomp,
+    rw [cast_cons f (append_assoc s t r), whiskerRight_vcomp, B.vcomp_assoc, B.vcomp_assoc,
+      ← whiskerLeft_vcomp,
       assoc_natural_assoc, ← whiskerLeft_vcomp, ih t, whiskerLeft_vcomp, pentagon_assoc,
       ← B.hcomp_id f (eval s), assoc_natural_assoc, whiskerLeft_vcomp]
 
@@ -1028,7 +1030,8 @@ end Str
   hcomp_id₁ := fun {_ b s t} α => by
     apply Str.heq_of_cast (Str.append_nil s) (Str.append_nil t)
     apply cancel_left (Str.muInv_mu s (Str.nil b))
-    show B.vcomp (Str.mu s (Str.nil b)) (B.vcomp (Str.hcomp (t := Str.nil b) (t' := Str.nil b) α (B.id₂ (B.id₁ b)))
+    show B.vcomp (Str.mu s (Str.nil b))
+      (B.vcomp (Str.hcomp (t := Str.nil b) (t' := Str.nil b) α (B.id₂ (B.id₁ b)))
         (Str.cast (Str.append_nil t))) =
       B.vcomp (Str.mu s (Str.nil b)) (B.vcomp (Str.cast (Str.append_nil s)) α)
     rw [← B.vcomp_assoc, ← B.vcomp_assoc, Str.mu_nil]

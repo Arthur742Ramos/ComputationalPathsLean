@@ -174,7 +174,8 @@ def SquareZero {B : Type u} {k : Type v} [CommRing B] [CommRing k] (residue : B 
   { x : B // residue x = 0 ∧ x * x = 0 }
 
 /-- The tangent space, that is, the value on the dual numbers, is the ground ring. -/
-noncomputable def tangentEquiv (k : Type u) [CommRing k] : SquareZero (jetExtension k).residue ≃ k where
+noncomputable def tangentEquiv (k : Type u) [CommRing k] :
+    SquareZero (jetExtension k).residue ≃ k where
   toFun := fun x => snd x.1
   invFun := fun a => ⟨inr a, rfl, inr_mul_inr k a a⟩
   left_inv := fun x => Subtype.ext (by

@@ -84,7 +84,8 @@ variable {G H : Type u}
 variable {S : StrictGroup G} {T : StrictGroup H}
 
 /-- Map loop expressions along a group homomorphism. -/
-@[simp] noncomputable def deloopingExprMap (f : GroupHom G H S T) : DeloopingExpr G → DeloopingExpr H
+@[simp] noncomputable def deloopingExprMap (f : GroupHom G H S T) :
+    DeloopingExpr G → DeloopingExpr H
   | DeloopingExpr.loop g => DeloopingExpr.loop (f g)
   | DeloopingExpr.refl => DeloopingExpr.refl
   | DeloopingExpr.symm p => DeloopingExpr.symm (deloopingExprMap f p)

@@ -206,7 +206,8 @@ noncomputable def DPath.congr_diff (p : DPath a b) : DPath (.diff a) (.diff b) :
   | .symm p    => .symm p.congr_diff
 
 /-- A path inside a face map. -/
-noncomputable def DPath.congr_face (n i : Nat) (p : DPath a b) : DPath (.face n i a) (.face n i b) :=
+noncomputable def DPath.congr_face (n i : Nat) (p : DPath a b) :
+    DPath (.face n i a) (.face n i b) :=
   match p with
   | .refl _    => .refl _
   | .step s    => .step (.congr_face n i s)
@@ -509,11 +510,14 @@ noncomputable def hom_comp_add (j k : Nat) (a b : DExpr) :
           (.add (.hom (j + k) a) (.hom (j + k) b)) :=
   let p1 : DPath (.hom j (.hom k (.add a b))) (.hom j (.add (.hom k a) (.hom k b))) :=
     .congr_hom j (.step (.hom_add k a b))
-  let p2 : DPath (.hom j (.add (.hom k a) (.hom k b))) (.add (.hom j (.hom k a)) (.hom j (.hom k b))) :=
+  let p2 : DPath (.hom j (.add (.hom k a) (.hom k b)))
+    (.add (.hom j (.hom k a)) (.hom j (.hom k b))) :=
     .step (.hom_add j (.hom k a) (.hom k b))
-  let p3 : DPath (.add (.hom j (.hom k a)) (.hom j (.hom k b))) (.add (.hom (j + k) a) (.hom j (.hom k b))) :=
+  let p3 : DPath (.add (.hom j (.hom k a)) (.hom j (.hom k b)))
+    (.add (.hom (j + k) a) (.hom j (.hom k b))) :=
     DPath.congr_add_left (.step (.hom_comp j k a)) (.hom j (.hom k b))
-  let p4 : DPath (.add (.hom (j + k) a) (.hom j (.hom k b))) (.add (.hom (j + k) a) (.hom (j + k) b)) :=
+  let p4 : DPath (.add (.hom (j + k) a) (.hom j (.hom k b)))
+    (.add (.hom (j + k) a) (.hom (j + k) b)) :=
     DPath.congr_add_right (.hom (j + k) a) (.step (.hom_comp j k b))
   .trans p1 (.trans p2 (.trans p3 p4))
 

@@ -43,7 +43,8 @@ noncomputable def eval₂ (label : α → Path a a) {x y : FreeMagma α}
 
 @[simp] theorem eval₂_left (label : α → Path a a) {x x' : FreeMagma α}
     (p : AssocRwEq x x') (y : FreeMagma α) :
-    eval₂ label (p.congrLeft y) = OmegaGroupoid.whiskerRight (eval₂ label p) (evalTree label y) := by
+    eval₂ label (p.congrLeft y) = OmegaGroupoid.whiskerRight (eval₂ label p)
+    (evalTree label y) := by
   induction p with
   | refl => rfl
   | step => rfl
@@ -52,7 +53,8 @@ noncomputable def eval₂ (label : α → Path a a) {x y : FreeMagma α}
 
 @[simp] theorem eval₂_right (label : α → Path a a) (x : FreeMagma α)
     {y y' : FreeMagma α} (p : AssocRwEq y y') :
-    eval₂ label (p.congrRight x) = OmegaGroupoid.whiskerLeft (evalTree label x) (eval₂ label p) := by
+    eval₂ label (p.congrRight x) = OmegaGroupoid.whiskerLeft (evalTree label x)
+    (eval₂ label p) := by
   induction p with
   | refl => rfl
   | step => rfl

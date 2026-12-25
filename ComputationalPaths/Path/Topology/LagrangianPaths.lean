@@ -166,7 +166,8 @@ noncomputable def line (e : Int × Int) (he : e ≠ (0, 0)) : LagrangianSubmanif
 /-- The whole plane is not isotropic. -/
 theorem plane_not_isotropic : ¬ IsIsotropic plane (fun _ => True) := by
   intro h
-  have h1 : area (1, 0) (0, 1) = 0 := h ((1 : Int), (0 : Int)) ((0 : Int), (1 : Int)) trivial trivial
+  have h1 : area (1, 0) (0, 1) = 0 :=
+    h ((1 : Int), (0 : Int)) ((0 : Int), (1 : Int)) trivial trivial
   exact absurd h1 (by decide)
 
 /-- The set `{0}` is isotropic, but not Lagrangian. -/

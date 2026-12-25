@@ -93,7 +93,8 @@ theorem project_liftWord (g : G) (l : List (Label × Bool)) (t : I) :
           (GeometricTrace.realize (decode GeometricRose.loopA GeometricRose.loopB l))) t
       exact project_trans _ _ _ _ (project_liftLetter g s) (ih _) t
 
-theorem cover : IsCoveringMap CayleyRoseCovering.project := CayleyRoseCovering.covering.isCoveringMap
+theorem cover : IsCoveringMap CayleyRoseCovering.project :=
+    CayleyRoseCovering.covering.isCoveringMap
 
 theorem start_eq_project_vertex (p : _root_.Path GeometricRose.base GeometricRose.base) (g : G) :
     p.toContinuousMap 0 = CayleyRoseCovering.project (Tree.vertex g) :=

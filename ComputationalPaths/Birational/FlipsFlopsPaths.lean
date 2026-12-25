@@ -181,7 +181,8 @@ theorem flop_flop (w : ToricWall) : w.flop.flop = w := by
 /-- For the weights `(2, 1, -1, -1)` the degree is `-1 / 2`, so there is a flip and no flop. For
 `(3, 1, -2, -2)` it is zero, so there is a flop and no flip. -/
 theorem flip_ne_flop :
-    (⟨2, 1, 1, 1⟩ : ToricWall).flip = ⟨1, 1, 2, 1⟩ ∧ (⟨2, 1, 1, 1⟩ : ToricWall).flop = ⟨2, 1, 1, 1⟩ ∧
+    (⟨2, 1, 1, 1⟩ : ToricWall).flip = ⟨1, 1, 2, 1⟩ ∧ (⟨2, 1, 1, 1⟩ : ToricWall).flop =
+    ⟨2, 1, 1, 1⟩ ∧
       (⟨3, 1, 2, 2⟩ : ToricWall).flip = ⟨3, 1, 2, 2⟩ ∧
       (⟨3, 1, 2, 2⟩ : ToricWall).flop = ⟨2, 2, 3, 1⟩ := by
   decide

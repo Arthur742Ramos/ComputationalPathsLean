@@ -35,7 +35,8 @@ structure NormalizedContractibleOperad where
 namespace NormalizedContractibleOperad
 
 /-- The monad of an operad. -/
-noncomputable def monad (P : NormalizedContractibleOperad.{u}) : CategoryTheory.Monad GlobularSet.{u} :=
+noncomputable def monad (P : NormalizedContractibleOperad.{u}) :
+    CategoryTheory.Monad GlobularSet.{u} :=
   letI := P.monoid
   P.collection.operadMonad
 
@@ -50,7 +51,8 @@ theorem arityMonadHom_app (P : NormalizedContractibleOperad.{u}) (G : GlobularSe
 
 theorem arity_globular_pullback (P : NormalizedContractibleOperad.{u})
     {G H X : GlobularSet.{u}} (f : GlobularSet.Map G H)
-    (p : GlobularSet.Map X (Pasting.globular G)) (q : GlobularSet.Map X (P.collection.application H))
+    (p : GlobularSet.Map X (Pasting.globular G))
+    (q : GlobularSet.Map X (P.collection.application H))
     (h : GlobularSet.Map.comp (Pasting.mapGlobular f) p =
       GlobularSet.Map.comp (P.collection.inputs H) q) :
     ∃! d : GlobularSet.Map X (P.collection.application G),
@@ -95,17 +97,22 @@ noncomputable def terminalContraction (P : NormalizedContractibleOperad.{u}) :
       ⟨⟨op.app p.boundary.left, op.app p.boundary.right, op.parallel p.boundary.parallel⟩,
         p.arity,
         p.boundary.left.property.trans ((GlobularCollection.shape_terminal _).trans p.source_arity),
-        p.boundary.right.property.trans ((GlobularCollection.shape_terminal _).trans p.target_arity)⟩
+        p.boundary.right.property.trans
+          ((GlobularCollection.shape_terminal _).trans p.target_arity)⟩
     let l := P.contraction.lift a
     have hs := _root_.congrArg
-      (fun f : GlobularSet.Map (C.application GlobularSet.terminal) (C.application GlobularSet.terminal) =>
+      (fun f : GlobularSet.Map (C.application GlobularSet.terminal)
+        (C.application GlobularSet.terminal) =>
         f.app (n := n) p.boundary.left) C.applicationTerminalIso.hom_inv_id
     have ht := _root_.congrArg
-      (fun f : GlobularSet.Map (C.application GlobularSet.terminal) (C.application GlobularSet.terminal) =>
+      (fun f : GlobularSet.Map (C.application GlobularSet.terminal)
+        (C.application GlobularSet.terminal) =>
         f.app (n := n) p.boundary.right) C.applicationTerminalIso.hom_inv_id
     exact ⟨C.atTerminal.app l.cell,
-      (C.atTerminal.source_app l.cell).trans ((_root_.congrArg C.atTerminal.app l.source_cell).trans hs),
-      (C.atTerminal.target_app l.cell).trans ((_root_.congrArg C.atTerminal.app l.target_cell).trans ht),
+      (C.atTerminal.source_app l.cell).trans
+        ((_root_.congrArg C.atTerminal.app l.source_cell).trans hs),
+      (C.atTerminal.target_app l.cell).trans
+        ((_root_.congrArg C.atTerminal.app l.target_cell).trans ht),
       l.arity_cell⟩
 
 end NormalizedContractibleOperad
@@ -162,7 +169,8 @@ theorem cancelRight_operadic_boundary {A : Type u} {a b : A} (p : Path a b) :
         NativeOperadic.compose (A := A) (n := 0) (ULift.up (⟨a, b, p⟩ : PathOne A))
           (ULift.up (⟨b, a, Path.symm p⟩ : PathOne A)) rfl ∧
     NativeTower.target (NativeTower.cancelRight (A := A) (n := 0)
-      (ULift.up (⟨a, b, p⟩ : PathOne A))).val = NativeOperadic.identity (A := A) (n := 0) (ULift.up a) := by
+      (ULift.up (⟨a, b, p⟩ : PathOne A))).val = NativeOperadic.identity (A := A) (n :=
+        0) (ULift.up a) := by
   rw [NativeOperadic.compose_paths, identity_objects]
   exact ⟨rfl, rfl⟩
 
@@ -172,7 +180,8 @@ theorem cancelLeft_operadic_boundary {A : Type u} {a b : A} (p : Path a b) :
         NativeOperadic.compose (A := A) (n := 0) (ULift.up (⟨b, a, Path.symm p⟩ : PathOne A))
           (ULift.up (⟨a, b, p⟩ : PathOne A)) rfl ∧
     NativeTower.target (NativeTower.cancelLeft (A := A) (n := 0)
-      (ULift.up (⟨a, b, p⟩ : PathOne A))).val = NativeOperadic.identity (A := A) (n := 0) (ULift.up b) := by
+      (ULift.up (⟨a, b, p⟩ : PathOne A))).val = NativeOperadic.identity (A := A) (n :=
+        0) (ULift.up b) := by
   rw [NativeOperadic.compose_paths, identity_objects]
   exact ⟨rfl, rfl⟩
 
@@ -237,7 +246,8 @@ noncomputable def pathComponentsEquiv {A : Type u} (a b : A) :
     Quotient (pathSetoid a b) ≃ PLift (a = b) where
   toFun := Quotient.lift (fun p => PLift.up p.proof) (fun _ _ _ => Subsingleton.elim _ _)
   invFun h := Quotient.mk _ (QuotientPathInduction.emptyTrace h.down)
-  left_inv p := Quotient.inductionOn p (fun _ => Quotient.sound (QuotientPathInduction.rweq_total _ _))
+  left_inv p :=
+    Quotient.inductionOn p (fun _ => Quotient.sound (QuotientPathInduction.rweq_total _ _))
   right_inv _ := Subsingleton.elim _ _
 
 /-- The loops at a cell, one dimension up. -/
@@ -261,14 +271,17 @@ def loopSetoid {A : Type u} (n : Nat) (a : NativeTower.Cell A n) : Setoid (LoopC
 
 /-- At every dimension the based loop classes have exactly one element.
 This is a semantic audit theorem, not a quotient used to build the model. -/
-@[instance_reducible] noncomputable def loopClassesUnique {A : Type u} (n : Nat) (a : NativeTower.Cell A n) :
+@[instance_reducible] noncomputable def loopClassesUnique {A : Type u} (n : Nat)
+    (a : NativeTower.Cell A n) :
     Unique (Quotient (loopSetoid n a)) where
-  default := Quotient.mk _ ⟨NativeTower.identity a, NativeTower.source_identity a, NativeTower.target_identity a⟩
+  default := Quotient.mk _ ⟨NativeTower.identity a, NativeTower.source_identity a,
+    NativeTower.target_identity a⟩
   uniq p := Quotient.inductionOn p (fun _ => Quotient.sound (loopRelated_total _ _))
 
 theorem higher_cells_determined_by_boundary {A : Type u} {n : Nat}
     (p q : NativeTower.Cell A (n + 3))
-    (hs : NativeTower.source p = NativeTower.source q) (ht : NativeTower.target p = NativeTower.target q) :
+    (hs : NativeTower.source p = NativeTower.source q) (ht : NativeTower.target p =
+    NativeTower.target q) :
     p = q := NativeTower.higher_ext p q hs ht
 
 /-- The collapse of higher homotopy classes does not identify raw rewrite

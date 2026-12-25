@@ -353,7 +353,8 @@ partial def solve (hyps : List Expr) (rules? : Option (List Name × List Expr))
         return true
   for lemmaName in congruences do
     let saved ← saveState
-    let some goals ← observing? (withReducible (goal.apply (← mkConstWithFreshMVarLevels lemmaName)))
+    let some goals ← observing? (withReducible
+      (goal.apply (← mkConstWithFreshMVarLevels lemmaName)))
       | continue
     if ← goals.allM (solve hyps none) then return true
     saved.restore

@@ -611,7 +611,8 @@ noncomputable def hochschild_b2_involution {n : Nat} (phi : HochschildCochain A 
 
 /-- In degree 0 the coboundary is the value on the commutator, so the cocycles are the traces. -/
 theorem hochschild_b_trace (phi : HochschildCochain A 0) (a : Fin 2 -> A.Carrier) :
-    (hochschild_b A phi).eval a = phi.eval (fun _ => a 0 * a 1) - phi.eval (fun _ => a 1 * a 0) := by
+    (hochschild_b A phi).eval a = phi.eval (fun _ => a 0 * a 1) - phi.eval
+    (fun _ => a 1 * a 0) := by
   show ∑ i ∈ Finset.range 2, (-1 : ℂ) ^ i * phi.eval (face i a) = _
   rw [Finset.sum_range_succ, Finset.sum_range_one, pow_zero, pow_one, _root_.one_mul, neg_one_mul,
     ← sub_eq_add_neg]
@@ -1069,7 +1070,8 @@ noncomputable def fredholm_F_quad (h : FM.HSpace) :
 /-- The commutator of `F` with a product is compact:
 `[F, ab] = [F, a] b + a [F, b]`. -/
 theorem fredholm_F_rep_prod (a b : FM.alg.Carrier) :
-    IsCompactOp (FM.F.comp ((FM.rep a).comp (FM.rep b)) - ((FM.rep a).comp (FM.rep b)).comp FM.F) := by
+    IsCompactOp (FM.F.comp ((FM.rep a).comp (FM.rep b)) - ((FM.rep a).comp (FM.rep b)).comp FM.F)
+    := by
   have h := ((FM.F_commutes a).comp_right (FM.rep b)).add
     ((FM.F_commutes b).comp_left (FM.rep a))
   refine Eq.mp (_root_.congrArg IsCompactOp (ContinuousLinearMap.ext fun x => ?_)) h
@@ -1545,7 +1547,8 @@ theorem twoPoint_distance (m : ℝ) (hm : 0 < m) :
   · let a : (twoPointTriple m).smooth := ⟨((1 / m : ℝ), 0), trivial⟩
     have ha : m * ‖(f a).1 - (f a).2‖ ≤ 1 := by
       show m * ‖((1 / m : ℝ) : ℂ) - 0‖ ≤ 1
-      rw [sub_zero, Complex.norm_real, Real.norm_of_nonneg (by positivity), mul_one_div_cancel hm.ne']
+      rw [sub_zero, Complex.norm_real, Real.norm_of_nonneg (by positivity),
+        mul_one_div_cancel hm.ne']
     refine le_trans (le_of_eq ?_) (le_iSup₂ (f := fun (a : (twoPointTriple m).smooth)
       (_ : (twoPointTriple m).CommutatorBound a 1) =>
         ENNReal.ofReal ‖(twoPointState true).eval (f a) - (twoPointState false).eval (f a)‖)

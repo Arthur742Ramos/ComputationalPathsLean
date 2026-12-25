@@ -120,7 +120,8 @@ theorem chain_le_of_le {A : Type u} (cpo : CPO A) (c : Chain A cpo)
   | step h ih => exact cpo.ord.trans_le _ _ _ ih (c.ascending _)
 
 /-- Convert a chain to a directed set -/
-noncomputable def chainToDirected {A : Type u} (cpo : CPO A) (c : Chain A cpo) : Directed A cpo.ord where
+noncomputable def chainToDirected {A : Type u} (cpo : CPO A) (c : Chain A cpo) :
+    Directed A cpo.ord where
   carrier := c.elem
   witness := c.elem 0
   nonempty := Path.refl _

@@ -90,7 +90,8 @@ variable (G : BiGradedGroup)
 abbrev at_bidegree (s t : Nat) : Type u := G.carrier s t
 
 /-- A family of abelian groups of Mathlib as a bigraded group. -/
-@[reducible] noncomputable def of (A : Nat → Nat → Type u) [∀ s t, AddCommGroup (A s t)] : BiGradedGroup where
+@[reducible] noncomputable def of (A : Nat → Nat → Type u) [∀ s t, AddCommGroup (A s t)] :
+    BiGradedGroup where
   carrier := A
   zero := fun _ _ => 0
   add := fun _ _ a b => a + b
@@ -275,7 +276,8 @@ def AdamsConvergenceTarget.basepoint {r : Nat} {E2 : SpectralSequencePage r} {st
     (T : AdamsConvergenceTarget E2 stem) : T.carrier := 0
 
 /-- If the target is zero, all permanent cycles in the stem are boundaries. -/
-theorem AdamsConvergenceTarget.boundary_of_trivial {r : Nat} {E2 : SpectralSequencePage r} {stem : Nat}
+theorem AdamsConvergenceTarget.boundary_of_trivial {r : Nat} {E2 : SpectralSequencePage r}
+    {stem : Nat}
     (T : AdamsConvergenceTarget E2 stem) (h : ∀ a : T.carrier, a = 0) (s : Nat)
     (x : E2.groups.carrier s (s + stem)) (hx : T.IsPermanentCycle s (s + stem) x) :
     T.IsBoundary s (s + stem) x :=
@@ -315,7 +317,8 @@ theorem AdamsConvergenceTarget.boundary_neg {r : Nat} {E2 : SpectralSequencePage
 
 /-- If no permanent cycle in the stem survives, the target is zero, provided that the filtration
 is finite. -/
-theorem AdamsConvergenceTarget.trivial_of_boundary {r : Nat} {E2 : SpectralSequencePage r} {stem : Nat}
+theorem AdamsConvergenceTarget.trivial_of_boundary {r : Nat} {E2 : SpectralSequencePage r}
+    {stem : Nat}
     (T : AdamsConvergenceTarget E2 stem) (N : Nat) (hN : T.filtration N = ⊥)
     (h : ∀ s x, T.IsPermanentCycle s (s + stem) x → T.IsBoundary s (s + stem) x) (a : T.carrier) :
     a = 0 := by
@@ -638,7 +641,8 @@ noncomputable def eightTowerConvergence : AdamsConvergenceTarget eightTower 3 wh
   boundary_zero := fun _ _ => rfl
   boundary_cycle := fun _ _ _ _ => trivial
   boundary_d2 := fun _ _ _ => rfl
-  contribution := fun s _ _ x => 2 ^ (s - 1) * (ZMod.val (n := 2) (show towerGroup _ _ from x).1 : ZMod 8)
+  contribution := fun s _ _ x =>
+    2 ^ (s - 1) * (ZMod.val (n := 2) (show towerGroup _ _ from x).1 : ZMod 8)
   zero_contribution := fun s _ _ => Path.stepChain (by
     show (2 : ZMod 8) ^ (s - 1) * ((ZMod.val (0 : ZMod 2) : Nat) : ZMod 8) = 0
     rw [ZMod.val_zero, Nat.cast_zero, mul_zero])
@@ -651,7 +655,8 @@ noncomputable def eightTowerConvergence : AdamsConvergenceTarget eightTower 3 wh
     · obtain ⟨h1, _, _⟩ := hx
       obtain ⟨k, rfl⟩ : ∃ k, s = k + 1 := ⟨s - 1, by omega⟩
       have key : ∀ x y : ZMod 2, ∃ c : ZMod 8,
-          (ZMod.val (x + y) : ZMod 8) - ((ZMod.val x : ZMod 8) + (ZMod.val y : ZMod 8)) = 2 * c := by
+          (ZMod.val (x + y) : ZMod 8) - ((ZMod.val x : ZMod 8) + (ZMod.val y : ZMod 8)) =
+            2 * c := by
         decide
       obtain ⟨c, hc⟩ := key x y
       refine ⟨c, ?_⟩
@@ -699,7 +704,8 @@ noncomputable def eightTowerConvergence : AdamsConvergenceTarget eightTower 3 wh
 none of the nonzero ones is a boundary. -/
 theorem no_convergence_to_unit :
     ¬ ∃ T : AdamsConvergenceTarget eightTower 3, (∀ a : T.carrier, a = 0) ∧
-      (∀ s t x, T.IsPermanentCycle s t x) ∧ ∀ s t x, T.IsBoundary s t x → x = (0 : towerGroup s t) := by
+      (∀ s t x, T.IsPermanentCycle s t x) ∧ ∀ s t x, T.IsBoundary s t x → x =
+      (0 : towerGroup s t) := by
   rintro ⟨T, h0, h1, h2⟩
   let x : towerGroup 1 (1 + 3) := ⟨1, Or.inl ⟨by decide, by decide, rfl⟩⟩
   have h := h2 1 (1 + 3) x (T.boundary_of_trivial h0 1 x (h1 _ _ _))

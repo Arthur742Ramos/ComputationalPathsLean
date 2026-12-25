@@ -976,7 +976,8 @@ noncomputable def weight_decomp_congr_left {h₁ h₂ : A} (p : Path h₁ h₂) 
 /-- Weight decomposition congruence both. -/
 noncomputable def weight_decomp_congr_both {h₁ h₂ x₁ x₂ : A} (p : Path h₁ h₂) (q : Path x₁ x₂) :
     Path (C.weightDecomp L h₁ x₁) (C.weightDecomp L h₂ x₂) :=
-  Path.trans (Path.congrArg (fun t => C.weightDecomp L t x₁) p) (Path.congrArg (C.weightDecomp L h₂) q)
+  Path.trans (Path.congrArg (fun t => C.weightDecomp L t x₁) p)
+    (Path.congrArg (C.weightDecomp L h₂) q)
 
 /-- The reflexive path, composed with `cartanComm`, reduces to `cartanComm`. -/
 noncomputable def cartan_comm_left_unit (x y : A) (hx : C.isCartan x) (hy : C.isCartan y) :

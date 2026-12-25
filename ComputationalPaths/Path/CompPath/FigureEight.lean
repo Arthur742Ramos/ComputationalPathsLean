@@ -107,7 +107,8 @@ is trivial (`figureEightPiOne_eq`).
 
 /-- Loop A: the legacy raw circle loop embedded in the left summand. -/
 noncomputable def loopA : Path (A := FigureEight) base base :=
-  Pushout.inlPath (A := Circle) (B := Circle) (C := PUnit') (f := fun _ => circleBase) (g := fun _ => circleBase) circleLoop
+  Pushout.inlPath (A := Circle) (B := Circle) (C := PUnit') (f := fun _ => circleBase)
+    (g := fun _ => circleBase) circleLoop
 
 /-- Loop B: the legacy raw loop of the right circle, conjugated to be based at
 the figure-eight basepoint.
@@ -117,7 +118,8 @@ we must conjugate: loopB = glue ⋅ circleLoop ⋅ glue⁻¹ -/
 noncomputable def loopB : Path (A := FigureEight) base base :=
   Path.trans
     (Wedge.glue (A := Circle) (B := Circle) (a₀ := circleBase) (b₀ := circleBase))
-    (Path.trans (Pushout.inrPath (A := Circle) (B := Circle) (C := PUnit') (f := fun _ => circleBase) (g := fun _ => circleBase) circleLoop)
+    (Path.trans (Pushout.inrPath (A := Circle) (B := Circle) (C := PUnit')
+      (f := fun _ => circleBase) (g := fun _ => circleBase) circleLoop)
       (Path.symm (Wedge.glue (A := Circle) (B := Circle) (a₀ := circleBase) (b₀ := circleBase))))
 
 /-! ## Loop Space and Fundamental Group -/

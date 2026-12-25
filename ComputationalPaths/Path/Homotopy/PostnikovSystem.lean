@@ -71,7 +71,8 @@ noncomputable def postnikovSystem (A : Type u) : PostnikovSystem A where
 /-! ## Fibers of bonding maps -/
 
 /-- The fiber of a bonding map at a stage element. -/
-noncomputable def bondFiber {A : Type u} (P : PostnikovSystem A) (n : Nat) (x : P.stage n) : Type u :=
+noncomputable def bondFiber {A : Type u} (P : PostnikovSystem A) (n : Nat) (x : P.stage n) :
+    Type u :=
   Sigma fun y : P.stage (n + 1) => Path (P.bond n y) x
 
 /-- The fiber at the image of a basepoint. -/
@@ -101,7 +102,8 @@ noncomputable def postnikovDecomposition (A : Type u) : PostnikovDecomposition A
     (postnikovDecomposition A).sectionMap n a = a := rfl
 
 /-- The section yields a canonical point in each fiber. -/
-noncomputable def bondFiberSection {A : Type u} (P : PostnikovDecomposition A) (n : Nat) (x : P.stage n) :
+noncomputable def bondFiberSection {A : Type u} (P : PostnikovDecomposition A) (n : Nat)
+    (x : P.stage n) :
     bondFiber (P := P.toPostnikovSystem) n x :=
   ⟨P.sectionMap n x, P.section_left n x⟩
 

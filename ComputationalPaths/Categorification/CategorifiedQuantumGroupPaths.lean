@@ -236,7 +236,8 @@ structure SlTwoActionPathData (Obj : Type u) [AddCommMonoid Obj] where
 
 /-- On an object of weight 0 the two composites agree. -/
 noncomputable def SlTwoActionPathData.weightZeroPath {Obj : Type u} [AddCommMonoid Obj]
-    (S : SlTwoActionPathData Obj) {X : Obj} (h : S.HasWeight X 0) : Path (S.e (S.f X)) (S.f (S.e X)) :=
+    (S : SlTwoActionPathData Obj) {X : Obj} (h : S.HasWeight X 0) :
+    Path (S.e (S.f X)) (S.f (S.e X)) :=
   Path.trans (S.efPath 0 h) (Path.stepChain (by rw [Finset.sum_range_zero, add_zero]))
 
 /-- Only the zero object has two different weights. -/

@@ -235,12 +235,14 @@ noncomputable def jamesToLoop_mul (X : SuspensionLoop.Pointed) (a b : JamesConst
   simp [jamesMul, jamesToLoop, loopOfList_append, reduceList_append, LoopSpace.comp]
 
 /-- `jamesToLoop` sends left multiplication by the basepoint to the same loop. -/
-noncomputable def jamesToLoop_base_left_path (X : SuspensionLoop.Pointed) (a : JamesConstruction X) :
+noncomputable def jamesToLoop_base_left_path (X : SuspensionLoop.Pointed)
+    (a : JamesConstruction X) :
     Path (jamesToLoop X (jamesMul X (jamesBase X) a)) (jamesToLoop X a) :=
   Path.congrArg (jamesToLoop X) (jamesMul_base_left_path X a)
 
 /-- `jamesToLoop` sends right multiplication by the basepoint to the same loop. -/
-noncomputable def jamesToLoop_base_right_path (X : SuspensionLoop.Pointed) (a : JamesConstruction X) :
+noncomputable def jamesToLoop_base_right_path (X : SuspensionLoop.Pointed)
+    (a : JamesConstruction X) :
     Path (jamesToLoop X (jamesMul X a (jamesBase X))) (jamesToLoop X a) :=
   Path.congrArg (jamesToLoop X) (jamesMul_base_right_path X a)
 

@@ -129,8 +129,10 @@ inductive PushoutCompPathExpr (A : Type u) (B : Type u) (C : Type u)
 noncomputable def exprToPath {x y : PushoutCompPath A B C f g} :
     PushoutCompPathExpr A B C f g x y → Path x y
   | PushoutCompPathExpr.glue c => glue (A := A) (B := B) (C := C) (f := f) (g := g) c
-  | PushoutCompPathExpr.inlPath p => Path.congrArg (inl (A := A) (B := B) (C := C) (f := f) (g := g)) p
-  | PushoutCompPathExpr.inrPath p => Path.congrArg (inr (A := A) (B := B) (C := C) (f := f) (g := g)) p
+  | PushoutCompPathExpr.inlPath p =>
+      Path.congrArg (inl (A := A) (B := B) (C := C) (f := f) (g := g)) p
+  | PushoutCompPathExpr.inrPath p =>
+      Path.congrArg (inr (A := A) (B := B) (C := C) (f := f) (g := g)) p
   | PushoutCompPathExpr.refl x => Path.refl x
   | PushoutCompPathExpr.symm p => Path.symm (exprToPath p)
   | PushoutCompPathExpr.trans p q => Path.trans (exprToPath p) (exprToPath q)
@@ -220,7 +222,8 @@ noncomputable def exprRel {x y : PushoutCompPath A B C f g}
     (exprToPath (A := A) (B := B) (C := C) (f := f) (g := g) q)
 
 @[simp] theorem exprRel_refl {x y : PushoutCompPath A B C f g}
-    (p : PushoutCompPathExpr A B C f g x y) : exprRel (A := A) (B := B) (C := C) (f := f) (g := g) p p :=
+    (p : PushoutCompPathExpr A B C f g x y) :
+    exprRel (A := A) (B := B) (C := C) (f := f) (g := g) p p :=
   by
     let t := exprToPath (A := A) (B := B) (C := C) (f := f) (g := g) p
     refine ⟨?_⟩
@@ -462,7 +465,8 @@ end Wedge
 /-- For wedge sums where C = PUnit', the glue naturality condition holds trivially
 because all paths in PUnit' are rewrite-equivalent to refl, and congrArg along
 constant functions collapses to refl. -/
-noncomputable instance instHasGlueNaturalLoopRwEq_Wedge {A : Type u} {B : Type u} (a₀ : A) (b₀ : B) :
+noncomputable instance instHasGlueNaturalLoopRwEq_Wedge {A : Type u} {B : Type u} (a₀ : A)
+    (b₀ : B) :
     Pushout.HasGlueNaturalLoopRwEq (A := A) (B := B) (C := PUnit')
       (f := fun _ => a₀) (g := fun _ => b₀) PUnit'.unit where
   eq := fun c p => by
@@ -501,7 +505,8 @@ noncomputable instance instHasGlueNaturalLoopRwEq_Wedge {A : Type u} {B : Type u
       change RwEq t t
       exact rweq_trans (rweq_symm (rweq_cmpA_refl_right t)) (rweq_cmpA_refl_right t)
     -- symm (inlPath ...) ≈ symm refl ≈ refl
-    have hsymm : RwEq (Path.symm (Pushout.inlPath (A := A) (B := B) (C := PUnit') (f := f') (g := g')
+    have hsymm : RwEq (Path.symm (Pushout.inlPath (A := A) (B := B) (C := PUnit') (f := f')
+      (g := g')
                           (congrArg f' p)))
                       (Path.refl (inl' a₀)) := by
       apply rweq_trans (rweq_symm_congr hinl)
@@ -521,7 +526,8 @@ noncomputable instance instHasGlueNaturalLoopRwEq_Wedge {A : Type u} {B : Type u
 /-! ## Legacy notation -/
 
 /-- Legacy-style basepoint for wedge sums. -/
-@[simp] noncomputable def Wedge.basepoint {A : Type u} {B : Type u} {a₀ : A} {b₀ : B} : Wedge A B a₀ b₀ :=
+@[simp] noncomputable def Wedge.basepoint {A : Type u} {B : Type u} {a₀ : A} {b₀ : B} :
+    Wedge A B a₀ b₀ :=
   Wedge.wedgeBasepoint (A := A) (B := B) (a₀ := a₀) (b₀ := b₀)
 end CompPath
 end Path

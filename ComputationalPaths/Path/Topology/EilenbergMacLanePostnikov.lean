@@ -872,7 +872,8 @@ def WhiteheadTowerData.points (x : X)
   pi_iso_high := fun _ k hk =>
     haveI := h k (Nat.zero_lt_of_lt hk)
     haveI := subsingleton_of_subsingleton (Fin k) PUnit.unit.{u + 1}
-    ⟨fun _ _ _ => Subsingleton.elim _ _, fun b => ⟨piBase k _, (h k (Nat.zero_lt_of_lt hk)).elim _ b⟩⟩
+    ⟨fun _ _ _ => Subsingleton.elim _ _, fun b => ⟨piBase k _,
+      (h k (Nat.zero_lt_of_lt hk)).elim _ b⟩⟩
 
 end WhiteheadTowers
 

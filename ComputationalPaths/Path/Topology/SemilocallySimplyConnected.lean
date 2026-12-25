@@ -579,7 +579,8 @@ theorem isOpen_homotopyClass_of_semilocallySimplyConnected
         exact (Path.Homotopic.concat_subpath eta t).symm
       have hDeltaConcat :
           (Path.concat (fun i : Fin (m + 2) => delta (t i))
-            (fun i : Fin (m + 1) => delta.subpath (t i.castSucc) (t i.succ))).Homotopic deltaPath := by
+            (fun i : Fin (m + 1) => delta.subpath (t i.castSucc) (t i.succ))).Homotopic
+              deltaPath := by
         rw [← hDeltaSub]
         exact Path.Homotopic.concat_subpath delta t
       have hbetaZeroActual : beta (0 : Fin (m + 2)) = betaZero := by

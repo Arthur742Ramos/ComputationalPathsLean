@@ -187,7 +187,8 @@ theorem fiberAction_left_cancel {P : A → Type u} {a : A}
 /-! ## Iterated Actions -/
 
 /-- Iterated action of a loop on the fiber. -/
-noncomputable def actionIter {P : A → Type u} {a : A} (g : LoopQuot A a) (n : Nat) (x : P a) : P a :=
+noncomputable def actionIter {P : A → Type u} {a : A} (g : LoopQuot A a) (n : Nat) (x : P a) :
+    P a :=
   fiberAction (P := P) (a := a) (LoopQuot.pow g n) x
 
 @[simp] theorem actionIter_zero {P : A → Type u} {a : A} (g : LoopQuot A a) (x : P a) :
@@ -256,7 +257,8 @@ theorem fiberAction_pow_add {P : A → Type u} {a : A}
 /-! ## Integer Powers -/
 
 /-- Iterated action for integer powers. -/
-noncomputable def actionIterZ {P : A → Type u} {a : A} (g : LoopQuot A a) (n : Int) (x : P a) : P a :=
+noncomputable def actionIterZ {P : A → Type u} {a : A} (g : LoopQuot A a) (n : Int) (x : P a) :
+    P a :=
   fiberAction (P := P) (a := a) (LoopQuot.zpow g n) x
 
 @[simp] theorem actionIterZ_ofNat {P : A → Type u} {a : A} (g : LoopQuot A a) (n : Nat) (x : P a) :

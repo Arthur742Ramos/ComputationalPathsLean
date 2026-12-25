@@ -124,13 +124,18 @@ noncomputable def allStepRules : List StepRule := [
   .context_subst_left_beta, .context_subst_left_of_right, .context_subst_left_assoc,
   .context_subst_right_beta, .context_subst_right_assoc, .context_subst_left_refl_right,
   .context_subst_left_refl_left, .context_subst_right_refl_left, .context_subst_right_refl_right,
-  .context_subst_left_idempotent, .context_subst_right_cancel_inner, .context_subst_right_cancel_outer,
-  .depContext_congr, .depContext_map_symm, .depContext_subst_left_beta, .depContext_subst_left_assoc,
+  .context_subst_left_idempotent, .context_subst_right_cancel_inner,
+    .context_subst_right_cancel_outer,
+  .depContext_congr, .depContext_map_symm, .depContext_subst_left_beta,
+    .depContext_subst_left_assoc,
   .depContext_subst_right_beta, .depContext_subst_right_assoc, .depContext_subst_left_refl_right,
-  .depContext_subst_left_refl_left, .depContext_subst_right_refl_left, .depContext_subst_right_refl_right,
-  .depContext_subst_left_idempotent, .depContext_subst_right_cancel_inner, .depBiContext_mapLeft_congr,
+  .depContext_subst_left_refl_left, .depContext_subst_right_refl_left,
+    .depContext_subst_right_refl_right,
+  .depContext_subst_left_idempotent, .depContext_subst_right_cancel_inner,
+    .depBiContext_mapLeft_congr,
   .depBiContext_mapRight_congr, .depBiContext_map2_congr_left, .depBiContext_map2_congr_right,
-  .biContext_mapLeft_congr, .biContext_mapRight_congr, .biContext_map2_congr_left, .biContext_map2_congr_right,
+  .biContext_mapLeft_congr, .biContext_mapRight_congr, .biContext_map2_congr_left,
+    .biContext_map2_congr_right,
   .mapLeft_congr, .mapRight_congr, .mapLeft_ofEq, .mapRight_ofEq, .symm_congr,
   .trans_congr_left, .trans_congr_right, .trans_cancel_left, .trans_cancel_right
 ]
@@ -819,14 +824,16 @@ theorem CriticalPairCase.proof : (c : CriticalPairCase) → c.Statement
   | .symm_symm_symm_trans_congr => critical_pair_symm_symm_symm_trans_congr_joinable
   | .symm_trans_congr_trans_refl_left => critical_pair_symm_trans_congr_trans_refl_left_joinable
   | .symm_trans_congr_trans_refl_right => critical_pair_symm_trans_congr_trans_refl_right_joinable
-  | .trans_cancel_left_trans_refl_left_inner => critical_pair_trans_cancel_left_trans_refl_left_inner_joinable
+  | .trans_cancel_left_trans_refl_left_inner =>
+      critical_pair_trans_cancel_left_trans_refl_left_inner_joinable
   | .trans_cancel_right_symm_refl => critical_pair_trans_cancel_right_symm_refl_joinable
   | .trans_assoc_trans_cancel_left => critical_pair_trans_assoc_trans_cancel_left_joinable
   | .trans_assoc_trans_cancel_right => critical_pair_trans_assoc_trans_cancel_right_joinable
   | .symm_trans_congr_symm_symm_left => critical_pair_symm_trans_congr_symm_symm_left_joinable
   | .symm_trans_congr_symm_symm_right => critical_pair_symm_trans_congr_symm_symm_right_joinable
   | .trans_cancel_left_trans_refl_right => critical_pair_trans_cancel_left_trans_refl_right_joinable
-  | .trans_cancel_right_trans_refl_right => critical_pair_trans_cancel_right_trans_refl_right_joinable
+  | .trans_cancel_right_trans_refl_right =>
+      critical_pair_trans_cancel_right_trans_refl_right_joinable
   | .trans_cancel_left_trans_refl_left => critical_pair_trans_cancel_left_trans_refl_left_joinable
   | .trans_cancel_right_trans_refl_left => critical_pair_trans_cancel_right_trans_refl_left_joinable
   | .trans_refl_left_trans_assoc => critical_pair_trans_refl_left_trans_assoc_joinable

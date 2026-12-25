@@ -294,14 +294,16 @@ noncomputable def pssChain_rweq (x : F.Morse) :
 /-- Step witness: right-unit normalization for the boundary of the image of the PSS map. -/
 noncomputable def continuationToPSS_step (x : F.Morse) :
     Path.Step
-      (Path.trans (F.continuationToPSSPath x) (Path.refl (F.differential (F.continuation (F.pss x)))))
+      (Path.trans (F.continuationToPSSPath x)
+      (Path.refl (F.differential (F.continuation (F.pss x)))))
       (F.continuationToPSSPath x) :=
   Path.Step.trans_refl_right (F.continuationToPSSPath x)
 
 /-- The path `continuationToPSSPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def continuationToPSS_rweq (x : F.Morse) :
     RwEq
-      (Path.trans (F.continuationToPSSPath x) (Path.refl (F.differential (F.continuation (F.pss x)))))
+      (Path.trans (F.continuationToPSSPath x)
+      (Path.refl (F.differential (F.continuation (F.pss x)))))
       (F.continuationToPSSPath x) :=
   rweq_of_step (F.continuationToPSS_step x)
 
@@ -324,14 +326,16 @@ noncomputable def continuationPSS_rweq (x : F.Morse) :
 /-- Step witness: left-unit normalization for filtration compatibility. -/
 noncomputable def filtration_step (x : Gen) :
     Path.Step
-      (Path.trans (Path.refl (max (F.actionLevel (F.continuation x)) (F.actionLevel x))) (F.filtrationPath x))
+      (Path.trans (Path.refl (max (F.actionLevel (F.continuation x)) (F.actionLevel x)))
+      (F.filtrationPath x))
       (F.filtrationPath x) :=
   Path.Step.trans_refl_left (F.filtrationPath x)
 
 /-- The reflexive path, composed with `filtrationPath`, reduces to `filtrationPath`. -/
 noncomputable def filtration_rweq (x : Gen) :
     RwEq
-      (Path.trans (Path.refl (max (F.actionLevel (F.continuation x)) (F.actionLevel x))) (F.filtrationPath x))
+      (Path.trans (Path.refl (max (F.actionLevel (F.continuation x)) (F.actionLevel x)))
+      (F.filtrationPath x))
       (F.filtrationPath x) :=
   rweq_of_step (F.filtration_step x)
 

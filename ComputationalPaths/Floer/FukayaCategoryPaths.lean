@@ -134,7 +134,8 @@ noncomputable def leftToRightUnitPath (f : Mor X Y) :
 /-- Step witness: right-unit normalization for associativity coherence. -/
 noncomputable def assoc_step (f : Mor W X) (g : Mor X Y) (h : Mor Y Z) :
     Path.Step
-      (Path.trans (F.assocPath f g h) (Path.refl (F.mu1 (F.mu3 f g h) + F.mu3 (F.mu1 f) g h + F.mu3 f (F.mu1 g) h +
+      (Path.trans (F.assocPath f g h)
+      (Path.refl (F.mu1 (F.mu3 f g h) + F.mu3 (F.mu1 f) g h + F.mu3 f (F.mu1 g) h +
         F.mu3 f g (F.mu1 h))))
       (F.assocPath f g h) :=
   Path.Step.trans_refl_right (F.assocPath f g h)
@@ -142,7 +143,8 @@ noncomputable def assoc_step (f : Mor W X) (g : Mor X Y) (h : Mor Y Z) :
 /-- The path `assocPath`, composed with the reflexive path, reduces to itself. -/
 noncomputable def assoc_rweq (f : Mor W X) (g : Mor X Y) (h : Mor Y Z) :
     RwEq
-      (Path.trans (F.assocPath f g h) (Path.refl (F.mu1 (F.mu3 f g h) + F.mu3 (F.mu1 f) g h + F.mu3 f (F.mu1 g) h +
+      (Path.trans (F.assocPath f g h)
+      (Path.refl (F.mu1 (F.mu3 f g h) + F.mu3 (F.mu1 f) g h + F.mu3 f (F.mu1 g) h +
         F.mu3 f g (F.mu1 h))))
       (F.assocPath f g h) :=
   rweq_of_step (F.assoc_step f g h)

@@ -188,7 +188,8 @@ theorem ChainMap.comp_id {C D : ChainComplex.{u}} (f : ChainMap C D) :
 
 /-- Composition is associative. -/
 theorem ChainMap.comp_assoc {B C D E : ChainComplex.{u}} (h : ChainMap D E) (g : ChainMap C D)
-    (f : ChainMap B C) : ChainMap.comp (ChainMap.comp h g) f = ChainMap.comp h (ChainMap.comp g f) :=
+    (f : ChainMap B C) : ChainMap.comp (ChainMap.comp h g) f =
+    ChainMap.comp h (ChainMap.comp g f) :=
   rfl
 
 /-- The zero chain map. -/

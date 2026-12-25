@@ -295,7 +295,8 @@ noncomputable def bisim_trans_path {S : Type u} {s₁ s₂ s₃ : S}
 /-- Delete the actions on a label from a trace.  On traces this is hiding, as in CSP.
 Restriction in CCS is different: it forbids the actions, so it keeps only the traces in
 which they don't occur. -/
-noncomputable def restrictTrace {L : Type u} [DecidableEq L] (l : L) (t : List (Act L)) : List (Act L) :=
+noncomputable def restrictTrace {L : Type u} [DecidableEq L] (l : L) (t : List (Act L)) :
+    List (Act L) :=
   t.filter (fun a => match a with
     | .send l' => l' != l
     | .recv l' => l' != l

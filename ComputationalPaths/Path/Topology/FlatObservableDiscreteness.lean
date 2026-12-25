@@ -195,7 +195,8 @@ theorem winding_signedLoop (s : SignedStep Label) :
         rw [windingPath_symm, windingPath_trans]
         norm_num [windingPath_standardLoop]
     | c =>
-        change windingPath ((standardLoop 1).trans ((standardLoop 1).trans (standardLoop 1))).symm = -3
+        change windingPath ((standardLoop 1).trans ((standardLoop 1).trans (standardLoop 1))).symm =
+          -3
         rw [windingPath_symm, windingPath_trans, windingPath_trans]
         norm_num [windingPath_standardLoop]
 

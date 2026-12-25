@@ -191,7 +191,8 @@ noncomputable def join_lift_symm {a b : A} {p q : Path a b} (hj : Confluence.Joi
   , right := j.right }
 
 /-- Build a join when one side already reduces to the other's target. -/
-@[simp] noncomputable def join_of_rw_to_same {a b : A} {p q : Path a b} {_r : Path a b} {s : Path a b}
+@[simp] noncomputable def join_of_rw_to_same {a b : A} {p q : Path a b} {_r : Path a b}
+    {s : Path a b}
     (hq : Rw p s) (hr : Rw q s) :
     Confluence.Join p q :=
   { meet := s
@@ -236,7 +237,8 @@ noncomputable def local_confluence_tt_lrr (q : Path a b) (r : Path b c) :
 /-- Critical pair: Nested associativity
     Source: `(((p · q) · r) · s)`
     Two ways to apply trans_assoc. -/
-noncomputable def local_confluence_tt_tt (p : Path a b) (q : Path b c) (r : Path c d) (s : Path d e) :
+noncomputable def local_confluence_tt_tt (p : Path a b) (q : Path b c) (r : Path c d)
+    (s : Path d e) :
     Confluence.Join
       (Path.trans (Path.trans p (Path.trans q r)) s)  -- inner assoc first: (p · (q · r)) · s
       (Path.trans (Path.trans p q) (Path.trans r s))  -- outer assoc first: (p · q) · (r · s)

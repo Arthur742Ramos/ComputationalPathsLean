@@ -63,7 +63,8 @@ noncomputable def omegaEqPointed (Y : Pointed) : Pointed where
   pt := liftEqRefl Y.pt
  
 /-- Lifted equalities are subsingletons. -/
-noncomputable instance instSubsingleton_LiftEq {A : Type u} (a b : A) : Subsingleton (LiftEq a b) where
+noncomputable instance instSubsingleton_LiftEq {A : Type u} (a b : A) :
+    Subsingleton (LiftEq a b) where
   allEq := by
     intro p q
     cases p with
@@ -74,7 +75,8 @@ noncomputable instance instSubsingleton_LiftEq {A : Type u} (a b : A) : Subsingl
         cases hq
         rfl
  
-noncomputable instance instSubsingleton_loopSpaceEq {A : Type u} (a : A) : Subsingleton (LoopSpaceEq A a) := by
+noncomputable instance instSubsingleton_loopSpaceEq {A : Type u} (a : A) :
+    Subsingleton (LoopSpaceEq A a) := by
   dsimp [LoopSpaceEq]
   infer_instance
  

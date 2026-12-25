@@ -147,12 +147,14 @@ noncomputable def circleLoopPowInt_cancel_left (z : Int) :
 /-- A loop in the first coordinate of the product of two circles. -/
 noncomputable def circleHorizontalAxis (p : Path (A := Circle.{0}) circleBase circleBase) :
     Path (A := Circle.{0} × Circle.{0}) (circleBase, circleBase) (circleBase, circleBase) :=
-  Path.mapLeft (A := Circle.{0}) (B := Circle.{0}) (C := Circle.{0} × Circle.{0}) Prod.mk p circleBase
+  Path.mapLeft (A := Circle.{0}) (B := Circle.{0})
+    (C := Circle.{0} × Circle.{0}) Prod.mk p circleBase
 
 /-- A loop in the second coordinate of the product of two circles. -/
 noncomputable def circleVerticalAxis (q : Path (A := Circle.{0}) circleBase circleBase) :
     Path (A := Circle.{0} × Circle.{0}) (circleBase, circleBase) (circleBase, circleBase) :=
-  Path.mapRight (A := Circle.{0}) (B := Circle.{0}) (C := Circle.{0} × Circle.{0}) Prod.mk circleBase q
+  Path.mapRight (A := Circle.{0}) (B := Circle.{0})
+    (C := Circle.{0} × Circle.{0}) Prod.mk circleBase q
 
 /-- The Eckmann-Hilton interchange Step from Rule 9 (`Step.map2_subst`):
 `map2(Prod.mk, p, q) ▷ mapRight(base, q) ⬝ mapLeft(p, base)`
@@ -166,11 +168,14 @@ noncomputable def circleInterchangeStep
     Step
       (Path.map2 (A := Circle.{0}) (B := Circle.{0}) (C := Circle.{0} × Circle.{0}) Prod.mk p q)
       (Path.trans
-        (Path.mapRight (A := Circle.{0}) (B := Circle.{0}) (C := Circle.{0} × Circle.{0}) Prod.mk circleBase q)
-        (Path.mapLeft (A := Circle.{0}) (B := Circle.{0}) (C := Circle.{0} × Circle.{0}) Prod.mk p circleBase))
+        (Path.mapRight (A := Circle.{0}) (B := Circle.{0})
+          (C := Circle.{0} × Circle.{0}) Prod.mk circleBase q)
+        (Path.mapLeft (A := Circle.{0}) (B := Circle.{0})
+          (C := Circle.{0} × Circle.{0}) Prod.mk p circleBase))
   exact
     Step.map2_subst
-      (A := Circle.{0} × Circle.{0}) (A₁ := Circle.{0}) (B := Circle.{0}) (f := Prod.mk) (p := p) (q := q)
+      (A := Circle.{0} × Circle.{0}) (A₁ := Circle.{0}) (B := Circle.{0}) (f := Prod.mk) (p := p)
+        (q := q)
 
 /-- Loops in different coordinates commute up to `RwEq`. -/
 noncomputable def circleInterchangeRwEq

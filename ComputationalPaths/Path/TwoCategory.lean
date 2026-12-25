@@ -44,7 +44,8 @@ unital, and where the associator and the unitors are identity 2-cells.  The last
 fields are heterogeneous equalities, because the two sides have the same type only after
 the strict laws are used.  The laws for 2-cells, the pentagon and the triangle are fields
 of `WeakBicategory`. -/
-structure TwoCategory.{u_1, u_2} (Obj : Type u) extends WeakBicategory.{_, u_1, u_2} (Obj := Obj) where
+structure TwoCategory.{u_1, u_2} (Obj : Type u) extends WeakBicategory.{_, u_1,
+    u_2} (Obj := Obj) where
   /-- Composition of 1-cells is associative. -/
   comp_assoc :
     ∀ {a b c d : Obj} (f : Hom a b) (g : Hom b c) (h : Hom c d),

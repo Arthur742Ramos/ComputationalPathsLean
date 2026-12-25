@@ -214,7 +214,8 @@ theorem read_real (t : ArrowTm R Γ A) : t.real.read R = t.nf := by
   induction t with
   | var x => rfl
   | vertex x =>
-      refine (read_embed _).trans (congrArg (fun c : R.Class x.dom x.cod => Tm.vertex (G := consts R.Arrow) ⟨_, _, c⟩) ?_)
+      refine (read_embed _).trans (congrArg (fun c : R.Class x.dom x.cod => Tm.vertex
+        (G := consts R.Arrow) ⟨_, _, c⟩) ?_)
       exact x.cls.mk_out
   | pair a b ih ih' => simp only [real, PathTm.read, ih, ih']; exact Tm.nf_pair _ _
   | fst a ih => simp only [real, PathTm.read, ih]; exact Tm.nf_fst _

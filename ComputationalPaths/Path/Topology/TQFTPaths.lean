@@ -244,7 +244,8 @@ noncomputable def dualNumbers : FrobeniusAlgebra (DualNumber Int) 2 where
 
 /-- The handle element is `2 x`. -/
 theorem dualNumbers_handle : dualNumbers.handle = 2 • ε := by
-  show (∑ i : Fin 2, (![1, ε] : Fin 2 → DualNumber Int) i * (![ε, 1] : Fin 2 → DualNumber Int) i) = _
+  show (∑ i : Fin 2, (![1, ε] : Fin 2 → DualNumber Int) i * (![ε, 1] : Fin 2 →
+    DualNumber Int) i) = _
   rw [Fin.sum_univ_two]
   simp [two_mul]
 

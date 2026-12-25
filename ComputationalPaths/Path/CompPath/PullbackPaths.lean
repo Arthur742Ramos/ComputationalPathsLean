@@ -106,7 +106,8 @@ noncomputable def lift {X : Type x} (p : X → A) (q : X → B)
     comm (lift (A := A) (B := B) (C := C) (f := f) (g := g) p q h x) = h x := rfl
 
 /-- Extract the pullback cone from a map into the pullback. -/
-noncomputable def coneMap {X : Type x} (k : X → Pullback A B C f g) : Cone (A := A) (B := B) (C := C)
+noncomputable def coneMap {X : Type x} (k : X → Pullback A B C f g) :
+    Cone (A := A) (B := B) (C := C)
     (f := f) (g := g) X :=
   ⟨fun x => fst (k x), ⟨fun x => snd (k x), fun x => comm (k x)⟩⟩
 

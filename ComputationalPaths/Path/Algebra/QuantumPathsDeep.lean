@@ -271,16 +271,20 @@ noncomputable def H_on_ket0 : Circuit .ket0 .plus := .single stepH0
 noncomputable def H_on_ket1 : Circuit .ket1 .minus := .single stepH1
 
 /-- H twice returns |0⟩. -/
-noncomputable def HH_identity_ket0 : Circuit .ket0 .ket0 := .trans (.single stepH0) (.single stepHPlus)
+noncomputable def HH_identity_ket0 : Circuit .ket0 .ket0 :=
+    .trans (.single stepH0) (.single stepHPlus)
 
 /-- H twice returns |1⟩. -/
-noncomputable def HH_identity_ket1 : Circuit .ket1 .ket1 := .trans (.single stepH1) (.single stepHMinus)
+noncomputable def HH_identity_ket1 : Circuit .ket1 .ket1 :=
+    .trans (.single stepH1) (.single stepHMinus)
 
 /-- X twice returns |0⟩. -/
-noncomputable def XX_identity_ket0 : Circuit .ket0 .ket0 := .trans (.single stepX01) (.single stepX10)
+noncomputable def XX_identity_ket0 : Circuit .ket0 .ket0 :=
+    .trans (.single stepX01) (.single stepX10)
 
 /-- X twice returns |1⟩. -/
-noncomputable def XX_identity_ket1 : Circuit .ket1 .ket1 := .trans (.single stepX10) (.single stepX01)
+noncomputable def XX_identity_ket1 : Circuit .ket1 .ket1 :=
+    .trans (.single stepX10) (.single stepX01)
 
 /-- X on |0⟩. -/
 noncomputable def X_on_ket0 : Circuit .ket0 .ket1 := .single stepX01
@@ -384,10 +388,12 @@ noncomputable def stepCNOT_11 : TwoStep (.basis .ket1 .ket1) (.basis .ket1 .ket0
   ⟨.CNOT, 1, by decide, Path.stepChain (by decide)⟩
 
 /-- CNOT preserves |00⟩. -/
-noncomputable def CNOT_00 : TwoCircuit (.basis .ket0 .ket0) (.basis .ket0 .ket0) := .single stepCNOT_00
+noncomputable def CNOT_00 : TwoCircuit (.basis .ket0 .ket0) (.basis .ket0 .ket0) :=
+    .single stepCNOT_00
 
 /-- CNOT flips the target on |10⟩. -/
-noncomputable def CNOT_10 : TwoCircuit (.basis .ket1 .ket0) (.basis .ket1 .ket1) := .single stepCNOT_10
+noncomputable def CNOT_10 : TwoCircuit (.basis .ket1 .ket0) (.basis .ket1 .ket1) :=
+    .single stepCNOT_10
 
 /-- CNOT three times on |10⟩ is CNOT. -/
 noncomputable def CNOT_cubed_10 : TwoCircuit (.basis .ket1 .ket0) (.basis .ket1 .ket1) :=

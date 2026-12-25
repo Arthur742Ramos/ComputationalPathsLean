@@ -47,7 +47,8 @@ theorem continuous_flatSensitive_mapRaw (M : ScopedWordInterpretation P Q)
       (EqualSlotTopology.totalSensitiveTopology T) M.mapRaw := by
   let := EqualSlotTopology.totalSensitiveTopology S
   have hcode : Continuous (fun p : ScopedRawPath (S := S) =>
-      (GeometricTrace.flatWord p.trace, EqualSlotTopology.totalObservation S p)) := continuous_induced_dom
+      (GeometricTrace.flatWord p.trace, EqualSlotTopology.totalObservation S p)) :=
+        continuous_induced_dom
   have hs : Continuous (fun p : ScopedRawPath (S := S) => p.src) := hcode.snd.fst
   have ht : Continuous (fun p : ScopedRawPath (S := S) => p.tgt) := hcode.snd.snd.fst
   have hword : Continuous (fun p : ScopedRawPath (S := S) =>
@@ -67,7 +68,8 @@ theorem continuous_flatSensitive_mapRaw (M : ScopedWordInterpretation P Q)
     hword.prodMk (hs.prodMk (ht.prodMk (hlength.prodMk (hmap.prodMk hmap))))
 
 /-- The induced map on classes of bundled paths. -/
-noncomputable def globalQuotientMap (M : ScopedWordInterpretation P Q) : ScopedClass P → ScopedClass Q :=
+noncomputable def globalQuotientMap (M : ScopedWordInterpretation P Q) :
+    ScopedClass P → ScopedClass Q :=
   Quotient.map M.mapRaw (fun _ _ h => M.mapRaw_equivalent h)
 
 theorem continuous_flatSensitive_globalQuotientMap (M : ScopedWordInterpretation P Q)
@@ -110,8 +112,10 @@ noncomputable def flatSensitiveGlobalHomeomorph
         (scopedSetoid P) (EqualSlotTopology.totalSensitiveTopology S))
       (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
         (scopedSetoid Q) (EqualSlotTopology.totalSensitiveTopology T)) := by
-  letI := (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology (scopedSetoid P) (EqualSlotTopology.totalSensitiveTopology S))
-  letI := (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology (scopedSetoid Q) (EqualSlotTopology.totalSensitiveTopology T))
+  letI := (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology (scopedSetoid P)
+    (EqualSlotTopology.totalSensitiveTopology S))
+  letI := (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology (scopedSetoid Q)
+    (EqualSlotTopology.totalSensitiveTopology T))
   exact {
     toFun := M.globalQuotientMap
     invFun := N.globalQuotientMap
@@ -135,7 +139,8 @@ theorem continuous_flatSensitive_mapRawPair (M : ScopedWordInterpretation P Q)
     (hprimitive : Continuous (FlatWordSubstitution.primitiveWord M.substitution)) :
     @Continuous _ _
       (LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology S))
-      (LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology T)) M.mapRawPair := by
+      (LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology T))
+      M.mapRawPair := by
   let := EqualSlotTopology.totalSensitiveTopology S
   let := EqualSlotTopology.totalSensitiveTopology T
   let := LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology S)
@@ -184,7 +189,8 @@ theorem continuous_flatSensitive_finalPairMap (M : ScopedWordInterpretation P Q)
         (LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology S)))
       (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
         (LiteralWord.WordPair.rawSetoid Q)
-        (LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology T))) M.finalPairMap := by
+        (LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology T)))
+        M.finalPairMap := by
   let := LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology S)
   let := LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology T)
   let := TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
@@ -195,7 +201,8 @@ theorem continuous_flatSensitive_finalPairMap (M : ScopedWordInterpretation P Q)
     (LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology T))
   apply (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientMk_isQuotient
     (LiteralWord.WordPair.rawSetoid P)
-    (LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology S))).continuous_iff.2
+    (LiteralWord.WordPair.rawTopology
+      (EqualSlotTopology.totalSensitiveTopology S))).continuous_iff.2
   have hq : @Continuous _ _
       (LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology T))
       (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
@@ -228,8 +235,14 @@ noncomputable def flatSensitiveFinalPairHomeomorph
       (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
         (LiteralWord.WordPair.rawSetoid Q)
         (LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology T))) := by
-  letI := (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology (LiteralWord.WordPair.rawSetoid P) (LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology S)))
-  letI := (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology (LiteralWord.WordPair.rawSetoid Q) (LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology T)))
+  letI :=
+    (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
+    (LiteralWord.WordPair.rawSetoid P)
+    (LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology S)))
+  letI :=
+    (TotalOpenGeometricCompPath.TraceSensitiveQuotient.quotientTopology
+    (LiteralWord.WordPair.rawSetoid Q)
+    (LiteralWord.WordPair.rawTopology (EqualSlotTopology.totalSensitiveTopology T)))
   exact {
     toFun := M.finalPairMap
     invFun := N.finalPairMap

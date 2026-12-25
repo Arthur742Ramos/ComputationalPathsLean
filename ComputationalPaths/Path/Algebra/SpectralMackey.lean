@@ -911,7 +911,8 @@ structure DressInduction {G : Type u} {S : StrictGroup G}
     (∀ x, family.carrier (X.stabilizer x)) ∧ F.tr (toPoint X) b = a
 
 /-- For the family of all subgroups there is nothing to prove. -/
-noncomputable def DressInduction.full {G : Type u} {S : StrictGroup G} (F : MackeyFunctor.{u, v, w} G S) :
+noncomputable def DressInduction.full {G : Type u} {S : StrictGroup G} (F : MackeyFunctor.{u, v,
+    w} G S) :
     DressInduction F where
   family := DressFamily.full G S
   induction := fun a => ⟨FiniteGSet.point G S, a, fun _ => True.intro, (F.tr_id _ a).toEq⟩
@@ -1030,7 +1031,8 @@ def sum {X : FiniteGSet.{u, v} G S} (A B : Over X) : Over X where
 def zero (X : FiniteGSet.{u, v} G S) : Over X := ⟨FiniteGSet.empty G S, fromEmpty X⟩
 
 /-- Composition with a map `X → Y`. -/
-noncomputable def push {X Y : FiniteGSet.{u, v} G S} (f : FiniteGSetHom X Y) (A : Over X) : Over Y where
+noncomputable def push {X Y : FiniteGSet.{u, v} G S} (f : FiniteGSetHom X Y) (A : Over X) :
+    Over Y where
   total := A.total
   map := GSetHom.comp A.map f
 

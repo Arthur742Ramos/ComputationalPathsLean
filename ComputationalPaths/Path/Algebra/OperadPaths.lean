@@ -559,12 +559,14 @@ structure OperadModule (O : CleanOperad) where
     act (O.comp θ k φ e) xs = act θ (fun j => act (φ j) (fun i => xs (e.toFun j i)))
 
 /-- Path-valued addition-zero laws. -/
-noncomputable def OperadModule.add_zero_left_path {O : CleanOperad} (M : OperadModule O) (x : M.carrier) :
+noncomputable def OperadModule.add_zero_left_path {O : CleanOperad} (M : OperadModule O)
+    (x : M.carrier) :
     Path (M.add M.zero x) x :=
   Path.stepChain (M.add_zero_left x)
 
 /-- Zero is a right unit for addition in a module over an operad. -/
-noncomputable def OperadModule.add_zero_right_path {O : CleanOperad} (M : OperadModule O) (x : M.carrier) :
+noncomputable def OperadModule.add_zero_right_path {O : CleanOperad} (M : OperadModule O)
+    (x : M.carrier) :
     Path (M.add x M.zero) x :=
   Path.stepChain (M.add_zero_right x)
 

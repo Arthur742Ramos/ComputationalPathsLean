@@ -106,7 +106,8 @@ noncomputable def commBase_assoc_step (f : SpectrumMap E F) (n : Nat) :
       (Path.trans
         (f.commBase n)
         (Path.trans ((F.structureMap n).map_pt) (Path.symm ((F.structureMap n).map_pt)))) :=
-  Path.Step.trans_assoc (f.commBase n) ((F.structureMap n).map_pt) (Path.symm ((F.structureMap n).map_pt))
+  Path.Step.trans_assoc (f.commBase n) ((F.structureMap n).map_pt)
+    (Path.symm ((F.structureMap n).map_pt))
 
 /-- Cancellation witness for `p · p⁻¹` on structure-map basepoint paths. -/
 noncomputable def structure_cancel_step (F : Spectrum) (n : Nat) :

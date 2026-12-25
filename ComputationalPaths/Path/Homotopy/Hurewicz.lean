@@ -135,7 +135,8 @@ theorem abelianizationRel_equiv (G : Type u) (mul : G → G → G) (inv : G → 
   trans := AbelianizationRel.trans
 
 /-- Setoid for abelianization. -/
-noncomputable def abelianizationSetoid (G : Type u) (mul : G → G → G) (inv : G → G) (e : G) : Setoid G where
+noncomputable def abelianizationSetoid (G : Type u) (mul : G → G → G) (inv : G → G) (e : G) :
+    Setoid G where
   r := AbelianizationRel G mul inv e
   iseqv := abelianizationRel_equiv G mul inv e
 
@@ -260,7 +261,8 @@ theorem abelianizationRel_iff {G : Type u} {mul : G → G → G} {inv : G → G}
   let _ : Group G :=
     { mul := mul, one := e, inv := inv, mul_assoc := hassoc, one_mul := hidl, mul_one := hidr
       inv_mul_cancel := hinvl }
-  have comm' : ∀ a b : G, InCommutatorSubgroup mul inv e (a * b * (a⁻¹ * b⁻¹)) := fun a b => .comm a b
+  have comm' : ∀ a b : G, InCommutatorSubgroup mul inv e (a * b * (a⁻¹ * b⁻¹)) :=
+    fun a b => .comm a b
   have mul' : ∀ {a b : G}, InCommutatorSubgroup mul inv e a → InCommutatorSubgroup mul inv e b →
       InCommutatorSubgroup mul inv e (a * b) := fun h k => .mul h k
   have inv' : ∀ {a : G}, InCommutatorSubgroup mul inv e a → InCommutatorSubgroup mul inv e a⁻¹ :=
@@ -541,7 +543,8 @@ noncomputable def abelianization_int_proj_inj_path (x : Int) :
   Path.stepChain (abelianization_int_proj_inj x)
 
 /-- ℤ^ab ≃ ℤ (integers are already abelian). -/
-noncomputable def int_abelianization_equiv : SimpleEquiv (Abelianization Int Int.add Int.neg 0) Int where
+noncomputable def int_abelianization_equiv :
+    SimpleEquiv (Abelianization Int Int.add Int.neg 0) Int where
   toFun := abelianization_int_proj
   invFun := abelianization_int_inj
   left_inv := by
@@ -826,23 +829,28 @@ theorem figureEight_abelianization_inverse (w : CompPath.FreeProductWord Int Int
   | consLeft x rest ih =>
       cases h : figureEight_abelianization_map rest with
       | mk m n =>
-        have ih' : figureEight_abelianization_map (CompPath.FreeProductWord.inverse rest) = (-m, -n) := by
+        have ih' : figureEight_abelianization_map (CompPath.FreeProductWord.inverse rest) =
+          (-m, -n) := by
           simpa [figureEightInv, h] using ih
-        apply Prod.ext <;> simp [CompPath.FreeProductWord.inverse, figureEight_abelianization_concat, ih',
+        apply Prod.ext <;> simp [CompPath.FreeProductWord.inverse,
+          figureEight_abelianization_concat, ih',
           figureEight_abelianization_singleLeft, figureEightMul, figureEightInv,
           figureEight_abelianization_map, h]; omega
   | consRight y rest ih =>
       cases h : figureEight_abelianization_map rest with
       | mk m n =>
-        have ih' : figureEight_abelianization_map (CompPath.FreeProductWord.inverse rest) = (-m, -n) := by
+        have ih' : figureEight_abelianization_map (CompPath.FreeProductWord.inverse rest) =
+          (-m, -n) := by
           simpa [figureEightInv, h] using ih
-        apply Prod.ext <;> simp [CompPath.FreeProductWord.inverse, figureEight_abelianization_concat, ih',
+        apply Prod.ext <;> simp [CompPath.FreeProductWord.inverse,
+          figureEight_abelianization_concat, ih',
           figureEight_abelianization_singleRight, figureEightMul, figureEightInv,
           figureEight_abelianization_map, h]; omega
 
 /-- The figure-eight abelianization map is hom-like. -/
 theorem figureEight_abelianization_hom :
-    IsMulHom CompPath.FreeProductWord.concat CompPath.FreeProductWord.inverse CompPath.FreeProductWord.nil
+    IsMulHom CompPath.FreeProductWord.concat CompPath.FreeProductWord.inverse
+    CompPath.FreeProductWord.nil
       figureEightMul figureEightInv figureEightOne figureEight_abelianization_map := by
   refine ⟨?mul, ?inv, ?one⟩
   · intro x y
@@ -863,7 +871,8 @@ noncomputable def figureEight_abelianization_desc :
 
 theorem figureEight_abelianization_desc_comp (w : CompPath.FreeProductWord Int Int) :
     figureEight_abelianization_desc (abelianization_mk
-      CompPath.FreeProductWord.concat CompPath.FreeProductWord.inverse CompPath.FreeProductWord.nil w) =
+      CompPath.FreeProductWord.concat CompPath.FreeProductWord.inverse
+      CompPath.FreeProductWord.nil w) =
     figureEight_abelianization_map w := by
   rfl
 

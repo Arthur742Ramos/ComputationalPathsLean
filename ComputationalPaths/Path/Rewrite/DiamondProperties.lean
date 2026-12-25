@@ -119,7 +119,8 @@ noncomputable def Diamond : Prop := ∀ a b c, R a b → R a c → ∃ d, R b d 
 /-- Every one-step peak can be joined by finitely many steps. -/
 noncomputable def LocallyConfluent : Prop := ∀ a b c, R a b → R a c → ∃ d, RTC' R b d ∧ RTC' R c d
 /-- Every peak of finitely many steps can be joined. -/
-noncomputable def Confluent : Prop := ∀ a b c, RTC' R a b → RTC' R a c → ∃ d, RTC' R b d ∧ RTC' R c d
+noncomputable def Confluent : Prop := ∀ a b c, RTC' R a b → RTC' R a c → ∃ d,
+    RTC' R b d ∧ RTC' R c d
 /-- A peak of one step against finitely many steps can be joined. -/
 noncomputable def SemiConfluent : Prop := ∀ a b c, R a b → RTC' R a c → ∃ d, RTC' R b d ∧ RTC' R c d
 /-- Any two elements related by the equivalence closure have a common reduct. -/

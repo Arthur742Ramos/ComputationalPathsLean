@@ -82,4 +82,5 @@ run_cmd do
       ``OmegaGroupoid.MetaStep₃.interchange, ``OmegaGroupoid.MetaStep₃.diamond_filler] do
     unless seen.contains required do
       throwError "Expected native generator missing from bridge: {required}"
-  Lean.logInfo "Higher bridge dependency audit passed: named generators present; no arbitrary-parallel or proof-irrelevant transport filler."
+  Lean.logInfo
+    "Higher bridge dependency audit passed: named generators present; no arbitrary-parallel or proof-irrelevant transport filler."

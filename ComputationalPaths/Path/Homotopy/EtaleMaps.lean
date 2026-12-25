@@ -222,7 +222,8 @@ def FinitePresentation.id {R : Type u} (RR : CRingData R) :
 noncomputable def FinitePresentation.comp {R S T : Type u} {RR : CRingData R}
     {RS : CRingData S} {RT : CRingData T} {f : AlgHom RR RS} {g : AlgHom RS RT}
     (Q : FinitePresentation g) (P : FinitePresentation f) : FinitePresentation (g.comp f) :=
-  let lift : AlgTerm R P.Gen → AlgTerm R (P.Gen ⊕ Q.Gen) := AlgTerm.bind .coeff fun x => .gen (.inl x)
+  let lift : AlgTerm R P.Gen → AlgTerm R (P.Gen ⊕ Q.Gen) :=
+    AlgTerm.bind .coeff fun x => .gen (.inl x)
   let expand : AlgTerm S Q.Gen → AlgTerm R (P.Gen ⊕ Q.Gen) :=
     AlgTerm.bind (fun s => lift (P.generates s).choose) fun x => .gen (.inr x)
   have lift_eval : ∀ {U : Type u} (RU : CRingData U) (a : R → U) (v : P.Gen ⊕ Q.Gen → U)

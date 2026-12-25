@@ -127,7 +127,8 @@ theorem J_trans_eq {a b c : A} (p : Path a b) (q : Path b c) :
 noncomputable def witness_refl (a : A) : Path a a := refl a
 
 /-- A path with one step (non-empty step list). -/
-noncomputable def witness_step (a : A) : Path a a := Path.mk [_root_.ComputationalPaths.Step.mk a a rfl] rfl
+noncomputable def witness_step (a : A) : Path a a :=
+    Path.mk [_root_.ComputationalPaths.Step.mk a a rfl] rfl
 
 /-- **Non-UIP**: The two witnesses are structurally different. -/
 theorem non_uip_witness (a : A) : witness_refl a ≠ witness_step a := by

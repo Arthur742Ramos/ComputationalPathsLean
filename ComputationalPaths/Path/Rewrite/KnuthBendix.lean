@@ -942,7 +942,8 @@ theorem normalizeWithFuel_theory (rules : List KBRule) : ∀ (fuel : Nat) (t : K
       rw [normalizeWithFuel]
       split
       · exact .refl t
-      · next u h => exact .trans (rewriteOnce?_sound h).theory (normalizeWithFuel_theory rules fuel u)
+      · next u h =>
+          exact .trans (rewriteOnce?_sound h).theory (normalizeWithFuel_theory rules fuel u)
 
 /-- Normalize a term.  The number of steps is bounded by the square of its size, so the result
 need not be a normal form. -/
@@ -1030,7 +1031,8 @@ theorem composeRules_oriented : ∀ (rs done : List KBRule),
     (∀ r ∈ done, r.oriented) → (∀ r ∈ rs, r.oriented) → ∀ r ∈ composeRules done rs, r.oriented
   | [], done, h, _ => h
   | r :: rs, done, h, hs => by
-      refine composeRules_oriented rs _ (fun q hq => ?_) fun q hq => hs q (List.mem_cons_of_mem _ hq)
+      refine composeRules_oriented rs _ (fun q hq => ?_) fun q hq =>
+        hs q (List.mem_cons_of_mem _ hq)
       rcases List.mem_append.1 hq with hq | hq
       · exact h q hq
       · rw [List.mem_singleton.1 hq]

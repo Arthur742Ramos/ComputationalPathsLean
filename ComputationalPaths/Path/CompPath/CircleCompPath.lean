@@ -209,7 +209,8 @@ abbrev circleCompPathPiOne : Type u :=
       calc
         circleCompPathEncode (circleCompPathDecode (Int.negSucc n))
             = -Int.ofNat (Nat.succ n) := by
-                simp [circleCompPathDecode, circleCompPathLoopExprZPow, circleCompPathEncodeExpr_pow]
+                simp [circleCompPathDecode, circleCompPathLoopExprZPow,
+                  circleCompPathEncodeExpr_pow]
         _ = Int.negSucc n := by
                 simpa using this
 

@@ -319,8 +319,12 @@ noncomputable def bouquetLoop : {n : Nat} → Fin'B n →
       let prev := bouquetNData n
       let glue :=
         Wedge.glue (A := prev.1) (B := Circle.{u}) (a₀ := prev.2) (b₀ := circleBase)
-      Path.trans glue (Path.trans (Pushout.inrPath (A := prev.1) (B := Circle.{u}) (C := CompPath.PUnit') (f := fun _ => prev.2) (g := fun _ => circleBase) circleLoop) (Path.symm glue))
-  | Nat.succ n, .fsucc i => Pushout.inlPath (A := (bouquetNData n).1) (B := Circle.{u}) (C := CompPath.PUnit') (f := fun _ => (bouquetNData n).2) (g := fun _ => circleBase) (bouquetLoop (n := n) i)
+      Path.trans glue (Path.trans (Pushout.inrPath (A := prev.1) (B := Circle.{u})
+        (C := CompPath.PUnit') (f := fun _ => prev.2) (g := fun _ => circleBase) circleLoop)
+        (Path.symm glue))
+  | Nat.succ n, .fsucc i => Pushout.inlPath (A := (bouquetNData n).1) (B := Circle.{u})
+      (C := CompPath.PUnit') (f := fun _ => (bouquetNData n).2) (g := fun _ => circleBase)
+      (bouquetLoop (n := n) i)
 
 /-! ## Loop Space and Fundamental Group -/
 
@@ -495,12 +499,14 @@ noncomputable def iterateLoopPos_neg_cancel_eq {A : Type u} {a : A} (l : Path a 
     -- ≈ l^m · (l⁻¹)^m  [by iterateLoopPos_cancel_right]
     -- ≈ refl  [by ih]
     simp only [iterateLoopNeg]
-    apply rweq_trans (rweq_symm (rweq_tt (iterateLoopPos l (m + 1)) (Path.symm l) (iterateLoopNeg l m)))
+    apply rweq_trans (rweq_symm (rweq_tt (iterateLoopPos l (m + 1)) (Path.symm l)
+      (iterateLoopNeg l m)))
     apply rweq_trans (rweq_trans_congr_left (iterateLoopNeg l m) (iterateLoopPos_cancel_right l m))
     exact ih
 
 /-- Positive > Negative: l^m · (l⁻¹)^n ≈ l^{m-n} when m > n -/
-noncomputable def iterateLoopPos_neg_gt {A : Type u} {a : A} (l : Path a a) (m n : Nat) (h : m > n) :
+noncomputable def iterateLoopPos_neg_gt {A : Type u} {a : A} (l : Path a a) (m n : Nat)
+    (h : m > n) :
     RwEq (Path.trans (iterateLoopPos l m) (iterateLoopNeg l n))
          (iterateLoopPos l (m - n)) := by
   induction n generalizing m with
@@ -516,10 +522,12 @@ noncomputable def iterateLoopPos_neg_gt {A : Type u} {a : A} (l : Path a a) (m n
     -- LHS: trans (iterateLoopPos l (m'+1)) (trans (symm l) (iterateLoopNeg l n))
     -- Use iterateLoopNeg_cancel_one in reverse on inner part
     -- First reassociate: trans (trans (iterateLoopPos l (m'+1)) (symm l)) (iterateLoopNeg l n)
-    apply rweq_trans (rweq_symm (rweq_tt (iterateLoopPos l ((m - 1) + 1)) (Path.symm l) (iterateLoopNeg l n)))
+    apply rweq_trans (rweq_symm (rweq_tt (iterateLoopPos l ((m - 1) + 1)) (Path.symm l)
+      (iterateLoopNeg l n)))
     -- Now use a cancellation lemma on (iterateLoopPos l (m'+1)) (symm l)
     -- This should give l^{m'}
-    apply rweq_trans (rweq_trans_congr_left (iterateLoopNeg l n) (iterateLoopPos_cancel_right l (m - 1)))
+    apply rweq_trans (rweq_trans_congr_left (iterateLoopNeg l n)
+      (iterateLoopPos_cancel_right l (m - 1)))
     -- Now: trans (iterateLoopPos l m') (iterateLoopNeg l n) ≈ iterateLoopPos l (m' - n)
     have hsub : (m - 1) + 1 - (n + 1) = (m - 1) - n := by omega
     rw [hsub]
@@ -533,7 +541,8 @@ noncomputable def iterateLoopPos_neg_gt {A : Type u} {a : A} (l : Path a a) (m n
     Case m = 0: refl · (l⁻¹)^{n+1} ≈ (l⁻¹)^{n+1}
     Case m > 0: l^m · l⁻¹ ≈ l^{m-1} [by iterateLoopPos_cancel_right]
                Then l^{m-1} · (l⁻¹)^n by IH -/
-noncomputable def iterateLoopPos_neg_lt {A : Type u} {a : A} (l : Path a a) (m n : Nat) (h : m < n) :
+noncomputable def iterateLoopPos_neg_lt {A : Type u} {a : A} (l : Path a a) (m n : Nat)
+    (h : m < n) :
     RwEq (Path.trans (iterateLoopPos l m) (iterateLoopNeg l n))
          (iterateLoopNeg l (n - m)) := by
   induction n generalizing m with
@@ -555,7 +564,8 @@ noncomputable def iterateLoopPos_neg_lt {A : Type u} {a : A} (l : Path a a) (m n
       -- l^{m'+1} · l⁻¹ · (l⁻¹)^n ≈ l^{m'} · (l⁻¹)^n  [by iterateLoopPos_cancel_right]
       -- ≈ (l⁻¹)^{n - m'}  [by ih, if m' < n]
       have hm'_lt : m' < n := by omega
-      apply rweq_trans (rweq_trans_congr_left (iterateLoopNeg l n) (iterateLoopPos_cancel_right l m'))
+      apply rweq_trans (rweq_trans_congr_left (iterateLoopNeg l n)
+        (iterateLoopPos_cancel_right l m'))
       have hsub : n + 1 - (m' + 1) = n - m' := by omega
       rw [hsub]
       exact ih m' hm'_lt
@@ -590,7 +600,8 @@ noncomputable def iterateLoopNeg_pos_cancel_eq {A : Type u} {a : A} (l : Path a 
 
     Case m = 0: (refl · l) · l^{n'} ≈ l · l^{n'} = l^{n'+1}
     Case m > 0: Use iterateLoopNeg_cancel_right on smaller m -/
-noncomputable def iterateLoopNeg_pos_gt {A : Type u} {a : A} (l : Path a a) (m n : Nat) (h : n > m) :
+noncomputable def iterateLoopNeg_pos_gt {A : Type u} {a : A} (l : Path a a) (m n : Nat)
+    (h : n > m) :
     RwEq (Path.trans (iterateLoopNeg l m) (iterateLoopPos l n))
          (iterateLoopPos l (n - m)) := by
   induction n generalizing m with
@@ -610,7 +621,8 @@ noncomputable def iterateLoopNeg_pos_gt {A : Type u} {a : A} (l : Path a a) (m n
     | succ m' =>
       -- ((l⁻¹)^{m'+1} · l) · l^n ≈ (l⁻¹)^{m'} · l^n  [by iterateLoopNeg_cancel_right]
       have hm'_lt : n > m' := by omega
-      apply rweq_trans (rweq_trans_congr_left (iterateLoopPos l n) (iterateLoopNeg_cancel_right l m'))
+      apply rweq_trans (rweq_trans_congr_left (iterateLoopPos l n)
+        (iterateLoopNeg_cancel_right l m'))
       have hsub : n + 1 - (m' + 1) = n - m' := by omega
       rw [hsub]
       exact ih m' hm'_lt
@@ -621,7 +633,8 @@ noncomputable def iterateLoopNeg_pos_gt {A : Type u} {a : A} (l : Path a a) (m n
     ≈ l⁻¹ · ((l⁻¹)^{m'} · l^n)  [by tt]
 
     Then by IH (if n < m') or equal case (if n = m') -/
-noncomputable def iterateLoopNeg_pos_lt {A : Type u} {a : A} (l : Path a a) (m n : Nat) (h : n < m) :
+noncomputable def iterateLoopNeg_pos_lt {A : Type u} {a : A} (l : Path a a) (m n : Nat)
+    (h : n < m) :
     RwEq (Path.trans (iterateLoopNeg l m) (iterateLoopPos l n))
          (iterateLoopNeg l (m - n)) := by
   induction m generalizing n with

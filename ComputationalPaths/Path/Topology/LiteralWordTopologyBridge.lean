@@ -55,7 +55,8 @@ theorem sensitiveTopology_eq_tupleTopology (a b : A) :
   have hcoords : Continuous (coordinates : Word S.toGeometricStepSystem a b → _) :=
     hn.prodMk (continuous_tuple_flatRealize (S := S) a b)
   have hfull := hw.prodMk hcoords
-  have hi : Topology.IsInducing (toFlatWord : Word S.toGeometricStepSystem a b → FlatWord Step) := ⟨rfl⟩
+  have hi : Topology.IsInducing (toFlatWord : Word S.toGeometricStepSystem a b → FlatWord Step)
+    := ⟨rfl⟩
   have h : Topology.IsInducing (fun w : Word S.toGeometricStepSystem a b =>
       (w.toFlatWord, coordinates w)) := Topology.IsInducing.of_comp hfull continuous_fst hi
   exact h.eq_induced.symm
@@ -97,7 +98,8 @@ The source coordinate is retained at zero length. -/
 theorem sensitiveTopology_eq_coproductTopology :
     sensitiveTopology (S := S) = coproductTopology (S := S) := by
   let := coproductTopology (S := S)
-  have hinit : Topology.IsInducing (fullCode : TotalWord S → A × FlatWord Step) := ⟨coproductTopology_eq_induced_code⟩
+  have hinit : Topology.IsInducing (fullCode : TotalWord S → A × FlatWord Step) :=
+    ⟨coproductTopology_eq_induced_code⟩
   have hw := hinit.continuous
   have hs : Continuous (fun w : TotalWord S => w.src) := hw.fst
   have hword : Continuous (fun w : TotalWord S => w.word.toFlatWord) := hw.snd

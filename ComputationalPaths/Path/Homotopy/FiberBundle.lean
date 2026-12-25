@@ -618,7 +618,8 @@ noncomputable def trivialBundle_fiber_roundtrip_path₂ (B : Type u) (F : Type u
   (trivialBundle B F).fiber_roundtrip_path b x
 
 /-- Pullback bundle model points satisfy round-trip by computational path. -/
-noncomputable def pullbackBundle_model_roundtrip_path {A : Type u} {B : Type u} {E : Type u} {F : Type u}
+noncomputable def pullbackBundle_model_roundtrip_path {A : Type u} {B : Type u} {E : Type u}
+    {F : Type u}
     (f : A → B) (bd : FiberBundleData B E F) (a : A) (y : F) :
     Path ((pullbackBundle f bd).fiberToModel a ((pullbackBundle f bd).modelToFiber a y)) y :=
   Path.stepChain ((pullbackBundle f bd).model_roundtrip a y)

@@ -621,7 +621,8 @@ def modFourShift : ShiftFunctor modFourCategory :=
 /-- Squaring preserves `1` and products mod 4, but it is not a shift functor: it is not additive,
 since `(1 + 1)² = 0` and `1² + 1² = 2`. -/
 theorem modFour_square_not_shift :
-    ¬ ∃ T : ShiftFunctor modFourCategory, ∀ f : ZMod 4, T.shiftHom (X := ()) (Y := ()) f = f * f := by
+    ¬ ∃ T : ShiftFunctor modFourCategory, ∀ f :
+    ZMod 4, T.shiftHom (X := ()) (Y := ()) f = f * f := by
   rintro ⟨T, h⟩
   have e := T.shift_add (X := ()) (Y := ()) (1 : ZMod 4) (1 : ZMod 4)
   rw [h 1] at e

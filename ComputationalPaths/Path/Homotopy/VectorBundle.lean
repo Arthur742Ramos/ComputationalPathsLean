@@ -656,7 +656,8 @@ noncomputable def whitneySum {K B E F V W : Type u} (ξ : VectorBundleData K B E
   chart := fun i b hb =>
     { toFun := fun x => ((ξ.chart i.1 b hb.1).toFun ⟨x.1.1.1, x.2⟩,
         (η.chart i.2 b hb.2).toFun ⟨x.1.1.2, x.1.2.symm.trans x.2⟩)
-      invFun := fun v => ⟨⟨(((ξ.chart i.1 b hb.1).invFun v.1).1, ((η.chart i.2 b hb.2).invFun v.2).1),
+      invFun :=
+        fun v => ⟨⟨(((ξ.chart i.1 b hb.1).invFun v.1).1, ((η.chart i.2 b hb.2).invFun v.2).1),
         ((ξ.chart i.1 b hb.1).invFun v.1).2.trans ((η.chart i.2 b hb.2).invFun v.2).2.symm⟩,
         ((ξ.chart i.1 b hb.1).invFun v.1).2⟩
       left_inv := fun x => Subtype.ext (Subtype.ext (Prod.ext

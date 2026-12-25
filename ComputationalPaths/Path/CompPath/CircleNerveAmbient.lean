@@ -544,7 +544,8 @@ noncomputable def circleGeneratorWindingCoherence :
       circleGeneratorWindingPath :=
   ComputationalPaths.Path.rweq_cmpA_refl_right circleGeneratorWindingPath
 
-open CirclePresented CircleTopologicalRealization CircleAmbientRealization Presented TopologicalNerve
+open CirclePresented CircleTopologicalRealization CircleAmbientRealization Presented
+  TopologicalNerve
 
 /-- The identity arrow from the base object to the first object of a simplex. -/
 noncomputable def circleBridge {n : ℕ} (σ : ComposableArrows CircleObject n) :
@@ -805,7 +806,8 @@ theorem joinParameter_zero {n : ℕ}
           (∑ j with
             (ConcreteCategory.hom (C := SimplexCategory) (backJoinMap n)) j =
               (⟨k + 1 + 1, hi⟩ : Fin (⦋n + 2⦌.len + 1)),
-            (SimplexCategory.toTopObj.coord p.down) j) = (SimplexCategory.toTopObj.coord p.down) kt := by
+            (SimplexCategory.toTopObj.coord p.down) j) =
+              (SimplexCategory.toTopObj.coord p.down) kt := by
         apply Finset.sum_eq_single kt
         · intro b hb hne
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb
@@ -888,7 +890,8 @@ theorem joinParameter_one {n : ℕ}
         simpa only [SimplexCategory.len_mk, Nat.add_assoc] using hi
       omega
 
-open CirclePresented CircleTopologicalRealization CircleAmbientRealization Presented TopologicalNerve
+open CirclePresented CircleTopologicalRealization CircleAmbientRealization Presented
+  TopologicalNerve
 
 /-- The arrow of the presented circle with winding number `z`. -/
 noncomputable def circleDecodeArrow (z : ℤ) :
@@ -996,7 +999,8 @@ theorem joinedSimplexAt_front_map {n : ℕ} (z : ℤ)
         (0 : Fin (n + 3)) (1 : Fin (n + 3)) (Fin.zero_le _) = _
     simp [circleBridgeInt, circleDecodeArrow, frontJoinMap]
 
-open CirclePresented CircleTopologicalRealization CircleAmbientRealization Presented TopologicalNerve
+open CirclePresented CircleTopologicalRealization CircleAmbientRealization Presented
+  TopologicalNerve
 
 /-- The inclusion of `⦋n + 1⦌` in `⦋n + 2⦌` that leaves out the first vertex. -/
 def boundaryZeroMap (n : ℕ) : SimplexCategory.Hom ⦋n + 1⦌ ⦋n + 2⦌ :=
@@ -1142,7 +1146,8 @@ theorem joinedSimplex_boundary {n : ℕ} (z : ℤ)
       simp [circleBridgeInt, circleDecodeArrow,
       ComposableArrows.Precomp.map]
 
-open CirclePresented CircleTopologicalRealization CircleAmbientRealization Presented TopologicalNerve
+open CirclePresented CircleTopologicalRealization CircleAmbientRealization Presented
+  TopologicalNerve
 
 -- The proof needs definitions unfolded while types are matched, which this setting allows.
 set_option backward.isDefEq.respectTransparency false in
@@ -1255,13 +1260,15 @@ noncomputable def boundaryParameter {n : ℕ}
     (SimplexCategory.toTopObj.ofCoords (x := ⦋n + 1⦌) (fun i : Fin (n + 2) =>
         Fin.cases
           (unitInterval.toNNReal t)
-          (fun j => unitInterval.toNNReal (unitInterval.symm t) * (SimplexCategory.toTopObj.coord p.down) j)
+          (fun j => unitInterval.toNNReal (unitInterval.symm t) *
+            (SimplexCategory.toTopObj.coord p.down) j)
           i)
       (by
         change ∑ i : Fin (n + 2),
             (Fin.cases
               (unitInterval.toNNReal t)
-              (fun j => unitInterval.toNNReal (unitInterval.symm t) * (SimplexCategory.toTopObj.coord p.down) j)
+              (fun j => unitInterval.toNNReal (unitInterval.symm t) *
+                (SimplexCategory.toTopObj.coord p.down) j)
               i : NNReal) = 1
         rw [Fin.sum_univ_succ]
         simp only [Fin.cases_zero, Fin.cases_succ]
@@ -1525,7 +1532,8 @@ theorem joinParameter_one_edge_eq_boundaryParameter {n : ℕ}
           (SimplexCategory.toTopObj.coord (boundaryParameter t p).down) j
       rw [hfilter]
       simp only [Finset.sum_singleton]
-      change unitInterval.toNNReal (unitInterval.symm t) * (SimplexCategory.toTopObj.coord p.down) kt =
+      change unitInterval.toNNReal (unitInterval.symm t) *
+        (SimplexCategory.toTopObj.coord p.down) kt =
         (SimplexCategory.toTopObj.coord (boundaryParameter t p).down)
           (⟨k + 1, by
             have hk' : k + 1 < n + 2 := by omega
@@ -1601,7 +1609,8 @@ theorem joinParameter_zero_edge_eq_boundaryParameter {n : ℕ}
           (SimplexCategory.toTopObj.coord (boundaryParameter t p).down) j
       rw [hfilter]
       simp only [Finset.sum_singleton]
-      change unitInterval.toNNReal (unitInterval.symm t) * (SimplexCategory.toTopObj.coord p.down) kt =
+      change unitInterval.toNNReal (unitInterval.symm t) *
+        (SimplexCategory.toTopObj.coord p.down) kt =
         (SimplexCategory.toTopObj.coord (boundaryParameter t p).down)
           (⟨k + 1, by
             have hk' : k + 1 < n + 2 := by omega

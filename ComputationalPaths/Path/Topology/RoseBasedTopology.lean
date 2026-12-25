@@ -90,7 +90,8 @@ theorem signedPrimitive_eq_signedLoop (s : SignedStep Label) (t : I) :
 /-- This distinction uses actual geometric retractions, independently of the
 Cayley covering and the later homotopy completeness theorem. -/
 theorem signedPrimitive_injective :
-    Function.Injective (FlatObservableDiscreteness.signedPrimitive roseSystem.toGeometricStepSystem) := by
+    Function.Injective (FlatObservableDiscreteness.signedPrimitive roseSystem.toGeometricStepSystem)
+    := by
   intro s t h
   have hp : signedLoop s = signedLoop t := by
     apply _root_.Path.ext

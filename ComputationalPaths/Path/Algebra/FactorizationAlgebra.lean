@@ -209,7 +209,8 @@ end LocallyConstantFA
 /-! ## Factorization homology -/
 
 /-- Factorization homology of a factorization algebra: value on the global open. -/
-noncomputable def factorizationHomology {S : FactorizationSite} (A : FactorizationAlgebra S) : Type :=
+noncomputable def factorizationHomology {S : FactorizationSite} (A : FactorizationAlgebra S) :
+    Type :=
   A.value S.whole
 
 /-- Induced map on factorization homology. -/

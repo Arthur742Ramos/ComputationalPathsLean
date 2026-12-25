@@ -684,7 +684,8 @@ def twisted (w : M.Twist) : {Γ : Ctx} → {A : Ty} → {a b : Tm G Γ A} → Pa
         exact congrArg (fun F : Fun (M.ty A) (M.ty B) => F.ob _) ((twisted w p).tgt_app γ)
       natural := fun g => by
         refine (appAr_mul (C := M.ty A) (D := M.ty B) _ _ (by
-            exact ((M.tm f).tgt_ar g).trans ((twisted w p).src_app _).symm) _ _ (by simp) _).symm.trans ?_
+            exact ((M.tm f).tgt_ar g).trans ((twisted w p).src_app _).symm) _ _ (by
+              simp) _).symm.trans ?_
         refine Eq.trans ?_ (appAr_mul (C := M.ty A) (D := M.ty B) _ _ (by
             exact ((twisted w p).tgt_app _).trans ((M.tm f').src_ar g).symm) _ _ (by simp) _)
         exact congr2 (appAr (C := M.ty A) (D := M.ty B))
@@ -711,7 +712,8 @@ theorem twisted_ren (w : M.Twist) {a b : Tm G Γ A} (p : PathTm a b) : ∀ {Δ :
       exact (ih ρ.lift _).trans (congrArg _ (push_lift ρ γ x))
   | app p q ih ih' => exact fun ρ γ => congr2 appAr (ih ρ γ) (ih' ρ γ)
 
-theorem twisted_subst (w : M.Twist) {a b : Tm G Γ A} (p : PathTm a b) : ∀ {Δ : Ctx} (σ : Sub G Γ Δ) (γ),
+theorem twisted_subst (w : M.Twist) {a b : Tm G Γ A} (p : PathTm a b) :
+    ∀ {Δ : Ctx} (σ : Sub G Γ Δ) (γ),
     (M.twisted w (p.subst σ)).app γ = (M.twisted w p).app (M.sub σ γ) := by
   induction p with
   | edge e => exact fun _ _ => rfl
@@ -733,17 +735,20 @@ theorem twisted_subst (w : M.Twist) {a b : Tm G Γ A} (p : PathTm a b) : ∀ {Δ
   | app p q ih ih' => exact fun σ γ => congr2 appAr (ih σ γ) (ih' σ γ)
 
 /-- The value of a path of substitutions. -/
-def twistedSub (w : M.Twist) {σ τ : Sub G Γ Δ} (q : SubPath σ τ) (γ : (M.ctx Δ).Ob) : (M.ctx Γ).Ar :=
+def twistedSub (w : M.Twist) {σ τ : Sub G Γ Δ} (q : SubPath σ τ) (γ : (M.ctx Δ).Ob) :
+    (M.ctx Γ).Ar :=
   fun A x => (M.twisted w (q A x)).app γ
 
-theorem twistedSub_lift (w : M.Twist) {σ τ : Sub G Γ Δ} (q : SubPath σ τ) (γ : (M.ctx Δ).Ob) (x : (M.ty B).Ob) :
+theorem twistedSub_lift (w : M.Twist) {σ τ : Sub G Γ Δ} (q : SubPath σ τ) (γ : (M.ctx Δ).Ob)
+    (x : (M.ty B).Ob) :
     M.twistedSub w q.lift (push γ x) = push (M.twistedSub w q γ) ((M.ty B).one x) := by
   funext A y
   cases y with
   | zero => rfl
   | succ y => exact M.twisted_ren _ _ _ _
 
-theorem twisted_act (w : M.Twist) (t : Tm G Γ A) : ∀ {Δ : Ctx} {σ τ : Sub G Γ Δ} (q : SubPath σ τ) (γ),
+theorem twisted_act (w : M.Twist) (t : Tm G Γ A) :
+    ∀ {Δ : Ctx} {σ τ : Sub G Γ Δ} (q : SubPath σ τ) (γ),
     (M.twisted w (t.act q)).app γ = (M.tm t).ar (M.twistedSub w q γ) := by
   induction t with
   | var x => exact fun _ _ => rfl

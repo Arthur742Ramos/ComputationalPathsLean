@@ -176,7 +176,8 @@ noncomputable def SpectrumMap.id (ld : LevelData.{u}) : SpectrumMap ld ld :=
     structure_compat := fun _ _ => Path.refl _ }
 
 /-- Composition of spectrum maps. -/
-noncomputable def SpectrumMap.comp {a b c : LevelData.{u}} (f : SpectrumMap a b) (g : SpectrumMap b c) :
+noncomputable def SpectrumMap.comp {a b c : LevelData.{u}} (f : SpectrumMap a b)
+    (g : SpectrumMap b c) :
     SpectrumMap a c :=
   { level_map := fun n x => g.level_map n (f.level_map n x)
     structure_compat := fun n x =>

@@ -112,7 +112,8 @@ noncomputable def quotientHomeomorph
 /-- Elimination for the existing binary observable trace topology. -/
 noncomputable def observableQuotientHomeomorph
     (P : ScopedGeometricRewritePresentation S) (a b : A) :=
-  quotientHomeomorph P a b inferInstance (GeometricTrace.continuous_realize (S := S.toGeometricStepSystem))
+  quotientHomeomorph P a b inferInstance (GeometricTrace.continuous_realize
+    (S := S.toGeometricStepSystem))
 
 /-- Full-word refinement of the fixed endpoint binary trace topology. -/
 @[reducible] noncomputable def traceSensitiveTopology (a b : A) :

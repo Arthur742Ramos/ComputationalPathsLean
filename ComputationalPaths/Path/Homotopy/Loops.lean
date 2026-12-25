@@ -429,7 +429,8 @@ theorem zpow_succ (x : LoopQuot A a) (n : Int) :
       have : Int.negSucc (Nat.succ n) + 1 = Int.negSucc n := rfl
       rw [this]
       simp only [zpow]
-      rw [pow_succ (n := n + 1), inv_comp_eq, comp_assoc, inv_pow_comm_x, ← comp_assoc, inv_comp, id_comp]
+      rw [pow_succ (n := n + 1), inv_comp_eq, comp_assoc, inv_pow_comm_x, ← comp_assoc, inv_comp,
+        id_comp]
 
 theorem zpow_pred (x : LoopQuot A a) (n : Int) :
     zpow x (n - 1) = comp (zpow x n) (inv x) := by

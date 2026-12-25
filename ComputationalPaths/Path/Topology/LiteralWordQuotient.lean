@@ -76,7 +76,8 @@ theorem continuous_sensitive_ofTrace [TopologicalSpace Step] (a b : A) :
   simpa only [Function.comp_def, toFlatWord_ofTrace, coordinates_ofTrace] using
     (continuous_induced_dom : @Continuous _ _
       (EqualSlotTopology.traceSensitiveTopology (S := S) a b) inferInstance
-      (fun p : GeometricTrace S a b => (GeometricTrace.flatWord p, EqualSlotTopology.traceCoordinates p)))
+      (fun p : GeometricTrace S a b => (GeometricTrace.flatWord p,
+        EqualSlotTopology.traceCoordinates p)))
 
 theorem continuous_sensitive_toTrace [TopologicalSpace Step] (a b : A) :
     @Continuous _ _ (sensitiveTopology (S := S) a b)

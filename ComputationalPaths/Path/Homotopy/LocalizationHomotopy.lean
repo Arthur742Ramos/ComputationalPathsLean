@@ -281,7 +281,8 @@ structure RationalizedGroup (G : AbelianGroup.{u}) where
       ∀ y, g.toFun y = (universal H hH f).toFun y
 
 /-- A rational group is its own rationalization. -/
-noncomputable def RationalizedGroup.self (G : AbelianGroup.{u}) (h : IsRational G) : RationalizedGroup G where
+noncomputable def RationalizedGroup.self (G : AbelianGroup.{u}) (h : IsRational G) :
+    RationalizedGroup G where
   rationalized := G
   ratMap := GroupHom.id G
   rational := h

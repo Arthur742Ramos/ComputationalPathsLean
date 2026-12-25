@@ -431,7 +431,8 @@ structure QuasiGeodesic {X : Type u} (M : MetricData X) (lam eps : Nat) where
   point : Fin (len + 1) → X
   /-- Quasi-geodesic condition: distance is controlled by parameter distance. -/
   quasi_geod : ∀ (i j : Fin (len + 1)),
-    M.dist (point i) (point j) ≤ lam * (if i.val ≤ j.val then j.val - i.val else i.val - j.val) + eps
+    M.dist (point i) (point j) ≤ lam * (if i.val ≤
+      j.val then j.val - i.val else i.val - j.val) + eps
   /-- Lower bound: parameter distance is controlled by actual distance. -/
   quasi_lower : ∀ (i j : Fin (len + 1)),
     (if i.val ≤ j.val then j.val - i.val else i.val - j.val) ≤
@@ -447,7 +448,8 @@ noncomputable def MorseLemma {X : Type u} (H : DeltaHyperbolic X) (lam eps : Nat
   ∃ R : Nat,
     ∀ (qg : QuasiGeodesic H.toMetricData lam eps)
       (seg : GeodesicSegment H.toMetricData (qg.point ⟨0, Nat.zero_lt_succ _⟩)
-                                             (qg.point ⟨qg.len, Nat.lt_succ_of_le (Nat.le_refl _)⟩)),
+                                             (qg.point ⟨qg.len,
+                                               Nat.lt_succ_of_le (Nat.le_refl _)⟩)),
       ∀ (i : Fin (qg.len + 1)),
         ∃ (j : Fin (seg.len + 1)),
           H.toMetricData.dist (qg.point i) (seg.point j) ≤ R

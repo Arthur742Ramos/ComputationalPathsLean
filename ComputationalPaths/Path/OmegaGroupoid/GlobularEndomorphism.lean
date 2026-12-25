@@ -342,7 +342,8 @@ theorem multiplicationEvaluation_normalized (G : GlobularSet.{u}) :
     Normalized (multiplicationEvaluation G) := by
   intro p
   have h := ((collection G).substitutionComparison_unique_lift (collection G) G p).choose_spec.1
-  exact _root_.congrArg (fun q : (((collection G).substitute (collection G)).application G).Cell 0 =>
+  exact _root_.congrArg (fun q : (((collection G).substitute (collection G)).application
+    G).Cell 0 =>
     q.val.2) h
 
 /-- Concrete substitution of endomorphism operations. Its evaluation and
@@ -394,7 +395,8 @@ theorem leftUnit_comparison (C : GlobularCollection.{u}) (G : GlobularSet.{u})
   let r := (GlobularCollection.identityApplicationOut (C.application G)).app p
   have hp : Pasting.singleton r = p.val.2 :=
     _root_.congrArg (fun k : GlobularSet.Map
-      (GlobularCollection.identity.application (C.application G)) (Pasting.globular (C.application G)) =>
+      (GlobularCollection.identity.application (C.application G))
+        (Pasting.globular (C.application G)) =>
         k.app p) (GlobularCollection.identityApplicationOut_inputs (C.application G))
   apply Subtype.ext
   apply Prod.ext
@@ -425,7 +427,8 @@ theorem rightUnit_comparison (C : GlobularCollection.{u}) (G : GlobularSet.{u})
       ((_root_.congrArg (fun k => Pasting.map k p.val.2) hi.symm).trans
         (Pasting.map_comp (GlobularCollection.identityApplicationOut G)
           (Pasting.singletonGlobular G) p.val.2).symm)).trans
-      (Pasting.flatten_map_singleton (Pasting.map (GlobularCollection.identityApplicationOut G) p.val.2))
+      (Pasting.flatten_map_singleton (Pasting.map (GlobularCollection.identityApplicationOut G)
+        p.val.2))
 
 /-- Evaluation of substituted collection maps is composition of their
 evaluations. This exposes both the outer and every inner operation. -/
@@ -462,8 +465,10 @@ theorem one_mul (G : GlobularSet.{u}) :
   intro n p
   obtain ⟨q, rfl, _⟩ :=
     GlobularCollection.identity.substitutionComparison_unique_lift (collection G) G p
-  refine (evaluation_substitute_nested G (unit G) (GlobularCollection.Hom.id (collection G)) q).trans ?_
-  have hu := _root_.congrArg (fun k : GlobularSet.Map (GlobularCollection.identity.application G) G =>
+  refine (evaluation_substitute_nested G (unit G)
+    (GlobularCollection.Hom.id (collection G)) q).trans ?_
+  have hu :=
+    _root_.congrArg (fun k : GlobularSet.Map (GlobularCollection.identity.application G) G =>
     k.app ((GlobularCollection.identity.map (evaluation G)).app q)) (evaluation_unit G)
   refine hu.trans ?_
   have hn := _root_.congrArg (fun k : GlobularSet.Map
@@ -483,7 +488,8 @@ theorem mul_one (G : GlobularSet.{u}) :
   intro n p
   obtain ⟨q, rfl, _⟩ :=
     (collection G).substitutionComparison_unique_lift GlobularCollection.identity G p
-  refine (evaluation_substitute_nested G (GlobularCollection.Hom.id (collection G)) (unit G) q).trans ?_
+  refine (evaluation_substitute_nested G (GlobularCollection.Hom.id (collection G))
+    (unit G) q).trans ?_
   refine (_root_.congrArg (fun k : GlobularSet.Map (GlobularCollection.identity.application G) G =>
     (evaluation G).app (((collection G).map k).app q)) (evaluation_unit G)).trans ?_
   exact _root_.congrArg (evaluation G).app (rightUnit_comparison (collection G) G q).symm
@@ -500,7 +506,8 @@ theorem associateInv_comparison (C D E : GlobularCollection.{u}) (G : GlobularSe
   apply Subtype.ext
   apply Prod.ext
   · have hn := _root_.congrArg (fun k : GlobularSet.Map
-      (C.application (D.application (E.application G))) ((C.substitute D).application E.operations) =>
+      (C.application (D.application (E.application G)))
+        ((C.substitute D).application E.operations) =>
         k.app p) (C.substitutionComparison_natural D (E.operation G))
     refine Eq.trans ?_ hn
     apply _root_.congrArg (C.substitutionComparison D E.operations).app
@@ -520,22 +527,26 @@ theorem associateInv_comparison (C D E : GlobularCollection.{u}) (G : GlobularSe
       (Pasting.map (Pasting.mapGlobular (E.inputs G))
         (Pasting.map (D.inputs (E.application G)) p.val.2))).symm
     apply _root_.congrArg (Pasting.flattenGlobular G).app
-    refine (Pasting.map_comp (D.substitutionComparison E G) ((D.substitute E).inputs G) p.val.2).trans ?_
+    refine (Pasting.map_comp (D.substitutionComparison E G)
+      ((D.substitute E).inputs G) p.val.2).trans ?_
     refine (Pasting.map_comp
       (GlobularSet.Map.comp (Pasting.mapGlobular (E.inputs G)) (D.inputs (E.application G)))
       (Pasting.flattenGlobular G) p.val.2).symm.trans ?_
     exact _root_.congrArg (Pasting.map (Pasting.flattenGlobular G))
-      (Pasting.map_comp (D.inputs (E.application G)) (Pasting.mapGlobular (E.inputs G)) p.val.2).symm
+      (Pasting.map_comp (D.inputs (E.application G))
+        (Pasting.mapGlobular (E.inputs G)) p.val.2).symm
 
 /-- Associativity for the concrete substitution, with the specified
 collection associator transporting the entire nested arity. -/
 theorem mul_assoc_inv (G : GlobularSet.{u}) :
     GlobularCollection.Hom.comp (multiplication G)
       (GlobularCollection.Hom.comp
-        (GlobularCollection.Hom.substitute (multiplication G) (GlobularCollection.Hom.id (collection G)))
+        (GlobularCollection.Hom.substitute (multiplication G)
+        (GlobularCollection.Hom.id (collection G)))
         (GlobularCollection.Hom.associateInv (collection G) (collection G) (collection G))) =
       GlobularCollection.Hom.comp (multiplication G)
-        (GlobularCollection.Hom.substitute (GlobularCollection.Hom.id (collection G)) (multiplication G)) := by
+        (GlobularCollection.Hom.substitute (GlobularCollection.Hom.id (collection G))
+        (multiplication G)) := by
   let C := collection G
   let e := evaluation G
   let m := (multiplication G).application G
@@ -554,22 +565,26 @@ theorem mul_assoc_inv (G : GlobularSet.{u}) :
       (C.application ((C.substitute C).application G)) => k.app q)
       (C.functor.mapIso (C.substitutionComparisonIso C G)).inv_hom_id
   change e.app (m.app
-    (((GlobularCollection.Hom.substitute (multiplication G) (GlobularCollection.Hom.id C)).application G).app
+    (((GlobularCollection.Hom.substitute (multiplication G)
+      (GlobularCollection.Hom.id C)).application G).app
       (((GlobularCollection.Hom.associateInv C C C).application G).app
         ((C.substitutionComparison (C.substitute C) G).app q)))) =
     e.app (m.app
-      (((GlobularCollection.Hom.substitute (GlobularCollection.Hom.id C) (multiplication G)).application G).app
+      (((GlobularCollection.Hom.substitute (GlobularCollection.Hom.id C)
+        (multiplication G)).application G).app
         ((C.substitutionComparison (C.substitute C) G).app q)))
   rw [← hq]
   have ha := associateInv_comparison C C C G r
   have hl := evaluation_substitute_nested G (multiplication G) (GlobularCollection.Hom.id C)
     ((C.substitutionComparison C (C.application G)).app r)
-  have hn := _root_.congrArg (fun k : GlobularSet.Map (C.application (C.application (C.application G)))
+  have hn :=
+    _root_.congrArg (fun k : GlobularSet.Map (C.application (C.application (C.application G)))
     ((C.substitute C).application G) => k.app r) (C.substitutionComparison_natural C e)
   have hr := evaluation_substitute_nested G (GlobularCollection.Hom.id C) (multiplication G)
     ((C.map (C.substitutionComparison C G)).app r)
   refine (_root_.congrArg (fun t => e.app (m.app
-    (((GlobularCollection.Hom.substitute (multiplication G) (GlobularCollection.Hom.id C)).application G).app t))) ha).trans ?_
+    (((GlobularCollection.Hom.substitute (multiplication G)
+      (GlobularCollection.Hom.id C)).application G).app t))) ha).trans ?_
   refine hl.trans ?_
   refine (_root_.congrArg (fun t => e.app (m.app t)) hn.symm).trans ?_
   refine (evaluation_multiplication_nested G _).trans ?_

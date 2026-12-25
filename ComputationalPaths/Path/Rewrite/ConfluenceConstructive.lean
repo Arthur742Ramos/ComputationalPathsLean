@@ -118,7 +118,8 @@ theorem hasLocalConfluenceProp : HasLocalConfluenceProp.{u} where
     ⟨q, Rw.refl q, QuotientPathInduction.rw_any r q⟩
 
 /-- Local confluence at the Prop level, given the typeclass assumption. -/
-theorem local_confluence_prop [h : HasLocalConfluenceProp.{u}] {A : Type u} {a b : A} {p q r : Path a b}
+theorem local_confluence_prop [h : HasLocalConfluenceProp.{u}] {A : Type u} {a b : A}
+    {p q r : Path a b}
     (hq : Step p q) (hr : Step p r) : ∃ s, Rw q s ∧ Rw r s :=
   h.local_confluence hq hr
 

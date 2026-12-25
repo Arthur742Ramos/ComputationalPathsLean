@@ -192,7 +192,8 @@ theorem cofiberToSuspension_eq_north_iff (f : A → B) (x : Cofiber f) :
       cases s with
       | inl b => exact ⟨b, rfl⟩
       | inr s =>
-          have h' : poleCode A (Suspension.south (X := A)) = poleCode A (Suspension.north (X := A)) :=
+          have h' : poleCode A (Suspension.south (X := A)) =
+            poleCode A (Suspension.north (X := A)) :=
             _root_.congrArg (poleCode A) h
           obtain ⟨a⟩ : Nonempty A := _root_.cast h'.symm True.intro
           cases s

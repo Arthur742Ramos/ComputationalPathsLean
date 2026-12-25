@@ -264,7 +264,8 @@ noncomputable def quotientEquiv (α β : _root_.Path x x) : ScopedGroup α β �
     rw [encode_decode, FreeGroup.mk_toWord]
 
 /-- The group of traces is the free group on two generators. -/
-noncomputable def quotientMulEquiv (α β : _root_.Path x x) : ScopedGroup α β ≃* FreeGroup Label where
+noncomputable def quotientMulEquiv (α β : _root_.Path x x) :
+    ScopedGroup α β ≃* FreeGroup Label where
   toEquiv := quotientEquiv α β
   map_mul' := by
     intro p q

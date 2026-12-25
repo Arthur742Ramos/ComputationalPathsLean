@@ -250,7 +250,8 @@ theorem exists_endpoint_varying_ladder
       have hDeltaConcat :
           (_root_.Path.concat (fun i : Fin (m + 2) => delta (t i))
             (fun i : Fin (m + 1) =>
-              (pathOfContinuousMap delta).subpath (t i.castSucc) (t i.succ))).Homotopic deltaAt := by
+              (pathOfContinuousMap delta).subpath (t i.castSucc) (t i.succ))).Homotopic
+                deltaAt := by
         rw [← hDeltaSub]
         exact _root_.Path.Homotopic.concat_subpath (pathOfContinuousMap delta) t
       have hclose : etaAt.Homotopic

@@ -120,7 +120,8 @@ theorem zero_not_stationary (P : Matrix S S Rat) :
   simp at h1
 
 /-- A stationary distribution doesn't change in any number of steps. -/
-noncomputable def stationary_pow [DecidableEq S] {P : Matrix S S Rat} {π : S → Rat} (h : Stationary P π)
+noncomputable def stationary_pow [DecidableEq S] {P : Matrix S S Rat} {π : S →
+    Rat} (h : Stationary P π)
     (n : Nat) : Stationary (P ^ n) π where
   distribution := h.distribution
   step := fun j => Path.stepChain (by
@@ -151,7 +152,8 @@ noncomputable def DetailedBalance.stationary {P : Matrix S S Rat} {π : S → Ra
 /-! ## Absorbing states -/
 
 /-- A state that the chain doesn't leave in one step isn't left in any number of steps. -/
-theorem absorbing_pow [DecidableEq S] {P : Matrix S S Rat} (hP : Stochastic P) (a : S) (ha : P a a = 1)
+theorem absorbing_pow [DecidableEq S] {P : Matrix S S Rat} (hP : Stochastic P) (a : S)
+    (ha : P a a = 1)
     (n : Nat) (j : S) : (P ^ n) a j = if j = a then 1 else 0 := by
   have h0 : ∀ j, j ≠ a → P a j = 0 := by
     intro j hj

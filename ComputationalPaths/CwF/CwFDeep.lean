@@ -214,7 +214,8 @@ theorem jElim_refl {A : Type u} {a : A}
 noncomputable def jElim_refl_via_step {A : Type u} {a : A}
     (C : (b : A) → (a = b) → Type u)
     (c : C a rfl) :
-    {_h : RwEq (Path.trans (Path.refl a) (Path.refl a)) (Path.refl a) // jElim C c (Path.refl a) = c} := by
+    {_h : RwEq (Path.trans (Path.refl a) (Path.refl a)) (Path.refl a) // jElim C c (Path.refl a) =
+    c} := by
   exact ⟨RwEq.step (Step.trans_refl_right (Path.refl a)), rfl⟩
 
 /-! ## Σ-types and Π-types with explicit β/η Steps -/
@@ -281,7 +282,8 @@ noncomputable def sigmaSndBetaStep {A : Type u} {B : A → Type u}
 noncomputable def sigmaEtaStep {A : Type u} {B : A → Type u}
     {a₁ a₂ : A} {b₁ : B a₁} {b₂ : B a₂}
     (p : Path (Sigma.mk a₁ b₁) (Sigma.mk a₂ b₂)) :
-    RwStep (A := Sigma B) (Path.sigmaMk (B := B) (Path.sigmaFst (B := B) p) (Path.sigmaSnd (B := B) p)) p :=
+    RwStep (A := Sigma B) (Path.sigmaMk (B := B) (Path.sigmaFst (B := B) p)
+    (Path.sigmaSnd (B := B) p)) p :=
   Step.sigma_eta p
 
 /-- The first component of a pair of paths, up to `RwEq`. -/

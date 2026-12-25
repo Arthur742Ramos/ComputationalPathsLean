@@ -118,7 +118,8 @@ theorem rel_append_inv (u : Word P.Gen) : P.Rel (u ++ Word.inv u) [] := by
   induction u with
   | nil => exact P.rel_refl _
   | cons g u ih =>
-      have h : P.Rel ([g] ++ ((u ++ Word.inv u) ++ [SignedGen.inv g])) ([g] ++ ([] ++ [SignedGen.inv g])) :=
+      have h : P.Rel ([g] ++ ((u ++ Word.inv u) ++ [SignedGen.inv g]))
+        ([g] ++ ([] ++ [SignedGen.inv g])) :=
         P.rel_append_left [g] (P.rel_append_word ih _)
       refine P.rel_trans ?_ (P.rel_cancel g)
       simpa [Word.inv] using h
@@ -140,7 +141,8 @@ theorem rel_inv {u v : Word P.Gen} (h : P.Rel u v) : P.Rel (Word.inv u) (Word.in
     simpa using P.rel_append_left (Word.inv u) (P.rel_symm (P.rel_append_inv v))
   have h₂ : P.Rel (Word.inv u ++ (v ++ Word.inv v)) (Word.inv v) := by
     have := P.rel_append_word
-      (P.rel_trans (P.rel_append_left (Word.inv u) (P.rel_symm h)) (P.rel_inv_append u)) (Word.inv v)
+      (P.rel_trans (P.rel_append_left (Word.inv u) (P.rel_symm h)) (P.rel_inv_append u))
+        (Word.inv v)
     simpa using this
   exact P.rel_trans h₁ h₂
 

@@ -476,7 +476,8 @@ theorem stepChain_square {A : Type u} {a b c d : A} (h₁ : a = b) (h₂ : b = d
 /-- The action of a function `f` on the numbers has a bridge to `maxCommutingValuesData` exactly if `f` is
 monotone. -/
 theorem maxBridge_iff (f : Nat → Nat) :
-    Nonempty (CommutingValuesTwoRepBridge Nat maxCommutingValuesData (TwoRepresentationPathData.ofFunction f)) ↔
+    Nonempty (CommutingValuesTwoRepBridge Nat maxCommutingValuesData
+    (TwoRepresentationPathData.ofFunction f)) ↔
       ∀ x y, x ≤ y → f x ≤ f y := by
   constructor
   · rintro ⟨B⟩ x y h

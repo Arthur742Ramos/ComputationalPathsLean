@@ -120,7 +120,8 @@ instance instTopologicalSpaceFiber {E B : Type u} [TopologicalSpace E] (p : E �
 /-- If `p` is trivial over `U` with fiber `F`, then the fiber of `p` over each point of `U` is
 homeomorphic to `F`. -/
 theorem IsTrivialOver.fiberHomeomorph {E B : Type u} {F : Type*} [TopologicalSpace E]
-    [TopologicalSpace B] [TopologicalSpace F] {p : E → B} {U : Set B} (hU : IsTrivialOver F p U) {b : B} (hb : b ∈ U) :
+    [TopologicalSpace B] [TopologicalSpace F] {p : E → B} {U : Set B} (hU : IsTrivialOver F p U)
+    {b : B} (hb : b ∈ U) :
     Nonempty (Fiber p b ≃ₜ F) := by
   obtain ⟨h, hh⟩ := hU
   have mem : ∀ x : Fiber p b, x.1 ∈ p ⁻¹' U := fun x => by

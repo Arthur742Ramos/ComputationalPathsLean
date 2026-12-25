@@ -146,7 +146,8 @@ end HomotopyPullbackSquare
 noncomputable def pullback_fst_mk_path {A B C : Type u} {f : A → C} {g : B → C}
     (a : A) (b : B) (h : Path (f a) (g b)) :
     Path
-      (CompPath.Pullback.fst (CompPath.Pullback.mk (A := A) (B := B) (C := C) (f := f) (g := g) a b h))
+      (CompPath.Pullback.fst (CompPath.Pullback.mk (A := A) (B := B) (C := C) (f := f)
+      (g := g) a b h))
       a :=
   Path.stepChain (CompPath.Pullback.fst_mk (A := A) (B := B) (C := C) (f := f) (g := g) a b h)
 
@@ -154,7 +155,8 @@ noncomputable def pullback_fst_mk_path {A B C : Type u} {f : A → C} {g : B →
 noncomputable def pullback_snd_mk_path {A B C : Type u} {f : A → C} {g : B → C}
     (a : A) (b : B) (h : Path (f a) (g b)) :
     Path
-      (CompPath.Pullback.snd (CompPath.Pullback.mk (A := A) (B := B) (C := C) (f := f) (g := g) a b h))
+      (CompPath.Pullback.snd (CompPath.Pullback.mk (A := A) (B := B) (C := C) (f := f)
+      (g := g) a b h))
       b :=
   Path.stepChain (CompPath.Pullback.snd_mk (A := A) (B := B) (C := C) (f := f) (g := g) a b h)
 
@@ -162,7 +164,8 @@ noncomputable def pullback_snd_mk_path {A B C : Type u} {f : A → C} {g : B →
 noncomputable def pullback_comm_mk_path {A B C : Type u} {f : A → C} {g : B → C}
     (a : A) (b : B) (h : Path (f a) (g b)) :
     Path
-      (CompPath.Pullback.comm (CompPath.Pullback.mk (A := A) (B := B) (C := C) (f := f) (g := g) a b h))
+      (CompPath.Pullback.comm (CompPath.Pullback.mk (A := A) (B := B) (C := C) (f := f)
+      (g := g) a b h))
       h :=
   Path.stepChain (CompPath.Pullback.comm_mk (A := A) (B := B) (C := C) (f := f) (g := g) a b h)
 
@@ -179,7 +182,8 @@ noncomputable def pullback_mk_eta_path {A B C : Type u} {f : A → C} {g : B →
 noncomputable def pullback_fst_lift_path {A B C X : Type u} {f : A → C} {g : B → C}
     (p : X → A) (q : X → B) (h : ∀ x : X, Path (f (p x)) (g (q x))) (x : X) :
     Path
-      (CompPath.Pullback.fst (CompPath.Pullback.lift (A := A) (B := B) (C := C) (f := f) (g := g) p q h x))
+      (CompPath.Pullback.fst (CompPath.Pullback.lift (A := A) (B := B) (C := C) (f := f)
+      (g := g) p q h x))
       (p x) :=
   Path.stepChain (CompPath.Pullback.fst_lift (A := A) (B := B) (C := C) (f := f) (g := g) p q h x)
 
@@ -187,7 +191,8 @@ noncomputable def pullback_fst_lift_path {A B C X : Type u} {f : A → C} {g : B
 noncomputable def pullback_snd_lift_path {A B C X : Type u} {f : A → C} {g : B → C}
     (p : X → A) (q : X → B) (h : ∀ x : X, Path (f (p x)) (g (q x))) (x : X) :
     Path
-      (CompPath.Pullback.snd (CompPath.Pullback.lift (A := A) (B := B) (C := C) (f := f) (g := g) p q h x))
+      (CompPath.Pullback.snd (CompPath.Pullback.lift (A := A) (B := B) (C := C) (f := f)
+      (g := g) p q h x))
       (q x) :=
   Path.stepChain (CompPath.Pullback.snd_lift (A := A) (B := B) (C := C) (f := f) (g := g) p q h x)
 
@@ -195,7 +200,8 @@ noncomputable def pullback_snd_lift_path {A B C X : Type u} {f : A → C} {g : B
 noncomputable def pullback_comm_lift_path {A B C X : Type u} {f : A → C} {g : B → C}
     (p : X → A) (q : X → B) (h : ∀ x : X, Path (f (p x)) (g (q x))) (x : X) :
     Path
-      (CompPath.Pullback.comm (CompPath.Pullback.lift (A := A) (B := B) (C := C) (f := f) (g := g) p q h x))
+      (CompPath.Pullback.comm (CompPath.Pullback.lift (A := A) (B := B) (C := C) (f := f)
+      (g := g) p q h x))
       (h x) :=
   Path.stepChain (CompPath.Pullback.comm_lift (A := A) (B := B) (C := C) (f := f) (g := g) p q h x)
 

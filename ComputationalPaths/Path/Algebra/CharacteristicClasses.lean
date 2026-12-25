@@ -628,7 +628,8 @@ theorem whitney_sum_chern_trivial {T : BundleTheory.{u}} (C : ChernClassData T) 
     C.chern k (Bundle.directSum E (Bundle.trivial T X n)) = C.chern k E := by
   rw [Bundle.directSum, C.chern_sum]
   exact (T.ring X).cauchy_one (2 * ·) double_add (fun i => C.chern i E)
-    (fun j => C.chern j (T.triv X n)) rfl (C.chern_zero (T.triv X n)) (fun j hj => C.chern_trivial j X n hj) k
+    (fun j => C.chern j (T.triv X n)) rfl (C.chern_zero (T.triv X n))
+      (fun j hj => C.chern_trivial j X n hj) k
 
 /-- Whitney sum for SW classes when one bundle is trivial. -/
 theorem whitney_sum_sw_trivial {T : BundleTheory.{u}} (W : StiefelWhitneyData T) {X : T.Base}
@@ -636,7 +637,8 @@ theorem whitney_sum_sw_trivial {T : BundleTheory.{u}} (W : StiefelWhitneyData T)
     W.sw k (Bundle.directSum E (Bundle.trivial T X n)) = W.sw k E := by
   rw [Bundle.directSum, W.sw_sum]
   exact (T.ring X).cauchy_one (fun k => k) (fun _ _ => rfl) (fun i => W.sw i E)
-    (fun j => W.sw j (T.triv X n)) rfl (W.sw_zero (T.triv X n)) (fun j hj => W.sw_trivial j X n hj) k
+    (fun j => W.sw j (T.triv X n)) rfl (W.sw_zero (T.triv X n))
+      (fun j hj => W.sw_trivial j X n hj) k
 
 /-! ## Euler Class
 
@@ -1094,7 +1096,8 @@ def splitEuler : EulerClassData orientedSplit where
     show 2 ∣ 2 * E.1.length + E.2
     rw [h0]
     exact Nat.dvd_mul_right 2 _)⟩
-  euler_natural := fun {_ _} (f : Int) E => PolyClass.ext ((polyRing_move (h2 := Or.inl rfl) _ _).trans (by
+  euler_natural := fun {_ _} (f : Int) E =>
+    PolyClass.ext ((polyRing_move (h2 := Or.inl rfl) _ _).trans (by
     show (if E.2 = 0 then (E.1.map (f * ·)).prod else 0) =
       f ^ ((2 * E.1.length + E.2) / 2) * (if E.2 = 0 then E.1.prod else 0)
     by_cases h : E.2 = 0

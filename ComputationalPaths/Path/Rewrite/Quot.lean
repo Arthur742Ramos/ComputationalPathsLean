@@ -401,7 +401,8 @@ namespace PathRwQuot
         PathRwQuot (α' × β') (g a₁, h b₁) (g a₂, h b₂)) =
       Quot.mk _ (Path.prodMk (Path.congrArg g p) (Path.congrArg h q)) := by
   apply (fun h => Quot.sound (rweqProp_of_rweq h))
-  exact rweq_congrArg_prod_map (α := α) (β := β) (α' := α') (β' := β') (g := g) (h := h) (p := p) (q := q)
+  exact rweq_congrArg_prod_map (α := α) (β := β) (α' := α') (β' := β') (g := g) (h := h) (p := p)
+    (q := q)
 
 @[simp] theorem sigma_eta {A : Type u} {B : A → Type u}
     {a1 a2 : A} {b1 : B a1} {b2 : B a2}

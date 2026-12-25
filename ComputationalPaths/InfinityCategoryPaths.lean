@@ -1982,16 +1982,20 @@ of the second cone is a composite of the edge between the tips and the projectio
 first. -/
 theorem cocones_op_isComposite {C : QCat.{v}} {p : SMap K C.under.op}
     (T : (cocones p).cells 1) (k : K.cells 0) :
-    C.under.IsComposite T.1.tipEdge (Cocone.injection (X := C.under.op) ((coconeCells K C.under.op).face 1 T.1) k)
+    C.under.IsComposite T.1.tipEdge (Cocone.injection (X := C.under.op)
+    ((coconeCells K C.under.op).face 1 T.1) k)
       (Cocone.injection (X := C.under.op) ((coconeCells K C.under.op).face 0 T.1) k) := by
   obtain ⟨δ, ⟨σ, h2, h0, h1⟩, ⟨τ, t2, t0, t1⟩⟩ := cocones_triangles T k
   have hδ : C.under.IsComposite T.1.tipEdge
-      (Cocone.injection (X := C.under.op) ((coconeCells K C.under.op).face 1 T.1) k) δ := ⟨σ, h0, h2, h1⟩
-  have hδ' : C.under.IsComposite (Cocone.injection (X := C.under.op) ((coconeCells K C.under.op).face 0 T.1) k)
+      (Cocone.injection (X := C.under.op) ((coconeCells K C.under.op).face 1 T.1) k) δ :=
+        ⟨σ, h0, h2, h1⟩
+  have hδ' : C.under.IsComposite (Cocone.injection (X := C.under.op)
+    ((coconeCells K C.under.op).face 0 T.1) k)
       (C.under.idEdge (p.mapCells k)) δ := ⟨τ, t0, t2, t1⟩
   have h2 := C.compositionSystem.comp_idn
     (Cocone.injection (X := C.under.op) ((coconeCells K C.under.op).face 0 T.1) k)
-  have h3 : C.tgt (Cocone.injection (X := C.under.op) ((coconeCells K C.under.op).face 0 T.1) k) = p.mapCells k :=
+  have h3 : C.tgt (Cocone.injection (X := C.under.op) ((coconeCells K C.under.op).face 0 T.1) k) =
+    p.mapCells k :=
     (Cocone.injection_source (X := C.under.op) _ k).trans (T.2 k _)
   change C.under.IsComposite _ (C.idMor (C.tgt _)) _ at h2
   rw [h3] at h2
@@ -2511,10 +2515,12 @@ namespace SMap
 variable {X : SSet.{u}} {Y : SSet.{v}} {Z : SSet.{w}}
 
 /-- The first projection. -/
-def fst (X : SSet.{u}) (Y : SSet.{v}) : SMap (X.prod Y) X := ⟨Prod.fst, fun _ _ => rfl, fun _ _ => rfl⟩
+def fst (X : SSet.{u}) (Y : SSet.{v}) : SMap (X.prod Y) X :=
+    ⟨Prod.fst, fun _ _ => rfl, fun _ _ => rfl⟩
 
 /-- The second projection. -/
-def snd (X : SSet.{u}) (Y : SSet.{v}) : SMap (X.prod Y) Y := ⟨Prod.snd, fun _ _ => rfl, fun _ _ => rfl⟩
+def snd (X : SSet.{u}) (Y : SSet.{v}) : SMap (X.prod Y) Y :=
+    ⟨Prod.snd, fun _ _ => rfl, fun _ _ => rfl⟩
 
 /-- The map into a product given by two maps. -/
 def pair (F : SMap Z X) (G : SMap Z Y) : SMap Z (X.prod Y) where

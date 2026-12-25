@@ -123,7 +123,8 @@ private noncomputable def interchange_unfolded
         (Derivation₂.vcomp (OmegaGroupoid.whiskerLeft p'' γ) (OmegaGroupoid.whiskerLeft p'' δ)))
       (Derivation₂.vcomp
         (Derivation₂.vcomp (OmegaGroupoid.whiskerRight α q) (OmegaGroupoid.whiskerLeft p' γ))
-        (Derivation₂.vcomp (OmegaGroupoid.whiskerRight β q') (OmegaGroupoid.whiskerLeft p'' δ))) := by
+        (Derivation₂.vcomp (OmegaGroupoid.whiskerRight β q') (OmegaGroupoid.whiskerLeft p'' δ)))
+        := by
   let wr₁ := OmegaGroupoid.whiskerRight α q
   let wr₂ := OmegaGroupoid.whiskerRight β q
   let wl₁ := OmegaGroupoid.whiskerLeft p'' γ

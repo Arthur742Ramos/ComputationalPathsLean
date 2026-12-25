@@ -253,7 +253,8 @@ theorem generator_resolves :
   | .symm_trans_assoc =>
     intro p q; exact ⟨q, CRTC.single (.trans_refl_left _), CRTC.single (.trans_cancel_right _ _)⟩
   | .refl_right_assoc =>
-    intro p q; exact ⟨.trans p q, .refl _, CRTC.trans_congr_right p (CRTC.single (.trans_refl_left _))⟩
+    intro p q; exact ⟨.trans p q, .refl _,
+      CRTC.trans_congr_right p (CRTC.single (.trans_refl_left _))⟩
   | .assoc_assoc =>
     intro p q r s
     exact ⟨.trans p (.trans q (.trans r s)),

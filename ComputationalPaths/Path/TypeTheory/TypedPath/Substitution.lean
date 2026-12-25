@@ -108,7 +108,8 @@ theorem ren_ren {a b : Tm G Γ A} (p : PathTm a b) :
   | sndBeta a b => exact fun _ _ => heq_sndBeta (Tm.ren_ren _ _ _) (Tm.ren_ren _ _ _)
   | pairEta a => exact fun _ _ => heq_pairEta (Tm.ren_ren _ _ _)
   | beta b a h =>
-      exact fun _ _ => heq_beta (by rw [Tm.ren_ren, Ren.lift_comp]) (Tm.ren_ren _ _ _) (Tm.ren_ren _ _ _) _ _
+      exact fun _ _ => heq_beta (by
+        rw [Tm.ren_ren, Ren.lift_comp]) (Tm.ren_ren _ _ _) (Tm.ren_ren _ _ _) _ _
   | eta f h => exact fun _ _ => heq_eta (Tm.ren_ren _ _ _) (Tm.ren_ren _ _ _) _ _
   | symm p ih => exact fun ρ ρ' => heq_symm (Tm.ren_ren _ _ _) (Tm.ren_ren _ _ _) (ih ρ ρ')
   | trans p q ih ih' =>
@@ -138,7 +139,8 @@ theorem subst_ren {a b : Tm G Γ A} (p : PathTm a b) :
   | sndBeta a b => exact fun _ _ => heq_sndBeta (Tm.subst_ren _ _ _) (Tm.subst_ren _ _ _)
   | pairEta a => exact fun _ _ => heq_pairEta (Tm.subst_ren _ _ _)
   | beta b a h =>
-      exact fun _ _ => heq_beta (by rw [Tm.subst_ren, Sub.lift_ren]) (Tm.subst_ren _ _ _) (Tm.subst_ren _ _ _) _ _
+      exact fun _ _ => heq_beta (by
+        rw [Tm.subst_ren, Sub.lift_ren]) (Tm.subst_ren _ _ _) (Tm.subst_ren _ _ _) _ _
   | eta f h => exact fun _ _ => heq_eta (Tm.subst_ren _ _ _) (Tm.subst_ren _ _ _) _ _
   | symm p ih => exact fun ρ σ => heq_symm (Tm.subst_ren _ _ _) (Tm.subst_ren _ _ _) (ih ρ σ)
   | trans p q ih ih' =>
@@ -168,7 +170,8 @@ theorem ren_subst {a b : Tm G Γ A} (p : PathTm a b) :
   | sndBeta a b => exact fun _ _ => heq_sndBeta (Tm.ren_subst _ _ _) (Tm.ren_subst _ _ _)
   | pairEta a => exact fun _ _ => heq_pairEta (Tm.ren_subst _ _ _)
   | beta b a h =>
-      exact fun _ _ => heq_beta (by rw [Tm.ren_subst, Sub.ren_lift]) (Tm.ren_subst _ _ _) (Tm.ren_subst _ _ _) _ _
+      exact fun _ _ => heq_beta (by
+        rw [Tm.ren_subst, Sub.ren_lift]) (Tm.ren_subst _ _ _) (Tm.ren_subst _ _ _) _ _
   | eta f h => exact fun _ _ => heq_eta (Tm.ren_subst _ _ _) (Tm.ren_subst _ _ _) _ _
   | symm p ih => exact fun σ ρ => heq_symm (Tm.ren_subst _ _ _) (Tm.ren_subst _ _ _) (ih σ ρ)
   | trans p q ih ih' =>
@@ -198,7 +201,8 @@ theorem subst_subst {a b : Tm G Γ A} (p : PathTm a b) :
   | sndBeta a b => exact fun _ _ => heq_sndBeta (Tm.subst_subst _ _ _) (Tm.subst_subst _ _ _)
   | pairEta a => exact fun _ _ => heq_pairEta (Tm.subst_subst _ _ _)
   | beta b a h =>
-      exact fun _ _ => heq_beta (by rw [Tm.subst_subst, Sub.lift_subst]) (Tm.subst_subst _ _ _) (Tm.subst_subst _ _ _) _ _
+      exact fun _ _ => heq_beta (by
+        rw [Tm.subst_subst, Sub.lift_subst]) (Tm.subst_subst _ _ _) (Tm.subst_subst _ _ _) _ _
   | eta f h => exact fun _ _ => heq_eta (Tm.subst_subst _ _ _) (Tm.subst_subst _ _ _) _ _
   | symm p ih =>
       exact fun σ τ => heq_symm (Tm.subst_subst _ _ _) (Tm.subst_subst _ _ _) (ih σ τ)
@@ -226,7 +230,8 @@ theorem subst_var {a b : Tm G Γ A} (p : PathTm a b) : HEq (p.subst fun _ x => .
   | fstBeta a b => exact heq_fstBeta (Tm.subst_var _) (Tm.subst_var _)
   | sndBeta a b => exact heq_sndBeta (Tm.subst_var _) (Tm.subst_var _)
   | pairEta a => exact heq_pairEta (Tm.subst_var _)
-  | beta b a h => exact heq_beta (by rw [Sub.lift_var, Tm.subst_var]) (Tm.subst_var _) (Tm.subst_var _) _ _
+  | beta b a h => exact heq_beta (by
+      rw [Sub.lift_var, Tm.subst_var]) (Tm.subst_var _) (Tm.subst_var _) _ _
   | eta f h => exact heq_eta (Tm.subst_var _) (Tm.subst_var _) _ _
   | symm p ih => exact heq_symm (Tm.subst_var _) (Tm.subst_var _) ih
   | trans p q ih ih' =>
@@ -440,7 +445,8 @@ theorem ren {a b : Tm G Γ A} {p q : PathTm a b} (h : PathEq p q) :
   | @eta Γ A B f f' p =>
       intro Δ ρ
       refine .eta' (p.ren ρ) _ _ ?_
-      have e : ∀ t : Tm G Γ (.arr A B), (t.ren ρ).ren wk = (t.ren (wk (B := A))).ren ρ.lift := fun t => by
+      have e : ∀ t : Tm G Γ (.arr A B), (t.ren ρ).ren wk = (t.ren (wk (B := A))).ren ρ.lift :=
+        fun t => by
         simp only [Tm.ren_ren]; rfl
       have k : HEq ((p.ren ρ).ren wk) ((p.ren wk).ren ρ.lift) :=
         (p.ren_ren ρ (wk (B := A))).trans (p.ren_ren (wk (B := A)) (ρ.lift (B := A))).symm
@@ -625,7 +631,8 @@ theorem subst {a b : Tm G Γ A} {p q : PathTm a b} (h : PathEq p q) :
   | @eta Γ A B f f' p =>
       intro Δ σ
       refine .eta' (p.subst σ) _ _ ?_
-      have e : ∀ t : Tm G Γ (.arr A B), (t.subst σ).ren wk = (t.ren (wk (B := A))).subst σ.lift := fun t => by
+      have e : ∀ t : Tm G Γ (.arr A B), (t.subst σ).ren wk = (t.ren (wk (B := A))).subst σ.lift :=
+        fun t => by
         simp only [Tm.ren_subst, Tm.subst_ren]; rfl
       have k : HEq ((p.subst σ).ren wk) ((p.ren wk).subst σ.lift) :=
         (p.ren_subst σ (wk (B := A))).trans (p.subst_ren (wk (B := A)) (σ.lift (B := A))).symm
