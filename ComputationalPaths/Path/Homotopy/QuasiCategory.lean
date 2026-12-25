@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.KanComplex
+import ComputationalPaths.Path.Homotopy.NerveRealization
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Quasi-categories and inner Kan complexes
 
 This module introduces quasi-categories as simplicial sets with inner horn
@@ -31,10 +40,6 @@ particular of `0 < 1`.
 - Lurie, "Higher Topos Theory"
 - Goerss & Jardine, "Simplicial Homotopy Theory"
 -/
-
-import ComputationalPaths.Path.Homotopy.KanComplex
-import ComputationalPaths.Path.Homotopy.NerveRealization
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

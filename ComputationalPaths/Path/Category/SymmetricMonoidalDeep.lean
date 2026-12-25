@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+
+/-!
 # Monoidal structures on a type, with paths compared by their steps
 
 The objects here are the elements of a type, and the associators, unitors and
@@ -15,18 +22,6 @@ Results:
 * A braiding with a two-sided inverse records no steps, and in a symmetric
   structure `braid b a = braidInv a b`.
 * Lax and strong monoidal functors, with the identity as an example.
--/
-
-import ComputationalPaths.Path.Basic
-
-/-!
-# Monoidal data on a type and coherence of its structure paths
-
-`MonoidalData` is a tensor on the elements of a type with associator and unitor
-paths.  `maclane_iff_no_steps` shows that all parallel `CanonicalPath`s are equal
-exactly when canonical paths record no steps, and `coherent_of_traceFree` gives a
-sufficient condition, used for `listMonoidal` and `natMonoidal`.  A `BraidingData`
-with its inverse laws forces `braid` to record no steps (`BraidingData.braid_steps`).
 -/
 
 namespace ComputationalPaths

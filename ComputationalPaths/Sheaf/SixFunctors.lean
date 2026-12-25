@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Order.Basic
+import Mathlib.Order.Lattice
+import Mathlib.Data.Set.Basic
+import Mathlib.Data.Set.Lattice
+
+/-!
 # Six operations for subsets
 
 The six operations are pullback, pushforward, tensor product, internal hom, and the
@@ -20,12 +31,6 @@ the subset.
 
 - Kashiwara and Schapira, "Sheaves on Manifolds", Chapters 2 and 3
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Order.Basic
-import Mathlib.Order.Lattice
-import Mathlib.Data.Set.Basic
-import Mathlib.Data.Set.Lattice
 
 namespace ComputationalPaths
 namespace Sheaf

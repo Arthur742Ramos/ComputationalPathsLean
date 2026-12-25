@@ -1,29 +1,23 @@
 /-
-  Lattices via computational paths.
-
-  A lattice, its modular, distributive, bounded and Boolean refinements,
-  homomorphisms, congruences, ideals and filters, each with its laws given as
-  paths. The results proved are: `latLeq` is a partial order in which `meet` is
-  the greatest lower bound and which `join` describes equally well; Dedekind's
-  transposition laws in a modular lattice; every distributive lattice is modular
-  and satisfies the dual distributive law; complements in a bounded distributive
-  lattice are unique, so double complement and De Morgan hold in a Boolean
-  algebra. The examples at the end are checked by computation: the diamond is
-  modular and not distributive, the pentagon is not modular, and `Bool` is a
-  Boolean algebra.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.Basic
 
 /-!
-# Lattices with their laws as paths
+# Lattices
 
-`PathLattice`, `ModularLattice`, `DistributiveLattice`, `BoundedLattice` and
-`BooleanAlgebra` carry their laws as fields.
-
-* `distributive_is_modular`, `dedekind_join_meet`, `dedekind_meet_join`,
-  `complement_unique`, `BooleanAlgebra.complement_meet`: elementary lattice theory.
-* `diamond_not_distributive`, `pentagon_not_modular`: the two five-element examples.
-* `boolAlgebra`, `boolPrimeFilter`, `boolSeries`: examples on `Bool`.
+A lattice, its modular, distributive, bounded and Boolean refinements,
+homomorphisms, congruences, ideals and filters, each with its laws given as
+paths. The results proved are: `latLeq` is a partial order in which `meet` is
+the greatest lower bound and which `join` describes equally well; Dedekind's
+transposition laws in a modular lattice; every distributive lattice is modular
+and satisfies the dual distributive law; complements in a bounded distributive
+lattice are unique, so double complement and De Morgan hold in a Boolean
+algebra. The examples at the end are checked by computation: the diamond is
+modular and not distributive, the pentagon is not modular, and `Bool` is a
+Boolean algebra.
 -/
 
 namespace ComputationalPaths

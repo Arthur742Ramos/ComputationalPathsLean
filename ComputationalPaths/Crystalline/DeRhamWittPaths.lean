@@ -1,5 +1,19 @@
 /-
-# Crystalline cohomology paths: de Rham-Witt complexes
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Algebra.Rat
+import Mathlib.Algebra.Module.Pi
+import Mathlib.Algebra.Polynomial.Derivative
+import Mathlib.Algebra.Ring.PUnit
+import Mathlib.Data.Nat.Prime.Defs
+import Mathlib.Tactic.NormNum.Prime
+import Mathlib.Tactic.Ring
+
+/-!
+# De Rham-Witt complexes
 
 The relations between the restriction `R`, the Frobenius `F`, the Verschiebung `V` and
 the differential `d` of a de Rham-Witt complex in the degrees 0 and 1, as
@@ -21,15 +35,6 @@ in which the ghost components of a truncated Witt vector are.
 - Illusie, "Complexe de de Rham-Witt et cohomologie cristalline"
 - Hesselholt and Madsen, "On the de Rham-Witt complex in mixed characteristic"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Algebra.Rat
-import Mathlib.Algebra.Module.Pi
-import Mathlib.Algebra.Polynomial.Derivative
-import Mathlib.Algebra.Ring.PUnit
-import Mathlib.Data.Nat.Prime.Defs
-import Mathlib.Tactic.NormNum.Prime
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Crystalline

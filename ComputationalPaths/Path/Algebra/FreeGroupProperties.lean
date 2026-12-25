@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.BouquetN
+import ComputationalPaths.Path.CompPath.CircleStep
+import ComputationalPaths.Path.Algebra.BouquetFreeGroupOps
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+
+/-!
 # Free Group Properties
 
 This module records baseline free-group properties needed by later developments:
@@ -16,11 +26,6 @@ The proofs reuse the explicit word normalization in `BouquetN` and the
 synthetic winding-quotient equivalence from `CircleStep`.  That equivalence is
 not the genuine `PathRwQuot` of the current one-constructor `Circle`.
 -/
-
-import ComputationalPaths.Path.CompPath.BouquetN
-import ComputationalPaths.Path.CompPath.CircleStep
-import ComputationalPaths.Path.Algebra.BouquetFreeGroupOps
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
 
 namespace ComputationalPaths
 namespace Path
@@ -280,15 +285,6 @@ noncomputable def torsionFree_one : TorsionFree 1 := by
       _ = BouquetFreeGroup.one (n := 1) := by
             simp [intToFreeGroupOne, BouquetFreeGroup.one]
   exact Path.stepChain hxEq
-
-/-! ## Summary -/
-
-/-
-We establish:
-1. F₁ is cyclic, via `bouquetWord_one_equiv_single`.
-2. The subgroups of F₁ and their indices.
-3. Torsion-freeness for F₁ using the F₁ ≃ ℤ equivalence.
--/
 
 end Algebra
 end Path

@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Algebra.BraidGroups
+
+/-!
 # Positive braid words
 
 Words in the generators of the positive braid monoid, rewriting by the two braid
@@ -20,8 +27,6 @@ Generators are numbered from 0.
 - Garside, "The braid group and other groups" (1969)
 - Dehornoy et al., "Foundations of Garside Theory" (2015)
 -/
-
-import ComputationalPaths.Path.Algebra.BraidGroups
 
 namespace ComputationalPaths
 namespace Path

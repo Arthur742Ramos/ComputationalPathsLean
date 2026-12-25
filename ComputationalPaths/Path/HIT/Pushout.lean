@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Homotopy.Loops
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+import ComputationalPaths.Path.Homotopy.Sets
+import ComputationalPaths.Path.Rewrite.Quot
+
+/-!
 # Pushout as a Higher-Inductive Type
 
 This module defines the pushout (homotopy pushout) as a higher-inductive type,
@@ -32,12 +43,6 @@ are trivial; see `CompPath/PushoutSVKInstances.lean`.
 - Favonia & Shulman, "The Seifert-van Kampen Theorem in HoTT"
 - HoTT Book, Chapter 6.8
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Homotopy.Loops
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Homotopy.Sets
-import ComputationalPaths.Path.Rewrite.Quot
 
 namespace ComputationalPaths
 namespace Path

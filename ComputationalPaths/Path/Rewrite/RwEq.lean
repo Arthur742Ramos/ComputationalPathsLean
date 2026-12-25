@@ -1,25 +1,8 @@
 /-
-# Symmetric rewrite closure on computational paths
-
-Defines the `RwEq` relation (symmetric reflexive/transitive closure of `Step`)
-plus its interaction with `RewriteLift`, `Rw`, and higher-order constructs.
-
-## File outline
-
-* `RwEq` is introduced as the smallest relation containing `Step` and
-  closed under symmetry/transitivity, together with convenient
-  introduction/recursion lemmas (`rweq_of_step`, `rweq_toEq`, ...).
-* The `RewriteLift` section shows how any `RewriteLift`, `Context`, or
-  `BiContext` functorially transports `RwEq`, so congruence lemmas
-  automatically specialise to the symmetric closure.
-* Congruence lemmas for `mapLeft`, `mapRight`, `map2`, substitution, and
-  dependent transport are grouped by feature so downstream files can reuse
-  them as drop-in replacements for their `Rw` counterparts.
-* The final portion provides canned rewrites (β/η rules, associativity,
-  inverses) phrased directly in terms of `RwEq`, keeping quotient-facing
-  modules agnostic of the underlying step representation.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.Step
 import ComputationalPaths.Path.Rewrite.Rw

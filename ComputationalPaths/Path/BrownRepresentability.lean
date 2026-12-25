@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Brown Representability for the Path Homotopy Category
 
 Brown's theorem has two steps.  The first builds a universal element of a functor from the
@@ -26,10 +35,6 @@ are not stated here, since a groupoid has no coproducts to state them for.
 - Brown, "Cohomology Theories" (Annals of Mathematics 75, 1962)
 - Mac Lane, *Categories for the Working Mathematician*, Section III.1
 -/
-
-import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path
@@ -208,14 +213,6 @@ theorem representable_of_universalElement_naturality {A : Type u} {F : PathContr
       FundamentalGroupoid.comp' A p
         (((representable_of_universalElement (W := W) (hW := hW)).equiv c).toFun x) :=
   (representable_of_universalElement (W := W) (hW := hW)).naturality p x
-
-/-! ## Summary -/
-
-/-!
-We defined contravariant functors on the path homotopy category and proved that such a functor is
-representable exactly if it has a universal element.  Brown's construction of a universal element
-is not formalized.
--/
 
 end Path
 end ComputationalPaths

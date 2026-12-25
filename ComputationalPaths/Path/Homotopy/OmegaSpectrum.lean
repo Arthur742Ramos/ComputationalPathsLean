@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.LoopSpaceRecognition
+import ComputationalPaths.Path.Homotopy.SuspensionLoop
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Prespectra and Omega-spectra for Computational Paths
 
 A prespectrum is a sequence of pointed types `E n` with pointed maps `E n → Ω E (n+1)`.
@@ -20,10 +29,6 @@ that is lists of steps, and an equivalence is a bijection with it.
 - HoTT Book, Chapter 8
 - `SuspensionLoop` for pointed types and loop spaces
 -/
-
-import ComputationalPaths.Path.CompPath.LoopSpaceRecognition
-import ComputationalPaths.Path.Homotopy.SuspensionLoop
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path
@@ -189,14 +194,6 @@ theorem constantLoopPrespectrum_unit_not_omega (E : OmegaSpectrum) :
 
 private noncomputable def pathAnchor {A : Type} (a : A) : Path a a :=
   Path.refl a
-
-/-! ## Summary -/
-
-/-!
-This module introduces prespectra and Omega-spectra with raw loop spaces, a shift
-operation, an example of an Omega-spectrum, and the prespectrum of iterated loop spaces with
-constant maps, which is not one.
--/
 
 /-! ## Theorems -/
 

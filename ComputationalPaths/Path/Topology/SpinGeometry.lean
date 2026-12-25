@@ -1,5 +1,19 @@
 /-
-# Spin Geometry via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Hom.Instances
+import Mathlib.Algebra.Quaternion
+import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Module
+import Mathlib.Tactic.NoncommRing
+import Mathlib.Tactic.Ring
+
+/-!
+# Spin Geometry
 
 This module formalizes spin geometry in the computational paths framework.
 We define Clifford algebras, the integral unit quaternions, which are a finite
@@ -37,15 +51,6 @@ the frame bundle from SO(n) to Spin(n). Key concepts:
 - Berline–Getzler–Vergne, "Heat Kernels and Dirac Operators"
 - Atiyah–Singer, "The Index of Elliptic Operators"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Group.Hom.Instances
-import Mathlib.Algebra.Quaternion
-import Mathlib.Algebra.Order.Ring.Int
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Module
-import Mathlib.Tactic.NoncommRing
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

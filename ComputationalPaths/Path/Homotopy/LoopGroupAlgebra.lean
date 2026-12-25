@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.Loops
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+import ComputationalPaths.Path.Algebra.GroupStructures
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+
+/-!
 # Loop Group Algebra
 
 This module develops additional algebraic structure on loop quotients and
@@ -23,11 +33,6 @@ already established in `Loops.lean`.
 - HoTT Book, Chapter 2
 - Hatcher, "Algebraic Topology", Section 1.3
 -/
-
-import ComputationalPaths.Path.Homotopy.Loops
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path

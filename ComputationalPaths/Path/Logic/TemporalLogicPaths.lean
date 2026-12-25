@@ -1,5 +1,12 @@
 /-
-# Temporal Logic via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
+# Temporal Logic
 
 This module has linear temporal operators on infinite traces (next, always, eventually,
 until, weak until and release), the CTL quantifiers over the traces of a transition system,
@@ -20,8 +27,6 @@ and strong and weak fairness.  The operators take trace propositions, so they ca
 - Baier & Katoen, "Principles of Model Checking"
 - Pnueli, "The Temporal Logic of Programs"
 -/
-
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

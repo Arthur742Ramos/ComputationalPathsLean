@@ -1,4 +1,16 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.CriticalPairs
+import ComputationalPaths.Path.Rewrite.GroupoidTRS
+import ComputationalPaths.Path.Rewrite.GroupoidConfluence
+import ComputationalPaths.Path.Rewrite.Termination
+
+/-!
 # Knuth-Bendix completion for first-order terms
 
 A completion procedure for equations between first-order terms, with the groupoid rules as
@@ -42,12 +54,6 @@ type is `Polygraph.CriticalPairBasis.HasFiniteDerivationType`.
 - Baader & Nipkow, "Term Rewriting and All That" (1998), Chapters 5 to 7
 -/
 
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.CriticalPairs
-import ComputationalPaths.Path.Rewrite.GroupoidTRS
-import ComputationalPaths.Path.Rewrite.GroupoidConfluence
-import ComputationalPaths.Path.Rewrite.Termination
 namespace ComputationalPaths
 namespace Rewriting
 

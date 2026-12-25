@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Higher Path Induction Principles
 
 This module formalizes J-elimination and path induction for computational
@@ -19,9 +27,6 @@ and transport lemmas, including compatibility with rewrite equality (`RwEq`).
 - de Queiroz et al., "Propositional equality, identity types, and direct
   computational paths"
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path
@@ -97,14 +102,6 @@ noncomputable def transport_path_of_rweq_comp {a b : A} {D : A → Type v}
   Path.trans
     (transport_path_of_rweq (D := D) (p := p) (q := q) h₁ x)
     (transport_path_of_rweq (D := D) (p := q) (q := r) h₂ x)
-
-/-! ## Summary -/
-
-/-!
-We recorded J-elimination for computational paths via `toEq`, derived a
-path-level UIP statement for equality witnesses, and showed that transport
-respects rewrite equality.
--/
 
 end HigherPathInduction
 end Path

@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Data.Nat.Choose.Basic
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Linarith
+
+/-!
 # Chern numbers of complex surfaces
 
 A complex surface is represented by its two Chern numbers `(c₁², c₂)`.  Noether's
@@ -29,11 +39,6 @@ Bordism itself is in `Path/Topology/Cobordism.lean`.
 - Milnor-Stasheff, "Characteristic Classes"
 - Hirzebruch, "Topological Methods in Algebraic Geometry"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Data.Nat.Choose.Basic
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Linarith
 
 namespace ComputationalPaths
 namespace Path

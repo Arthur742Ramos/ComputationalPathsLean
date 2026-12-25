@@ -1,5 +1,19 @@
 /-
-# Character Varieties via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Commutator
+import Mathlib.Algebra.Group.Basic
+import Mathlib.GroupTheory.Perm.Basic
+import Mathlib.Data.Fintype.Perm
+import Mathlib.Tactic.Group
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Linarith
+
+/-!
+# Character Varieties
 
 This module formalizes character varieties, the Goldman symplectic form,
 the Hitchin system, non-abelian Hodge correspondence, opers, WKB approximation,
@@ -41,15 +55,6 @@ structure group with finite centre.
 - Simpson, "Higgs bundles and local systems"
 - Fock-Goncharov, "Moduli spaces of local systems and higher Teichmüller theory"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Group.Commutator
-import Mathlib.Algebra.Group.Basic
-import Mathlib.GroupTheory.Perm.Basic
-import Mathlib.Data.Fintype.Perm
-import Mathlib.Tactic.Group
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Linarith
 
 namespace ComputationalPaths
 namespace Path

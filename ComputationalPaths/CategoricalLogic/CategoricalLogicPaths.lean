@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.CategoricalLogic.SubobjectClassifiers
+
+/-!
 # Local operators, sequents, hyperdoctrine morphisms and presheaves
 
 Four subjects in the categorical logic of `SubobjectClassifiers`:
@@ -15,8 +22,6 @@ Four subjects in the categorical logic of `SubobjectClassifiers`:
 For sheaves see `IsSheaf` and `LawvereTierneyTopology` in `Path/Topology/ToposTheory.lean`,
 which also gives two examples of local operators.
 -/
-
-import ComputationalPaths.CategoricalLogic.SubobjectClassifiers
 
 namespace ComputationalPaths
 namespace Path

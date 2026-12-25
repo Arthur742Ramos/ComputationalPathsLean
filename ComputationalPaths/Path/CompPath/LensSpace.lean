@@ -1,5 +1,14 @@
 /-
-# Lens spaces via computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.CompPath.PushoutCompPath
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
+# Lens spaces
 
 We take Z/p as the fundamental group of a lens space L(p, q) by definition, and
 provide Path-level loop data for compatibility with the computational-path
@@ -15,10 +24,6 @@ different, so the relation `l ^ p = 1` is not one between raw loops.
   different classes give different raw loops.
 - `lensSpaceDecodePath_add`: decoding respects the sums without a carry only.
 -/
-
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.CompPath.PushoutCompPath
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

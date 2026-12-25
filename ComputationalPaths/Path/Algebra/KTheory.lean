@@ -1,5 +1,15 @@
 /-
-# Algebraic K-theory (K0) via computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Algebra.GroupStructures
+import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
+
+/-!
+# Algebraic K-theory (K0)
 
 The Grothendieck group `K0` of a monoid.  Its elements are formal differences `a - b`, and
 `a - b = c - d` means that `a + d + s = c + b + s` for some `s`.  The sums are compared up to
@@ -21,11 +31,6 @@ monoid this makes no difference (`k0rel_iff`).
 - Weibel, "The K-book", Chapter II
 - Hatcher, "Vector Bundles and K-Theory"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
 
 namespace ComputationalPaths
 namespace Path

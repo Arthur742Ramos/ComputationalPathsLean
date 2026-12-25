@@ -1,5 +1,12 @@
 /-
-# Combinatory Logic via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+
+/-!
+# Combinatory Logic
 
 Terms over S, K and I with weak reduction. `reduce` does one step of weak head reduction,
 and `Reduces` allows any number of steps at any place of a term. The equations between
@@ -16,8 +23,6 @@ reduced terms are computational paths.
 
 Combinatory completeness, that is bracket abstraction, isn't treated.
 -/
-
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths.Path.Algebra.CombinatorPaths
 

@@ -1,5 +1,12 @@
 /-
-# Game Theory via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
+# Game Theory
 
 Two-player games in strategic form: best response, Nash equilibrium,
 zero-sum games, dominant and strictly dominated strategies, Pareto optimality,
@@ -14,8 +21,6 @@ The last section defines games with any number of players (`NPlayerGame`).
 - Osborne & Rubinstein, "A Course in Game Theory"
 - Nash, "Non-Cooperative Games"
 -/
-
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.HopfFibration
+import ComputationalPaths.Path.Homotopy.StableStems
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Low unstable stems for computational paths
 
 This module records the values of four low-dimensional homotopy groups of spheres.
@@ -21,11 +31,6 @@ suspension enters the definitions.
 - Hatcher, "Algebraic Topology", Section 4.2 (pi_3(S2) from the Hopf fibration)
 - Toda, "Composition Methods in Homotopy Groups of Spheres" (the groups Z/2)
 -/
-
-import ComputationalPaths.Path.Homotopy.HopfFibration
-import ComputationalPaths.Path.Homotopy.StableStems
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path
@@ -105,8 +110,6 @@ noncomputable def pi4S2_equiv_z2 : SimpleEquiv Pi4S2 Z2 := SimpleEquiv.refl _
 
 /-- The recorded value `Pi5S2` is Z/2, by definition. -/
 noncomputable def pi5S2_equiv_z2 : SimpleEquiv Pi5S2 Z2 := SimpleEquiv.refl _
-
-/-! ## Summary -/
 
 end UnstableStemsLow
 end Homotopy

@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Rebracketing composites of paths
 
 This module shows which bracketings of a composite of paths are linked by reassociation.
@@ -29,8 +36,6 @@ two routes of the pentagon and of the triangle are in `Path/CoherenceDerived.lea
 - de Queiroz et al., "Propositional equality, identity types,
   and direct computational paths"
 -/
-
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

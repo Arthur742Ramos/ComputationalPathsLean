@@ -1,68 +1,44 @@
 /-
-# The Fundamental Groupoid
-
-This module makes explicit the fundamental groupoid structure that is implicit
-in the computational paths framework. The fundamental groupoid Π₁(X) generalizes
-the fundamental group π₁(X, x₀) to handle multiple basepoints simultaneously.
-
-## Mathematical Background
-
-The **fundamental groupoid** Π₁(X) of a space X is a category where:
-- **Objects**: points of X
-- **Morphisms**: Hom(a, b) = paths from a to b (modulo homotopy/RwEq)
-- **Composition**: path concatenation (trans)
-- **Identity**: reflexive path (refl)
-- **Inverses**: path reversal (symm)
-
-This structure arises naturally from `PathRwQuot` and `StrictGroupoid.quotient`.
-
-The fundamental groupoid unifies several important concepts:
-1. **Fundamental group**: π₁(X, x) = Aut_{Π₁(X)}(x), the automorphism group at x
-2. **Path-connectedness**: X is path-connected iff Π₁(X) is connected as a category
-3. **Simple connectivity**: X is simply connected iff Π₁(X) is codiscrete (each Hom is a singleton)
-
-## Key Results
-
-| Definition/Theorem | Description |
-|-------------------|-------------|
-| `FundamentalGroupoid` | The explicit groupoid structure on a type A |
-| `piOne_eq_hom` | π₁(A, a) = Hom(a, a) in Π₁(A) |
-| `conjugateByPath` | Transport map π₁(A, a) → π₁(A, b) via path conjugation |
-| `basepointIsomorphism` | For any path p : a → b, π₁(A, a) ≃ π₁(A, b) |
-| `fundamentalGroupoidMap` | Every f : A → B induces Π₁(f) : Π₁(A) → Π₁(B) |
-| `inducedPiOneMap` | The induced map f_* : π₁(A, a) → π₁(B, f a) |
-
-## Connections to Lie Groups
-
-The fundamental groupoid is mentioned in the Wikipedia article on Lie groups as a
-"related concept." For a Lie group G:
-- Π₁(G) captures all the homotopy information between points
-- The automorphism group at the identity e is π₁(G, e)
-- The group structure on G induces additional structure on Π₁(G)
-- For path-connected G, π₁(G, g) ≅ π₁(G, e) for any g ∈ G
-
-## Categorical Perspective
-
-The fundamental groupoid construction is functorial:
-- **Objects**: Types A map to groupoids Π₁(A)
-- **Morphisms**: Functions f : A → B map to functors Π₁(f) : Π₁(A) → Π₁(B)
-- **Identity**: Π₁(id_A) = id_{Π₁(A)}
-- **Composition**: Π₁(g ∘ f) = Π₁(g) ∘ Π₁(f)
-
-This makes Π₁ a functor from Type to the category of groupoids.
-
-## References
-
-- Brown, "Topology and Groupoids" (comprehensive treatment)
-- HoTT Book, Chapter 2 (paths form a groupoid)
-- Lumsdaine, "Weak ω-categories from intensional type theory" (2009)
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.CompPath.PushoutPaths
 import ComputationalPaths.Path.Groupoid
 import ComputationalPaths.Path.Homotopy.FundamentalGroup
 import ComputationalPaths.Path.Homotopy.CoveringClassification
 import ComputationalPaths.Path.Rewrite.Quot
+
+/-!
+# The fundamental groupoid
+
+The points of a type `A`, with the classes of raw paths up to `RwEq` as morphisms, form a strict
+groupoid `Π₁(A)`.  Functions between types induce functors.
+
+## Key Results
+
+| Definition/Theorem | Description |
+|-------------------|-------------|
+| `FundamentalGroupoid` | The groupoid of a type |
+| `piOne_eq_hom` | `π₁(A, a)` is `Hom(a, a)` in `Π₁(A)` |
+| `conjugateByPath` | The map `π₁(A, a) → π₁(A, b)` given by conjugation with a path |
+| `basepointIsomorphism` | It is an isomorphism |
+| `fundamentalGroupoidMap` | A function `f : A → B` induces `Π₁(f) : Π₁(A) → Π₁(B)` |
+| `inducedPiOneMap` | Its restriction `π₁(A, a) → π₁(B, f a)` |
+
+## Scope
+
+`RwEq` relates any two raw paths with the same endpoints (`rweqAny`), so `Π₁(A)` has at most one
+morphism between two points, and one exactly if they are equal.  It is a discrete groupoid, and
+its automorphism groups are trivial (`PiOne.eq_id`).  Groupoids with nontrivial loops come from
+presentations: see `PresentedFundamentalGroup.lean`.
+
+## References
+
+- Brown, "Topology and Groupoids"
+- HoTT Book, Chapter 2
+- Lumsdaine, "Weak ω-categories from intensional type theory" (2009)
+-/
 
 namespace ComputationalPaths
 namespace Path
@@ -519,31 +495,6 @@ theorem coveringLoopLiftsHom_of_rweq {P : A → Type u} {a : A}
     (coveringLoopLifts_respects_rweq (pc := pc) h)
 
 end CoveringCorrespondence
-
-/-! ## Summary
-
-This module establishes the fundamental groupoid as the natural categorical
-framework for homotopy theory:
-
-1. **Fundamental Groupoid Π₁(A)**: A strict groupoid with points as objects
-   and path classes as morphisms.
-
-2. **π₁ as Automorphisms**: The fundamental group π₁(A, a) is precisely
-   the automorphism group of a in Π₁(A).
-
-3. **Basepoint Independence**: For path-connected types, π₁(A, a) ≃ π₁(A, b)
-   via conjugation by any path from a to b.
-
-4. **Functoriality**: Every function f : A → B induces:
-   - A functor Π₁(f) : Π₁(A) → Π₁(B)
-   - A group homomorphism f_* : π₁(A, a) → π₁(B, f a)
-
-These results connect directly to the "related concepts" mentioned in the
-Wikipedia article on Lie groups:
-- The fundamental groupoid generalizes the fundamental group
-- Loop spaces Ω(X, x) are the morphism spaces Hom(x, x) in Π₁(X)
-- For Lie groups G, the groupoid structure interacts with the group multiplication
--/
 
 end Path
 end ComputationalPaths

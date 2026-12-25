@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Algebra.GroupStructures
+
+/-!
 # Group Actions for Computational Paths
 
 This module develops algebraic structure for `GroupAction` from
@@ -12,8 +19,6 @@ homomorphisms, and we establish the standard action identities.
 - Product and conjugation actions
 - Orbit invariance under action
 -/
-
-import ComputationalPaths.Path.Algebra.GroupStructures
 
 namespace ComputationalPaths
 namespace Path

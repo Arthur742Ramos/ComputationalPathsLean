@@ -1,5 +1,13 @@
 /-
-# Cycle classes with computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Intersection.ChowRingsPaths
+import Mathlib.Algebra.BigOperators.Ring.List
+
+/-!
+# Cycle classes
 
 The class of a cycle depends only on its class under rational equivalence, and sums and
 intersections of cycles go to sums and products in the Chow ring.
@@ -20,9 +28,6 @@ cycles has a point of multiplicity `d e` for each pair of curves of degrees `d` 
 
 - Fulton, "Intersection Theory"
 -/
-
-import ComputationalPaths.Intersection.ChowRingsPaths
-import Mathlib.Algebra.BigOperators.Ring.List
 
 namespace ComputationalPaths
 namespace Intersection

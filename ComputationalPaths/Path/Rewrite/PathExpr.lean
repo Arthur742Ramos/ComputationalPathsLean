@@ -1,12 +1,17 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.Rw
+import ComputationalPaths.Path.Rewrite.Confluence
+
+/-!
 # Path Expressions
 
 Syntax trees for path expressions, with evaluation back to `Path`,
 rewriting, and confluence infrastructure.
 -/
-
-import ComputationalPaths.Path.Rewrite.Rw
-import ComputationalPaths.Path.Rewrite.Confluence
 
 namespace ComputationalPaths
 namespace Path

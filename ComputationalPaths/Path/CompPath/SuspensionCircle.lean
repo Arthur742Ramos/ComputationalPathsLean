@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.SphereCompPath
+
+/-!
 # Suspension of the computational circle
 
 This module packages the suspension of the computational-path circle and
@@ -21,8 +28,6 @@ meridian path algebra, and connectivity results for Σⁿ(S¹).
 - Hatcher, *Algebraic Topology*, §0.3, §4.1
 - HoTT Book, Chapter 6.5, 8.1
 -/
-
-import ComputationalPaths.Path.CompPath.SphereCompPath
 
 namespace ComputationalPaths
 namespace Path
@@ -320,8 +325,6 @@ noncomputable instance : Inhabited SuspensionCircleCompPath := ⟨suspensionCirc
 
 /-- Inhabited instance for ΣΣ(S¹). -/
 noncomputable instance : Inhabited DoubleSuspensionCircle := ⟨doubleSuspensionCircleBasepoint⟩
-
-/-! ## Summary -/
 
 end CompPath
 end Path

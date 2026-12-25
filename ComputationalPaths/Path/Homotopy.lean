@@ -1,5 +1,8 @@
-/- Root module for ComputationalPaths.Path.Homotopy -/
-
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Homotopy.HurewiczTheorem
 import ComputationalPaths.Path.Homotopy.PostnikovTower
 import ComputationalPaths.Path.Homotopy.WhiteheadTheorem
@@ -109,3 +112,12 @@ import ComputationalPaths.Path.Homotopy.TopologicalSimplexStar
 import ComputationalPaths.Path.Homotopy.UniversalCover
 import ComputationalPaths.Path.Homotopy.UnstableStemsLow
 import ComputationalPaths.Path.Homotopy.VectorBundle
+
+/-!
+# Homotopy theory
+
+Loop spaces, fundamental groups, coverings, presented path spaces and their realizations.
+
+The fundamental group of raw paths, `PathRwQuot`, has one element for every type.  Groups such as
+`ℤ` come from presentations, in `PresentedFundamentalGroup` and in `CompPath/`.
+-/

@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+
+/-!
 # Simplicial sets: the simplicial identities and the nerve of a small category
 
 The files on Kan complexes, nerves, quasi-categories and higher topoi share the
@@ -23,8 +30,6 @@ definitions of this file, so that the simplicial identities are stated once.
 - Goerss & Jardine, "Simplicial Homotopy Theory", Section I.1
 - Boardman & Vogt, "Homotopy Invariant Algebraic Structures", for the homotopy category
 -/
-
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths
 namespace Path

@@ -1,4 +1,16 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Ring.Parity
+import Mathlib.Algebra.Group.Hom.Basic
+import Mathlib.Algebra.Group.MinimalAxioms
+
+/-!
 # Poincaré Duality for Computational Paths
 
 Poincaré duality relates the homology and cohomology of an oriented closed
@@ -28,12 +40,6 @@ computed from a space.
 
 - Hatcher, *Algebraic Topology*, Section 3.3
 -/
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.Ring.Parity
-import Mathlib.Algebra.Group.Hom.Basic
-import Mathlib.Algebra.Group.MinimalAxioms
 
 namespace ComputationalPaths
 namespace Path

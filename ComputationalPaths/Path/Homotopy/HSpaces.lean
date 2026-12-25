@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Homotopy.PointedMapCategory
+import ComputationalPaths.Path.Homotopy.JamesConstruction
+import ComputationalPaths.Path.Homotopy.SuspensionLoop
+
+/-!
 # H-spaces, co-H-spaces, and James splitting
 
 H-spaces and co-H-spaces on pointed types, with all laws holding pointwise, and the
@@ -25,11 +35,6 @@ applied to the H-spaces of this file.
 - James, "Reduced product spaces"
 - HoTT Book, Chapter 8
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Homotopy.PointedMapCategory
-import ComputationalPaths.Path.Homotopy.JamesConstruction
-import ComputationalPaths.Path.Homotopy.SuspensionLoop
 
 namespace ComputationalPaths
 namespace Path

@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.PushoutPaths
+import ComputationalPaths.Path.TypeTheory.QuotientPathInduction
+
+/-!
 # Which Seifert-van Kampen interfaces can hold
 
 `PushoutPaths.lean` states Seifert-van Kampen for the genuine loop quotient
@@ -16,9 +24,6 @@ them can be satisfied.
 For a Seifert-van Kampen theorem with nontrivial groups, use
 `PresentedSeifertVanKampen.presentedSeifertVanKampenEquiv`.
 -/
-
-import ComputationalPaths.Path.CompPath.PushoutPaths
-import ComputationalPaths.Path.TypeTheory.QuotientPathInduction
 
 namespace ComputationalPaths.Path.CompPath.PushoutSVKInstances
 

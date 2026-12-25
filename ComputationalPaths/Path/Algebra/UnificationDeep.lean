@@ -1,32 +1,23 @@
 /-
-  ComputationalPaths / Path / Algebra / UnificationDeep.lean
-
-  Syntactic first-order unification: the Martelli-Montanari rules.
-
-  * The rules delete, decompose, orient and eliminate act on any equation of a
-    problem, and each of them, and so each sequence of them, keeps the set of
-    unifiers.
-  * A problem in solved form has a most general unifier, read off from its
-    equations.
-  * Two failure rules are justified: clashing head symbols and the occurs check.
-  * Ground terms have a unifier exactly when they are equal.
-
-  Not proved: that the rules terminate, and hence that every solvable problem has
-  a most general unifier.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.Basic
 
 /-!
-# First-order unification rules
+# Syntactic first-order unification: the Martelli-Montanari rules
 
-Terms `Tm`, substitutions and the Martelli-Montanari rules `MMStep`.
+* The rules delete, decompose, orient and eliminate act on any equation of a
+  problem, and each of them, and so each sequence of them, keeps the set of
+  unifiers.
+* A problem in solved form has a most general unifier, read off from its
+  equations.
+* Two failure rules are justified: clashing head symbols and the occurs check.
+* Ground terms have a unifier exactly when they are equal.
 
-- Each rule, and each `MMPath`, preserves the set of unifiers (`MMPath.solutionEquiv`).
-- A solved problem has a most general unifier (`solvedSubst_mgu`, `MMPath.mgu`).
-- Failure: `const_app_no_unifier`, `const_const_no_unifier` and `occurs_no_unifier`.
-
-Termination of the rules, and so existence of most general unifiers for every solvable
-problem, is not proved.
+Not proved: that the rules terminate, and hence that every solvable problem has
+a most general unifier.
 -/
 
 namespace UnificationDeep

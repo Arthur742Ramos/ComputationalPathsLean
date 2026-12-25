@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.Fibration
+
+/-!
 # Exact Sequence of a Fibration at the π₁ Level
 
 This module extends `Fibration.lean` with properties of the sequence
@@ -22,8 +29,6 @@ is not here.
 - HoTT Book, Chapter 8.4
 - May, "A Concise Course in Algebraic Topology", Chapter 9
 -/
-
-import ComputationalPaths.Path.Homotopy.Fibration
 
 namespace ComputationalPaths.Path
 namespace LongExactSequence

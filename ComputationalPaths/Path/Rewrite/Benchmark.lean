@@ -1,4 +1,17 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.GroupoidConfluence
+import ComputationalPaths.Path.Rewrite.WordProblem
+import ComputationalPaths.Path.Rewrite.Squier
+import ComputationalPaths.Path.Polygraph.ThreeCells
+import ComputationalPaths.Path.Rewrite.NormByEval
+import ComputationalPaths.Path.Rewrite.CriticalPairEnum
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Benchmark and Metrics for the Computational Paths Formalization
 
 This module collects numbers and examples about the groupoid rewrite system on
@@ -17,14 +30,6 @@ The sizes of the modules and the number of definitions and theorems are not coun
 - de Queiroz, de Oliveira & Ramos, "Propositional equality, identity types,
   and direct computational paths"
 -/
-
-import ComputationalPaths.Path.Rewrite.GroupoidConfluence
-import ComputationalPaths.Path.Rewrite.WordProblem
-import ComputationalPaths.Path.Rewrite.Squier
-import ComputationalPaths.Path.Polygraph.ThreeCells
-import ComputationalPaths.Path.Rewrite.NormByEval
-import ComputationalPaths.Path.Rewrite.CriticalPairEnum
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths.Path.Rewrite.Benchmark
 

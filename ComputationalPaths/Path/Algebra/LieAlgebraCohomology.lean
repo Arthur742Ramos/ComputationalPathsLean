@@ -1,5 +1,16 @@
 /-
-# Lie Algebra Cohomology via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.Group.Int.Defs
+import Mathlib.Data.Fin.VecNotation
+import Mathlib.Tactic.Abel
+
+/-!
+# Lie Algebra Cohomology
 
 Chevalley-Eilenberg cohomology of a Lie algebra with values in a module. The Lie algebra and
 the module are abelian groups with a biadditive bracket and action, so the ring of scalars is `ℤ`.
@@ -26,12 +37,6 @@ the module are abelian groups with a biadditive bracket and action, so the ring 
 - Chevalley-Eilenberg cohomology
 - Weibel, "An Introduction to Homological Algebra", Chapter 7
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Algebra.Group.Int.Defs
-import Mathlib.Data.Fin.VecNotation
-import Mathlib.Tactic.Abel
 
 namespace ComputationalPaths
 namespace Path

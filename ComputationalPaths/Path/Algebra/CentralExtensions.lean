@@ -1,5 +1,21 @@
 /-
-# Central Extensions via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.MinimalAxioms
+import Mathlib.Algebra.Group.Subgroup.Ker
+import Mathlib.Algebra.Group.TypeTags.Hom
+import Mathlib.Algebra.Ring.Basic
+import Mathlib.Algebra.Ring.Int.Defs
+import Mathlib.GroupTheory.Commutator.Basic
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.Group
+import Mathlib.Tactic.Ring
+
+/-!
+# Central Extensions
 
 This module formalizes central extensions using computational paths:
 Path-valued cocycles, the extension of a cocycle, stem extensions, and
@@ -25,17 +41,6 @@ extensions of cyclic groups.
 - Karpilovsky, "The Schur Multiplier"
 - Brown, "Cohomology of Groups"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Group.MinimalAxioms
-import Mathlib.Algebra.Group.Subgroup.Ker
-import Mathlib.Algebra.Group.TypeTags.Hom
-import Mathlib.Algebra.Ring.Basic
-import Mathlib.Algebra.Ring.Int.Defs
-import Mathlib.GroupTheory.Commutator.Basic
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.Group
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

@@ -1,4 +1,22 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Data.Nat.Prime.Basic
+import Mathlib.Data.Nat.Factorization.Induction
+import Mathlib.Algebra.Module.NatInt
+import Mathlib.Algebra.Group.PUnit
+import Mathlib.Algebra.Group.MinimalAxioms
+import Mathlib.Algebra.Field.Rat
+import Mathlib.Algebra.Order.Ring.Rat
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Ring
+
+/-!
 # Localization of Spaces
 
 Localization at a set of primes, rationalization, p-completion, and Sullivan's arithmetic square.
@@ -31,18 +49,6 @@ nothing relates its map on carriers to its maps on groups.
 - Sullivan, *Geometric Topology: Localization, Periodicity and Galois Symmetry*
 - Bousfield and Kan, *Homotopy Limits, Completions and Localizations*
 -/
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Data.Nat.Prime.Basic
-import Mathlib.Data.Nat.Factorization.Induction
-import Mathlib.Algebra.Module.NatInt
-import Mathlib.Algebra.Group.PUnit
-import Mathlib.Algebra.Group.MinimalAxioms
-import Mathlib.Algebra.Field.Rat
-import Mathlib.Algebra.Order.Ring.Rat
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

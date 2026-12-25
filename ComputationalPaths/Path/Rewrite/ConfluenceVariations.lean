@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Rewrite.DiamondProperties
+
+/-!
 # Confluence Variations for Computational Paths
 
 This module develops variations on confluence for an abstract relation: ground
@@ -23,9 +31,6 @@ also has Newman's lemma.
 - Jouannaud & Kirchner, "Completion of a Set of Rules Modulo" (1986)
 - Terese, "Term Rewriting Systems" (2003), Chapters 1, 2, 14
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Rewrite.DiamondProperties
 
 namespace ComputationalPaths.Path.Rewrite.ConfluenceVariations
 

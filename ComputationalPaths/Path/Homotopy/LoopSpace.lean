@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+
+/-!
 # The bar and James constructions on the monoid of loops
 
 Raw loops at a point under `trans` satisfy the monoid laws as equations, and the inverse
@@ -18,8 +25,6 @@ constructions on this monoid:
 only up to `RwEq` could not fail.  The statements here are equations between raw paths and
 can.  The group laws up to `RwEq` are in `LoopSpaceAlgebra`.
 -/
-
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths.Path.Homotopy.LoopSpaceDeep
 

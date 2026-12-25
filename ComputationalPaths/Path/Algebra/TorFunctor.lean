@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
+import Mathlib.Algebra.Group.Subgroup.Ker
+import Mathlib.Data.ZMod.Basic
+
+/-!
 # Tor Functor for Computational Paths
 
 This module introduces bifunctors on pointed sets, with functoriality laws
@@ -21,11 +31,6 @@ computes the group Tor₁ of two cyclic groups from a resolution.
 - Weibel, "An Introduction to Homological Algebra"
 - Hatcher, "Algebraic Topology"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
-import Mathlib.Algebra.Group.Subgroup.Ker
-import Mathlib.Data.ZMod.Basic
 
 namespace ComputationalPaths
 namespace Path

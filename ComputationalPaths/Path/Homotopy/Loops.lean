@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.Quot
+
+/-!
 # Loop spaces and their rewrite quotients
 
 This module develops the basic algebra needed to reason about loop spaces in
@@ -7,11 +16,13 @@ descend to rewrite equivalence classes, equip them with the induced group
 structure, and provide power operations that mirror the iterated-loop
 manipulations used by synthetic winding presentations.  This generic module
 does not identify the current genuine circle loop quotient with `Int`.
--/
 
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.Quot
+## Scope
+
+Here `LoopQuot A a` consists of raw paths up to `RwEq`, and `RwEq` relates any two raw paths with
+the same endpoints (`rweqAny`).  So this group has one element for every type (`PiOne.eq_id`).
+Nontrivial fundamental groups come from presentations: see `PresentedFundamentalGroup.lean`.
+-/
 
 set_option maxHeartbeats 1000000
 

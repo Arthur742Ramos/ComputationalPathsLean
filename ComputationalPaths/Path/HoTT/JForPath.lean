@@ -1,20 +1,25 @@
 /-
-# Crown Jewel: J for Path with Non-UIP — The Theoretical Heart
-
-This file establishes the HoTT-like structure of the computational paths
-framework, centering on three key results:
-
-1. **J-eliminator for Path** (not Lean's `Eq`): motive varies endpoint+proof
-2. **Non-UIP for Path**: structurally distinct paths exist
-3. **K fails for Path**: would collapse distinct paths, contradicting non-UIP
-4. **Two-level structure**: Path (Type, proof-relevant) vs Eq/RwEq (Prop, UIP)
-5. **HoTT operations**: ap = congrArg, transport = transport
-
-All proofs use Path/Step/trans/symm/congrArg/transport from Core.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
+# The J-eliminator for `Path`, and the failure of UIP and K for traces
+
+A `Path` consists of an equality and a trace.  Path induction acts on the equality, so its value
+does not depend on the trace.  Paths with different traces are different, so uniqueness of paths
+and Streicher's axiom K both fail for `Path`.
+
+## Main results
+
+- `J`, `J_comp`, `J_step_irrel`: path induction, its computation rule, and independence of the trace
+- `J_transport_eq`, `J_ap_eq`, `J_symm_eq`, `J_trans_eq`: the usual operations obtained from it
+- `no_uip_for_path`, `no_streicher_K`: two loops at a point can differ, and K fails
+- `two_level_coherence`: transport along two paths with the same endpoints agrees
+-/
 
 namespace ComputationalPaths
 namespace Path

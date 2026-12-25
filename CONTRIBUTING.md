@@ -8,7 +8,9 @@
   be false for wrong data. An `RwEq` between two paths with the same endpoints
   does not count.
 - If a proof breaks, do not weaken the statement. Leave it and report it.
-- Give each file a `/-! ... -/` module description that says what it proves.
+- Open each file with the copyright header (copy it from any file of the library),
+  then the imports, then a `/-! # Title ... -/` description that says what the
+  file proves and what it doesn't.
 - Import a new file from the index of its folder.
 
 Before opening a pull request:

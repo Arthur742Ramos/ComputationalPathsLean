@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.DeloopingConstruction
+import ComputationalPaths.Path.Algebra.GroupStructures
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Classifying space functor for strict groups
 
 This module packages the delooping construction as a functor on groups.  The
@@ -21,11 +31,6 @@ the words, and `piOneBGEquiv_naturality` is about that action.
 - HoTT Book, Chapter 6 (classifying spaces)
 - de Queiroz et al., SAJL 2016 (computational paths)
 -/
-
-import ComputationalPaths.Path.CompPath.DeloopingConstruction
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path
@@ -82,8 +87,6 @@ noncomputable def piOneBGEquiv_naturality_path {G H : Type u} {S : StrictGroup G
     Path (piOneBGEquiv (S := T) (piOneBGMap (S := S) (T := T) f x))
       (f (piOneBGEquiv (S := S) x)) :=
   Path.stepChain (piOneBGEquiv_naturality f x)
-
-/-! ## Summary -/
 
 end CompPath
 

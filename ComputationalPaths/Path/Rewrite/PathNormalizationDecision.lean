@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.HigherPathInduction
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+import ComputationalPaths.Path.Rewrite.Normalization
+import ComputationalPaths.Path.Rewrite.PathExpr
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Decision procedures for path normalization
 
 This module packages decidability facts and complexity bounds for the
@@ -24,12 +35,6 @@ PathExpr fragment, and connect the path-algebra word problem to π₁.
 - Newman, "On theories with a combinatorial definition of equivalence"
 - Licata & Shulman, "Calculating the Fundamental Group of the Circle"
 -/
-
-import ComputationalPaths.Path.HigherPathInduction
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Rewrite.Normalization
-import ComputationalPaths.Path.Rewrite.PathExpr
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

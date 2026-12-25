@@ -1,5 +1,18 @@
 /-
-# Lie Algebra Representations via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Hom.Basic
+import Mathlib.Algebra.Group.Int.Defs
+import Mathlib.Algebra.Module.Basic
+import Mathlib.Algebra.Ring.Int.Defs
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.NoncommRing
+
+/-!
+# Lie Algebra Representations
 
 This module formalizes Lie algebra representations using computational paths:
 Lie algebras over the integers and their representations, the adjoint
@@ -27,14 +40,6 @@ are in `CategoryO`.
 - Humphreys, "Introduction to Lie Algebras and Representation Theory"
 - Bernstein–Gelfand–Gelfand, "Differential Operators on the Base Affine Space"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Group.Hom.Basic
-import Mathlib.Algebra.Group.Int.Defs
-import Mathlib.Algebra.Module.Basic
-import Mathlib.Algebra.Ring.Int.Defs
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.NoncommRing
 
 namespace ComputationalPaths
 namespace Path

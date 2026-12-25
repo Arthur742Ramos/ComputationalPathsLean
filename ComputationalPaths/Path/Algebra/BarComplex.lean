@@ -1,4 +1,17 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
+import Mathlib.Algebra.Group.Int.Units
+import Mathlib.Algebra.Group.PUnit
+import Mathlib.Data.ZMod.Basic
+import Mathlib.GroupTheory.FreeAbelianGroup
+import Mathlib.Tactic.Abel
+
+/-!
 # Bar Complexes and Resolutions for Computational Paths
 
 This module introduces a lightweight bar complex/resolution interface
@@ -25,14 +38,6 @@ where the chain conditions are witnessed by computational `Path`s.
 - Weibel, "An Introduction to Homological Algebra", Chapter 6
 - Mac Lane, "Homology", Chapter VIII
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
-import Mathlib.Algebra.Group.Int.Units
-import Mathlib.Algebra.Group.PUnit
-import Mathlib.Data.ZMod.Basic
-import Mathlib.GroupTheory.FreeAbelianGroup
-import Mathlib.Tactic.Abel
 
 namespace ComputationalPaths
 namespace Path

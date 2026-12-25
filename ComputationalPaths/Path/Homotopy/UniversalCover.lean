@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.CoveringSpace
+import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+
+/-!
 # Universal Covering Space
 
 This module formalizes the universal covering space construction using
@@ -27,11 +37,6 @@ trivial, and the projection covers only the basepoint. The construction can't sh
 - HoTT Book, Chapter 8.4 (universal cover of the circle)
 - Brown, "Topology and Groupoids"
 -/
-
-import ComputationalPaths.Path.Homotopy.CoveringSpace
-import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path

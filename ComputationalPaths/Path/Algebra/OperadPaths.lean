@@ -1,5 +1,13 @@
 /-
-# Operads via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Algebra.OperadTheory
+
+/-!
+# Operads
 
 This module defines colored operads, nonsymmetric operads with composition `γ`, the
 endomorphism operad of a type, ideals and modules of an operad, and the vertices and edges of
@@ -26,9 +34,6 @@ construction are not defined here.
 - Stasheff, "Homotopy Associativity of H-Spaces"
 - Markl, Shnider & Stasheff, "Operads in Algebra, Topology, and Physics"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Algebra.OperadTheory
 
 namespace ComputationalPaths
 namespace Path

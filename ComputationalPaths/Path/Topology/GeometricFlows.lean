@@ -1,5 +1,18 @@
 /-
-# Geometric Flows via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Data.Int.Order.Basic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+
+/-!
+# Geometric Flows
 
 This module formalizes discrete models of geometric evolution equations:
 metrics and curvature tensors at a point with integer values, the Ricci flow in
@@ -37,14 +50,6 @@ nondecreasing sequence of integers, and no link to the Ricci flow is proved.
 - Perelman, "The entropy formula for the Ricci flow"
 - Huisken, "Flow by mean curvature of convex surfaces into spheres"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.Data.Int.Order.Basic
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

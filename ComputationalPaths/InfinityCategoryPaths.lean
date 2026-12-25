@@ -1,43 +1,47 @@
 /-
-  ComputationalPaths: (∞,1)-Categories via Computational Paths
-  Armada 612 — Infinity-category paths
-
-  PART I defines the paths `CPath` and their operations.  Most theorems in PARTS XIV to
-  XVI are about these paths and their lengths.
-
-  PART XVII adds `ComputationalPaths.Path` witnesses for the simplicial face-face
-  identity and additivity of `CPath` length under concatenation.
-
-  Simplicial sets satisfy the simplicial identities, quasi-categories fill inner
-  horns, and a stable ∞-category has a zero object, pullbacks and pushouts, with
-  the same squares being pullbacks and pushouts.  Terminal vertices, pullbacks and
-  pushouts are stated by lifting against boundaries of simplices.  In a Kan complex
-  every edge is invertible (`CoherenceThm.kan_groupoid`).  A discrete simplicial set
-  with two different points has no zero object, so no stable ∞-category has it
-  underneath (`discrete_not_stable`).
-
-  Cells may live in any universe.  Colimits are taken over diagrams indexed by simplicial
-  sets of one universe, and `PresentableCat` and `InfTopos` live one universe higher.
-  `PresentableCat` records that all small colimits exist.  `InfTopos` adds pullbacks,
-  universality of colimits and descent (Lurie, *Higher Topos Theory*, Theorem 6.1.3.9 (4)).
-  Accessibility is not recorded in either: see `AccessibleCat`.  A discrete simplicial set
-  with two different points has no colimit of the empty diagram, so no `PresentableCat` has
-  it underneath (`discrete_not_presentable`).  Examples from ordered sets are in
-  `ComputationalPaths.InfinityCategoryNerves`.
-
-  PART X also defines the simplicial set of functors `SSet.homCx`, natural transformations,
-  equivalences of ∞-categories, adjunctions with their triangle identities, left, right,
-  inner, categorical and cartesian fibrations by lifting, mapping spaces, the homotopy
-  category, limits and colimits.  PART XIII records symmetric monoidal structures, algebras
-  and spectra with their first coherences: a `SymMonCat` has the pentagon, the triangle, the
-  hexagon and the symmetry law, and for `SymMonCat`, `EnAlg` and `EInfAlg` the higher
-  coherences are missing, and `InfOperad` is only a name for a quasi-category with a class of
-  edges.  The docstrings say what is and what isn't recorded.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Homotopy.SimplicialSet
 import Mathlib.Order.Fin.Basic
+
+/-!
+# (∞,1)-Categories
+
+PART I defines the paths `CPath` and their operations.  Most theorems in PARTS XIV to
+XVI are about these paths and their lengths.
+
+PART XVII adds `ComputationalPaths.Path` witnesses for the simplicial face-face
+identity and additivity of `CPath` length under concatenation.
+
+Simplicial sets satisfy the simplicial identities, quasi-categories fill inner
+horns, and a stable ∞-category has a zero object, pullbacks and pushouts, with
+the same squares being pullbacks and pushouts.  Terminal vertices, pullbacks and
+pushouts are stated by lifting against boundaries of simplices.  In a Kan complex
+every edge is invertible (`CoherenceThm.kan_groupoid`).  A discrete simplicial set
+with two different points has no zero object, so no stable ∞-category has it
+underneath (`discrete_not_stable`).
+
+Cells may live in any universe.  Colimits are taken over diagrams indexed by simplicial
+sets of one universe, and `PresentableCat` and `InfTopos` live one universe higher.
+`PresentableCat` records that all small colimits exist.  `InfTopos` adds pullbacks,
+universality of colimits and descent (Lurie, *Higher Topos Theory*, Theorem 6.1.3.9 (4)).
+Accessibility is not recorded in either: see `AccessibleCat`.  A discrete simplicial set
+with two different points has no colimit of the empty diagram, so no `PresentableCat` has
+it underneath (`discrete_not_presentable`).  Examples from ordered sets are in
+`ComputationalPaths.InfinityCategoryNerves`.
+
+PART X also defines the simplicial set of functors `SSet.homCx`, natural transformations,
+equivalences of ∞-categories, adjunctions with their triangle identities, left, right,
+inner, categorical and cartesian fibrations by lifting, mapping spaces, the homotopy
+category, limits and colimits.  PART XIII records symmetric monoidal structures, algebras
+and spectra with their first coherences: a `SymMonCat` has the pentagon, the triangle, the
+hexagon and the symmetry law, and for `SymMonCat`, `EnAlg` and `EInfAlg` the higher
+coherences are missing, and `InfOperad` is only a name for a quasi-category with a class of
+edges.  The docstrings say what is and what isn't recorded.
+-/
 
 set_option linter.unusedVariables false
 

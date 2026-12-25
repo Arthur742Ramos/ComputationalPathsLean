@@ -1,4 +1,16 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
+import Mathlib.Algebra.Group.Hom.Basic
+import Mathlib.Algebra.Group.Subgroup.Ker
+import Mathlib.Algebra.Group.Int.Defs
+import Mathlib.Algebra.Group.PUnit
+import Mathlib.Tactic.Abel
+
+/-!
 # Path Homology for Chain Complexes
 
 Homology in degree 1 of a complex `C₂ → C₁ → C₀` of abelian groups: cycles modulo boundaries, where
@@ -25,13 +37,6 @@ The pointed sets of `HomologicalAlgebra` have no subtraction, so they can't expr
 - Hatcher, "Algebraic Topology", Sections 2.1 and 2.2
 - Weibel, "An Introduction to Homological Algebra", Chapter 1
 -/
-
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
-import Mathlib.Algebra.Group.Hom.Basic
-import Mathlib.Algebra.Group.Subgroup.Ker
-import Mathlib.Algebra.Group.Int.Defs
-import Mathlib.Algebra.Group.PUnit
-import Mathlib.Tactic.Abel
 
 namespace ComputationalPaths
 namespace Path

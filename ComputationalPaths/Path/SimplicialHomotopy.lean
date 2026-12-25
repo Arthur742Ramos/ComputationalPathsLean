@@ -1,4 +1,16 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import Mathlib.AlgebraicTopology.SimplicialSet.Horn
+import Mathlib.AlgebraicTopology.SimplicialSet.KanComplex
+import Mathlib.AlgebraicTopology.SingularSet
+import Mathlib.Topology.Homotopy.HomotopyGroup
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Simplicial Homotopy Groups and Kan Fillers
 
 This module provides Mathlib-based wrappers for simplicial homotopy groups
@@ -20,13 +32,6 @@ Key algebraic identities carry computational `Path` witnesses.
 - Mathlib `AlgebraicTopology/SingularSet`
 - Mathlib `AlgebraicTopology/SimplicialSet/KanComplex`
 -/
-
-import Mathlib.AlgebraicTopology.SimplicialSet.Horn
-import Mathlib.AlgebraicTopology.SimplicialSet.KanComplex
-import Mathlib.AlgebraicTopology.SingularSet
-import Mathlib.Topology.Homotopy.HomotopyGroup
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
 
 open CategoryTheory
 open scoped Topology Simplicial

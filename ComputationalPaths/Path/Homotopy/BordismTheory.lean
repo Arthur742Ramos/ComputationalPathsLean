@@ -1,4 +1,16 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.StableHomotopy
+import Mathlib.Algebra.Group.Defs
+import Mathlib.Algebra.Ring.Parity
+import Mathlib.Data.Finite.Sum
+import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Topology.UnitInterval
+
+/-!
 # Bordism Theory
 
 A bordism-theory interface for computational paths:
@@ -41,13 +53,6 @@ counted with sign (`finitePoints_orientedBordant_iff`).
 
 All proofs are complete.
 -/
-
-import ComputationalPaths.Path.Homotopy.StableHomotopy
-import Mathlib.Algebra.Group.Defs
-import Mathlib.Algebra.Ring.Parity
-import Mathlib.Data.Finite.Sum
-import Mathlib.SetTheory.Cardinal.Finite
-import Mathlib.Topology.UnitInterval
 
 namespace ComputationalPaths
 namespace Path

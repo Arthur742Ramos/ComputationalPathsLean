@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.GroupoidConfluence
+import ComputationalPaths.Path.Rewrite.CriticalPairEnum
+
+/-!
 # Hypotheses of Squier's theorem for the groupoid rules
 
 Squier's theorem says that a monoid with a finite convergent presentation has *finite
@@ -25,9 +33,6 @@ The first part treats five of the critical pairs by hand.
 - Lafont, "A new finiteness condition for monoids presented by complete rewriting systems"
   (1995)
 -/
-
-import ComputationalPaths.Path.Rewrite.GroupoidConfluence
-import ComputationalPaths.Path.Rewrite.CriticalPairEnum
 
 namespace ComputationalPaths.Path.Rewrite.Squier
 

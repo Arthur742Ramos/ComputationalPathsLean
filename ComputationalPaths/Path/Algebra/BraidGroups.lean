@@ -1,5 +1,21 @@
 /-
-# Braid Groups via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.Data.ZMod.Units
+import Mathlib.GroupTheory.Perm.Support
+import Mathlib.LinearAlgebra.Matrix.Notation
+import Mathlib.LinearAlgebra.Matrix.Trace
+import Mathlib.Logic.Equiv.Fin.Basic
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
+
+/-!
+# Braid Groups
 
 This module formalizes braid groups using computational paths: braid words with
 the Artin relations as rewrite steps, pure braids, the Burau representation of
@@ -25,17 +41,6 @@ the group on three strands, and the Jones polynomial of its closures.
 - Kassel & Turaev, "Braid Groups"
 - Jones, "A polynomial invariant for knots via von Neumann algebras"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Field.ZMod
-import Mathlib.Data.ZMod.Units
-import Mathlib.GroupTheory.Perm.Support
-import Mathlib.LinearAlgebra.Matrix.Notation
-import Mathlib.LinearAlgebra.Matrix.Trace
-import Mathlib.Logic.Equiv.Fin.Basic
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

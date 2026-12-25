@@ -1,4 +1,17 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.CircleCompPath
+import ComputationalPaths.Path.CompPath.PushoutCompPath
+import ComputationalPaths.Path.CompPath.PushoutPaths
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Rewrite.PathTactic
+import ComputationalPaths.Path.Homotopy.Sets
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+
+/-!
 # The Bouquet of n Circles (Wedge of n Copies of S¹)
 
 This module defines a bouquet of n circles (∨ⁿS¹) from the circle and wedge of `CompPath`,
@@ -25,14 +38,6 @@ loops instead; for two circles see
 - HoTT Book, Chapter 8.6 (The van Kampen theorem)
 - Hatcher, "Algebraic Topology", Section 1.2
 -/
-
-import ComputationalPaths.Path.CompPath.CircleCompPath
-import ComputationalPaths.Path.CompPath.PushoutCompPath
-import ComputationalPaths.Path.CompPath.PushoutPaths
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Rewrite.PathTactic
-import ComputationalPaths.Path.Homotopy.Sets
-import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path
@@ -1214,23 +1219,6 @@ This module establishes:
    element for every n, and F_n has more than one for n ≥ 1.
 
 Not proved: that F_n is the n-fold free product of ℤ.
-
-## Proved Theorems (previously axioms)
-
-**Special Cases (2):**
-- `bouquetPiOne_zero_trivial`: π₁(BouquetN 0) is trivial
-- `bouquetWordOnePower_respects_rel`: Power function respects free group relation
-
-**Loop Iteration (3):**
-- `iterateLoopInt_zero`: l^0 = refl (definition/unfolding)
-- `iterateLoopInt_add`: l^m · l^n ≈ l^{m+n} (via case analysis on signs)
-- `iterateLoopInt_cancel`: l^m · l^{-m} ≈ refl (via iterateLoopInt_add)
-
-**Decode (1):**
-- `decodeWord_respects_rel`: Decode respects the free group relation (via iterateLoopInt lemmas)
-
-**Free Group Equivalences (1):**
-- `freeGroupOneToInt_intToFreeGroupOne`: F₁ → ℤ → F₁ round-trip
 -/
 
 end Path

@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Homotopy.Loops
+import ComputationalPaths.Path.Homotopy.SuspensionLoop
+
+/-!
 # A raw-path approximation of the Freudenthal suspension map
 
 This module defines a map on raw paths that has the shape of the suspension map in
@@ -26,10 +35,6 @@ isomorphism, is neither stated nor proved here.
 - HoTT Book, Chapter 8 (Freudenthal suspension theorem)
 - May, "A Concise Course in Algebraic Topology", Chapter 9
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Homotopy.Loops
-import ComputationalPaths.Path.Homotopy.SuspensionLoop
 
 namespace ComputationalPaths
 namespace Path

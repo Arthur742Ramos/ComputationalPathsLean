@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.PathAlgebraHomomorphism
+import Mathlib.Logic.Function.Basic
+import Mathlib.Logic.IsEmpty.Basic
+
+/-!
 # Limits and Colimits of Types
 
 This module treats the category of types and functions, with functions wrapped as
@@ -20,10 +29,6 @@ coequalizers the colimits; general limits and colimits are not treated.
 ## References
 - Mac Lane, "Categories for the Working Mathematician"
 -/
-
-import ComputationalPaths.Path.PathAlgebraHomomorphism
-import Mathlib.Logic.Function.Basic
-import Mathlib.Logic.IsEmpty.Basic
 
 namespace ComputationalPaths
 namespace Path

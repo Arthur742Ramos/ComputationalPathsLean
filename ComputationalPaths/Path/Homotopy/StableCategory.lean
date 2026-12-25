@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.Loops
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Data.Matrix.Mul
+import Mathlib.Data.ZMod.Basic
+
+/-!
 # Triangulated categories
 
 Preadditive categories, shift functors, triangles, and triangulated categories with Verdier's axioms
@@ -34,11 +44,6 @@ is claimed for either.  An example of a triangulated category is in
 - Neeman, *Triangulated Categories*
 - The Stacks Project, Tag 0145
 -/
-
-import ComputationalPaths.Path.Homotopy.Loops
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Data.Matrix.Mul
-import Mathlib.Data.ZMod.Basic
 
 namespace ComputationalPaths.Path.Homotopy.StableCategory
 

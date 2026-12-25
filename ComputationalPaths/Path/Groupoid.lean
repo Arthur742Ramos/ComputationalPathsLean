@@ -1,15 +1,8 @@
 /-
-# Groupoid structure induced by computational paths
-
-Using the rewrite system developed in `Rewrite`, we package the operations on
-computational paths into weak categorical structures.  We first exhibit a weak
-category whose laws hold up to `Rw`-reduction, then enrich it with inverses to
-obtain a weak groupoid.  Finally we record the strict groupoid obtained by
-passing to the rewrite quotient `PathRwQuot`.  There the laws are propositional
-equalities, recorded as paths and proved by induction on the quotient; they do not
-hold by definition.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
 import ComputationalPaths.Path.Rewrite.Step

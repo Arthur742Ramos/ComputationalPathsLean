@@ -1,4 +1,16 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Tactic.Ring
+
+/-!
 # Characteristic Classes for Computational Paths
 
 Chern classes, Stiefel-Whitney classes, Euler classes and Pontryagin classes by their axioms, for
@@ -57,13 +69,6 @@ class.  There the classes are elementary symmetric functions, and the axioms are
 - Hatcher, "Vector Bundles and K-Theory"
 - Bott & Tu, "Differential Forms in Algebraic Topology"
 -/
-
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace CharacteristicClasses

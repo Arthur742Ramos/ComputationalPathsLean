@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import Mathlib.RingTheory.DividedPowers.DPMorphism
+import Mathlib.RingTheory.DividedPowers.Padic
+import Mathlib.RingTheory.WittVector.Identities
+import Mathlib.RingTheory.WittVector.Teichmuller
+
+/-!
 # The algebra behind crystalline cohomology
 
 Divided powers, PD-envelopes, F-crystals, Dieudonné modules and Witt vectors, with laws
@@ -24,12 +35,6 @@ isomorphism (`PDEnvelope.existsUnique_equiv`), and `ℚ` is the envelope of the 
 - The Stacks project, Section 07H7 (divided power envelopes)
 - Fontaine, "Groupes p-divisibles sur les corps locaux"
 -/
-
-import ComputationalPaths.Path.Basic
-import Mathlib.RingTheory.DividedPowers.DPMorphism
-import Mathlib.RingTheory.DividedPowers.Padic
-import Mathlib.RingTheory.WittVector.Identities
-import Mathlib.RingTheory.WittVector.Teichmuller
 
 namespace ComputationalPaths
 namespace Path

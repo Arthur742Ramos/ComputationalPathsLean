@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.OmegaGroupoid
+
+/-!
 # Contractibility at dimension ≥ 3 via proof irrelevance
 
 This module gives a **second, alternative** proof of higher-dimensional
@@ -67,8 +74,6 @@ refers to.
 * de Queiroz, Ramos, de Oliveira, Veras — *The Calculus of Computational Paths*.
 * Lumsdaine, *Weak ω-categories from intensional type theory*, TLCA 2009.
 -/
-
-import ComputationalPaths.Path.OmegaGroupoid
 
 namespace ComputationalPaths
 namespace Path

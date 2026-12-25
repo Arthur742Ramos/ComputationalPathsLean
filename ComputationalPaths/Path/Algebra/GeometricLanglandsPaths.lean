@@ -1,5 +1,18 @@
 /-
-# Geometric Langlands Program via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Ring.Int.Defs
+import Mathlib.NumberTheory.Divisors
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
+
+/-!
+# Geometric Langlands Program
 
 This module formalizes two computations for rank two that occur in the geometric
 Langlands program: the Hitchin map with its section, on the level of matrices,
@@ -22,14 +35,6 @@ correspondence itself, D-modules and the affine Grassmannian are not formalized.
 - Beilinson-Drinfeld, "Quantization of Hitchin's integrable system"
 - Mirkovic-Vilonen, "Geometric Langlands duality and representations"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Ring.Int.Defs
-import Mathlib.NumberTheory.Divisors
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Algebra.NoncommutativeGeom
+import Mathlib.Algebra.BigOperators.NatAntidiagonal
+import Mathlib.Algebra.TrivSqZeroExt.Basic
+import Mathlib.Tactic.LinearCombination
+
+/-!
 # Noncommutative Geometry: representations, real structures and deformation quantization
 
 This module extends `NoncommutativeGeomDeep` and uses its C*-algebras and spectral triples.
@@ -20,12 +31,6 @@ bracket has a star product (Kontsevich) isn't proved.
 - Connes & Marcolli, "Noncommutative Geometry, Quantum Fields and Motives"
 - Kontsevich, "Deformation quantization of Poisson manifolds"
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Algebra.NoncommutativeGeom
-import Mathlib.Algebra.BigOperators.NatAntidiagonal
-import Mathlib.Algebra.TrivSqZeroExt.Basic
-import Mathlib.Tactic.LinearCombination
 
 namespace ComputationalPaths
 namespace Path

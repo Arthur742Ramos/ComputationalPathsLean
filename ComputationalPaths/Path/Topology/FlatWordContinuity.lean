@@ -1,6 +1,13 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Topology.FlatEqualSlotRealization
 
-/-! # Continuity of equal-slot concatenation for endpoint-varying families -/
+/-!
+# Continuity of equal-slot concatenation for endpoint-varying families
+-/
 
 namespace ComputationalPaths.Path.GeometricTopology
 

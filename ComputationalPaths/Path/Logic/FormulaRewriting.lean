@@ -1,8 +1,9 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Basic.Core
-
-namespace ComputationalPaths
-
-universe u
 
 /-!
 # Rewriting and derivations for a small formula language
@@ -28,6 +29,10 @@ not capture linear logic.  No cut elimination theorem is proved.
 * `PTDer.switch_not_reversible`, `PTDer.medial_not_reversible`: the converses of the
   switch and medial rules can't be derived.
 -/
+
+namespace ComputationalPaths
+
+universe u
 
 -- Formulas for our sequent calculus
 inductive SeqFormula : Type where

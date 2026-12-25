@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Category.TwoCategories
+
+/-!
 # Concrete instances of the 2-category typeclasses
 
 We build a `StrictTwoCategory` whose objects are types in a fixed universe,
@@ -10,19 +17,6 @@ We build a `StrictTwoCategory` whose objects are types in a fixed universe,
 `EqTwoCat` has no 2-cells between different functions.  `monoidTwoCat` has more 2-cells: one
 for each element of a commutative monoid.  `optionTwoMonad` is a 2-monad on `EqTwoCat`, and
 its strict algebras include pointed types (`pointedAlgebra`).
--/
-
-import ComputationalPaths.Path.Category.TwoCategories
-
-/-!
-# Examples of strict 2-categories and a 2-monad
-
-- `EqTwoCat`: types, functions, and equalities of functions as 2-cells.
-- `monoidTwoCat`: one object and one 1-cell, with a commutative monoid as 2-cells.
-- `no_wordTwoCat`: 2-cells on an identity 1-cell cannot be words in two letters
-  under concatenation.
-- `optionTwoMonad`: `Option` as a 2-monad on `EqTwoCat`; its strict algebras are
-  given by a chosen point (`pointedAlgebra`, `algebra_eq_pointed`).
 -/
 
 namespace ComputationalPaths

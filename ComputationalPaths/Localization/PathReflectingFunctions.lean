@@ -1,10 +1,15 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Rewrite.RwEq
 import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 import Mathlib.Algebra.Module.NatInt
 import Mathlib.Tactic.Ring
 
 /-!
-# Localization path infrastructure
+# Path-reflecting functions and reflective localizations
 
 This module has two notions.
 

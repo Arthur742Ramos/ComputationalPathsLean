@@ -1,4 +1,20 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Field.Basic
+import Mathlib.Algebra.Field.Rat
+import Mathlib.Algebra.Group.Subgroup.Ker
+import Mathlib.Data.ZMod.Basic
+import Mathlib.GroupTheory.QuotientGroup.Basic
+import Mathlib.GroupTheory.Torsion
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
+
+/-!
 # Torsion Theories with Path-valued Exact Sequences
 
 This module formalizes torsion pairs on abelian groups: two classes of groups
@@ -26,17 +42,6 @@ quiver with two vertices and one arrow.
 - Buan–Marsh–Reineke–Reiten–Todorov, *Tilting Theory and Cluster Combinatorics*
 - Dickson, *A Torsion Theory for Abelian Categories*
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Field.Basic
-import Mathlib.Algebra.Field.Rat
-import Mathlib.Algebra.Group.Subgroup.Ker
-import Mathlib.Data.ZMod.Basic
-import Mathlib.GroupTheory.QuotientGroup.Basic
-import Mathlib.GroupTheory.Torsion
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

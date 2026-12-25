@@ -1,4 +1,32 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.PoincareDuality
+import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+import ComputationalPaths.Path.Homotopy.TopologicalHomotopyGroups
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.MonoidAlgebra.Basic
+import Mathlib.Algebra.Ring.Int.Units
+import Mathlib.Data.Matrix.Block
+import Mathlib.Data.Matrix.Basic
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Data.Fin.VecNotation
+import Mathlib.LinearAlgebra.Matrix.Notation
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.FinCases
+import Mathlib.GroupTheory.FreeAbelianGroup
+import Mathlib.GroupTheory.QuotientGroup.Defs
+import Mathlib.Topology.Category.TopCat.Sphere
+import Mathlib.Topology.Homotopy.Equiv
+import Mathlib.Analysis.Convex.Contractible
+import Mathlib.Logic.Relation
+import Mathlib.Data.Fintype.Card
+import Mathlib.Data.Fintype.Prod
+
+/-!
 # Surgery Theory
 
 This module formalizes the foundations of surgery theory in the computational
@@ -64,29 +92,6 @@ dimension `4k + 2` is the surgery obstruction of a simply connected problem.
 - Browder, "Surgery on Simply-Connected Manifolds"
 - Ranicki, "Algebraic and Geometric Surgery"
 -/
-
-import ComputationalPaths.Path.Homotopy.PoincareDuality
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Homotopy.TopologicalHomotopyGroups
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Algebra.MonoidAlgebra.Basic
-import Mathlib.Algebra.Ring.Int.Units
-import Mathlib.Data.Matrix.Block
-import Mathlib.Data.Matrix.Basic
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Data.Fin.VecNotation
-import Mathlib.LinearAlgebra.Matrix.Notation
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.FinCases
-import Mathlib.GroupTheory.FreeAbelianGroup
-import Mathlib.GroupTheory.QuotientGroup.Defs
-import Mathlib.Topology.Category.TopCat.Sphere
-import Mathlib.Topology.Homotopy.Equiv
-import Mathlib.Analysis.Convex.Contractible
-import Mathlib.Logic.Relation
-import Mathlib.Data.Fintype.Card
-import Mathlib.Data.Fintype.Prod
 
 namespace ComputationalPaths
 namespace Path

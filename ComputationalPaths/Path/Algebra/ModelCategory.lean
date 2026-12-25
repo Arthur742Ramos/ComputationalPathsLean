@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.NerveRealization
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Model categories
 
 Quillen's axioms for a model structure on a small category: weak equivalences,
@@ -25,20 +33,6 @@ objects are built on them.
 The small object argument and simplicial model categories are not here.
 
 The declarations are in the namespace `ComputationalPaths.Path.Algebra.ModelCategoryDeep`.
--/
-
-import ComputationalPaths.Path.Homotopy.NerveRealization
-import ComputationalPaths.Path.Rewrite.RwEq
-
-/-!
-# Model structures on small categories
-
-`ModelCat` takes the model category axioms, without limits and colimits, as fields.
-From them the file proves the retract-argument characterisations
-`trivFib_iff_lifts` and `fib_iff_lifts`, that identities and isomorphisms lie in all
-three classes (`model_id_weq`, `iso_mem`), and that the right adjoint of a
-`QuillenPair` preserves fibrations and trivial fibrations.  `ModelCat.isoModel` is
-an example on any small category.
 -/
 
 namespace ComputationalPaths

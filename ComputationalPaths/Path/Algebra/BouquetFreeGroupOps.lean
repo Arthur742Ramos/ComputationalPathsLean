@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.BouquetN
+import ComputationalPaths.Path.Algebra.GroupStructures
+
+/-!
 # Bouquet Free Group Operations
 
 This module packages additional algebraic structure for the bouquet free group
@@ -13,9 +21,6 @@ power operations and inversion identities.
 - Power laws on `BouquetFreeGroup n`
 - Inversion as an anti-automorphism on the monoid
 -/
-
-import ComputationalPaths.Path.CompPath.BouquetN
-import ComputationalPaths.Path.Algebra.GroupStructures
 
 namespace ComputationalPaths
 namespace Path

@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Basic.Core
 import Mathlib.Algebra.Ring.Units
 import Mathlib.Data.Matrix.Mul
@@ -5,7 +10,7 @@ import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.Abel
 
 /-!
-# Deformation paths: Maurer-Cartan equations
+# Maurer-Cartan equations
 
 Deformations of a differential `D` in a ring. An odd element `x` is a solution of the
 Maurer-Cartan equation if its curvature `D x + x D + x x` is zero, and this holds

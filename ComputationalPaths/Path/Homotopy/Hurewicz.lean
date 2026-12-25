@@ -1,4 +1,21 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+import ComputationalPaths.Path.Homotopy.ProductFundamentalGroup
+import ComputationalPaths.Path.CompPath.CircleCompPath
+import ComputationalPaths.Path.CompPath.Torus
+import ComputationalPaths.Path.CompPath.FigureEight
+import ComputationalPaths.Path.CompPath.PushoutPaths
+import ComputationalPaths.Path.Homotopy.HigherHomotopy
+import Mathlib.GroupTheory.Coprod.Basic
+import Mathlib.GroupTheory.Abelianization.Defs
+import Mathlib.Algebra.Group.Prod
+import Mathlib.Tactic.Group
+
+/-!
 # The Hurewicz Theorem: H₁(X) ≃ π₁(X)^ab
 
 This module packages an algebraic Hurewicz interface by defining its `H1`
@@ -60,18 +77,6 @@ This is the higher-dimensional version.  It is not proved here:
 - May, "A Concise Course in Algebraic Topology", Chapter 10
 - HoTT Book, Section 8.8
 -/
-
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Homotopy.ProductFundamentalGroup
-import ComputationalPaths.Path.CompPath.CircleCompPath
-import ComputationalPaths.Path.CompPath.Torus
-import ComputationalPaths.Path.CompPath.FigureEight
-import ComputationalPaths.Path.CompPath.PushoutPaths
-import ComputationalPaths.Path.Homotopy.HigherHomotopy
-import Mathlib.GroupTheory.Coprod.Basic
-import Mathlib.GroupTheory.Abelianization.Defs
-import Mathlib.Algebra.Group.Prod
-import Mathlib.Tactic.Group
 
 namespace ComputationalPaths
 namespace Path

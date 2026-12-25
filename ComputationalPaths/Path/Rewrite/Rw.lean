@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.Step
+import ComputationalPaths.Path.Rewrite.Normalization
+
+/-!
 # Reflexive/transitive rewrite closure on computational paths
 
 Defines the `Rw` relation (the reflexive/transitive closure of `Step`) together
@@ -13,10 +22,6 @@ the last section:
 - `Path.lamCongr` forgets the paths that it is given (`lamCongr_eq`), and `Path.congrArg` keeps
   their number of steps (`congrArg_eq_only_if`)
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.Step
-import ComputationalPaths.Path.Rewrite.Normalization
 
 namespace ComputationalPaths
 namespace Path

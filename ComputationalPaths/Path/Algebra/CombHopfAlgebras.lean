@@ -1,5 +1,16 @@
 /-
-# Combinatorial Hopf Algebras via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.BigOperators.NatAntidiagonal
+import Mathlib.Algebra.DualNumber
+import Mathlib.RingTheory.PowerSeries.Basic
+import Mathlib.Tactic.Abel
+
+/-!
+# Combinatorial Hopf Algebras
 
 This module formalizes combinatorial Hopf algebras using computational paths:
 compositions and their refinement, the antipode of the noncommutative symmetric
@@ -24,12 +35,6 @@ functions, and dendriform algebras.
 - Grinberg & Reiner, "Hopf algebras in combinatorics"
 - Loday & Ronco, "Hopf Algebra of the Planar Binary Trees"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.BigOperators.NatAntidiagonal
-import Mathlib.Algebra.DualNumber
-import Mathlib.RingTheory.PowerSeries.Basic
-import Mathlib.Tactic.Abel
 
 namespace ComputationalPaths
 namespace Path

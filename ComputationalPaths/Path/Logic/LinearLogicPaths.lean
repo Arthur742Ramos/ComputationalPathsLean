@@ -1,5 +1,12 @@
 /-
-# Linear Logic via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+
+/-!
+# Linear Logic
 
 Formulas of linear logic with their involutive negation, two models, and a size.
 
@@ -20,8 +27,6 @@ There is no sequent calculus here.
 - Girard, "Linear Logic"
 - Troelstra, "Lectures on Linear Logic"
 -/
-
-import ComputationalPaths.Path.Basic.Core
 
 namespace ComputationalPaths
 namespace Path

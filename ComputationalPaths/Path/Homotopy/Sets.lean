@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.Reflexivity
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+
+/-!
 # Homotopy Sets and Axiom K
 
 This file characterizes homotopy sets (h-sets) in terms of Axiom K.
@@ -15,9 +23,6 @@ are RwEq (i.e., it has h-level 0 for paths).
 1. `isHSet_iff_axiomK`: A type is a set iff it satisfies Axiom K
 2. `inverse_unique`: Every path has a unique inverse (up to RwEq)
 -/
-
-import ComputationalPaths.Path.Homotopy.Reflexivity
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
 
 namespace ComputationalPaths.Path
 

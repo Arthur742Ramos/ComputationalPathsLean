@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.SphereCompPath
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Stable Homotopy Groups of Spheres
 
 This module records the first stable stems πₛₖ = colim_n πₙ₊ₖ(Sⁿ) from the literature.
@@ -33,9 +41,6 @@ For k ≥ 0, we have πₛₖ = πₙ₊ₖ(Sⁿ) for all sufficiently large n.
 - Ravenel, "Complex Cobordism and Stable Homotopy Groups of Spheres"
 - Adams, "On the Groups J(X)"
 -/
-
-import ComputationalPaths.Path.CompPath.SphereCompPath
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

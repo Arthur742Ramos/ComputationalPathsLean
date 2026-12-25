@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Basic.Core
 import ComputationalPaths.Deformation.MaurerCartanPaths
 import ComputationalPaths.Deformation.LInfinityPaths
@@ -5,7 +10,7 @@ import Mathlib.Algebra.Ring.Basic
 import Mathlib.Algebra.Ring.Associator
 
 /-!
-# Deformation path infrastructure
+# The L-infinity algebra of a differential
 
 The L-infinity algebra of a differential in a ring: the differential of an odd element
 is the anticommutator with `D`, that of an even element is the commutator. The bracket of

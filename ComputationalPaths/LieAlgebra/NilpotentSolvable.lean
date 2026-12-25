@@ -1,4 +1,17 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.LieAlgebra.LieBrackets
+import Mathlib.Algebra.Group.Prod
+import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Data.Fin.VecNotation
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+
+/-!
 # Nilpotent, solvable and semisimple Lie algebras
 
 The lower central series and the derived series of a Lie algebra are the subgroups that
@@ -25,14 +38,6 @@ reaches zero.
 
 - Humphreys, "Introduction to Lie Algebras and Representation Theory", Chapter 1
 -/
-
-import ComputationalPaths.LieAlgebra.LieBrackets
-import Mathlib.Algebra.Group.Prod
-import Mathlib.Algebra.Order.Ring.Int
-import Mathlib.Data.Fin.VecNotation
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

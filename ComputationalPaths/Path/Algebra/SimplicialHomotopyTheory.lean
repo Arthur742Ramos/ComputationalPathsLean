@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Data.Fin.SuccPred
+import Mathlib.Order.Fin.Basic
+
+/-!
 # Simplicial Homotopy Theory with Path-valued Kan Conditions
 
 This module formalizes face maps with the simplicial identities, compatible horns
@@ -22,10 +31,6 @@ sequences of points of a type, which is a model of a contractible space.
 - May, *Simplicial Objects in Algebraic Topology*
 - Quillen, *Homotopical Algebra*
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Data.Fin.SuccPred
-import Mathlib.Order.Fin.Basic
 
 namespace ComputationalPaths
 namespace Path

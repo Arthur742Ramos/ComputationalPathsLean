@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.SimplicialHomotopy
+import ComputationalPaths.Path.Homotopy.SimplicialSet
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Kan Complexes in the Computational Paths Framework
 
 This module formalizes Kan complexes, extending the simplicial homotopy module.
@@ -38,11 +48,6 @@ A Kan complex is a simplicial set where every horn has a filler. More precisely:
 - May, "Simplicial Objects in Algebraic Topology"
 - Joyal, "Quasi-categories and Kan complexes"
 -/
-
-import ComputationalPaths.Path.SimplicialHomotopy
-import ComputationalPaths.Path.Homotopy.SimplicialSet
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

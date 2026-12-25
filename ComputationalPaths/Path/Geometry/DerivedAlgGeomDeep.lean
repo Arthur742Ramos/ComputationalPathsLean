@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+
+/-!
 # Rewriting of ring terms with an integer value
 
 `DExpr` is a language of formal terms: generators `elem k i`, zeros, a unit, sums,
@@ -26,8 +33,6 @@ identities and no Leibniz rule, faces and degeneracies have no rule except that 
 morphisms, and no rule says that a morphism keeps the unit.  The value sends every differential
 to `0`, so it cannot tell `diff a` from zero.
 -/
-
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths.Path.Geometry.DerivedAlgGeomDeep
 

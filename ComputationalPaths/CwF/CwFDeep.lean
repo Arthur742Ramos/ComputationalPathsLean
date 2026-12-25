@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Categories with Families from Computational Paths
 
 Deep CwF semantics where contexts are types, substitutions are functions,
@@ -11,8 +19,6 @@ shows that types and dependent families satisfy it.  Initiality of a CwF built f
 treated in this file.
 -/
 
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
 namespace ComputationalPaths.CwF
 
 open ComputationalPaths

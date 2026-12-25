@@ -1,11 +1,8 @@
-/- 
-# Deep suspension constructions
-
-This module deepens suspension development in `ComputationalPaths` with explicit
-computational-path witnesses (`Path.trans`, `Step`, `RwEq`) and reuses
-existing suspension-circle and loop-suspension adjunction infrastructure.
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.CompPath.SuspensionSpace
@@ -13,6 +10,22 @@ import ComputationalPaths.Path.CompPath.SuspensionCircle
 import ComputationalPaths.Path.Homotopy.LoopSpaceAdjunction
 import ComputationalPaths.Path.Homotopy.LoopSpaceSuspension
 import ComputationalPaths.Path.TypeTheory.QuotientPathInduction
+
+/-!
+# Suspensions, and spheres as iterated suspensions
+
+`Susp A` is the suspension of a type, with poles `north` and `south` and a path `merid a` between
+them for each point.  It is a quotient, and the poles are equal in it.
+
+## Main results
+
+- `suspS1_pi1_equiv_unit`, `sphereN_piOne_equiv_unit`: the group `π₁` of raw loops of these
+  suspensions has one element, as for every type (`PiOne.eq_id`)
+- `susp_leftAdjoint_loop`: pointed maps out of a suspension, and pointed maps into the loop space
+  of equalities
+- `sigmaPowS0_eq_sphereN`: the spheres `SphereN n` are the iterated suspensions of two points
+-/
+
 namespace ComputationalPaths
 namespace HIT
 namespace SuspensionDeep

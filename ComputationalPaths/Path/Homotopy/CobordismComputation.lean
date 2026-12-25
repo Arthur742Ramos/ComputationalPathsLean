@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Topology.CharacteristicNumbers
+import Mathlib.Algebra.Group.Prod
+import Mathlib.Data.Rat.Cast.Defs
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Linarith
+
+/-!
 # The Todd genus of surfaces
 
 A stably complex curve is given here by its Chern number `c₁`, and a surface by its Chern
@@ -24,12 +35,6 @@ Noether's formula is assumed and the Chern numbers of `CP²` are computed.
 - Hirzebruch, "Topological Methods in Algebraic Geometry"
 - Stong, "Notes on Cobordism Theory"
 -/
-
-import ComputationalPaths.Path.Topology.CharacteristicNumbers
-import Mathlib.Algebra.Group.Prod
-import Mathlib.Data.Rat.Cast.Defs
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Linarith
 
 namespace ComputationalPaths
 namespace Path

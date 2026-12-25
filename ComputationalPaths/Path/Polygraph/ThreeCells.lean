@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Polygraph.RwEqDerivation
+import ComputationalPaths.Path.Rewrite.CriticalPairEnum
+
+/-!
 # 3-cells: relations between derivations of the groupoid rules
 
 A derivation (`RwEqDeriv`) is a tree of steps of the ten completed groupoid rules.  This
@@ -28,9 +36,6 @@ pairs of derivations.
 - Guiraud & Malbos, "Higher-dimensional normalisation strategies for acyclicity"
 - Malbos & Mimram, "Homological computations for term rewriting systems"
 -/
-
-import ComputationalPaths.Path.Polygraph.RwEqDerivation
-import ComputationalPaths.Path.Rewrite.CriticalPairEnum
 
 namespace ComputationalPaths.Path.Polygraph
 

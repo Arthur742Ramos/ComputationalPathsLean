@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Groupoid
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+
+/-!
 # Model category structure on computational paths
 
 This module introduces a model category interface for the weak category
@@ -29,9 +37,6 @@ classes need another category: see `ModelCat` in
 - Quillen, *Homotopical Algebra*
 - Hovey, *Model Categories*
 -/
-
-import ComputationalPaths.Path.Groupoid
-import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path
@@ -908,27 +913,6 @@ theorem factorization_comp {a b c : A}
     exact rw_trans h1 h2
 
 end PathModel
-
-/-! ## Summary -/
-
-/-!
-We introduced a model category interface for computational paths and
-constructed the trivial model structure where every path is a fibration,
-cofibration, and weak equivalence, with factorization via reflexive paths.
-
-Properties of the trivial structure, with explicit proofs:
-- `weq_two_of_three`: two-of-three property with explicit Step-based proof
-- `weq_refl`: identity is a weak equivalence
-- `weq_symm`: weak equivalences closed under inversion
-- `cofibration_comp`, `fibration_comp`: closure under composition
-- `lifting_property`: commuting squares have diagonal lifts, with both triangles
-- `retract_weq`: retracts of weak equivalences are weak equivalences
-- `factorization_functorial`: the chosen maps between the middle objects respect identities and
-  composites of squares
-
-The lifts and the commuting diagrams here exist for all paths with the right ends, because
-`RwEq` relates all parallel paths.
--/
 
 end Path
 end ComputationalPaths

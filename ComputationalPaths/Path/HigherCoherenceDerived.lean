@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CoherenceDerived
+import ComputationalPaths.Path.TwoCategory
+import ComputationalPaths.Path.OmegaGroupoid.GroupoidProofs
+
+/-!
 # Higher Coherence Derived Properties
 
 This module extends `Bicategory` and `CoherenceDerived` with further
@@ -26,10 +35,6 @@ diagram, not that the diagram might have failed to commute.
 - Leinster, "Higher Operads, Higher Categories"
 - Mac Lane, "Categories for the Working Mathematician"
 -/
-
-import ComputationalPaths.Path.CoherenceDerived
-import ComputationalPaths.Path.TwoCategory
-import ComputationalPaths.Path.OmegaGroupoid.GroupoidProofs
 
 namespace ComputationalPaths.Path
 namespace HigherCoherenceDerived

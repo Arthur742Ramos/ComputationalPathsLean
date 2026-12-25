@@ -1,5 +1,20 @@
 /-
-# Chow rings with computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Hom.Basic
+import Mathlib.Algebra.Group.Int.TypeTags
+import Mathlib.Algebra.Module.Defs
+import Mathlib.Algebra.Module.NatInt
+import Mathlib.Algebra.Group.Prod
+import Mathlib.Algebra.Ring.Int.Defs
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.Ring
+
+/-!
+# Chow rings
 
 A Chow ring is a commutative ring with a grading by codimension: the product is the
 intersection of cycles. For a smooth surface it has the degrees 0, 1 and 2, and all
@@ -18,16 +33,6 @@ are counted by their degree only.
 
 - Fulton, "Intersection Theory"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Group.Hom.Basic
-import Mathlib.Algebra.Group.Int.TypeTags
-import Mathlib.Algebra.Module.Defs
-import Mathlib.Algebra.Module.NatInt
-import Mathlib.Algebra.Group.Prod
-import Mathlib.Algebra.Ring.Int.Defs
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Intersection

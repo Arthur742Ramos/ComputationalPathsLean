@@ -1,11 +1,8 @@
 /-
-# Eckmann-Hilton and Interchange — Proof-Relevant Wrappers
-
-This module exposes proof-relevant 3-cells for `RwEq`-level interchange and
-Eckmann-Hilton by reifying `RwEq` witnesses into the core
-`Derivation₂`/`Derivation₃` tower.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.OmegaGroupoid
 
 /-!

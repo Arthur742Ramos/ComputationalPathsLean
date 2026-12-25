@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.TypeTheory.MetadataJ
+import ComputationalPaths.Path.Rewrite.Quot
+import ComputationalPaths.Path.CompPath.CircleStep
+import ComputationalPaths.Path.CompPath.TorusStep
+
+/-!
 # Universal quotient repair for equality metadata
 
 This module strengthens the metadata-fiber classification with a complete
@@ -17,11 +27,6 @@ trace observability from quotient observability and expose the distinction
 between the repository's genuine loop quotient and its synthetic circle and
 torus winding presentations.
 -/
-
-import ComputationalPaths.Path.TypeTheory.MetadataJ
-import ComputationalPaths.Path.Rewrite.Quot
-import ComputationalPaths.Path.CompPath.CircleStep
-import ComputationalPaths.Path.CompPath.TorusStep
 
 namespace ComputationalPaths
 namespace Path

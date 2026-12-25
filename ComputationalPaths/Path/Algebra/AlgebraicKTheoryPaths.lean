@@ -1,5 +1,21 @@
 /-
-# Higher Algebraic K-Theory via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Field.Basic
+import Mathlib.Algebra.Group.Prod
+import Mathlib.Algebra.Group.TypeTags.Basic
+import Mathlib.Algebra.Order.Field.Basic
+import Mathlib.Data.Int.Order.Units
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+
+/-!
+# Higher Algebraic K-Theory
 
 This module extends the K-theory framework with the determinant and elementary
 matrices of size two (K₁), Steinberg symbols (K₂), and the localization
@@ -32,17 +48,6 @@ sequence, using computational paths.
 - Bass, "Algebraic K-Theory"
 - Weibel, "The K-book"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Field.Basic
-import Mathlib.Algebra.Group.Prod
-import Mathlib.Algebra.Group.TypeTags.Basic
-import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Data.Int.Order.Units
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

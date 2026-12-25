@@ -1,5 +1,15 @@
-/- 
-# Factorization-system path infrastructure
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.Ring.Parity
+import Mathlib.Data.Nat.Factorization.Basic
+import Mathlib.Tactic.Ring
+
+/-!
+# Weak factorization systems and model structures on paths
 
 This module packages weak factorization systems and model structures in the
 computational-path setting. Factorizations carry explicit `Path.Step` witnesses
@@ -27,11 +37,6 @@ against the right one, but not against all arrows.
 - Hovey, "Model Categories", Section 1.1
 - Riehl, "Categorical Homotopy Theory", Chapter 11
 -/
-
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Algebra.Ring.Parity
-import Mathlib.Data.Nat.Factorization.Basic
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Factorization

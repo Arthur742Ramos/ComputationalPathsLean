@@ -1,5 +1,13 @@
 /-
-# Suspension space via computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.PushoutCompPath
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
+# Suspension space
 
 Defines the suspension Σ X as a computational-path pushout of two unit points
 along a type X, together with the canonical north/south poles and meridian
@@ -29,9 +37,6 @@ level `0` for these types.
 - Hatcher, *Algebraic Topology*, §0.3
 - HoTT Book, Chapter 6.5
 -/
-
-import ComputationalPaths.Path.CompPath.PushoutCompPath
-import ComputationalPaths.Path.Rewrite.RwEq
 
 set_option linter.unusedSimpArgs false
 

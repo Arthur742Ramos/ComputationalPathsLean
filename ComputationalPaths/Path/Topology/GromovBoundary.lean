@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Topology.HyperbolicGroups
+import ComputationalPaths.Path.Topology.QuasiIsometry
+
+/-!
 # The Gromov boundary by geodesic rays
 
 Geodesic rays from a base point of a metric space with distances in `ℕ`, the relation that
@@ -22,10 +31,6 @@ their Gromov products tend to infinity, and the quotient by it.
 - de Queiroz et al., "Propositional equality, identity types, and direct
   computational paths", SAJL 2016
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Topology.HyperbolicGroups
-import ComputationalPaths.Path.Topology.QuasiIsometry
 
 namespace ComputationalPaths
 namespace Path

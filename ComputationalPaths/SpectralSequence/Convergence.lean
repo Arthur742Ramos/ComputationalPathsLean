@@ -1,5 +1,16 @@
-/- 
-# Spectral sequence convergence with computational paths
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.SpectralSequence.Differentials
+import Mathlib.Algebra.Group.Subgroup.Lattice
+import Mathlib.Algebra.Group.Pi.Basic
+import Mathlib.Algebra.Group.PUnit
+import Mathlib.GroupTheory.QuotientGroup.Basic
+
+/-!
+# Spectral sequence convergence
 
 This module defines convergence of a spectral sequence.  The limiting terms are the permanent
 cycles modulo boundaries, and they are the graded pieces of a filtration of the abutment.  Path
@@ -29,12 +40,6 @@ additive differentials.
 - Weibel, "An Introduction to Homological Algebra", Section 5.2
 - McCleary, "A User's Guide to Spectral Sequences", Chapter 2
 -/
-
-import ComputationalPaths.SpectralSequence.Differentials
-import Mathlib.Algebra.Group.Subgroup.Lattice
-import Mathlib.Algebra.Group.Pi.Basic
-import Mathlib.Algebra.Group.PUnit
-import Mathlib.GroupTheory.QuotientGroup.Basic
 
 namespace ComputationalPaths
 namespace SpectralSequence

@@ -1,7 +1,12 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Rewrite.RwEq
 
 /-!
-# Birational paths: flips and flops
+# Flips and flops
 
 `FlipFlopPathData` records two maps `flip` and `flop` of a type and a function `canonical` that
 is constant along both, as a birational invariant is. This is all that the general lemmas use.

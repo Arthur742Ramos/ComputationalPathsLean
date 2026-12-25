@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Algebra.OperadTheory
+import ComputationalPaths.Path.Homotopy.SuspensionLoop
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Little Cubes Operad
 
 This module defines the operad of little `n`-cubes with rational coordinates, as an operad of
@@ -27,10 +36,6 @@ required.
 - May, "The Geometry of Iterated Loop Spaces"
 - Fresse, "Homotopy of Operads and Grothendieck–Teichmüller Groups"
 -/
-
-import ComputationalPaths.Path.Algebra.OperadTheory
-import ComputationalPaths.Path.Homotopy.SuspensionLoop
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path
@@ -592,8 +597,6 @@ noncomputable def EnAlgebraHom.comp {n : Nat} {A B C : EnAlgebra n}
     simp only [Function.comp]
     rw [f.map_act, g.map_act]
     rfl
-
-/-! ## Summary -/
 
 end LittleCubesOperad
 end Algebra

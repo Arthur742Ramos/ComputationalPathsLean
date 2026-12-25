@@ -1,5 +1,13 @@
 /-
-# Cayley Graphs via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
+# Cayley Graphs
 
 The Cayley graph of a group given by generators and a congruence on words.  A
 `GroupPresentation` relates two words if they are equal in the group; its vertices are the
@@ -22,9 +30,6 @@ classes of words (`CayleyVertex`), and `vertexMul` multiplies by a generator on 
   computational paths", SAJL 2016
 - Hatcher, "Algebraic Topology", Section 1.2
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

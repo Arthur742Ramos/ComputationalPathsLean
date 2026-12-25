@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.HIT.Pushout
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+import ComputationalPaths.Path.Homotopy.HigherHomotopy
+import ComputationalPaths.Path.Homotopy.Sets
+import ComputationalPaths.Path.Rewrite.PathTactic
+
+/-!
 # The set-level suspension of the circle
 
 `Circle` is the suspension of `ULift Bool` and `Sphere2` is the suspension of `Circle`,
@@ -28,12 +39,6 @@ step in which both inclusions of `π₁(PUnit')` are trivial.
 
 - HoTT Book, Sections 6.5 (suspensions) and 8.1 (π₁(S¹) = ℤ)
 -/
-
-import ComputationalPaths.Path.HIT.Pushout
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Homotopy.HigherHomotopy
-import ComputationalPaths.Path.Homotopy.Sets
-import ComputationalPaths.Path.Rewrite.PathTactic
 
 namespace ComputationalPaths
 namespace Path

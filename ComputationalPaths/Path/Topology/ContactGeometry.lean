@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.LieAlgebra.NilpotentSolvable
+
+/-!
 # Contact forms on Lie algebras
 
 A left-invariant contact form on a Lie group is given by linear data on its Lie
@@ -18,8 +25,6 @@ coefficients; no manifolds or groups are constructed.
 - `ReebVector.unique`: a contact form has at most one Reeb vector, with the Reeb
   vectors of the three examples
 -/
-
-import ComputationalPaths.LieAlgebra.NilpotentSolvable
 
 namespace ComputationalPaths
 namespace Path

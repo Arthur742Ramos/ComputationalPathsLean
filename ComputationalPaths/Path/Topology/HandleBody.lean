@@ -1,5 +1,17 @@
 /-
-# Handlebody Theory via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.LinearAlgebra.Matrix.Transvection
+import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+
+/-!
+# Handlebody Theory
 
 This module formalizes handlebody theory using the computational paths
 framework. We define handles and their Euler characteristic, the cells
@@ -38,13 +50,6 @@ that two diagrams are not related by Kirby moves, but not that they are.
 - Milnor, "Lectures on the h-Cobordism Theorem"
 - Scorpan, "The Wild World of 4-Manifolds"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.LinearAlgebra.Matrix.Transvection
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.LinearAlgebra.Matrix.SchurComplement
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

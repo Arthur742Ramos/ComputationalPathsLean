@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # The J-eliminator and contractibility of the based path space
 
 This file relates the J-eliminator (path induction) for Lean's `Eq` to contractibility
@@ -22,9 +30,6 @@ the trace (`steps`).  J acts on the proof field.  The based path space built on 
 itself, with traces, is not contractible (`centerP_ne_oneStep` and
 `basedPathSpaceP_not_contr`).
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

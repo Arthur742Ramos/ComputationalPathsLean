@@ -1,4 +1,22 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.FiberBundle
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.Group.Action.TypeTags
+import Mathlib.Algebra.Polynomial.AlgebraMap
+import Mathlib.Algebra.Polynomial.Coeff
+import Mathlib.Analysis.Convex.Contractible
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.Multilinear.Basic
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Topology.Homotopy.Contractible
+import Mathlib.Topology.Instances.AddCircle.Real
+
+/-!
 # Characteristic Classes in the Homotopy Module
 
 Classifying spaces, principal bundles, invariant polynomials with the Chern-Weil homomorphism, and
@@ -35,19 +53,6 @@ and the Chern-Weil homomorphism of a manifold are not proved here.
 - Bott & Tu, "Differential Forms in Algebraic Topology"
 - Husemöller, "Fibre Bundles", Chapter 18-19
 -/
-
-import ComputationalPaths.Path.Homotopy.FiberBundle
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Algebra.Group.Action.TypeTags
-import Mathlib.Algebra.Polynomial.AlgebraMap
-import Mathlib.Algebra.Polynomial.Coeff
-import Mathlib.Analysis.Convex.Contractible
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.LinearAlgebra.Multilinear.Basic
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Topology.Homotopy.Contractible
-import Mathlib.Topology.Instances.AddCircle.Real
 
 namespace ComputationalPaths
 namespace Path

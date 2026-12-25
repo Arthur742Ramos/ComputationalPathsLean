@@ -1,4 +1,17 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Algebra.DerivedAlgebraicGeometry
+import ComputationalPaths.Path.Homotopy.ChromaticHomotopy
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Topology.Cobordism
+import ComputationalPaths.Path.Topology.LawCertificates
+import Mathlib.Algebra.Group.Ext
+
+/-!
 # Formal Group Laws
 
 This module presents commutative one-dimensional formal group laws by their coefficients, over a
@@ -34,14 +47,6 @@ group is constructed.
 - Hazewinkel, "Formal Groups and Applications"
 - Ravenel, "Complex Cobordism and Stable Homotopy Groups of Spheres"
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Algebra.DerivedAlgebraicGeometry
-import ComputationalPaths.Path.Homotopy.ChromaticHomotopy
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Topology.Cobordism
-import ComputationalPaths.Path.Topology.LawCertificates
-import Mathlib.Algebra.Group.Ext
 
 namespace ComputationalPaths
 namespace Path

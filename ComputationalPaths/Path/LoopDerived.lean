@@ -1,12 +1,17 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.Loops
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Derived Loop Space Lemmas
 
 This module packages basic loop-space rewrite equivalences needed by higher
 homotopy constructions, expressed purely in terms of `RwEq`.
 -/
-
-import ComputationalPaths.Path.Homotopy.Loops
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

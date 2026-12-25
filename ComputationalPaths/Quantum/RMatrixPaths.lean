@@ -1,10 +1,15 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Rewrite.RwEq
 import Mathlib.Algebra.Ring.Int.Defs
 import Mathlib.Tactic.Group
 import Mathlib.Tactic.Ring
 
 /-!
-# Quantum group paths: R-matrices
+# R-matrices
 
 This module records invertible solutions `R : A × A → A × A` of the Yang-Baxter equation,
 with `Path` witnesses, their normalizations by `Path.Step`, and derived `RwEq` lemmas. They

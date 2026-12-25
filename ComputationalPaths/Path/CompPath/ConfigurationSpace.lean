@@ -1,5 +1,13 @@
 /-
-# Configuration spaces via computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
+# Configuration spaces
 
 Defines ordered configuration spaces as families of points indexed by `Fin n`
 with a path-based collision predicate. Two indices are forbidden to coincide
@@ -26,9 +34,6 @@ the forgetful map, and transport of configurations along maps.
 - Fadell & Neuwirth, "Configuration spaces"
 - HoTT Book (path-based distinctness)
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path
@@ -357,8 +362,6 @@ theorem diagonal_not_collision_free {A : Type u} (a : A) :
 theorem configurationSpace_empty_type (n : Nat) (hn : n ≥ 1)
     (c : ConfigurationSpace PEmpty n) : False :=
   PEmpty.elim (c.1 ⟨0, by omega⟩)
-
-/-! ## Summary -/
 
 end CompPath
 end Path

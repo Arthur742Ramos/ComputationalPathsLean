@@ -1,5 +1,18 @@
 /-
-# 3-Manifold Topology via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Int.Units
+import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Algebra.Ring.Divisibility.Basic
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+
+/-!
+# 3-Manifold Topology
 
 This module formalizes 3-manifold topology using the computational paths
 framework. We define Heegaard decompositions of genus one, connected sums,
@@ -37,14 +50,6 @@ The study of 3-manifolds is organized around decomposition theorems:
 - Thurston, "Three-Dimensional Geometry and Topology"
 - Scott, "The geometries of 3-manifolds"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Group.Int.Units
-import Mathlib.Algebra.Order.Ring.Int
-import Mathlib.Algebra.Ring.Divisibility.Basic
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

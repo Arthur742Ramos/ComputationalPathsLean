@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.GroupTheory.Perm.Basic
+
+/-!
 # Sequential sets as a model of spectra
 
 A sequential set has a set `E_n` in each level and a map `E_n → E_{n+1}`.  It imitates the
@@ -31,9 +39,6 @@ Fibrations are lifting conditions on points.
 - Mandell-May-Schwede-Shipley, "Model categories of diagram spectra"
 - Schwede, "Symmetric spectra" (book project)
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.GroupTheory.Perm.Basic
 
 namespace ComputationalPaths
 namespace Path

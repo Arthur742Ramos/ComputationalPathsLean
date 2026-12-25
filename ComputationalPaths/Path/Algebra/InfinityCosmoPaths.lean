@@ -1,5 +1,14 @@
 /-
-# ∞-Cosmoi via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Logic.Equiv.Defs
+import Mathlib.Logic.Function.Basic
+
+/-!
+# ∞-Cosmoi
 
 This module has the simplest model of the axioms of an ∞-cosmos (Riehl-Verity):
 sets with an equivalence relation, which are the groupoids with at most one
@@ -31,10 +40,6 @@ category whose laws are computational paths.
 - Riehl and Verity, "Homotopy coherent adjunctions and the formal theory
   of monads" (2016)
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Logic.Equiv.Defs
-import Mathlib.Logic.Function.Basic
 
 namespace ComputationalPaths
 namespace Path

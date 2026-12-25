@@ -1,5 +1,12 @@
 /-
-# Lambda Calculus Paths via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+
+/-!
+# Lambda Calculus Paths
 
 Formalizes rewriting in the lambda calculus: beta reduction, parallel beta reduction
 (Tait-Martin-Löf), normal forms, eta reduction, weak head reduction, and connections to
@@ -26,8 +33,6 @@ only to itself.
 - Barendregt, "The Lambda Calculus: Its Syntax and Semantics" (1984)
 - Takahashi, "Parallel Reductions in λ-Calculus" (1995)
 -/
-
-import ComputationalPaths.Path.Basic
 
 set_option maxHeartbeats 1600000
 

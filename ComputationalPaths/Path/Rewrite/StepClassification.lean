@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.Step
+import Lean.Elab.Command
+
+/-!
 # Complete Classification of Step Constructors
 
 This module catalogs every constructor of `Step` (the single-step rewrite
@@ -187,9 +195,6 @@ Only step 1 is proved.  The others are a plan.
   and direct computational paths", SAJL 2016
 - Ramos et al., "Explicit Computational Paths", SAJL 2018
 -/
-
-import ComputationalPaths.Path.Rewrite.Step
-import Lean.Elab.Command
 
 namespace ComputationalPaths.Path.Rewrite.StepClassification
 

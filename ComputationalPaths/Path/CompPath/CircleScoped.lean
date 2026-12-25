@@ -1,16 +1,8 @@
 /-
-# Scoped non-collapsing circle and torus loop quotients
-
-The global `PathRwQuot` relation uses every path-rewrite rule, including
-trace-erasing function rules.  This module instead instantiates
-`ScopedCompletion.Data` on the circle loop-expression language.  Its generated
-relation contains only the named completion step for this presentation.
-
-The scoped quotient is sound and complete for winding number, hence equivalent
-to `Int` and nontrivial.  The torus quotient is defined componentwise and is
-equivalent to `Int × Int`.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.CompPath.CircleCompPath
 import ComputationalPaths.Path.Rewrite.ScopedCompletion
 

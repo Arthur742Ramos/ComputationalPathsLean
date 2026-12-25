@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Logic.Basic
+
+/-!
 # Descent for families of functions
 
 A family of functions on the members of a cover that agree on the overlaps comes from
@@ -15,9 +23,6 @@ automatic.
 - `DescentDatum.ofMap`: the images of paths under a map are a descent datum
 - `one_step_not_datum`: replacing each image by a trace with one entry gives no descent datum
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Logic.Basic
 
 namespace ComputationalPaths
 namespace Sheaf

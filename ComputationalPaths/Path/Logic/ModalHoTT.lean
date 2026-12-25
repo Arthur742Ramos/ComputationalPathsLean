@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Logic.Equiv.Defs
+import Mathlib.Logic.Function.Basic
+import Mathlib.Tactic.Choose
+
+/-!
 # Modalities on Types
 
 A modality replaces a type by its reflection in a class of types, the modal ones.
@@ -26,11 +36,6 @@ shape, flat and sharp modalities are different.
 - Rijke–Shulman–Spitters, "Modalities in homotopy type theory"
 - Schreiber, "Differential cohomology in a cohesive ∞-topos"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Logic.Equiv.Defs
-import Mathlib.Logic.Function.Basic
-import Mathlib.Tactic.Choose
 
 namespace ComputationalPaths
 namespace Path

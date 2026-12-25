@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import Mathlib.Logic.Function.Basic
+import Mathlib.Tactic.ByContra
+import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
+import ComputationalPaths.Path.Homotopy.LocalizationHomotopy
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Localization in a category
 
 Local objects, local equivalences, localization functors, nullification and
@@ -37,12 +48,6 @@ On the ordered set `0 < 1`, every nullification at `0` sends both objects to `1`
 - Farjoun, "Cellular Spaces, Null Spaces and Homotopy Localization"
 - Hirschhorn, "Model Categories and Their Localizations"
 -/
-
-import Mathlib.Logic.Function.Basic
-import Mathlib.Tactic.ByContra
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
-import ComputationalPaths.Path.Homotopy.LocalizationHomotopy
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

@@ -1,5 +1,18 @@
 /-
-# Coxeter Groups via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Data.Fintype.Perm
+import Mathlib.GroupTheory.Coxeter.Length
+import Mathlib.GroupTheory.SpecificGroups.Dihedral
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
+
+/-!
+# Coxeter Groups
 
 This module formalizes Coxeter groups using computational paths: braid moves on
 words, the parity of the length, the dihedral groups, Hecke algebras with their
@@ -27,14 +40,6 @@ The groups, words and lengths are those of Mathlib (`CoxeterSystem`).
 - Björner & Brenti, "Combinatorics of Coxeter Groups"
 - Kazhdan & Lusztig, "Representations of Coxeter groups and Hecke algebras"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Data.Fintype.Perm
-import Mathlib.GroupTheory.Coxeter.Length
-import Mathlib.GroupTheory.SpecificGroups.Dihedral
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

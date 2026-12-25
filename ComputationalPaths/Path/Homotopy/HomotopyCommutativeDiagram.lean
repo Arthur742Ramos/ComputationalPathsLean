@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.PathAlgebraHomomorphism
+import ComputationalPaths.Path.Homotopy.HoTT
+
+/-!
 # Homotopy Commutative Diagrams in the Path Category
 
 This module formalizes homotopy commutative squares in the path category. A
@@ -19,9 +27,6 @@ lifting operations for homotopies.
 - HoTT Book, Chapter 2
 - Mac Lane, "Categories for the Working Mathematician"
 -/
-
-import ComputationalPaths.Path.PathAlgebraHomomorphism
-import ComputationalPaths.Path.Homotopy.HoTT
 
 namespace ComputationalPaths
 namespace Path
@@ -210,14 +215,6 @@ noncomputable def homotopyCommDiagramCategory : HomotopyCommDiagramCategory wher
   comp_id := by
     intro F G eta
     exact HomotopyCommSquare.comp_id (eta := eta)
-
-/-! ## Summary -/
-
-/-!
-We packaged arrows in the path category as diagrams, defined homotopy commutative
-squares between them, proved that these squares compose to form a category, and
-recorded the standard homotopy lifting operations by pre- and postcomposition.
--/
 
 end HomotopyCommutativeDiagram
 end Path

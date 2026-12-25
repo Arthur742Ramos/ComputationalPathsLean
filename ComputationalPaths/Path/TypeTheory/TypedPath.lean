@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.TypeTheory.TypedPath.Coherence
 import ComputationalPaths.Path.TypeTheory.TypedPath.Faithful
 import ComputationalPaths.Path.TypeTheory.TypedPath.Full
@@ -14,7 +19,8 @@ import ComputationalPaths.Path.TypeTheory.TypedPath.Syntax
 import ComputationalPaths.Path.TypeTheory.TypedPath.Torus
 import ComputationalPaths.Path.TypeTheory.TypedPath.TwoReasons
 
-/-! # `TypedPath`
+/-!
+# `TypedPath`
 
 Index of the modules in `ComputationalPaths/Path/TypeTheory/TypedPath/`: the typed calculus of path terms.
 -/

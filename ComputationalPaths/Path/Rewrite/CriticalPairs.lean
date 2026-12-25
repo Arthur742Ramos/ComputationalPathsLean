@@ -1,14 +1,13 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.Step
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.Rw
 import Lean.Elab.Command
-namespace ComputationalPaths.Path.Rewriting
-
-open ComputationalPaths
-open ComputationalPaths.Path
-
-universe u
 
 /-!
 # Critical-pair catalogue for computational-path rewriting
@@ -22,6 +21,13 @@ paths rewrite system:
 3. case-by-case joinability witnesses, each reducing to an explicit
    multi-step proof from the rewrite kernel.
 -/
+
+namespace ComputationalPaths.Path.Rewriting
+
+open ComputationalPaths
+open ComputationalPaths.Path
+
+universe u
 
 /-- One name for each of the 77 constructors of `Step`, in declaration order.
 The build checks the names against `Step` below. -/

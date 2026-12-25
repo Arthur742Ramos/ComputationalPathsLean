@@ -1,5 +1,18 @@
 /-
-# Higher Chern-Weil Theory via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Hom.Basic
+import Mathlib.Algebra.Group.MinimalAxioms
+import Mathlib.Algebra.Ring.Int.Parity
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+
+/-!
+# Higher Chern-Weil Theory
 
 This module formalizes the algebra of Chern-Weil theory: invariant forms on a
 Lie algebra, the Bianchi identity, connections on 2-bundles with their
@@ -42,14 +55,6 @@ any degree over any commutative ring.
 - Schreiber-Waldorf, "Connections on non-abelian Gerbes and their Holonomy"
 - Fiorenza-Schreiber-Stasheff, "Čech Cocycles for Differential Characteristic Classes"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Group.Hom.Basic
-import Mathlib.Algebra.Group.MinimalAxioms
-import Mathlib.Algebra.Ring.Int.Parity
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

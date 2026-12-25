@@ -1,24 +1,8 @@
 /-
-  ComputationalPaths.Path.Rewriting.NominalRewriteDeep
-  Nominal terms: names, permutations, freshness and alpha-equivalence
-
-  Terms are built from atoms (names), variables, application and abstraction of
-  a name. A permutation is a list of swaps of two names and acts on all names in
-  a term, bound ones too.
-
-  - permutations: composition, inverse, the action on terms, depth and size
-  - freshness, and its invariance under permutations
-  - `AlphaEq`: alpha-equivalence, defined with swaps; it is an equivalence
-    relation, preserved by permutations, and preserves freshness
-  - `substAtom` replaces names without renaming binders, so it captures and does
-    not respect `AlphaEq`
-  - one-hole contexts, plugging, composition and the action of permutations
-
-  A variable `var n` is a constant: permutations fix it, and there are no
-  suspended permutations. Unification, matching and rewriting modulo alpha are
-  not treated.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic
 
 /-!

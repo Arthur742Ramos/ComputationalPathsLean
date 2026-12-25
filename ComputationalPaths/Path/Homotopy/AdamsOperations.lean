@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Algebra.DerivedAlgebraicGeometry
+import Mathlib.Algebra.Ring.Int.Parity
+import Mathlib.Tactic.Ring
+
+/-!
 # Adams operations
 
 Adams operations on a commutative ring: ring endomorphisms `ψ^k` with `ψ^1 = id`,
@@ -24,10 +33,6 @@ written down as `ℤ ⊕ ℤ b` with `b² = 0`, with `ψ^k b = k b`.
 - Adams, "On the Groups J(X)"
 - Atiyah, "K-Theory"
 -/
-
-import ComputationalPaths.Path.Algebra.DerivedAlgebraicGeometry
-import Mathlib.Algebra.Ring.Int.Parity
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

@@ -1,5 +1,20 @@
 /-
-# Riemannian Geometry via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Group.Hom.Basic
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Fintype.Prod
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
+
+/-!
+# Riemannian Geometry
 
 This module formalizes Riemannian geometry using the computational paths
 framework, for its algebraic part and for surfaces made of triangles. We define
@@ -36,16 +51,6 @@ varying positive-definite inner product on each tangent space:
 - Lee, "Riemannian Manifolds: An Introduction to Curvature"
 - Petersen, "Riemannian Geometry"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.Group.Hom.Basic
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Fintype.Prod
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

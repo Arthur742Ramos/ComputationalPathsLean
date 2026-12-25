@@ -1,5 +1,15 @@
 /-
-# Calibration Geometry via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+
+/-!
+# Calibration Geometry
 
 This module has two parts.  The first is the calibration argument of Harvey and Lawson, for
 chains cut into pieces: a calibrated chain has the least volume among its competitors.  The
@@ -27,11 +37,6 @@ The inequalities compare squares, so they don't see the orientation of the plane
 
 - Harvey-Lawson, "Calibrated Geometries"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Order.Ring.Int
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

@@ -1,4 +1,19 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.StableHomotopy
+import ComputationalPaths.Path.Homotopy.BordismTheory
+import ComputationalPaths.Path.Homotopy.CharacteristicClass
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.Group.Fin.Basic
+import Mathlib.Data.Real.Basic
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.Tactic.Ring
+
+/-!
 # Cobordism Theory
 
 This module formalizes cobordism in the computational paths framework: the cobordism
@@ -49,16 +64,6 @@ The class of finite sets of points is worked out.  In degree zero its unoriented
 - Milnor-Stasheff, "Characteristic Classes", §2, §9, §17, §18
 - Stong, "Notes on Cobordism Theory", Chapters II and IV
 -/
-
-import ComputationalPaths.Path.Homotopy.StableHomotopy
-import ComputationalPaths.Path.Homotopy.BordismTheory
-import ComputationalPaths.Path.Homotopy.CharacteristicClass
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Algebra.Group.Fin.Basic
-import Mathlib.Data.Real.Basic
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

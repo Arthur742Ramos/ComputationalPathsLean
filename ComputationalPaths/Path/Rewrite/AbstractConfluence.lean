@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+
+/-!
 # Abstract confluence: Newman, Diamond, Church-Rosser, Word Problem
 
 The abstract definitions and their specialization to `Step` are in the namespace
@@ -16,10 +25,6 @@ normalisation function.
 - `path_word_problem_toEq` — Path-level: normalisation decides toEq equality
 - All proofs use Path / Step / Rw / RwEq. No sorry / admit.
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Confluence

@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Strict 2-categories and bicategories
 
 This module defines strict 2-categories, bicategories, lax functors, pseudofunctors, lax
@@ -50,9 +58,6 @@ above, and the interchange law for modifications.
 * Power, *A general coherence result*
 * Blackwell–Kelly–Power, *Two-dimensional monad theory*
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 

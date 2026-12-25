@@ -1,23 +1,8 @@
 /-
-# Chromatic path infrastructure
-
-Towers of localizations and the periodicity of Morava K-theory, as structures
-with computational paths. The example of a tower is the algebraic one that the
-chromatic tower is modelled on: the integers and their reductions modulo the
-powers of a prime.
-
-## Key Results
-
-- `ChromaticFiltrationPaths`: a tower with its two-step maps
-- `powerTower`: the integers modulo the powers of `p`
-- `powerTower_detects`: a nonzero integer is nonzero at some stage
-- `wrong_twoStep`: a two-step map that isn't the composite
-- `MoravaKPathData`: a coefficient ring with an invertible element `vₙ`, for a positive
-  height `n`
-- `vn_cancel`: multiplication by `vₙ` is injective
-- `two_not_periodic`: the number 2 is not invertible in the integers
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Rewrite.RwEq
 import Mathlib.Data.ZMod.Basic
 

@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Polygraph.CriticalPairBasis
+import ComputationalPaths.Path.Rewrite.Squier
+
+/-!
 # A coherent presentation from the critical pairs
 
 The completed groupoid rules (`CStep`) terminate and are confluent.  Such a system has a
@@ -30,9 +38,6 @@ irredundant.
 - Squier, Otto & Kobayashi, "A finiteness condition for rewriting systems" (1994)
 - Malbos & Mimram, "Homological computations for term rewriting systems" (2016)
 -/
-
-import ComputationalPaths.Path.Polygraph.CriticalPairBasis
-import ComputationalPaths.Path.Rewrite.Squier
 
 namespace ComputationalPaths.Path.Polygraph.CoherentPresentation
 

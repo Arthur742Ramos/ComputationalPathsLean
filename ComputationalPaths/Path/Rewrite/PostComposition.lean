@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+
+/-!
 # Post-composition with a loop
 
 Take the relation "`q` is `p` followed by some loop at the endpoint" as a rewrite
@@ -11,20 +18,6 @@ relation is confluent.
   exactly when the carrier has at most one element (`postCompose_confluent_iff`): two
   different elements give two loops whose traces start differently, and nothing
   appended later makes them agree.
--/
-
-import ComputationalPaths.Path.Basic.Core
-
-/-!
-# Confluence of post-composition with a loop
-
-`PostComposes p q` says that `q` is `p` followed by a loop at the endpoint, with paths
-compared including their traces.
-
-* `postCompose_join`: two extensions by loops whose steps all start at the endpoint can be
-  joined.
-* `postCompose_confluentAt_iff`, `postCompose_confluent_iff`: the relation is confluent
-  exactly when the carrier has at most one element.
 -/
 
 namespace ComputationalPaths

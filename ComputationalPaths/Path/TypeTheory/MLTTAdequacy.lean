@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.Quot
+import ComputationalPaths.Path.TypeTheory.RawSemantics
+
+/-!
 # Bounded raw MLTT adequacy for computational paths
 
 This module combines two complementary, deliberately bounded results for the
@@ -57,9 +65,6 @@ this result.
 * de Queiroz et al., *Propositional equality, identity types, and direct
   computational paths*.
 -/
-
-import ComputationalPaths.Path.Rewrite.Quot
-import ComputationalPaths.Path.TypeTheory.RawSemantics
 
 namespace ComputationalPaths
 namespace Path

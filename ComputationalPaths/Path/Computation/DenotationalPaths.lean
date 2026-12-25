@@ -1,5 +1,12 @@
 /-
-# Denotational Semantics via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
+# Denotational Semantics
 
 A small language of expressions with `let` and of statements, its denotation in environments
 of natural numbers, and semantic equivalence.
@@ -18,8 +25,6 @@ of natural numbers, and semantic equivalence.
 - Stoy, "Denotational Semantics"
 - Winskel, "The Formal Semantics of Programming Languages"
 -/
-
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

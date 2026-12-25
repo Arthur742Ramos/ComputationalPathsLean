@@ -1,4 +1,12 @@
-/- 
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.PushoutCompPath
+import ComputationalPaths.Path.Homotopy.SuspensionLoop
+
+/-!
 # Cofiber Sequences for Computational Paths
 
 This module defines mapping cones (cofibers) using computational pushouts and
@@ -29,9 +37,6 @@ sets, and the statement at `Cofiber f` is not exactness.
 - HoTT Book, Chapter 8 (cofiber sequences and Puppe constructions)
 - Computational paths pushout constructions
 -/
-
-import ComputationalPaths.Path.CompPath.PushoutCompPath
-import ComputationalPaths.Path.Homotopy.SuspensionLoop
 
 namespace ComputationalPaths
 namespace Path

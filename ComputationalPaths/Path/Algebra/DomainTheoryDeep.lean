@@ -1,19 +1,8 @@
 /-
-  Omega-complete orders via computational paths.
-
-  Partial orders with a bottom element and suprema of directed families, where
-  antisymmetry and the preservation of suprema are given as paths. A directed
-  set here is a family indexed by the naturals, so these are omega-complete
-  orders, and compactness is tested on countable families only.
-
-  Proved: suprema are unique; Scott-continuous maps compose; a Scott-continuous
-  endomap has a least fixed point, the supremum of its iterates from bottom;
-  embedding-projection pairs compose. Also defined: compact elements, algebraic
-  domains, the pointwise order on functions, retracts, lower and upper sets.
-  The example is the map `S ↦ {0} ∪ (S + 2)` on sets of naturals, whose least
-  fixed point is the set of even numbers.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic
 
 /-!

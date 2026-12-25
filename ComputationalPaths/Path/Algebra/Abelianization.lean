@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.BouquetN
+import ComputationalPaths.Path.Homotopy.Hurewicz
+import Mathlib.Algebra.BigOperators.Fin
+
+/-!
 # Abelianization of the free group
 
 The abelianization of the free group on `n` generators (the group of `BouquetN`) is `ℤⁿ`.
@@ -23,10 +32,6 @@ Klein bottle `loop_a_b_not_commute` in `CompPath/KleinBottleStep.lean`.
 - Hatcher, "Algebraic Topology", Section 2.A
 - Lang, "Algebra", Chapter I
 -/
-
-import ComputationalPaths.Path.CompPath.BouquetN
-import ComputationalPaths.Path.Homotopy.Hurewicz
-import Mathlib.Algebra.BigOperators.Fin
 
 namespace ComputationalPaths
 namespace Path

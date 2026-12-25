@@ -1,14 +1,13 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.CriticalPairs
 import ComputationalPaths.Path.Rewrite.GroupoidConfluence
 import Batteries.Tactic.Alias
-namespace ComputationalPaths.Path.Rewriting
-
-open ComputationalPaths
-open ComputationalPaths.Path
-
-universe u
 
 /-!
 # Rules, critical pairs and homotopy bases
@@ -34,6 +33,13 @@ up to the action of contexts on derivations; `cstepSquare` is infinite.  For the
 rules on expressions, `Polygraph/CriticalPairBasis.lean` reduces it to the 48 critical pairs
 (`Polygraph.CriticalPairBasis.hasFiniteDerivationType`).
 -/
+
+namespace ComputationalPaths.Path.Rewriting
+
+open ComputationalPaths
+open ComputationalPaths.Path
+
+universe u
 
 /-! ## Basic and generated 2-cells -/
 

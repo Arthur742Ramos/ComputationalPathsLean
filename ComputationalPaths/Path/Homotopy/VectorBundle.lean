@@ -1,4 +1,18 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.FiberBundle
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.LinearAlgebra.TensorProduct.Basis
+import Mathlib.LinearAlgebra.StdBasis
+import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.LinearAlgebra.InvariantBasisNumber
+import Mathlib.Logic.Equiv.Fin.Basic
+import Mathlib.Tactic.Ring
+
+/-!
 # Vector Bundles in the Computational Paths Framework
 
 Vector bundles without a topology: a family of vector spaces over a type `B`, with a basis of
@@ -29,15 +43,6 @@ identification of its fibres with the model.  For topological bundles use Mathli
 - Milnor & Stasheff, "Characteristic Classes"
 - Atiyah, "K-Theory"
 -/
-
-import ComputationalPaths.Path.Homotopy.FiberBundle
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.LinearAlgebra.TensorProduct.Basis
-import Mathlib.LinearAlgebra.StdBasis
-import Mathlib.LinearAlgebra.Dimension.Finrank
-import Mathlib.LinearAlgebra.InvariantBasisNumber
-import Mathlib.Logic.Equiv.Fin.Basic
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.FigureEight
+import ComputationalPaths.Path.CompPath.PushoutPaths
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Raw loops of the figure-eight
 
 This module names raw loops in `Wedge Circle Circle` (products, powers,
@@ -23,11 +33,6 @@ below assumes `HasWedgeSVKDecodeBijective`, which is false
 - HoTT Book, Chapter 8.6
 - de Veras et al., "On the Calculation of Fundamental Groups..."
 -/
-
-import ComputationalPaths.Path.CompPath.FigureEight
-import ComputationalPaths.Path.CompPath.PushoutPaths
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Rewrite.RwEq
 
 set_option maxHeartbeats 1000000
 

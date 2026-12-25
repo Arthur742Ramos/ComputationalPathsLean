@@ -1,5 +1,19 @@
 /-
-# Floer Homology via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Data.Fintype.Pi
+import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.LinearAlgebra.Matrix.Notation
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Linarith
+
+/-!
+# Floer Homology
 
 This module formalizes Floer homology using the computational paths framework.
 We define the action functional, critical points as periodic orbits, the Floer
@@ -46,15 +60,6 @@ derivatives, in Hamilton's equation and in the linearized flow.
 - McDuff-Salamon, "J-holomorphic Curves and Symplectic Topology"
 - Bourgeois-Oancea, "Symplectic homology, autonomous Hamiltonians..."
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Data.Fintype.Pi
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.LinearAlgebra.Matrix.Notation
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Linarith
 
 namespace ComputationalPaths
 namespace Path

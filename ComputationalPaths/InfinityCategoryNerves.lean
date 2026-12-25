@@ -1,32 +1,8 @@
 /-
-  ComputationalPaths: nerves as test cases for the conditions on ∞-categories
-
-  Two families of quasi-categories, used to test the definitions of
-  `ComputationalPaths.InfinityCategoryPaths`.
-
-  1. The nerve of a preorder.  Terminal and initial vertices are greatest and least elements
-     (`nerve_isTerminal_iff`, `nerve_isInitial_iff`), pullback squares are greatest lower
-     bounds (`nerve_isPullback_iff`) and colimits are least upper bounds
-     (`nerve_isColimit_iff`).  So:
-     - the nerve of a complete lattice is a `PresentableCat` (`latticePresentable`);
-     - its colimits are universal exactly when finite meets distribute over all joins
-       (`nerve_hasUniversalColimits_iff`), which fails for the equivalence relations on
-       three points (`setoid_not_hasUniversalColimits`);
-     - it never satisfies descent, unless it has only one element
-       (`nerve_not_hasDescent`), so it is not an `InfTopos` (`nerve_not_infTopos`).
-     A functor between nerves is a monotone map, a natural transformation is an inequality
-     (`natTrans_le`), and an adjunction is a Galois connection (`galoisAdj`,
-     `galoisConnection_of_adj`).
-  2. The nerve of the idempotent completion of a semigroup.  If the semigroup has a zero, then
-     `0` is a zero object, and no other idempotent is terminal
-     (`idempotents_isTerminal_iff`, `idempotents_isInitial`).
-
-  They also test the symmetric monoidal structures.  A commutative monoid gives one on a discrete
-  quasi-category (`monoidSymMonCat`).  On the quasi-category with one object and the
-  automorphisms `1` and `-1`, the associator `-1` gives a `SymMonData` that doesn't satisfy the
-  pentagon (`signs_not_coherent`).
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.InfinityCategoryPaths
 import Mathlib.Algebra.Group.Basic
 import Mathlib.Algebra.Group.Int.Defs
@@ -36,6 +12,35 @@ import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Fintype.Basic
 import Mathlib.Data.Setoid.Basic
 import Mathlib.Tactic.FinCases
+
+/-!
+# nerves as test cases for the conditions on ∞-categories
+
+Two families of quasi-categories, used to test the definitions of
+`ComputationalPaths.InfinityCategoryPaths`.
+
+1. The nerve of a preorder.  Terminal and initial vertices are greatest and least elements
+   (`nerve_isTerminal_iff`, `nerve_isInitial_iff`), pullback squares are greatest lower
+   bounds (`nerve_isPullback_iff`) and colimits are least upper bounds
+   (`nerve_isColimit_iff`).  So:
+   - the nerve of a complete lattice is a `PresentableCat` (`latticePresentable`);
+   - its colimits are universal exactly when finite meets distribute over all joins
+     (`nerve_hasUniversalColimits_iff`), which fails for the equivalence relations on
+     three points (`setoid_not_hasUniversalColimits`);
+   - it never satisfies descent, unless it has only one element
+     (`nerve_not_hasDescent`), so it is not an `InfTopos` (`nerve_not_infTopos`).
+   A functor between nerves is a monotone map, a natural transformation is an inequality
+   (`natTrans_le`), and an adjunction is a Galois connection (`galoisAdj`,
+   `galoisConnection_of_adj`).
+2. The nerve of the idempotent completion of a semigroup.  If the semigroup has a zero, then
+   `0` is a zero object, and no other idempotent is terminal
+   (`idempotents_isTerminal_iff`, `idempotents_isInitial`).
+
+They also test the symmetric monoidal structures.  A commutative monoid gives one on a discrete
+quasi-category (`monoidSymMonCat`).  On the quasi-category with one object and the
+automorphisms `1` and `-1`, the associator `-1` gives a `SymMonData` that doesn't satisfy the
+pentagon (`signs_not_coherent`).
+-/
 
 namespace ComputationalPaths.InfinityCategoryPaths
 

@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Polygraph.ThreeCells
+
+/-!
 # The critical pairs form a homotopy basis
 
 Any two parallel derivations of the completed groupoid rules are related by the structural
@@ -32,8 +39,6 @@ The nine families named in `Generator3CellT` are too few (`nine_families_not_eno
 - Guiraud & Malbos, "Polygraphs of finite derivation type" (2018)
 - Malbos & Mimram, "Homological computations for term rewriting systems" (2016)
 -/
-
-import ComputationalPaths.Path.Polygraph.ThreeCells
 
 namespace ComputationalPaths.Path.Polygraph.CriticalPairBasis
 

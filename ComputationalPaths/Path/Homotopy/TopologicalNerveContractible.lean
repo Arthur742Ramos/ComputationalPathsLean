@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.TopologicalNerve
+import Mathlib.Topology.CompactOpen
+import Mathlib.Topology.Homotopy.Contractible
+import Mathlib.Topology.Maps.Basic
+
+/-!
 # Realization atlases and contractions of categorical nerves
 
 This module supplies two pieces of point-set topology used by the topological
@@ -19,11 +29,6 @@ synthetic realization or additional axiom is used.
 * May, *Simplicial Objects in Algebraic Topology*, Section 16.
 * Goerss--Jardine, *Simplicial Homotopy Theory*, I.5.
 -/
-
-import ComputationalPaths.Path.Homotopy.TopologicalNerve
-import Mathlib.Topology.CompactOpen
-import Mathlib.Topology.Homotopy.Contractible
-import Mathlib.Topology.Maps.Basic
 
 open CategoryTheory Simplicial Opposite
 open CategoryTheory.Limits

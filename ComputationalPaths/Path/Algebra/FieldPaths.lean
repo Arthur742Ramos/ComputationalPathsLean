@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Field.Basic
+
+/-!
 # Rewriting of Field Expressions
 
 A language of field expressions, rewrite rules for the field laws, the
@@ -24,9 +32,6 @@ together with `0 * a → 0` would give `0 = 1`; the rules for inverses are
 - Lang, "Algebra"
 - Hungerford, "Algebra"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Field.Basic
 
 namespace ComputationalPaths
 namespace Path

@@ -1,5 +1,15 @@
 /-
-# Cofibre sequences via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.CofiberSequence
+import ComputationalPaths.Path.Homotopy.SuspensionLoop
+import ComputationalPaths.Path.Homotopy.HigherHomotopy
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
+# Cofibre sequences
 
 Mapping cones, the maps A → B → Cf → ΣA of a cofibre sequence, suspension of maps,
 iterated cofibres, and the colimit of a sequence of maps.  Nothing here asks a map to be
@@ -25,11 +35,6 @@ a cofibration.
 - HoTT Book, Chapter 8
 - May, "A Concise Course in Algebraic Topology", Chapter 8
 -/
-
-import ComputationalPaths.Path.Homotopy.CofiberSequence
-import ComputationalPaths.Path.Homotopy.SuspensionLoop
-import ComputationalPaths.Path.Homotopy.HigherHomotopy
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths.Path
 namespace CofibrationPaths

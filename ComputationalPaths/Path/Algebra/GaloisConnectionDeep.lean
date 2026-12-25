@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+
+/-!
 # Galois connections, closure operators and fixed points
 
 Galois connections between types with a relation `≤`, the closure and interior operators they
@@ -14,8 +21,6 @@ Knaster and Tarski on complete lattices.  Equalities are stated as computational
 - `kleene_below_lfp`: the iterates of the map at the bottom element lie below `lfp`
 - `lfp_natStep`, `gfp_natStep`: a monotone map on predicates for which the two differ
 -/
-
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths.Path.Algebra.GaloisConnectionDeep
 

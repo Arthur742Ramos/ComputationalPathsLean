@@ -1,5 +1,17 @@
 /-
-# Deformation Contexts via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.DualNumber
+import Mathlib.Logic.Equiv.Defs
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.NoncommRing
+import Mathlib.Tactic.Ring
+
+/-!
+# Deformation Contexts
 
 This module formalizes small extensions, a formal moduli problem with its tangent
 space and obstruction, and the Maurer-Cartan equation in the computational paths
@@ -39,13 +51,6 @@ The moduli problem used here is that of the elements with square zero.
 - Hinich, "DG coalgebras as formal stacks"
 - Manetti, "Deformation theory via differential graded Lie algebras"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.DualNumber
-import Mathlib.Logic.Equiv.Defs
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.NoncommRing
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

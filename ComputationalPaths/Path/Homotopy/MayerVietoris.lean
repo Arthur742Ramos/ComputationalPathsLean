@@ -1,4 +1,12 @@
-/- 
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.PushoutPaths
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+
+/-!
 # Mayer-Vietoris Sequence for Fundamental Groups
 
 This module packages a Mayer-Vietoris style sequence for a pushout cover:
@@ -32,9 +40,6 @@ two points, the circle, that term is a copy of ℤ.
 
 - HoTT Book, Chapter 8.7 (Seifert-van Kampen and Mayer-Vietoris)
 -/
-
-import ComputationalPaths.Path.CompPath.PushoutPaths
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
 
 namespace ComputationalPaths
 namespace Path

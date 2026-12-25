@@ -1,11 +1,16 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+
+/-!
 # Dependent paths (pathover), transport as path action, apd, sigma paths
 
 Dependent path constructions over type families, building on the
 computational-path infrastructure from `Path.Basic.Core`.
 -/
-
-import ComputationalPaths.Path.Basic.Core
 
 namespace ComputationalPaths
 

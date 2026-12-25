@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Polygraph.CoherentPresentation
+import Batteries.Tactic.Alias
+
+/-!
 # Homotopy bases for the groupoid rules
 
 A homotopy basis is a set of 3-cells that relates any two parallel derivations.  The
@@ -28,9 +36,6 @@ four or above.
 - Guiraud & Malbos, "Coherence in monoidal track categories" (2009)
 - Lafont & Métayer, "Polygraphic resolutions and homology of monoids" (2009)
 -/
-
-import ComputationalPaths.Path.Polygraph.CoherentPresentation
-import Batteries.Tactic.Alias
 
 namespace ComputationalPaths.Path.Polygraph.HomotopyBasis
 

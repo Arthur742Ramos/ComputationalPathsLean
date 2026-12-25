@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.Confluence
+import ComputationalPaths.Path.Rewrite.ConfluenceConstructive
+import ComputationalPaths.Path.Rewrite.GroupoidTRS
+import ComputationalPaths.Path.Rewrite.GroupoidConfluence
+import ComputationalPaths.Path.Rewrite.TerminationBridge
+
+/-!
 # Confluence Proof for Computational Paths TRS
 
 This module provides confluence results for the computational-paths rewriting
@@ -63,12 +74,6 @@ results about the rules live on `Expr`, where they concern the groupoid TRS only
    via free group interpretation — no `Step.canon`, no UIP
    (see `GroupoidConfluence.lean`).
 -/
-
-import ComputationalPaths.Path.Rewrite.Confluence
-import ComputationalPaths.Path.Rewrite.ConfluenceConstructive
-import ComputationalPaths.Path.Rewrite.GroupoidTRS
-import ComputationalPaths.Path.Rewrite.GroupoidConfluence
-import ComputationalPaths.Path.Rewrite.TerminationBridge
 
 namespace ComputationalPaths
 namespace Path

@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.Quot
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+
+/-!
 # The Quotient Groupoid of Computational Paths
 
 `PathQuotientGroupoid A` is the groupoid with the elements of `A` as objects and the classes
@@ -21,10 +31,6 @@ All proofs use the explicit `Path.trans`, `Path.symm`, `Path.refl`,
 `Step`, and `RwEq` constructors from the core library.
 -/
 
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.Quot
-import ComputationalPaths.Path.Rewrite.TraceCollapse
 namespace ComputationalPaths.Path.Algebra
 
 open ComputationalPaths

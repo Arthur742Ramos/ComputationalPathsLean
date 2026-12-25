@@ -1,13 +1,8 @@
 /-
-# Globular towers of computational paths
-
-This module formalises the "iteration" paragraph from the paper: starting
-from a base type `A`, we can iterate the identity type construction to obtain a
-globular set where each level stores explicit computational-path witnesses
-between elements from the previous level.  The resulting tower exposes reflexive,
-symmetric, and transitive operations at every dimension.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic.Core
 
 /-!

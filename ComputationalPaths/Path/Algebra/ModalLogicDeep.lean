@@ -1,27 +1,8 @@
 /-
-# Modal logic and Kripke semantics
-
-Propositional modal formulas with `□` and `◇`, their satisfaction in Kripke models, and an
-epistemic language with common knowledge.
-
-## Main results
-
-| Name | Statement |
-|------|-----------|
-| `axiomK_valid` | K holds in every model |
-| `axiom4_holds`, `axiom5_holds`, `axiomB_holds`, `axiomD_holds` | frame axioms |
-| `box_conj_dist`, `diamond_disj_dist` | distribution laws |
-| `bisim_preserves_satisfaction` | bisimilar worlds satisfy the same formulas |
-| `boundedMorphism_preserves_satisfaction` | so do a world and its image under a bounded
-morphism with matching valuations |
-| `genSubmodel_preserves_satisfaction` | and a world of a generated subframe |
-| `canonical_reflexive`, `canonical_transitive` | the canonical frame of a logic with T, or 4 |
-| `positive_introspection`, `cknow_cknow` | knowledge and common knowledge |
-
-No completeness theorem is proved: there is no truth lemma for the canonical model.
-`ModalPaths` treats `□` and `◇` as operators on predicates; this file has the formulas.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic
 
 /-!

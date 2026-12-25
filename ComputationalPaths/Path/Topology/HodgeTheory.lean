@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+
+/-!
 # Closed and exact forms
 
 This module has the algebraic start of Hodge theory: a graded family of forms with a
@@ -19,8 +26,6 @@ decomposition, Hodge–de Rham isomorphism or Kähler identity is stated or prov
 - Griffiths-Harris, "Principles of Algebraic Geometry"
 - Voisin, "Hodge Theory and Complex Algebraic Geometry"
 -/
-
-import ComputationalPaths.Path.Basic.Core
 
 namespace ComputationalPaths
 namespace Path

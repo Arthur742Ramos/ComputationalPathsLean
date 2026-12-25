@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CoherenceDerived
+import ComputationalPaths.Path.PathAlgebraDerived
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+import ComputationalPaths.Path.OmegaGroupoid.GroupoidProofs
+
+/-!
 # Monoidal Coherence for Path Algebra
 
 This module packages path concatenation as a monoidal structure on composable
@@ -25,11 +35,6 @@ two parallel rewrites are joined by a 3-cell in it, so the laws here can't fail 
 - Mac Lane, "Categories for the Working Mathematician"
 - de Queiroz et al., "Propositional equality, identity types, and direct computational paths"
 -/
-
-import ComputationalPaths.Path.CoherenceDerived
-import ComputationalPaths.Path.PathAlgebraDerived
-import ComputationalPaths.Path.Rewrite.TraceCollapse
-import ComputationalPaths.Path.OmegaGroupoid.GroupoidProofs
 
 namespace ComputationalPaths
 namespace Path
@@ -283,15 +288,6 @@ theorem traceForgettingMonoidal_unit_iff (p : Path a b) :
       p.steps = [] := by
   rw [ext_steps]
   exact eq_comm
-
-/-! ## Summary -/
-
-/-!
-We package path concatenation as a monoidal structure with Mac Lane's pentagon and
-triangle as 3-cells, together with rewrites between bracketings, explicit unit coherence
-statements, and the compatibility of the tensor with reversal.  The associator and the
-unitors also hold as equalities of raw paths.
--/
 
 end MonoidalCoherence
 end Path

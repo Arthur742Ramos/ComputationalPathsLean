@@ -1,11 +1,8 @@
 /-
-# Basic combinators for computational paths (congruence)
-
-Additional machinery that builds on the core path operations: congruence for
-unary and binary functions together with product, sum, sigma, and function
-constructions.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic.Core
 
 /-!

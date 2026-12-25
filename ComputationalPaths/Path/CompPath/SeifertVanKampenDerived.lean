@@ -1,4 +1,16 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.PushoutSVKInstances
+import ComputationalPaths.Path.CompPath.CircleCompPath
+import ComputationalPaths.Path.CompPath.Torus
+import ComputationalPaths.Path.Homotopy.PresentedFundamentalGroup
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.Group.End
+
+/-!
 # Seifert–van Kampen corollaries for `PathRwQuot`, and the genus-2 surface group
 
 The first part of this module states corollaries of Seifert–van Kampen for wedge sums
@@ -30,13 +42,6 @@ The Seifert–van Kampen theorem that holds without such hypotheses is
 - Favonia & Shulman, "The Seifert-van Kampen Theorem in HoTT"
 - Hatcher, *Algebraic Topology*, Section 1.2, for the group of the genus-2 surface
 -/
-
-import ComputationalPaths.Path.CompPath.PushoutSVKInstances
-import ComputationalPaths.Path.CompPath.CircleCompPath
-import ComputationalPaths.Path.CompPath.Torus
-import ComputationalPaths.Path.Homotopy.PresentedFundamentalGroup
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Algebra.Group.End
 
 namespace ComputationalPaths
 namespace Path

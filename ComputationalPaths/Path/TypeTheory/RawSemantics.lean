@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.TypeTheory.RawJudgments
+
+/-!
 # Computational-path term semantics for raw MLTT
 
 This module interprets the raw calculus in a deliberately small, fully
@@ -25,8 +32,6 @@ arbitrary target equality.  Evaluation into `Path` is then proved sound in
 `RwEq`, including units, cancellation, associativity, inverse, composition,
 and congruence.
 -/
-
-import ComputationalPaths.Path.TypeTheory.RawJudgments
 
 namespace ComputationalPaths
 namespace Path

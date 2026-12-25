@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+
+/-!
 # Scoped completion quotients
 
 A global rewrite relation can contain rules that are appropriate for one
@@ -15,23 +24,6 @@ without importing unrelated global rewrite rules.
 This is a completion interface, not a claim that normalization is derivable
 from a smaller primitive presentation.  Each instance must expose and prove its
 own `encode_decode` certificate.
--/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-
-/-!
-# Quotients by a chosen normal form
-
-`Data Expr Normal` is a pair `encode`, `decode` with `encode (decode n) = n`. `Step`
-rewrites `e` to `decode (encode e)`, and `RwEq` here (`ScopedCompletion.RwEq`, not the
-core relation) is its equivalence closure.
-
-- `rweq_iff_encode_eq`: the closure is equality of normal forms.
-- `equivNormal`: the quotient is equivalent to `Normal`; `decodeQuot_ne`.
-
-Completeness comes from the choice of the step, not from a smaller set of rules.
 -/
 
 namespace ComputationalPaths

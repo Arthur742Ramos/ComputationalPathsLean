@@ -1,5 +1,14 @@
 /-
-# Gray-category coherence via computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.HigherCategory.TwoCategory
+import ComputationalPaths.Coherence.InterchangeLaw
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
+# Gray-category coherence
 
 This module packages Gray-style coherence data by treating 3-cells as primitive
 computational witnesses and 4-cells as higher contractions between them.
@@ -11,10 +20,6 @@ Gray category from a strict 3-category is that interchange holds only up to an
 invertible 3-cell.  `interchanger` gives that 3-cell, and
 `interchanger_ends_ne` shows that its two ends are different 2-cells.
 -/
-
-import ComputationalPaths.HigherCategory.TwoCategory
-import ComputationalPaths.Coherence.InterchangeLaw
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace HigherCategory

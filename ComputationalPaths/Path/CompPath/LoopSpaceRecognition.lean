@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Homotopy.Loops
+import Mathlib.Algebra.Group.Basic
+import Mathlib.Data.Fintype.EquivFin
+
+/-!
 # Loop space recognition (computational paths)
 
 This module packages a lightweight recognition principle for loop spaces using
@@ -19,12 +30,6 @@ than the recognition principle of topology: there is no condition on composition
 
 - HoTT Book, Chapter 2 (loop spaces)
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Homotopy.Loops
-import Mathlib.Algebra.Group.Basic
-import Mathlib.Data.Fintype.EquivFin
 
 namespace ComputationalPaths
 namespace Path

@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Scoped raw syntax for a bounded predicative MLTT fragment
 
 This module gives the source language used by the raw adequacy theorem.  It is
@@ -20,8 +27,6 @@ algebra.  In particular, `Ren.lift` and `Sub.lift` are explicit definitions and
 the proofs below establish their interaction with identity, composition, and
 one- and two-variable instantiation.  No binder law is postulated.
 -/
-
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

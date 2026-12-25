@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+
+/-!
 # Regular expressions and their languages
 
 Regular expressions over an alphabet, the languages they match, and the laws of
@@ -18,8 +25,6 @@ union, concatenation and star on languages.
 - Brzozowski, "Derivatives of regular expressions"
 - Sipser, "Introduction to the Theory of Computation"
 -/
-
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths
 namespace Path

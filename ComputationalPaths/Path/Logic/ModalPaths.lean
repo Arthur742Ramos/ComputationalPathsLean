@@ -1,5 +1,12 @@
 /-
-# Modal Logic via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+
+/-!
+# Modal Logic
 
 Kripke frames, the modal operators □ and ◇ on predicates of worlds, the axioms that
 hold in reflexive, transitive, symmetric and Euclidean frames, and bisimulations.
@@ -34,8 +41,6 @@ transported (`transport_box`).
 - Blackburn, de Rijke, Venema, "Modal Logic"
 - Hughes & Cresswell, "A New Introduction to Modal Logic"
 -/
-
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths
 namespace Path

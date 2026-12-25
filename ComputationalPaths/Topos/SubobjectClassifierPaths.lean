@@ -1,5 +1,13 @@
 /-
-# Subobject classifiers via computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Logic.Function.Basic
+
+/-!
+# Subobject classifiers
 
 A subobject classifier is an object `Ω` with a point "true", such that each monomorphism is
 the pullback of "true" along exactly one map to `Ω`. The laws of the category and the
@@ -20,9 +28,6 @@ classifying squares are carried by `Path` witnesses.
 
 - Mac Lane and Moerdijk, "Sheaves in Geometry and Logic", Chapter I
 -/
-
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Logic.Function.Basic
 
 namespace ComputationalPaths
 namespace Topos

@@ -1,4 +1,19 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Field.Rat
+import Mathlib.Algebra.Field.Basic
+import Mathlib.Algebra.Ring.Subring.Basic
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
+
+/-!
 # Cluster Algebras of Rank Two: the Laurent Phenomenon
 
 The cluster variables of a cluster algebra of rank two satisfy the recursion
@@ -21,16 +36,6 @@ an invariant shows that every term is a Laurent polynomial in the first two.
 - Fomin and Zelevinsky, "Cluster algebras I: Foundations"
 - Caldero and Zelevinsky, "Laurent expansions in cluster algebras via quiver representations"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Field.Rat
-import Mathlib.Algebra.Field.Basic
-import Mathlib.Algebra.Ring.Subring.Basic
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Cluster

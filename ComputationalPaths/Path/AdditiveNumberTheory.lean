@@ -1,4 +1,17 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Polynomial.BigOperators
+import Mathlib.Algebra.Polynomial.Coeff
+import Mathlib.Data.Nat.Prime.Basic
+import Mathlib.NumberTheory.SumFourSquares
+import Mathlib.Tactic.IntervalCases
+
+/-!
 # Additive Number Theory
 
 Representations of natural numbers as sums: of powers (Waring's problem), of two
@@ -21,14 +34,6 @@ number of representations is a coefficient of a power of a generating function.
 - Nathanson, "Additive Number Theory: The Classical Bases"
 - Vaughan, "The Hardy-Littlewood Method"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.Polynomial.BigOperators
-import Mathlib.Algebra.Polynomial.Coeff
-import Mathlib.Data.Nat.Prime.Basic
-import Mathlib.NumberTheory.SumFourSquares
-import Mathlib.Tactic.IntervalCases
 
 namespace ComputationalPaths
 namespace Path

@@ -1,10 +1,15 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Basic
 import Mathlib.Algebra.Group.Hom.Basic
 import Mathlib.Algebra.Group.Pi.Basic
 import Mathlib.Algebra.Order.Ring.Int
 
 /-!
-# Mixed Hodge structures as computational paths
+# Mixed Hodge structures
 
 The weight filtration `W` increases and the Hodge filtration `F` decreases.  Here both are
 given by additive projections to their steps, with a conjugation that is also additive.

@@ -1,23 +1,8 @@
 /-
-  ComputationalPaths/Path/Category/InfinityCategDeep.lean
-
-  Infinity Categories and Higher Coherence via Computational Paths
-
-  Quasi-categories (infinity categories), with computational paths as witnesses that
-  two cells agree.
-
-  Simplicial sets satisfy the simplicial identities, an inner horn is a family of faces that
-  agree on their common faces, and functors commute with faces and degeneracies.  Zero
-  objects, fibre and cofibre sequences and localizations are stated by universal properties,
-  with the definitions of `ComputationalPaths.InfinityCategoryPaths`.  Zero is a zero object
-  of the idempotent completion of any semigroup with zero (`zeroObjectIdempotents`), and the
-  nerve of a partial order with two different elements has no zero object
-  (`nerve_zeroObject_unique`).
-
-  Author: armada-350 (InfinityCategDeep)
-  Date: 2026-02-16
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.InfinityCategoryNerves
 

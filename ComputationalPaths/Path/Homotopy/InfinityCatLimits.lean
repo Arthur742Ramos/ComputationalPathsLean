@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.HigherTopos
+
+/-!
 # Limits and Colimits in (Infinity,1)-Categories
 
 This module packages limits and colimits in quasi-categories via terminal
@@ -23,8 +30,6 @@ finite (co)limits (products, coproducts, pullbacks, pushouts).
 - Lurie, "Higher Topos Theory"
 - Joyal, "Quasi-categories and Kan complexes"
 -/
-
-import ComputationalPaths.Path.Homotopy.HigherTopos
 
 namespace ComputationalPaths
 namespace Path
@@ -1014,14 +1019,6 @@ theorem sign_no_product
     rw [comp _ _ _ h1, comp _ _ _ h2]
     cases c <;> cases p <;> cases q <;> rfl
   exact absurd ((key true false).trans (key false false).symm) (by decide)
-
-/-! ## Summary -/
-
-/-!
-We introduced terminal objects and slice-style cone/cocone categories for
-quasi-categories, used terminality to build limits and colimits, defined
-binary products, coproducts, pullbacks and pushouts as terminal cones.
--/
 
 end InfinityCatLimits
 end Homotopy

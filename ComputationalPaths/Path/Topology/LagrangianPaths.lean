@@ -1,5 +1,19 @@
 /-
-# Lagrangian Topology via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Hom.Basic
+import Mathlib.Algebra.Group.Prod
+import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
+
+/-!
+# Lagrangian Topology
 
 This module formalizes Lagrangian topology using the computational paths
 framework, for linear Lagrangians. The vectors form a lattice: an abelian group,
@@ -33,15 +47,6 @@ A Lagrangian submanifold L ⊂ (M, ω) has dim L = ½ dim M and ω|_L = 0:
 - Seidel, "Fukaya Categories and Picard-Lefschetz Theory"
 - Weinstein, "Symplectic manifolds and their Lagrangian submanifolds"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Group.Hom.Basic
-import Mathlib.Algebra.Group.Prod
-import Mathlib.Algebra.Order.Ring.Int
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

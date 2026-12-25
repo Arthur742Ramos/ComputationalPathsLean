@@ -1,10 +1,15 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Rewrite.RwEq
 import Mathlib.Algebra.Group.PUnit
 import Mathlib.GroupTheory.QuotientGroup.Basic
 import Mathlib.Tactic.Abel
 
 /-!
-# Floer theory paths: Floer homology
+# Floer homology
 
 This module records the algebra behind Floer homology: a complex of abelian groups with a
 continuation map, the complex of the manifold, and a PSS map from the second to the first.

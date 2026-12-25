@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.GroupoidConfluence
+import ComputationalPaths.Path.Rewrite.HomotopyBases
+
+/-!
 # The critical pairs of the completed groupoid rules
 
 `CStep` has ten rules, closed under `symm` and `trans`.  This file lists their
@@ -30,9 +38,6 @@ The first part gives nine of the families by hand (`cp1a` to `cp3b`).
 - Huet, "Confluent Reductions" (1980)
 - Baader & Nipkow, "Term Rewriting and All That", Section 6.2
 -/
-
-import ComputationalPaths.Path.Rewrite.GroupoidConfluence
-import ComputationalPaths.Path.Rewrite.HomotopyBases
 
 namespace ComputationalPaths.Path.Rewrite.CriticalPairEnum
 

@@ -1,15 +1,27 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.Rw
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+
+/-!
 # Quotients of computational paths by rewrite equality
 
 Builds the setoid induced by `RwEq`, defines the quotient `PathRwQuot`,
 relates it to propositional equality, and proves the beta/eta interaction lemmas
 used throughout the library.
--/
 
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.Rw
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
+## Scope
+
+Here `PathRwQuot A a b` consists of raw paths up to `RwEq`, and `RwEq` relates any two raw paths
+with the same endpoints (`rweqAny`).  So there is at most one morphism between two points, and one
+exists exactly if the points are equal.  Groupoids with nontrivial loops come from presentations:
+see `PresentedFundamentalGroup.lean`.
+-/
 
 namespace ComputationalPaths
 namespace Path

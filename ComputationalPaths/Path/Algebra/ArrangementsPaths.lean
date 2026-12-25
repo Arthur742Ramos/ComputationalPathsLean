@@ -1,5 +1,20 @@
 /-
-# Hyperplane Arrangements via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Data.Finset.Sort
+import Mathlib.Data.Fintype.CardEmbedding
+import Mathlib.Data.Fintype.Perm
+import Mathlib.Data.Nat.Cast.Order.Ring
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Order.Fin.Basic
+import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Tactic.Ring
+
+/-!
+# Hyperplane Arrangements
 
 This module formalizes hyperplane arrangements using computational paths:
 the characteristic polynomial as the number of points over a finite ring, the
@@ -26,16 +41,6 @@ deletion-restriction formula, and Zaslavsky's theorem for the braid arrangement.
 - Stanley, "An Introduction to Hyperplane Arrangements"
 - Zaslavsky, "Facing up to arrangements"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Data.Finset.Sort
-import Mathlib.Data.Fintype.CardEmbedding
-import Mathlib.Data.Fintype.Perm
-import Mathlib.Data.Nat.Cast.Order.Ring
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Order.Fin.Basic
-import Mathlib.SetTheory.Cardinal.Finite
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

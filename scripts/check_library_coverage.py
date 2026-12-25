@@ -5,6 +5,9 @@ The library lists its roots explicitly, so a module that no root imports is
 silently left out of the build. This script follows the imports from the roots
 in `lakefile.lean` and fails if a file under `ComputationalPaths/` is missed,
 or if the library is not a default target.
+
+It also checks the opening of each module: the copyright header, then the
+imports, then a `/-! # Title ... -/` description.
 """
 
 import re
@@ -14,6 +17,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LIBRARY = "ComputationalPaths"
 IMPORT = re.compile(r"^(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?([\w.]+)", re.M)
+
+
+OPENING = re.compile(
+    r"/-\nCopyright \(c\) .*?\nReleased under .*?\nAuthors: .*?\n-/\n"
+    r"(?:(?:public\s+)?(?:meta\s+)?import [^\n]*\n)*\n/-!\n# \S"
+)
 
 
 def module_path(module: str) -> Path:
@@ -77,9 +86,20 @@ def main() -> int:
         print(f"{len(missed)} module(s) not reachable from the roots of `{LIBRARY}`:")
         for module in missed:
             print(f"  {module}")
+    unopened = sorted(
+        module
+        for module in modules
+        if not OPENING.match(module_path(module).read_text(encoding="utf-8"))
+    )
+    if unopened:
+        failed = True
+        print(f"{len(unopened)} module(s) without a copyright header and a `/-! # Title` description:")
+        for module in unopened:
+            print(f"  {module}")
     if failed:
         return 1
     print(f"All {len(modules)} modules are built by the default target `{LIBRARY}`.")
+    print("Each opens with the copyright header and a module description.")
     return 0
 
 

@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.Loops
+import ComputationalPaths.Path.Homotopy.FundamentalGroup
+import ComputationalPaths.Path.Rewrite.Quot
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Algebra.GroupStructures
+
+/-!
 # Homological Algebra for Path Chain Complexes
 
 This module formalizes basic homological algebra for pointed sets: chain complexes of
@@ -25,12 +36,6 @@ fails.
 - HoTT Book, Chapter 8
 - May, "A Concise Course in Algebraic Topology"
 -/
-
-import ComputationalPaths.Path.Homotopy.Loops
-import ComputationalPaths.Path.Homotopy.FundamentalGroup
-import ComputationalPaths.Path.Rewrite.Quot
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Algebra.GroupStructures
 
 namespace ComputationalPaths
 namespace Path

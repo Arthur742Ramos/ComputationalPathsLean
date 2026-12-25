@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import Mathlib.Algebra.BigOperators.Ring.Finset
+
+/-!
 # Factorization algebras
 
 Prefactorization and factorization algebras of Costello and Gwilliam, with values in types and
@@ -18,10 +27,6 @@ for Weiss covers are not formalized.
 - Costello & Gwilliam, "Factorization Algebras in Quantum Field Theory"
 - Ayala, Francis, Rozenblyum, "Stratified Factorization Homology"
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import Mathlib.Algebra.BigOperators.Ring.Finset
 
 namespace ComputationalPaths
 namespace Path

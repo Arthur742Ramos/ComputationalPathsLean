@@ -1,4 +1,19 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.ConfigurationSpace
+import ComputationalPaths.Path.Homotopy.Fibration
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.GroupTheory.PresentedGroup
+import Mathlib.GroupTheory.Perm.Basic
+import Mathlib.Algebra.Group.ULift
+import Mathlib.Algebra.Group.TypeTags.Basic
+import Mathlib.Algebra.Group.Int.Defs
+
+/-!
 # Configuration Spaces in the Homotopy Module
 
 This module extends the basic configuration space definitions from CompPath.  It has ordered and
@@ -52,16 +67,6 @@ The pure braid group P_n = π₁(Conf_n(ℝ²)) is its subgroup.
 - Cohen, "The homology of C_{n+1}-spaces"
 - Arnol'd, "On some topological invariants of algebraic functions"
 -/
-
-import ComputationalPaths.Path.CompPath.ConfigurationSpace
-import ComputationalPaths.Path.Homotopy.Fibration
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.GroupTheory.PresentedGroup
-import Mathlib.GroupTheory.Perm.Basic
-import Mathlib.Algebra.Group.ULift
-import Mathlib.Algebra.Group.TypeTags.Basic
-import Mathlib.Algebra.Group.Int.Defs
 
 namespace ComputationalPaths
 namespace Path

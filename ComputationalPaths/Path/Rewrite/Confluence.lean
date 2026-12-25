@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.LNDEQ
+import ComputationalPaths.Path.Rewrite.Quot
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+
+/-!
 # Confluence witnesses for LNDEQ rewrites
 
 This module packages join data for multi-step rewrites on computational `Path`s.
@@ -6,10 +15,6 @@ This module packages join data for multi-step rewrites on computational `Path`s.
 the presentation in the SAJL paper: given two reductions out of the same source
 we produce a common successor together with the necessary `Rw` certificates.
 -/
-
-import ComputationalPaths.Path.Rewrite.LNDEQ
-import ComputationalPaths.Path.Rewrite.Quot
-import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path

@@ -1,15 +1,8 @@
-/- 
-# Synthetic homotopy paths with explicit rewrite witnesses
-
-This module packages HoTT-style path operations using computational paths.
-Most core laws are exposed as a primitive `Path.Step` rewrite, many also as a
-derived `RwEq` witness.
-
-An `RwEq` exists between any two paths with the same endpoints. The last section says which laws
-hold for the raw paths of a homotopy: composition is associative and unital, and an inverse cancels
-exactly if the homotopy has no steps.
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Rewrite.RwEq
 
 /-!

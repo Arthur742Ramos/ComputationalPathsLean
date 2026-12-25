@@ -1,5 +1,20 @@
 /-
-# Category O via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Finsupp
+import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Algebra.Ring.Basic
+import Mathlib.Algebra.Module.End
+import Mathlib.Data.Finset.Range
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NoncommRing
+import Mathlib.Tactic.Ring
+
+/-!
+# Category O
 
 This module formalizes computations with Verma modules of the Lie algebra `sl₂`
 using computational paths: the action on finite sums of weight vectors, its local
@@ -31,16 +46,6 @@ Gelfand and Gelfand is not proved here.
 - Humphreys, "Representations of Semisimple Lie Algebras in the BGG Category O"
 - Kazhdan–Lusztig, "Representations of Coxeter groups and Hecke algebras"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Group.Finsupp
-import Mathlib.Algebra.Order.Ring.Int
-import Mathlib.Algebra.Ring.Basic
-import Mathlib.Algebra.Module.End
-import Mathlib.Data.Finset.Range
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.NoncommRing
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Tactic.Ring
+
+/-!
 # Discrete Morse Theory
 
 This module formalizes the combinatorial part of Forman's discrete Morse theory
@@ -23,11 +33,6 @@ inequalities are not treated.
 - Forman, "A User's Guide to Discrete Morse Theory"
 - Kozlov, "Combinatorial Algebraic Topology"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

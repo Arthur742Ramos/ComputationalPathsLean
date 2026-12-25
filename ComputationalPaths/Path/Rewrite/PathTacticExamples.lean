@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.PathTactic
+
+/-!
 # Path Tactic Examples and Tests
 
 This module provides examples and tests demonstrating the path tactics
@@ -18,8 +25,6 @@ from PathTactic.lean. It serves as both documentation and regression tests.
 
 Import this module and run `lake build` to verify all examples work.
 -/
-
-import ComputationalPaths.Path.Rewrite.PathTactic
 
 namespace ComputationalPaths
 namespace Path

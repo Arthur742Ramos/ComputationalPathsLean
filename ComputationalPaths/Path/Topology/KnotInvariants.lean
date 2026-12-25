@@ -1,5 +1,17 @@
 /-
-# Knot invariants via computational paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Logic.Function.Basic
+import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
+
+/-!
+# Knot invariants
 
 This module describes links as closed braids. The moves between diagrams are
 a domain-specific step type, an invariant sends each move to a path, and the
@@ -30,13 +42,6 @@ number of Fox colourings is such an invariant.
 - Bar-Natan, "On the Vassiliev knot invariants"
 - Birman, "Braids, Links, and Mapping Class Groups"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Logic.Function.Basic
-import Mathlib.SetTheory.Cardinal.Finite
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

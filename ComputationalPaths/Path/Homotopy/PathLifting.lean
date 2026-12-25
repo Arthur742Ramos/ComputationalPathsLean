@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Homotopy.CoveringDeep
+
+/-!
 # Path Lifting for Covering Spaces
 
 This module keeps path lifting honest about the data it consumes.  A raw
@@ -10,10 +19,6 @@ or match the path endpoints, so genuine step-by-step lifting is stated for
 recorded as a field of `HomotopyLiftingCoveringMap` rather than proved by
 reflexivity over arbitrary lists.
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Homotopy.CoveringDeep
 
 namespace ComputationalPaths
 

@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+
+/-!
 # Path Equivalence — equivalences between path spaces
 
 We define path maps and path equivalences.  A path equivalence is a bijection of
@@ -19,8 +26,6 @@ section-retraction pairs and half-adjoint equivalences.
 - Half-adjoint equivalences
 - `congrArg` as an example of a path map
 -/
-
-import ComputationalPaths.Path.Basic.Core
 
 namespace ComputationalPaths
 

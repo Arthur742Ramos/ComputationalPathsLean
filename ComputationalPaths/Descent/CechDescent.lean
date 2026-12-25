@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Basic.Core
 import Mathlib.Algebra.Group.Basic
 import Mathlib.Algebra.Group.Units.Basic
@@ -7,7 +12,7 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Group
 
 /-!
-# Čech descent via computational paths
+# Čech descent
 
 Gluing for a cover of a type by subsets. Sections that agree on the overlaps come from
 exactly one function. Objects are glued with transition functions, for which the cocycle

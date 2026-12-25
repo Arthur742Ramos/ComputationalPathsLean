@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.GroupoidTRS
+import ComputationalPaths.Path.Rewrite.NewmanLemma
+import ComputationalPaths.Path.Rewrite.PathExpr
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+
+/-!
 # Confluence of the Completed Groupoid TRS
 
 ## Overview
@@ -44,11 +54,6 @@ locally confluent (`GroupoidTRS.step_not_locally_confluent` in
   computational paths"
 - Magnus, Karrass & Solitar, "Combinatorial Group Theory" (free group theory)
 -/
-
-import ComputationalPaths.Path.Rewrite.GroupoidTRS
-import ComputationalPaths.Path.Rewrite.NewmanLemma
-import ComputationalPaths.Path.Rewrite.PathExpr
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
 
 namespace ComputationalPaths.Path.Rewrite.GroupoidConfluence
 

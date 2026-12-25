@@ -1,12 +1,8 @@
-/- 
-# Simplicial path coherence via horn filling
-
-This module packages horn filling and Kan conditions as path-preserving
-operations in the computational-path framework. A simplicial map transports horn
-data and horn fillers, and the transported face equalities are exposed as
-`Path`, `Step`, and `RwEq` witnesses.
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Homotopy.KanComplex
 import ComputationalPaths.Path.Rewrite.RwEq
 

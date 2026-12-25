@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+
+/-!
 # Yoneda Lemma for the Path Category
 
 This module presents a lightweight Yoneda lemma for the path category whose
@@ -16,9 +24,6 @@ describe natural transformations, and show the Yoneda embedding is fully faithfu
 - Mac Lane, "Categories for the Working Mathematician"
 - Leinster, "Higher Operads, Higher Categories"
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
 
 namespace ComputationalPaths
 namespace Path
@@ -192,14 +197,6 @@ noncomputable def representable_map_comp {A : Type u} (a : A) {b c d : A}
     Path ((representable A a).map q ((representable A a).map p r))
          ((representable A a).map (Path.trans p q) r) :=
   (representable A a).map_comp p q r |>.symm
-
-/-! ## Summary -/
-
-/-!
-We defined the representable functors on the path category, proved the Yoneda
-lemma as a simple equivalence, and recorded the full faithfulness of the
-Yoneda embedding on computational paths.
--/
 
 end Path
 end ComputationalPaths

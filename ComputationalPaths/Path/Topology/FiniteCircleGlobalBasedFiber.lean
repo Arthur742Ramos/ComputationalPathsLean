@@ -1,10 +1,18 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Topology.FiniteCircleScopedCompleteness
 import ComputationalPaths.Path.Topology.ScopedGeometricRewriteGroupoid
 import Mathlib.Topology.Algebra.Group.CompactOpen
 
-/-! The finite-circle presentation has a continuous winding map on its full
+/-!
+# The finite-circle presentation has a continuous winding map on its full
+
 scoped arrow quotient. Its actual based-arrow subspace is therefore discrete
-and homeomorphic to the ordinary geometric loop quotient. -/
+and homeomorphic to the ordinary geometric loop quotient.
+-/
 
 namespace ComputationalPaths.Path.GeometricTopology.FiniteCircleTorusPresentation
 open scoped ContinuousMap Topology

@@ -1,5 +1,16 @@
-/- 
-# Motivic cohomology paths: motivic complexes
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.Group.PUnit
+import Mathlib.Algebra.Ring.Int.Defs
+import Mathlib.Algebra.Ring.Int.Parity
+import Mathlib.GroupTheory.QuotientGroup.Basic
+
+/-!
+# Motivic complexes
 
 This module records the kind of object that a motivic complex is: a complex of abelian groups,
 indexed cohomologically by the integers, with homomorphisms as differentials and with its
@@ -26,12 +37,6 @@ degrees `n = -m ≤ 0`. In positive degrees it is the zero group.
 
 - Mazza, Voevodsky and Weibel, "Lecture Notes on Motivic Cohomology", Lectures 3 and 4
 -/
-
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Algebra.Group.PUnit
-import Mathlib.Algebra.Ring.Int.Defs
-import Mathlib.Algebra.Ring.Int.Parity
-import Mathlib.GroupTheory.QuotientGroup.Basic
 
 namespace ComputationalPaths
 namespace MotivicCohomology

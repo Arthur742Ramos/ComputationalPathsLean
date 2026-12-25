@@ -1,18 +1,29 @@
 /-
-# Compiler Correctness via Computational Paths (Deepened)
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
 
-Source and target languages, compilation functions, semantic preservation,
-optimization passes, correctness composition — all correctness witnesses
-built from `Path.refl`, `Path.trans`, `Path.symm`, `Path.congrArg`,
-`Path.transport`. **Zero** `Path.mk [Step.mk _ _ h] h`.
+/-!
+# Correctness of a compiler for arithmetic expressions
+
+A source language of integer expressions, a stack machine, and a compiler between them.
+
+## Main results
+
+- `compile_correct`: the compiled program leaves the value of the expression on the stack
+- `execProg_append`: running a concatenation is running one program after the other
+- `optimize_compile_correct`: a pass that preserves values can be put before the compiler
+- `litIdOpt_correct`: an example of such a pass
+
+The `_path` versions state the same results as computational paths.
 
 ## References
 
 - Leroy, "Formal Verification of a Realistic Compiler"
 - Chlipala, "A Verified Compiler for an Impure Functional Language"
 -/
-
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths
 namespace Path

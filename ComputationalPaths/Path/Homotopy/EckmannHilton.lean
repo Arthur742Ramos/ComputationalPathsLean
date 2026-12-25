@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.OmegaGroupoid
+import ComputationalPaths.Path.Rewrite.PathTactic
+
+/-!
 # Eckmann-Hilton Argument for Computational Paths
 
 This module develops the Eckmann-Hilton argument for computational paths,
@@ -48,9 +56,6 @@ For computational paths:
 - de Queiroz et al., "Propositional equality, identity types, and computational paths"
 - Lumsdaine, "Weak ω-categories from intensional type theory" (2010)
 -/
-
-import ComputationalPaths.Path.OmegaGroupoid
-import ComputationalPaths.Path.Rewrite.PathTactic
 
 namespace ComputationalPaths
 namespace Path

@@ -1,10 +1,15 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Rewrite.RwEq
 import Mathlib.Data.ZMod.Basic
 import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Tactic.Ring
 
 /-!
-# Moduli deformation spaces with computational paths
+# Moduli deformation spaces
 
 `ConstantFamilyPathData` is a sequence of objects with a path from each one to the one
 before and from the first one to a special object. A path exists only between equal

@@ -1,5 +1,19 @@
 /-
-# Steinberg Group via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Data.Matrix.Basis
+import Mathlib.Data.Matrix.Mul
+import Mathlib.LinearAlgebra.Matrix.Notation
+import Mathlib.Data.Fintype.Basic
+import Mathlib.GroupTheory.PresentedGroup
+import Mathlib.Tactic.Group
+import Mathlib.Tactic.NoncommRing
+
+/-!
+# Steinberg Group
 
 This module formalizes the Steinberg group St(R) and its connection to K₂
 using computational paths. We state the Steinberg relations for a family of
@@ -42,15 +56,6 @@ not proved here.
 - Steinberg, "Générateurs, relations et revêtements..."
 - Dennis-Stein, "K₂ of discrete valuation rings"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Data.Matrix.Basis
-import Mathlib.Data.Matrix.Mul
-import Mathlib.LinearAlgebra.Matrix.Notation
-import Mathlib.Data.Fintype.Basic
-import Mathlib.GroupTheory.PresentedGroup
-import Mathlib.Tactic.Group
-import Mathlib.Tactic.NoncommRing
 
 namespace ComputationalPaths
 namespace Path

@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Basic.Core
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Field.Rat
@@ -8,7 +13,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.NormNum
 
 /-!
-# Geometric invariant theory paths: quotients of group actions
+# Quotients of group actions
 
 The quotient of an action by invariant functions, and what it forgets. The example is
 the multiplicative group of a field that acts on the plane by `t (x, y) = (t x, t⁻¹ y)`.

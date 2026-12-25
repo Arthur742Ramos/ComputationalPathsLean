@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.OmegaGroupoid
+
+/-!
 # Coherence cells between explicit step chains
 
 Each section names two rewrite routes between the same paths, as chains of explicit
@@ -41,9 +50,6 @@ which rewrite routes the generating cells connect.
    followed by an associator and its inverse
 -/
 
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.OmegaGroupoid
 namespace ComputationalPaths.Path.OmegaGroupoidCompPaths
 
 open ComputationalPaths

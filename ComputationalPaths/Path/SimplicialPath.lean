@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.SimplicialSet
+
+/-!
 # Simplicial Structure on Computational Paths
 
 This module states simplicial structures on indexed families with the simplicial identities
@@ -28,8 +35,6 @@ equalities: `SimplicialPath.toSSet` and `SimplicialPath.ofIdentities` go back an
 - Friedman, "An elementary illustrated introduction to simplicial sets"
 - de Queiroz et al., "Propositional equality, identity types, and direct computational paths"
 -/
-
-import ComputationalPaths.Path.Homotopy.SimplicialSet
 
 namespace ComputationalPaths
 namespace Path
@@ -694,15 +699,6 @@ noncomputable def includeSimplices {X : Nat → Type u}
 noncomputable def simplexDimension {X : Nat → Type u}
     (_S : SimplicialPath X) (σ : AllSimplices _S) : Nat :=
   σ.1
-
-/-! ## Summary -/
-
-/-!
-We stated simplicial structures with the simplicial identities as paths, and gave the constant
-structure on loops, the nerve of the category of loops and the indiscrete simplicial sets as
-examples.  We defined augmented and truncated simplicial objects, simplicial maps, homotopies by
-prism maps and coskeletal objects.
--/
 
 end Path
 end ComputationalPaths

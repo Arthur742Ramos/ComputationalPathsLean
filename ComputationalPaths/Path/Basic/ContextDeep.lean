@@ -1,5 +1,25 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
+# Shapes of unary contexts
+
+A `ContextShape` is a hole under finitely many unary functions.  Its composition is defined on
+the shapes, so the functions of a context stay visible.
+
+## Main results
+
+- `ContextShape.comp_assoc`, `ContextShape.hole_comp`: shapes compose associatively, with the hole
+  as a unit
+- `ContextShape.map_eq_context_map`: a shape acts on paths as the context that it stands for
+- `comp_not_commutative`: the order of the functions matters
+-/
+
 namespace ComputationalPaths.Path.Context
 
 open ComputationalPaths

@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Homotopy.Fibration
+import ComputationalPaths.Path.Homotopy.Truncation
+import ComputationalPaths.Path.Homotopy.Loops
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Path Space Fibration
 
 This module formalizes the based path space fibration
@@ -19,12 +30,6 @@ using the propositional equality `a = x` as the path space.
 - HoTT Book, Sections 2.1 and 8.1
 - May, "A Concise Course in Algebraic Topology"
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Homotopy.Fibration
-import ComputationalPaths.Path.Homotopy.Truncation
-import ComputationalPaths.Path.Homotopy.Loops
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

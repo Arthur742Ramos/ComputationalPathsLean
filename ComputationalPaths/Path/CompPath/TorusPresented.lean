@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.PresentedFundamentalGroup
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+
+/-!
 # The presented computational fundamental group of the torus
 
 The torus is presented by one point, two generating loops `a` and `b`, and one
@@ -24,9 +32,6 @@ contractible.
 
 - Hatcher, *Algebraic Topology*, Section 1.2
 -/
-
-import ComputationalPaths.Path.Homotopy.PresentedFundamentalGroup
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
 
 namespace ComputationalPaths
 namespace Path

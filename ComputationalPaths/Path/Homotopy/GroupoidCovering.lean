@@ -1,4 +1,17 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Algebra.GroupStructures
+import ComputationalPaths.Path.Homotopy.CoveringFibrationAlgebra
+import ComputationalPaths.Path.Homotopy.CoveringSpace
+import ComputationalPaths.Path.Homotopy.CoveringSpaceLifting
+import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
+import ComputationalPaths.Path.Homotopy.GrothendieckConstruction
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Covering Spaces and Fundamental Groupoid Actions
 
 This module packages the classification of covering spaces via actions of the
@@ -12,19 +25,18 @@ equivalent, and the action on loops recovers the usual pi_1 action on fibers.
 - `coveringGroupoidActionEquiv`: coverings ↔ groupoid actions
 - `groupoidFiberAction_pi_one`: restriction to loops agrees with the pi_1 action
 
+## Scope
+
+Here `Π₁(A)` consists of raw paths up to `RwEq`, and `RwEq` relates any two raw paths with the same
+endpoints (`rweqAny`).  So there is at most one morphism between two points, and one exists
+exactly if the points are equal.  Groupoids with nontrivial loops come from presentations: see
+`PresentedFundamentalGroup.lean`.
+
 ## References
 
 - HoTT Book, Chapter 8.4
 - Brown, "Topology and Groupoids"
 -/
-
-import ComputationalPaths.Path.Algebra.GroupStructures
-import ComputationalPaths.Path.Homotopy.CoveringFibrationAlgebra
-import ComputationalPaths.Path.Homotopy.CoveringSpace
-import ComputationalPaths.Path.Homotopy.CoveringSpaceLifting
-import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
-import ComputationalPaths.Path.Homotopy.GrothendieckConstruction
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

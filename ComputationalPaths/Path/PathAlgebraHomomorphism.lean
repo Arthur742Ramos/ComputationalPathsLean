@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+
+/-!
 # Path Algebra Homomorphisms
 
 This module defines homomorphisms of computational path algebras. A homomorphism
@@ -18,9 +26,6 @@ homomorphisms and package isomorphism data as `SimpleEquiv` values.
 - de Queiroz et al., "Propositional equality, identity types, and direct computational paths"
 - Mac Lane, "Categories for the Working Mathematician"
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
 
 namespace ComputationalPaths
 namespace Path
@@ -156,14 +161,6 @@ variable {A : Type u} {B : Type v} {C : Type w}
     simp [e₁.right_inv, e₂.right_inv]
 
 end PathAlgebraIso
-
-/-! ## Summary -/
-
-/-!
-We defined homomorphisms of computational path algebras via `congrArg`, proved
-that they preserve the path operations, recorded identity/composition laws giving
-a category, and packaged isomorphisms via `PathAlgebraIso` and `SimpleEquiv`.
--/
 
 end Path
 end ComputationalPaths

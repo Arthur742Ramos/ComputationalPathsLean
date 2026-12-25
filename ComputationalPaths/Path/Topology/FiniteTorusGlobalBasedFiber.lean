@@ -1,10 +1,18 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Topology.FiniteTorusScopedCompleteness
 import ComputationalPaths.Path.Topology.ScopedGeometricRewriteGroupoid
 import Mathlib.Topology.Algebra.Group.CompactOpen
 
-/-! The global finite-torus scoped arrow quotient carries a continuous
+/-!
+# The global finite-torus scoped arrow quotient carries a continuous
+
 variable-basepoint winding map. Restricting it to the actual based-arrow
-subspace gives the expected discrete `ℤ × ℤ` classification. -/
+subspace gives the expected discrete `ℤ × ℤ` classification.
+-/
 
 namespace ComputationalPaths.Path.GeometricTopology.FiniteCircleTorusPresentation
 open scoped ContinuousMap Topology

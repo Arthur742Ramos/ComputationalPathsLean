@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.KanExtension
+import ComputationalPaths.Path.YonedaLemma
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Kan Extensions in the Path Category
 
 Derived lemmas for Kan extensions of path functors, including identity and
@@ -6,10 +15,6 @@ composition constructions and adjunction-style universal properties.  On the poi
 formulas the inverse of a path acts by the inverse function only if the path has no steps
 (`pointwiseLeftKanMap_symm_iff`, `pointwiseRightKanMap_symm_iff`).
 -/
-
-import ComputationalPaths.Path.KanExtension
-import ComputationalPaths.Path.YonedaLemma
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path
@@ -387,15 +392,6 @@ theorem pointwiseRightKanMap_symm_iff {b c : B} (q : Path b c) (h₀ : pointwise
     simp
 
 end InversePaths
-
-/-! ## Summary -/
-
-/-!
-We constructed Kan extensions along the identity, adjunction formulas and
-pointwise abbreviations for path-category functors.  Left Kan extensions are
-unique up to isomorphism, and the pointwise formula on raw paths isn't one.
--/
-
 
 end Path
 end ComputationalPaths

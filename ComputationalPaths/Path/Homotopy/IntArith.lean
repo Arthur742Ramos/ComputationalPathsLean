@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Integer Arithmetic Helpers for Path Proofs
 
 This module provides helper lemmas and tactics for integer arithmetic that
@@ -16,9 +24,6 @@ about Int.ofNat and Int.negSucc that omega doesn't handle directly.
 
 Import this module when proving properties about integer powers of loops.
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

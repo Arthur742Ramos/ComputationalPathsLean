@@ -1,8 +1,13 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.OperadicAlgebra.AlgebrasOverOperadsPaths
 import ComputationalPaths.Path.Rewrite.RwEq
 
 /-!
-# Koszul duality as computational paths
+# Koszul duality
 
 The data here are a bijection between two types, called the bar and the cobar map, and an
 action of an operad on each side that the bar map preserves. In the theory of Koszul

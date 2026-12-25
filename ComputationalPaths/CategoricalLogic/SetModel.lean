@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.CategoricalLogic.SubobjectClassifiers
+
+/-!
 # Types as a model of categorical logic
 
 The category of types and functions with `Prop` as the object of truth values.  It has a subobject
@@ -12,8 +19,6 @@ an element of `U` (`typeForcing_path`).
 The last section shows what the laws exclude: a one-point object of truth values, the
 Beck-Chevalley condition for all commutative squares, and "everything is forced".
 -/
-
-import ComputationalPaths.CategoricalLogic.SubobjectClassifiers
 
 namespace ComputationalPaths
 namespace Path

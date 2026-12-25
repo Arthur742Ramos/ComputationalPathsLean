@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Tactic.SplitIfs
+
+/-!
 # Cubical sets
 
 Cubical sets with faces, degeneracies and connections; the identities between
@@ -39,9 +47,6 @@ The example is `vertexCubes A`, whose `n`-cells are the functions
 - Buchholtz-Morehouse, "Varieties of cubical sets"
 - Grandis-Mauri, "Cubical sets and their site"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Tactic.SplitIfs
 
 namespace ComputationalPaths
 namespace Path

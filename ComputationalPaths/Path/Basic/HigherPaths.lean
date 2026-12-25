@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+
+/-!
 # Higher Paths — paths between paths, 2-groupoid structure, Eckmann–Hilton
 
 We study the space of paths between paths (`p = q` where `p q : Path a b`),
@@ -19,8 +26,6 @@ combinatorially rich.
 - Eckmann–Hilton commutativity
 - 2-groupoid laws (associativity, unit, inverse at the 2-level)
 -/
-
-import ComputationalPaths.Path.Basic.Core
 
 namespace ComputationalPaths
 

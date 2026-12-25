@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import Mathlib.Topology.Algebra.Category.ProfiniteGrp.Completion
+import Mathlib.Data.Finite.Sum
+import Mathlib.SetTheory.Cardinal.Finite
+import ComputationalPaths.Path.Basic.Core
+
+/-!
 # Finite covers, their fiber functor, and profinite completion
 
 A scheme is modelled here by its set of points, and a finite étale cover by a function with finite
@@ -27,11 +37,6 @@ fibers. What this gives is the theory of finite covers of a discrete space.
 - Milne, "Etale Cohomology"
 - Szamuely, "Galois Groups and Fundamental Groups"
 -/
-
-import Mathlib.Topology.Algebra.Category.ProfiniteGrp.Completion
-import Mathlib.Data.Finite.Sum
-import Mathlib.SetTheory.Cardinal.Finite
-import ComputationalPaths.Path.Basic.Core
 
 namespace ComputationalPaths
 namespace Path

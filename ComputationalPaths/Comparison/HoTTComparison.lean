@@ -1,9 +1,32 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.OmegaGroupoid
 import ComputationalPaths.Path.Rewrite.PathNormalizationDecision
 import ComputationalPaths.Path.Rewrite.Quot
 import ComputationalPaths.Path.Rewrite.TraceCollapse
+
+/-!
+# Identity types and computational paths
+
+The interface of an identity type (`HoTTId`, `hottJ`, `hottTransport`) next to that of
+computational paths, and the map from one to the other.  Lean's equality plays the role of the
+identity type, so it is proof irrelevant here, unlike the identity type of homotopy type theory.
+
+## Main results
+
+- `compPathOfHoTTId`: each equality gives a path, with an empty trace
+- `tracedLoop_has_explicit_step`: there is also a loop with one step
+- `pathRwQuot_eq`, `pathRwQuot_nonempty_iff`: the quotient of paths by `RwEq` has at most one
+  element, and it has one exactly if the points are equal
+- `pathRwQuot_isRwEqQuotient`, `const_not_isRwEqQuotient`: the property that characterizes this
+  quotient, and a map that does not have it
+-/
+
 namespace ComputationalPaths
 namespace Comparison
 

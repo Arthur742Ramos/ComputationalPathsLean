@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.CircleCompPath
+import ComputationalPaths.Path.Homotopy.PresentedFundamentalGroup
+import ComputationalPaths.Path.Rewrite.SimpleEquiv
+
+/-!
 # The presented computational fundamental group of the circle
 
 The point carrier alone cannot contain a proof-relevant loop constructor in
@@ -22,10 +31,6 @@ The integer-labelled edges are a redundant but convenient presentation: the
 edge labelled `1` is the usual circle generator, and every other edge is proved
 homotopic to its corresponding signed power.
 -/
-
-import ComputationalPaths.Path.CompPath.CircleCompPath
-import ComputationalPaths.Path.Homotopy.PresentedFundamentalGroup
-import ComputationalPaths.Path.Rewrite.SimpleEquiv
 
 namespace ComputationalPaths
 namespace Path

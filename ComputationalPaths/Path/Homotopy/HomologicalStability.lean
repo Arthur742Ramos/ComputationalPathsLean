@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.BigOperators.Fin
+
+/-!
 # Homological Stability
 
 An interface for homological stability and the group completion theorem.
@@ -13,10 +22,6 @@ for all `k` up to a bound that depends on `n` (`StableIn`).
 - `chern_stable_iff`: the monomials in the Chern classes of `BU(n)` are stable in weight
   `k` exactly when `k ≤ n`.  They are a basis of the cohomology of `BU(n)` in degree `2k`.
 -/
-
-import ComputationalPaths.Path.Homotopy.HomologicalAlgebra
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Algebra.BigOperators.Fin
 
 namespace ComputationalPaths
 namespace Path

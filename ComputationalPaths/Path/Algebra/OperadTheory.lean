@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.OperadicStructure
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Operad Theory
 
 This module defines symmetric operads with their composition, algebras over them,
@@ -28,9 +36,6 @@ May's composition by blocks, without arithmetic on arities.
 - Loday & Vallette, "Algebraic Operads"
 - Markl, Shnider & Stasheff, "Operads in Algebra, Topology, and Physics"
 -/
-
-import ComputationalPaths.Path.OperadicStructure
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path
@@ -552,8 +557,6 @@ theorem comp_id_law {O P : CleanOperad} (f : OperadMorphism O P) :
     comp f (id O) = f := rfl
 
 end OperadMorphism
-
-/-! ## Summary -/
 
 end OperadTheory
 end Algebra

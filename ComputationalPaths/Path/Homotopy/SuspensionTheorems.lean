@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.SuspensionLoop
+import ComputationalPaths.Path.Homotopy.FreudenthalSuspension
+import ComputationalPaths.Path.Rewrite.TraceCollapse
+
+/-!
 # Suspension Theorems (Path-based)
 
 This module records additional suspension lemmas using the computational-path
@@ -21,10 +30,6 @@ and the base loop appearing in the Freudenthal preview.
 - HoTT Book, Chapter 8 (Suspension)
 - `SuspensionLoop` and `FreudenthalSuspension`
 -/
-
-import ComputationalPaths.Path.Homotopy.SuspensionLoop
-import ComputationalPaths.Path.Homotopy.FreudenthalSuspension
-import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 namespace ComputationalPaths
 namespace Path
@@ -111,8 +116,6 @@ noncomputable def suspensionMap_rweq_refl (x0 : X) (l : LoopSpace X x0) :
     RwEq (suspensionMap (X := X) x0 l)
       (Path.refl (suspBaseLoop (X := X) x0)) :=
   QuotientPathInduction.rweqAny _ _
-
-/-! ## Summary -/
 
 end SuspensionTheorems
 end Homotopy

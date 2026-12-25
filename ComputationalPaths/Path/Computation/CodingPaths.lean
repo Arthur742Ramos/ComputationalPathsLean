@@ -1,5 +1,12 @@
 /-
-# Error-Correcting Codes via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+
+/-!
+# Error-Correcting Codes
 
 Code words, Hamming weight, parity checks, XOR algebra, linear codes over the field
 with two elements, syndromes and code composition.  No decoding procedure is given.
@@ -11,8 +18,6 @@ with two elements, syndromes and code composition.  No decoding procedure is giv
 - `notWord_not_linear`: bitwise negation isn't a linear encoder.
 - `ValidCodeWord.of_syndrome_eq`: words with the same syndrome differ by a valid word.
 -/
-
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths.Path.Computation.CodingPaths
 

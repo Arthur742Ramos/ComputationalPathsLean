@@ -1,5 +1,16 @@
 /-
-# Surgery Theory (Topology) via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Algebra.Ring.Parity
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+
+/-!
+# Surgery Theory (Topology)
 
 This module formalizes surgery-theoretic constructions from the differential
 topology perspective using computational paths. It focuses on the effect of
@@ -39,12 +50,6 @@ D^{k+1} × S^{n-k-1}:
 - Ranicki, "Algebraic and Geometric Surgery"
 - Kervaire-Milnor, "Groups of Homotopy Spheres: I"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Algebra.Ring.Parity
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

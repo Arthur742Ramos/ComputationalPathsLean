@@ -1,30 +1,8 @@
 /-
-# Loop-Suspension Adjunction (propositional loops)
- 
-This module formalizes the loop-suspension adjunction for pointed spaces using
-the propositional loop space `LoopSpaceEq`. It packages Sigma/OmegaEq as
-pointed functors, defines the adjunction maps, unit and counit, and proves
-naturality. It also records comparison lemmas to the computational suspension
-of the circle and to loop-space algebra.
- 
-## Key Results
- 
-- `sigmaPointed`, `omegaEqPointed`, `sigmaFunctor`, `omegaEqFunctor`
-- `suspToLoopEq`, `loopEqToSusp`, `suspLoopAdjunction`
-- `unit`, `counit`, `unit_naturality`, `counit_naturality`
-- `PointedAdjunction`: an adjunction, given by a natural bijection of mapping sets, with its
-  unit and counit; `PointedAdjunction.triangle_left` and `triangle_right` are the triangle
-  identities
-- `sigma_circle_carrier`, `sigma_circle_basepoint`
-- `omegaEq_base_rweq`
- 
-## References
- 
-- HoTT Book, Chapter 8 (Suspension)
-- `SuspensionLoop` for the adjunction map
-- `PathSpaceFibration` for `LoopSpaceEq`
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
- 
 import ComputationalPaths.Path.Homotopy.SuspensionLoop
 import ComputationalPaths.Path.Homotopy.PathSpaceFibration
 import ComputationalPaths.Path.Homotopy.LoopSpaceAlgebra
@@ -33,7 +11,34 @@ import ComputationalPaths.Path.CompPath.SuspensionCircle
 import ComputationalPaths.Path.CompPath.CircleCompPath
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
 import ComputationalPaths.Path.Rewrite.RwEq
- 
+
+/-!
+# Loop-Suspension Adjunction (propositional loops)
+
+This module formalizes the loop-suspension adjunction for pointed spaces using
+the propositional loop space `LoopSpaceEq`. It packages Sigma/OmegaEq as
+pointed functors, defines the adjunction maps, unit and counit, and proves
+naturality. It also records comparison lemmas to the computational suspension
+of the circle and to loop-space algebra.
+
+## Key Results
+
+- `sigmaPointed`, `omegaEqPointed`, `sigmaFunctor`, `omegaEqFunctor`
+- `suspToLoopEq`, `loopEqToSusp`, `suspLoopAdjunction`
+- `unit`, `counit`, `unit_naturality`, `counit_naturality`
+- `PointedAdjunction`: an adjunction, given by a natural bijection of mapping sets, with its
+  unit and counit; `PointedAdjunction.triangle_left` and `triangle_right` are the triangle
+  identities
+- `sigma_circle_carrier`, `sigma_circle_basepoint`
+- `omegaEq_base_rweq`
+
+## References
+
+- HoTT Book, Chapter 8 (Suspension)
+- `SuspensionLoop` for the adjunction map
+- `PathSpaceFibration` for `LoopSpaceEq`
+-/
+
 namespace ComputationalPaths
 namespace Path
 namespace Homotopy
@@ -453,8 +458,6 @@ noncomputable def omegaEq_base_rweq (Y : Pointed) :
   exact rweq_ofEq_rfl_refl (a := Y.pt)
  
  
-/-! ## Summary -/
-
 /-! ### Trans naturality squares -/
 
 /-- Naturality square for the adjunction: given a pointed map `f : X →* Y` and

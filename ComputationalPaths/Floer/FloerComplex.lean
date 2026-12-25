@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Floer.FloerHomologyPaths
 import Mathlib.Algebra.BigOperators.Fin
@@ -7,7 +12,7 @@ import Mathlib.Algebra.Group.Prod
 import Mathlib.Tactic.Abel
 
 /-!
-# Floer theory paths: Floer complexes
+# Floer complexes
 
 This module records an abelian group with a differential, a continuation map and an action
 level, which is the algebra of a Floer complex. The laws are given by `Path`s, normalized by

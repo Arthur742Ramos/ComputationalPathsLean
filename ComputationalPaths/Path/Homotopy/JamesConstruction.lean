@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import ComputationalPaths.Path.Homotopy.SuspensionLoop
+import ComputationalPaths.Path.Homotopy.Loops
+
+/-!
 # James Construction and Suspension Loops
 
 This module defines a reduced free-monoid on a pointed type (the James
@@ -18,10 +27,6 @@ suspension.
 - I. M. James, "Reduced product spaces", Annals of Mathematics (1955)
 - HoTT Book, Chapter 8
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import ComputationalPaths.Path.Homotopy.SuspensionLoop
-import ComputationalPaths.Path.Homotopy.Loops
 
 namespace ComputationalPaths
 namespace Path
@@ -238,8 +243,6 @@ noncomputable def jamesToLoop_base_left_path (X : SuspensionLoop.Pointed) (a : J
 noncomputable def jamesToLoop_base_right_path (X : SuspensionLoop.Pointed) (a : JamesConstruction X) :
     Path (jamesToLoop X (jamesMul X a (jamesBase X))) (jamesToLoop X a) :=
   Path.congrArg (jamesToLoop X) (jamesMul_base_right_path X a)
-
-/-! ## Summary -/
 
 end JamesConstruction
 end Homotopy

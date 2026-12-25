@@ -1,18 +1,23 @@
 /-
-# Univalence-Inspired Path Constructions (Deepened)
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
 
-Equivalences as invertible paths, ua-like principles, transport along
-equivalences, equivalence composition, half-adjoint equivalences —
-all witnesses built from `Path.refl`, `Path.trans`, `Path.symm`,
-`Path.congrArg`, `Path.transport`. **Zero** `Path.mk [Step.mk _ _ h] h`.
+/-!
+# Equivalences whose inverse laws are paths
+
+`PathEquiv` is a pair of functions with a path for each inverse law, and `HalfAdjEquiv` adds the
+coherence between the two.  The module gives identities, inverses and composites, and the action
+of an equivalence on paths.  Univalence is not assumed and does not hold here: see
+`Comparison/UnivalenceAnalog.lean`.
 
 ## References
 
 - HoTT Book Chapter 4
 - Voevodsky, "Univalent Foundations"
 -/
-
-import ComputationalPaths.Path.Basic.Core
 
 namespace ComputationalPaths
 namespace Path

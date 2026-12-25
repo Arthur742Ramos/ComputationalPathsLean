@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.OmegaGroupoid
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Higher Path Operations
 
 This module records higher categorical operations for derivation-level 2-cells,
@@ -14,9 +22,6 @@ the pentagon/triangle coherences at the 3-cell level.
   so the 3-cells that fill the squares are needed
 - `pentagonIdentity`, `triangleIdentity`: 3-cell pentagon/triangle identities
 -/
-
-import ComputationalPaths.Path.OmegaGroupoid
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

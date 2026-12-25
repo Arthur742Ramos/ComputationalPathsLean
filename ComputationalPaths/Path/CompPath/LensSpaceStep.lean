@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.CompPath.LensSpace
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Lens spaces: the relator `loopᵖ` on raw loops, and ℤ/p
 
 `LensStep p q` writes the relator `loopᵖ → refl` of the lens space `L(p, q)` as a relation
@@ -27,9 +35,6 @@ computation of the fundamental group of a space, and `q` plays no part.
 - de Queiroz et al., "Propositional equality, identity types,
   and direct computational paths"
 -/
-
-import ComputationalPaths.Path.CompPath.LensSpace
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

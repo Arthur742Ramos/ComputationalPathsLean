@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.YonedaLemma
+import ComputationalPaths.Path.Basic
+
+/-!
 # Kan Extensions for Path Functors
 
 This module defines left and right Kan extensions for path functors over the
@@ -20,9 +28,6 @@ property that they have.
 - Mac Lane, *Categories for the Working Mathematician*
 - Riehl, *Category Theory in Context*
 -/
-
-import ComputationalPaths.Path.YonedaLemma
-import ComputationalPaths.Path.Basic
 
 namespace ComputationalPaths
 namespace Path
@@ -252,14 +257,6 @@ noncomputable def pointwiseRightKanEquiv (F : PathCategoryFunctor A B)
     exact _root_.congrArg (f a) (M.map_id (F.obj a) m).toEq
 
 end Pointwise
-
-/-! ## Summary -/
-
-/-!
-We defined precomposition for path functors, packaged left and right Kan
-extension data with a universal property encoded as `SimpleEquiv`, and provided
-the pointwise formulas on raw paths, with the universal property that they have.
--/
 
 end Path
 end ComputationalPaths

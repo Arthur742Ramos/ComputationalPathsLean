@@ -1,9 +1,14 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Moduli.DeformationSpacesPaths
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
-# Virtual fundamental classes with computational paths
+# Virtual fundamental classes
 
 A moduli space has at each point a space of tangents and a space of obstructions. Their
 dimensions can jump, but the difference, the expected dimension, doesn't.

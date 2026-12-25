@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.PresentedFundamentalGroup
+
+/-!
 # Homomorphisms from presented fundamental groups
 
 A map from the edges of a graph to a group extends to raw paths.  If the relators of a
@@ -12,17 +19,6 @@ homomorphism from the presented fundamental group (von Dyck's theorem).
 - `Presented.PiOne.lift`: the homomorphism on `PiOne`.
 - `Presented.PiOne.lift_mul_path`, `lift_inv_path`, `lift_conj_path`: the homomorphism laws as
   computational paths in the group.
--/
-
-import ComputationalPaths.Path.Homotopy.PresentedFundamentalGroup
-
-/-!
-# Homomorphisms out of presented fundamental groups
-
-For edge values in a group `K` satisfying the relators (`Presented.Respects`),
-`Presented.evalGroup` is invariant under `Presented.Homotopy`, so it descends to
-`Presented.PiOne.lift`, which preserves products and inverses (`lift_mul`,
-`lift_inv`).  Uniqueness of this homomorphism is not proved here.
 -/
 
 namespace ComputationalPaths

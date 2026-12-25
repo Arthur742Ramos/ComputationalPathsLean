@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.TypeTheory.RawReduction
+
+/-!
 # The raw judgment genuinely lacks conversion
 
 `RawReduction` proves contextual subject reduction *conditionally*, taking the
@@ -34,8 +41,6 @@ not establish.  Stating that gap precisely is the point of this module: the
 distance from the raw calculus to subject reduction is not "two hypotheses" but
 "a different judgment, whose metatheory needs confluence".
 -/
-
-import ComputationalPaths.Path.TypeTheory.RawReduction
 
 namespace ComputationalPaths
 namespace Path

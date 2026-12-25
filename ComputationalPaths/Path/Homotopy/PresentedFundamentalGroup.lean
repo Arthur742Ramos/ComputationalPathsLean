@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Algebra.FreeGroupoid
+import Mathlib.Algebra.Group.Commute.Basic
+
+/-!
 # Fundamental groups of presented computational path spaces
 
 A `Graph` supplies points and proof-relevant generating paths.  `RawPath` freely
@@ -18,9 +26,6 @@ This module supplies the path-space object needed to state non-collapsing SVK
 as a fundamental-group theorem rather than as an unstructured normal-form
 quotient.
 -/
-
-import ComputationalPaths.Path.Algebra.FreeGroupoid
-import Mathlib.Algebra.Group.Commute.Basic
 
 namespace ComputationalPaths
 namespace Path

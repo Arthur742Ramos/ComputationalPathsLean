@@ -1,8 +1,9 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Basic.Core
-
-namespace ComputationalPaths
-
-universe u
 
 /-!
 # Conversion and transitions for a process calculus
@@ -31,6 +32,10 @@ other process, and the expansion law needs two actions that can't synchronise.
 * `Proc.Trans.expansion_iff`: the expansion law, as an equality of transitions.
 * `Proc.Trans.expansion_fails`: the law fails for a send and a receive on one channel.
 -/
+
+namespace ComputationalPaths
+
+universe u
 
 -- Actions and Processes
 inductive PAction : Type where

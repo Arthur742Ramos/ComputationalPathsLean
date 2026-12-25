@@ -1,4 +1,16 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Data.Countable.Basic
+import Mathlib.Data.List.Infix
+import Mathlib.Data.Set.Countable
+import Mathlib.Logic.Denumerable
+import Mathlib.Logic.Equiv.List
+
+/-!
 # Set-Theoretic Topology
 
 The combinatorics of forcing: conditions, antichains, dense sets and generic
@@ -23,13 +35,6 @@ formalized.
 - Kunen, "Set Theory: An Introduction to Independence Proofs"
 - Jech, "Set Theory"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Data.Countable.Basic
-import Mathlib.Data.List.Infix
-import Mathlib.Data.Set.Countable
-import Mathlib.Logic.Denumerable
-import Mathlib.Logic.Equiv.List
 
 namespace ComputationalPaths
 namespace Path

@@ -1,4 +1,19 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import Mathlib.Algebra.FreeAlgebra
+import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.LinearAlgebra.Matrix.Trace
+import Mathlib.RingTheory.Congruence.Basic
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.NoncommRing
+import Mathlib.Tactic.Ring
+
+/-!
 # Lie algebras: brackets, ideals, the Killing form, roots and the enveloping algebra
 
 Lie brackets with the Jacobi identity, the adjoint action, ideals, homomorphisms, and the
@@ -23,16 +38,6 @@ theorem of Poincaré, Birkhoff and Witt, the Levi decomposition and Chevalley ba
 - Humphreys, "Introduction to Lie Algebras and Representation Theory"
 - Bourbaki, "Lie Groups and Lie Algebras", Chapters 1, 6 and 7
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Algebra.FreeAlgebra
-import Mathlib.Algebra.Order.Ring.Int
-import Mathlib.LinearAlgebra.Matrix.Trace
-import Mathlib.RingTheory.Congruence.Basic
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.NoncommRing
-import Mathlib.Tactic.Ring
 
 set_option linter.unusedVariables false
 

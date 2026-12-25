@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.Step
+
+/-!
 # Bicategorical primitives for computational paths
 
 Computational paths (rewrites between elements of a type) naturally assemble
@@ -27,10 +36,6 @@ belong to the first kind; the laws as equations are `vcomp_assoc_eq`, `assoc_nat
 
 - Johnson and Yau, *2-Dimensional Categories*, Chapter 2
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Rewrite.RwEq
-import ComputationalPaths.Path.Rewrite.Step
 
 namespace ComputationalPaths
 namespace Path

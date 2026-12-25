@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.LoopSpaceAlgebra
+import ComputationalPaths.Path.HigherCoherenceDerived
+
+/-!
 # Operadic Structure on Loop Spaces
 
 This module defines nonsymmetric operads and their algebras, with the unit and
@@ -27,9 +35,6 @@ through it.
 - Leinster, "Higher Operads, Higher Categories"
 - Mac Lane, "Categories for the Working Mathematician"
 -/
-
-import ComputationalPaths.Path.Homotopy.LoopSpaceAlgebra
-import ComputationalPaths.Path.HigherCoherenceDerived
 
 namespace ComputationalPaths
 namespace Path

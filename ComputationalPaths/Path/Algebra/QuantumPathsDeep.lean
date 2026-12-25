@@ -1,37 +1,29 @@
 /-
-  Quantum circuits as computational paths
-  =======================================
-
-  The one- and two-qubit states have amplitudes in `ℤ[ζ]` with `ζ⁴ = -1`, so the gates `S` and `T` are exact.
-  `H` is the unnormalised matrix with rows `(1, 1)` and `(1, -1)`.  A step `QStep a b`
-  names a gate and carries a computational path which says that the gate sends the vector
-  of `a` to a nonzero multiple of the vector of `b`.  A `Circuit` is a list of steps.
-
-  Main results:
-
-  * `run_HH`, `run_XX`, `run_HXH`: `H H = 2`, `X X = 1` and `H X H = 2 Z` on every vector.
-  * `HXH_ket0_not_ket1`: the circuit `H X H` doesn't send `|0⟩` to a multiple of `|1⟩`.
-  * `teleportation_correct`: teleportation recovers the state for each of the four
-    outcomes.
-  * `superdense_coding`: a circuit from the Bell state to each basis state.
-  * `spider_fusion`: two spiders that share a wire fuse, and their phases add.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic.Core
 import Mathlib.Algebra.Ring.Basic
 import Mathlib.Tactic.Ring
 
 /-!
-# Small quantum circuits over exact amplitudes
+# Quantum circuits
 
-One- and two-qubit states with amplitudes `Amp` (`ℤ[ζ]` with `ζ⁴ = -1`), the
-gates `Gate` and `TwoGate` (with `H` unnormalised), and circuits whose steps
-carry a computational path for the action on the named vectors.
+The one- and two-qubit states have amplitudes in `ℤ[ζ]` with `ζ⁴ = -1`, so the gates `S` and `T`
+are exact.
+`H` is the unnormalised matrix with rows `(1, 1)` and `(1, -1)`.  A step `QStep a b`
+names a gate and carries a computational path which says that the gate sends the vector
+of `a` to a nonzero multiple of the vector of `b`.  A `Circuit` is a list of steps.
 
-Proved by computation: `run_HH`, `run_HXH`, `Circuit.run_eq`, circuits for
-`superdense_coding`, `teleportation_correct` (integer amplitudes), `spider_fusion`
-for a two-valued spider formula over a commutative ring, and
-`error_correction_correct` for the three-bit repetition code.
+Main results:
+
+* `run_HH`, `run_XX`, `run_HXH`: `H H = 2`, `X X = 1` and `H X H = 2 Z` on every vector.
+* `HXH_ket0_not_ket1`: the circuit `H X H` doesn't send `|0⟩` to a multiple of `|1⟩`.
+* `teleportation_correct`: teleportation recovers the state for each of the four
+  outcomes.
+* `superdense_coding`: a circuit from the Bell state to each basis state.
+* `spider_fusion`: two spiders that share a wire fuse, and their phases add.
 -/
 
 namespace CompPaths.QuantumPaths

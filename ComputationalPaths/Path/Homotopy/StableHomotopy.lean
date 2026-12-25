@@ -1,4 +1,15 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.LoopSpaceAdjunction
+import ComputationalPaths.Path.Homotopy.FreudenthalSuspension
+import ComputationalPaths.Path.Homotopy.LoopSpaceSuspension
+import ComputationalPaths.Path.Homotopy.StableStems
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Stable Homotopy for Computational Paths
 
 Spectra on pointed types, the iterated suspension-loop adjunction, and a table of the first
@@ -29,12 +40,6 @@ type of propositional loops.  This limits what can be said:
 - Dold and Puppe, "Duality, trace and transfer"
 - `StableStems` for the table of stems
 -/
-
-import ComputationalPaths.Path.Homotopy.LoopSpaceAdjunction
-import ComputationalPaths.Path.Homotopy.FreudenthalSuspension
-import ComputationalPaths.Path.Homotopy.LoopSpaceSuspension
-import ComputationalPaths.Path.Homotopy.StableStems
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path
@@ -746,12 +751,6 @@ noncomputable def cp_pathSpectrum_level_path (X : Pointed) (n : Nat) :
 /-- The reflexive path at an element of a recorded stem. -/
 noncomputable def cp_stablePi_refl (n : Nat) (x : StablePi n) : Path x x :=
   Path.refl x
-
-/-! ## Summary -/
-
--- We defined spectra, prespectra and Omega-spectra of pointed types, iterated the
--- suspension-loop adjunction, defined duality for the smash product of pointed types,
--- and recorded the first stable stems with the orders of their generators.
 
 end StableHomotopy
 end Homotopy

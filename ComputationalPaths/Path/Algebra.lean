@@ -1,5 +1,8 @@
-/- Root module for ComputationalPaths.Path.Algebra -/
-
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Algebra.FreeGroupoid
 import ComputationalPaths.Path.Algebra.HomologicalAlgebra
 import ComputationalPaths.Path.Algebra.GeometricLanglandsPaths
@@ -78,3 +81,10 @@ import ComputationalPaths.Path.Algebra.TorsionTheory
 import ComputationalPaths.Path.Algebra.TypeTheorySyntaxDeep
 import ComputationalPaths.Path.Algebra.UnificationDeep
 import ComputationalPaths.Path.Algebra.WittVectors
+
+/-!
+# Algebra with computational paths
+
+Algebraic structures whose laws are paths, term rewriting for algebraic theories, and quotients of
+raw paths.
+-/

@@ -1,5 +1,23 @@
 /-
-# Conformal Field Theory via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Hom.End
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Lie.OfAssociative
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.NumberTheory.Zsqrtd.Basic
+import Mathlib.RingTheory.Binomial
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
+
+/-!
+# Conformal Field Theory
 
 This module formalizes parts of conformal field theory (CFT) using the computational paths
 framework: the Virasoro algebra and its highest weight vectors, vertex algebras, actions of a
@@ -40,19 +58,6 @@ commutator and associativity formulas.  What is proved here beyond that file is
 - Frenkel-Ben Zvi, "Vertex Algebras and Algebraic Curves"
 - Bakalov-Kirillov, "Lectures on Tensor Categories and Modular Functors"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Group.Hom.End
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Lie.OfAssociative
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.NumberTheory.Zsqrtd.Basic
-import Mathlib.RingTheory.Binomial
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

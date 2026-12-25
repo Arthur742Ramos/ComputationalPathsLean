@@ -1,5 +1,20 @@
 /-
-# Chromatic Homotopy Theory via Computational Paths
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.CharP.Lemmas
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.Algebra.Polynomial.Laurent
+import Mathlib.RingTheory.Ideal.Quotient.Basic
+import Mathlib.RingTheory.Localization.FractionRing
+import Mathlib.RingTheory.Nilpotent.Lemmas
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
+
+/-!
+# Chromatic Homotopy Theory
 
 The algebra that chromatic homotopy theory starts from: the additive and the
 multiplicative group law on the elements of a ring and their `p`-series in
@@ -29,16 +44,6 @@ results here are their algebraic counterparts.
 - Hopkins–Smith, "Nilpotence and Stable Homotopy Theory II"
 - Lurie, "Chromatic Homotopy Theory"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.CharP.Lemmas
-import Mathlib.Algebra.Field.ZMod
-import Mathlib.Algebra.Polynomial.Laurent
-import Mathlib.RingTheory.Ideal.Quotient.Basic
-import Mathlib.RingTheory.Localization.FractionRing
-import Mathlib.RingTheory.Nilpotent.Lemmas
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

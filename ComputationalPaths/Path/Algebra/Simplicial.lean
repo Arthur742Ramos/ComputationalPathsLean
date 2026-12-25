@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.KanComplex
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Tactic.Abel
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Simplicial Identities and Degeneracy Operations
 
 This module formalizes core simplicial homotopy theory:
@@ -50,11 +60,6 @@ The declarations are in the namespace `ComputationalPaths.Path.Algebra.Simplicia
 - Goerss & Jardine, "Simplicial Homotopy Theory"
 - Friedman, "An Elementary Illustrated Introduction to Simplicial Sets"
 -/
-
-import ComputationalPaths.Path.Homotopy.KanComplex
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Tactic.Abel
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

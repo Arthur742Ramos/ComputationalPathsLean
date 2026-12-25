@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Rewrite.RwEq
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Polynomial.Coeff
@@ -5,7 +10,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
 /-!
-# Geometric Satake paths: spherical Hecke category
+# Spherical Hecke category
 
 For the group `PGL₂` the dominant coweights are the natural numbers, and the simple objects of the
 spherical Hecke category are the sheaves `IC n`. By the geometric Satake equivalence they

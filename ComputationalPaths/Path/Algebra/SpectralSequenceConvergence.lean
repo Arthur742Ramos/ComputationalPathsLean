@@ -1,4 +1,18 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.Group.PUnit
+import Mathlib.Algebra.Group.Subgroup.Ker
+import Mathlib.Data.ZMod.Basic
+import Mathlib.GroupTheory.Index
+import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.Tactic.Ring
+
+/-!
 # Spectral Sequence Convergence
 
 This module has spectral pages of commutative groups with a differential, the
@@ -24,15 +38,6 @@ laws are computational paths.
 - McCleary, "A User's Guide to Spectral Sequences"
 - Weibel, "An Introduction to Homological Algebra"
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Algebra.Group.PUnit
-import Mathlib.Algebra.Group.Subgroup.Ker
-import Mathlib.Data.ZMod.Basic
-import Mathlib.GroupTheory.Index
-import Mathlib.GroupTheory.OrderOfElement
-import Mathlib.Tactic.Ring
 
 namespace ComputationalPaths
 namespace Path

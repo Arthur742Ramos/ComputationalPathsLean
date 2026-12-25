@@ -1,15 +1,14 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.RwEq
 import ComputationalPaths.Path.Rewrite.TraceCollapse
-namespace ComputationalPaths
-namespace Comparison
 
-open ComputationalPaths
-open ComputationalPaths.Path
-
-universe u
-
-/-! # Univalence Analog for Computational Paths
+/-!
+# Univalence Analog for Computational Paths
 
 This module investigates the computational-paths analog of the univalence
 principle from HoTT.  The main results are:
@@ -17,12 +16,20 @@ principle from HoTT.  The main results are:
 1. **PathEquiv**: an equivalence principle for computational paths.
 2. **idToEquiv**: a `Path A B` gives rise to a path-equivalence via transport.
 3. **Full univalence fails**: Boolean negation is an equivalence that no path
-   `Path Bool Bool` transports along (`idToEquiv_ne_not`,
-   `full_univalence_fails`).
+  `Path Bool Bool` transports along (`idToEquiv_ne_not`,
+  `full_univalence_fails`).
 4. **`idToEquiv` depends only on the endpoints**: any two parallel paths give
-   the same maps (`idToEquiv_maps_eq`).  This is why (3) fails, and it needs no
-   truncation hypothesis.
+  the same maps (`idToEquiv_maps_eq`).  This is why (3) fails, and it needs no
+  truncation hypothesis.
 -/
+
+namespace ComputationalPaths
+namespace Comparison
+
+open ComputationalPaths
+open ComputationalPaths.Path
+
+universe u
 
 /-! ## (1) Path-equivalence between types -/
 

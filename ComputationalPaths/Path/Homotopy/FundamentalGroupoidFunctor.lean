@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
+import ComputationalPaths.Path.Rewrite.RwEq
+
+/-!
 # Fundamental Groupoid Functor
 
 This module packages the fundamental groupoid as a functor. We record the
@@ -21,9 +29,6 @@ we show that functions induce functors between these groupoids.
 - HoTT Book, Chapter 2
 - Brown, "Topology and Groupoids"
 -/
-
-import ComputationalPaths.Path.Homotopy.FundamentalGroupoid
-import ComputationalPaths.Path.Rewrite.RwEq
 
 namespace ComputationalPaths
 namespace Path

@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.DoubleGroupoid
+
+/-!
 # Path 2-Category Structure
 
 A 2-category is a bicategory whose composition of 1-cells is strictly associative and
@@ -22,8 +29,6 @@ in this way, on top of `WeakBicategory`, and shows that computational paths form
 - Leinster, "Higher Operads, Higher Categories"
 - HoTT Book, Chapter 2
 -/
-
-import ComputationalPaths.Path.DoubleGroupoid
 
 namespace ComputationalPaths
 namespace Path
@@ -338,13 +343,6 @@ theorem twistedBicategory_not_strict :
   have h'' : (⟨true, rfl⟩ : {_s : Bool // ((true ^^ true) ^^ true) = (true ^^ (true ^^ true))}) =
       ⟨false, rfl⟩ := eq_of_heq h'
   exact absurd (_root_.congrArg Subtype.val h'') (by decide)
-
-/-! ## Summary -/
-
-/-!
-We defined 2-categories, showed that computational paths form one, and gave a bicategory
-that is not a 2-category.
--/
 
 end Path
 end ComputationalPaths

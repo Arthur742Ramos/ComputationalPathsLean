@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Group.Subgroup.Ker
+import Mathlib.Algebra.Group.PUnit
+import Mathlib.Data.ZMod.Basic
+
+/-!
 # Spectral sequences
 
 A spectral sequence has a page of groups `E r p q` for each `r`, with a differential of
@@ -19,11 +29,6 @@ Convergence isn't part of the data.
 
 - McCleary, "A User's Guide to Spectral Sequences", Chapters 2 and 3
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Group.Subgroup.Ker
-import Mathlib.Algebra.Group.PUnit
-import Mathlib.Data.ZMod.Basic
 
 namespace ComputationalPaths
 namespace Path

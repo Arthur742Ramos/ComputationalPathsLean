@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic.Core
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.Algebra.Polynomial.Laurent
+
+/-!
 # Morava K-theory coefficients and thick subcategories
 
 The coefficient rings of the Morava K-theories K(n), and the classification of thick
@@ -24,10 +33,6 @@ monochromatic layers and chromatic convergence.
 - Hopkins–Smith, "Nilpotence and Stable Homotopy Theory II"
 - Lurie, "Chromatic Homotopy Theory" (lecture notes)
 -/
-
-import ComputationalPaths.Path.Basic.Core
-import Mathlib.Algebra.Field.ZMod
-import Mathlib.Algebra.Polynomial.Laurent
 
 namespace ComputationalPaths
 namespace Path

@@ -1,4 +1,14 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Basic
+import ComputationalPaths.Path.Basic.Context
+import ComputationalPaths.Path.Basic.Congruence
+import ComputationalPaths.Path.Basic.Congruence
+
+/-!
 # Primitive rewrite steps on computational paths
 
 This module defines the `Step` relation capturing single `rw`-style reductions
@@ -84,11 +94,6 @@ All rules are registered as `[simp]` lemmas via `step_toEq`.
   and direct computational paths", SAJL 2016
 - Ramos et al., "Explicit Computational Paths", SAJL 2018
 -/
-
-import ComputationalPaths.Path.Basic
-import ComputationalPaths.Path.Basic.Context
-import ComputationalPaths.Path.Basic.Congruence
-import ComputationalPaths.Path.Basic.Congruence
 
 namespace ComputationalPaths
 namespace Path

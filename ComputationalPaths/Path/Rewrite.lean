@@ -1,12 +1,8 @@
 /-
-# Rewriting system on computational paths
-
-This module captures the fragment of the `rw`-rewrite system from the paper
-concerned with symmetry and transitivity.  We provide the basic rewrite steps
-and the reflexive/transitive closure `Rw`, together with its symmetric
-reflexive/transitive closure `RwEq`.
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Basic
 import ComputationalPaths.Path.Rewrite.SimpleEquiv
 import ComputationalPaths.Path.Rewrite.Step
@@ -45,5 +41,10 @@ import ComputationalPaths.Path.Rewrite.TypedExpr
 import ComputationalPaths.Path.Rewrite.WordProblem
 
 /-!
-  This file serves as an umbrella import for the modular rewrite system.
+# Rewriting system on computational paths
+
+This module captures the fragment of the `rw`-rewrite system from the paper
+concerned with symmetry and transitivity.  We provide the basic rewrite steps
+and the reflexive/transitive closure `Rw`, together with its symmetric
+reflexive/transitive closure `RwEq`.
 -/

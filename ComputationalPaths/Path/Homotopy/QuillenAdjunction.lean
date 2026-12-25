@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.ModelCategory
+import Mathlib.Logic.IsEmpty.Defs
+
+/-!
 # Quillen Adjunctions for Path Model Categories
 
 This module defines Quillen adjunction data for model categories built from
@@ -25,9 +33,6 @@ cofibrations and fibrations.
 - Quillen, "Homotopical Algebra"
 - Hovey, "Model Categories"
 -/
-
-import ComputationalPaths.Path.ModelCategory
-import Mathlib.Logic.IsEmpty.Defs
 
 namespace ComputationalPaths
 namespace Path

@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
 import ComputationalPaths.Path.CompPath.BouquetN
 import ComputationalPaths.Path.CompPath.CircleAmbientRealization
 import ComputationalPaths.Path.CompPath.CircleCompPath
@@ -40,7 +45,8 @@ import ComputationalPaths.Path.CompPath.TorusPresented
 import ComputationalPaths.Path.CompPath.TorusStep
 import ComputationalPaths.Path.CompPath.WindingNumberProperties
 
-/-! # `CompPath`
+/-!
+# `CompPath`
 
 Index of the modules in `ComputationalPaths/Path/CompPath/`: spaces and constructions built from computational paths.
 -/

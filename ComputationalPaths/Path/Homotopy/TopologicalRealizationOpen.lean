@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.Homotopy.TopologicalNerveContractible
+import Mathlib.Topology.Order
+
+/-!
 # Quotient-saturated open subsets of geometric realization
 
 Compatible families of maps on topological simplices descend through
@@ -9,9 +17,6 @@ subset of `SSet.toTop`, with an exact computation rule on every representative.
 This avoids reasoning directly with the generated equivalence relation of the
 realization colimit.
 -/
-
-import ComputationalPaths.Path.Homotopy.TopologicalNerveContractible
-import Mathlib.Topology.Order
 
 open CategoryTheory Simplicial Opposite
 open CategoryTheory.Limits

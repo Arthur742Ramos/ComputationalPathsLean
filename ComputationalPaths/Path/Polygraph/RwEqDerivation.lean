@@ -1,11 +1,8 @@
-/- 
-# Type-valued derivation trees for Expr-level rewrite equivalence
-
-This module records rewrite-equivalence derivations on
-`Rewrite.GroupoidConfluence.Expr` as data in `Type`, so different derivation
-trees remain distinguishable.
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-
 import ComputationalPaths.Path.Rewrite.GroupoidConfluence
 import ComputationalPaths.Path.Rewrite.RwEq
 
