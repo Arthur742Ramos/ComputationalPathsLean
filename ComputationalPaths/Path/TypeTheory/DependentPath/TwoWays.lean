@@ -66,7 +66,8 @@ theorem uses_cancelFirst : uses cancelFirst = Finsupp.single (place one) 1 := by
 theorem uses_cancelLast : uses cancelLast = Finsupp.single (place a) 1 := by
   simp only [cancelLast, cancel, uses, zero_add, add_zero, shift_single]
   exact congrArg (fun k => Finsupp.single
-    (⟨(), (), (), k⟩ : projectivePlane.At projectivePlane.Cell ()) (1 : ℤ)) (arr_law (.trans_refl a))
+    (⟨(), (), (), k⟩ : projectivePlane.At projectivePlane.Cell ()) (1 : ℤ))
+    (arr_law (.trans_refl a))
 
 /-- The two places are different: `a` runs through the loop once, the trivial path does not, and
 the relation keeps this number modulo two. -/
