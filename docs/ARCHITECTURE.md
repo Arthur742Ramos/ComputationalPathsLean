@@ -196,8 +196,9 @@ its reading is the arrow of the edge, and then the reading of every base path is
 
 So all rules respect the values (`Derivable.valued`), and the cells generate all closed paths
 between two base paths (`GeneratedPaths.lean`: `exists_connected_derivTerm`), with dependent
-functions or without them. If there are no functions and no two cells have the same sides, these closed paths are exactly the derivations up to the laws of a 2-groupoid
-(`twoPathEquiv`). If the complex is aspherical, they are unique (`connected_of_aspherical`).
+functions or without them. If no two cells have the same sides, these closed paths are exactly the
+derivations up to the laws of a 2-groupoid (`twoPathEquiv` without functions, `hom₂EquivTwoPath` in
+general). If the complex is aspherical, they are unique (`connected_of_aspherical`).
 
 The triangle rule is needed for this (`NoTriangle.lean`). Without it there is a new loop at every
 point of the base, so the loop is natural, and naturality at the loop itself gives a closed path
@@ -215,6 +216,18 @@ complex projective space, one point for all vertices. In a calculus without the 
 that extensionality gives may be multiplied with a square that covers a projective line once. This
 square can not be contracted (`Plot.turnAt_not_contractible`), and derivations do not see it
 (`Plot.eval_changed`).
+
+The same model over another space shows that functions do not identify derivations
+(`PlotApart.lean`). Fix a vertex `v`. A point of the space is a function from the interval into the
+group of loops at `v` and a point of a projective line at each place of a cell, all up to the action
+of the group (`PlotSteps.lean`, `PlotCover.lean`). A base path becomes the loop that it gives with
+chosen arrows to its ends, and a cell becomes a square that covers the line once at the place of the
+cell (`PlotCells.lean`). How often a square covers the line at each place can be read off any lift
+(`PlotDegree.lean`, `PlotCount.lean`), does not change along a path, and follows the operations on
+derivations. So connected terms come from derivations with the same uses of the cells, and these are
+equal (`derivEq_of_same₂`). The condition is that no two cells have the same sides, and it is exact
+(`derivations_apart_iff`). Together with `exists_connected_derivTerm` the closed paths between two
+base paths are exactly the derivations, with functions or without (`hom₂EquivTwoPath`).
 
 The points of a family can have loops as well (`FamilyLoops.lean`). If a relation identifies a
 loop with the trivial one and the loop carries a point to itself, the two reasons why transport

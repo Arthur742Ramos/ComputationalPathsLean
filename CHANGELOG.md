@@ -69,6 +69,13 @@ it are in [`ERRATA.md`](ERRATA.md).
   universe, rule for sets and `TriangleAll`, the cells generate all paths between base paths exactly
   in the coherent ones (`cells_generate_iff_coherent`). The proof uses a new model with functions, in
   which types are sets with continuous families and paths between paths are not unique (`Plot.sound`).
+- Functions keep derivations apart. Among the calculi without universe, rule for sets and
+  `TriangleAll`, connected terms of derivations come from equal derivations exactly when no two cells
+  have the same sides (`derivations_apart_iff`). So in the calculi where the cells generate all paths
+  between base paths, with functions or without, these paths are exactly the derivations
+  (`hom₂EquivTwoPath`), and those from a trivial path to itself are the second homotopy group
+  (`piTwoEquivTwoPath`). The proof counts how often a square covers a projective line at each place,
+  in a space whose loops are those of the 2-complex (`Plot.count_derivTerm`).
 - The points of a family need not form a set in that calculus. Over the disc, whose closed loops
   are all trivial, a family with one given point has a different loop at it for each integer
   (`disc_family_loops`).

@@ -65,7 +65,12 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.PathCells
 import ComputationalPaths.Path.TypeTheory.DependentPath.PathReading
 import ComputationalPaths.Path.TypeTheory.DependentPath.PathReadingSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.PathsBetweenPaths
+import ComputationalPaths.Path.TypeTheory.DependentPath.PlotApart
+import ComputationalPaths.Path.TypeTheory.DependentPath.PlotCells
 import ComputationalPaths.Path.TypeTheory.DependentPath.PlotConstant
+import ComputationalPaths.Path.TypeTheory.DependentPath.PlotCount
+import ComputationalPaths.Path.TypeTheory.DependentPath.PlotCover
+import ComputationalPaths.Path.TypeTheory.DependentPath.PlotDegree
 import ComputationalPaths.Path.TypeTheory.DependentPath.PlotExact
 import ComputationalPaths.Path.TypeTheory.DependentPath.PlotFib
 import ComputationalPaths.Path.TypeTheory.DependentPath.PlotLoops
@@ -74,6 +79,8 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.PlotPlain
 import ComputationalPaths.Path.TypeTheory.DependentPath.PlotProjective
 import ComputationalPaths.Path.TypeTheory.DependentPath.PlotRules
 import ComputationalPaths.Path.TypeTheory.DependentPath.PlotSound
+import ComputationalPaths.Path.TypeTheory.DependentPath.PlotSquares
+import ComputationalPaths.Path.TypeTheory.DependentPath.PlotSteps
 import ComputationalPaths.Path.TypeTheory.DependentPath.PlotTurn
 import ComputationalPaths.Path.TypeTheory.DependentPath.PlotValues
 import ComputationalPaths.Path.TypeTheory.DependentPath.PointData

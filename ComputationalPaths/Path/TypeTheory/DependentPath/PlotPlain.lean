@@ -9,8 +9,8 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.PlotSound
 /-!
 # Expressions without extensionality and without the eta step of pairs
 
-* `Exp.Plain c`: the expression uses neither `fnExt` nor `pairEta`, and it uses relations only if `c`
-  holds.
+* `Exp.Plain c`: the expression uses neither `fnExt` nor `pairEta`, and it uses relations only if
+  `c` holds.
 * `plain_lawTerm`, `plain_derivTerm`: the terms of derivations are plain, and the terms of the
   groupoid laws do not use relations either.
 * `Plot.eval_changed`: so their values do not depend on the twists, or on the relations.
@@ -96,12 +96,12 @@ theorem Tm.plain_map (hY : Y.Plain c₀) (hu : u.Plain c₀) (ha : a.Plain c₀)
 theorem Tm.plain_ap (hY : Y.Plain c₀) (hu : u.Plain c₀) (ha : a.Plain c₀) (hp : p.Plain c₀) :
     (Tm.ap Y u a b p).Plain c₀ := plain_map hY (by simpa using hu) ha hp
 
-theorem Tm.plain_compL (hA : A.Plain c₀) (ha : a.Plain c₀) (hc : c.Plain c₀) (hp : p.Plain c₀) (hq : q.Plain c₀)
-    (hs : s.Plain c₀) : (Tm.compL A a b c p q q' s).Plain c₀ :=
+theorem Tm.plain_compL (hA : A.Plain c₀) (ha : a.Plain c₀) (hc : c.Plain c₀) (hp : p.Plain c₀)
+    (hq : q.Plain c₀) (hs : s.Plain c₀) : (Tm.compL A a b c p q q' s).Plain c₀ :=
   plain_ap ⟨hA, ha, hc⟩ (plain_trans (by simpa) (by simpa) (by simpa) trivial) hq hs
 
-theorem Tm.plain_compR (hA : A.Plain c₀) (ha : a.Plain c₀) (hc : c.Plain c₀) (hq : q.Plain c₀) (hp : p.Plain c₀)
-    (hs : s.Plain c₀) : (Tm.compR A a b c q p p' s).Plain c₀ :=
+theorem Tm.plain_compR (hA : A.Plain c₀) (ha : a.Plain c₀) (hc : c.Plain c₀) (hq : q.Plain c₀)
+    (hp : p.Plain c₀) (hs : s.Plain c₀) : (Tm.compR A a b c q p p' s).Plain c₀ :=
   plain_ap ⟨hA, ha, hc⟩ (plain_trans (by simpa) (by simpa) trivial (by simpa)) hp hs
 
 theorem Tm.plain_compI (hA : A.Plain c₀) (ha : a.Plain c₀) (hb : b.Plain c₀) (hp : p.Plain c₀)
@@ -119,8 +119,9 @@ theorem Tm.plain_lunit (hA : A.Plain c₀) (ha : a.Plain c₀) (hp : p.Plain c�
   refine ⟨⟨⟨by simpa, by simpa, trivial⟩, plain_trans ?_ ?_ ?_ trivial, trivial⟩,
     plain_runit hA ha ha ha, hp⟩ <;> simpa [Exp.Plain]
 
-theorem Tm.plain_assoc (hA : A.Plain c₀) (ha : a.Plain c₀) (hb : b.Plain c₀) (hc : c.Plain c₀) (hp : p.Plain c₀)
-    (hq : q.Plain c₀) (hr : r.Plain c₀) : (Tm.assoc A a b c d p q r).Plain c₀ := by
+theorem Tm.plain_assoc (hA : A.Plain c₀) (ha : a.Plain c₀) (hb : b.Plain c₀) (hc : c.Plain c₀)
+    (hp : p.Plain c₀) (hq : q.Plain c₀) (hr : r.Plain c₀) :
+    (Tm.assoc A a b c d p q r).Plain c₀ := by
   refine ⟨⟨⟨by simpa, by simpa, trivial⟩, plain_trans (by simpa) (by simpa)
     (plain_trans ?_ ?_ ?_ ?_) trivial, plain_trans (by simpa) (by simpa) (by simpa)
       (plain_trans ?_ ?_ ?_ trivial)⟩, ?_, hr⟩ <;> try simpa

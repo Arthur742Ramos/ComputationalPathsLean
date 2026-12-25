@@ -291,6 +291,12 @@ main_result DependentPath.cells_generate_iff uses [propext, Classical.choice, Qu
 main_result DependentPath.cells_generate_iff_coherent
     uses [propext, Classical.choice, Quot.sound]
 
+-- With functions too, the terms of different derivations are not connected, exactly if no two cells
+-- have the same sides. Then the closed paths between base paths are the derivations.
+main_result DependentPath.derivations_apart_iff uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.hom₂EquivTwoPath uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.piTwoEquivTwoPath uses [propext, Classical.choice, Quot.sound]
+
 -- With the optional rule that types with a code are sets, the closed terms describe the presented
 -- groupoid completely, and paths between paths are unique, also between codes.
 main_result DependentPath.Families.Coherent.presented_groupoid
