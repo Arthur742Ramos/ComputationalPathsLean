@@ -175,6 +175,13 @@ theorem GoodTm.congr (hC : GoodCtx C) (h : ∀ γ, C.Ob γ → T γ = T' γ) (ht
   one := ht.one
   mul := ht.mul
 
+theorem GoodTm.congr_tm {t' : SemTm M} (hC : GoodCtx C) (h : ∀ γ, C.Ob γ → t' γ = t γ)
+    (ht : GoodTm C T t) : GoodTm C T t' where
+  ob hγ := h _ hγ ▸ ht.ob hγ
+  hom hg := by rw [h _ (hC.src hg), h _ (hC.tgt hg)]; exact ht.hom hg
+  one hγ := h _ hγ ▸ ht.one hγ
+  mul hg hh := by rw [h _ (hC.tgt hg), h _ (hC.tgt hh)]; exact ht.mul hg hh
+
 end Basic
 
 /-! ## Contexts and substitutions -/
@@ -325,7 +332,7 @@ end Sub
 def SemTy.discrete (tr : Env M → Env M → Val M → Val M) (Ob : Env M → Val M → Prop) : SemTy M :=
   fun γ => { tr := tr γ, Ob := Ob γ, Hom := fun x y r => Ob γ x ∧ x = y ∧ r = x.one }
 
-theorem GoodTy.discrete {C : SemCtx M} (hC : GoodCtx C) {tr : Env M → Env M → Val M → Val M}
+theorem GoodTy.discrete {C : SemCtx M} {tr : Env M → Env M → Val M → Val M}
     {Ob : Env M → Val M → Prop}
     (tr_ob : ∀ {γ γ' g x}, C.Hom γ γ' g → Ob γ x → Ob γ' (tr γ' g x))
     (one_tr : ∀ {γ γ' g x}, C.Hom γ γ' g → Ob γ x → (tr γ' g x).one = x.one)
@@ -391,7 +398,7 @@ theorem GoodTy.fam {C : SemCtx M} (hC : GoodCtx C) (F : S.Sym) {a : SemTm M}
     (ha : GoodTm C (.base M) a) : GoodTy C (.fam F a) := by
   have key : ∀ {γ γ' g}, C.Hom γ γ' g → ∃ p, (a γ).obj = .ob (M.B.src p) ∧
       (a γ').obj = .ob (M.B.tgt p) ∧ (a γ').arr g = .ar p := fun hg => ha.hom hg
-  refine .discrete hC ?_ ?_ ?_ ?_
+  refine .discrete ?_ ?_ ?_ ?_
   · rintro γ γ' g _ hg ⟨v, e, hv, rfl, he⟩
     obtain ⟨p, h, h', h''⟩ := key hg
     obtain rfl : M.B.src p = v := by rw [h] at hv; injection hv
@@ -519,7 +526,7 @@ theorem GoodTy.id {C : SemCtx M} (hC : GoodCtx C) {A : SemTy M} {a b : SemTm M} 
     intro γ γ' g x hg h
     have hγ' := hC.tgt hg
     exact hA.mul hγ' (hA.inv hγ' (ha.hom hg)) (hA.mul hγ' (hA.tr_hom hg h) (hb.hom hg))
-  refine .discrete hC key ?_ ?_ ?_
+  refine .discrete key ?_ ?_ ?_
   · intro γ γ' g x hg h
     have hγ := hC.src hg
     have hγ' := hC.tgt hg
@@ -591,8 +598,8 @@ theorem GoodTm.point {F : S.Sym} {v : G.Vertex} (x : S.Pt F v) :
 include hC
 
 /-- Two terms with the same denotation are connected by a computation step. -/
-theorem GoodTm.step {T : SemTy M} {s t : SemTm M} (hT : GoodTy C T) (hs : GoodTm C T s)
-    (ht : GoodTm C T t) (h : ∀ γ, C.Ob γ → (s γ).obj = (t γ).obj)
+theorem GoodTm.step {T : SemTy M} {s t : SemTm M} (hT : GoodTy C T) (ht : GoodTm C T t)
+    (h : ∀ γ, C.Ob γ → (s γ).obj = (t γ).obj)
     (h' : ∀ γ γ' g, C.Hom γ γ' g → (s γ').arr g = (t γ').arr g) :
     GoodTm C (.id T s t) (.step t) where
   ob {γ} hγ := by
@@ -680,7 +687,7 @@ theorem GoodTm.snd {A B : SemTy M} {s : SemTm M} (hA : GoodTy C A) (hB : GoodTy 
 
 /-- The arrow from `(a, refl a)` to `(b, p)`.  Its first component is `p`. -/
 theorem hom_path {A : SemTy M} {a b p : SemTm M} (hA : GoodTy C A) (ha : GoodTm C A a)
-    (hb : GoodTm C A b) (hp : GoodTm C (.id A a b) p) {γ : Env M} (hγ : C.Ob γ) :
+    (hp : GoodTm C (.id A a b) p) {γ : Env M} (hγ : C.Ob γ) :
     ((C.ext A).ext (.id (A.pull (.wk M)) (a.pull (.wk M)) (.var M 0))).Hom
       (cons (a γ).obj.one (cons (a γ).obj γ)) (cons (p γ).obj (cons (b γ).obj γ))
       (cons (p γ).obj.one (cons (p γ).obj γ.one)) := by
@@ -699,7 +706,7 @@ theorem GoodTm.J {A T : SemTy M} {a b d p r : SemTm M} (hA : GoodTy C A) (ha : G
     (hT : GoodTy ((C.ext A).ext (.id (A.pull (.wk M)) (a.pull (.wk M)) (.var M 0))) T)
     (hd : GoodTm C (T.pull (.cons r (.cons a (.id M)))) d) :
     GoodTm C (T.pull (.cons p (.cons b (.id M)))) (.J T d b p) where
-  ob hγ := hT.tr_ob (hom_path hC hA ha hb hp hγ) (by subst hr; exact hd.ob hγ)
+  ob hγ := hT.tr_ob (hom_path hC hA ha hp hγ) (by subst hr; exact hd.ob hγ)
   hom {γ γ' g} hg := by
     subst hr
     have hγ := hC.src hg
@@ -710,11 +717,11 @@ theorem GoodTm.J {A T : SemTy M} {a b d p r : SemTm M} (hA : GoodTy C A) (ha : G
     have sB : GoodSub C (C.ext A) (.cons b (.id M)) := .cons hC .id hb
     have sa : GoodSub C _ (.cons (.step a) (.cons a (.id M))) :=
       sA.cons (T := .id (A.pull (.wk M)) (a.pull (.wk M)) (.var M 0)) hC
-        (GoodTm.step hC hA ha ha (fun _ _ => rfl) fun _ _ _ _ => rfl)
+        (GoodTm.step hC hA ha (fun _ _ => rfl) fun _ _ _ _ => rfl)
     have sb : GoodSub C _ (.cons p (.cons b (.id M))) :=
       sB.cons (T := .id (A.pull (.wk M)) (a.pull (.wk M)) (.var M 0)) hC hp
-    have K := hom_path hC hA ha hb hp hγ
-    have K' := hom_path hC hA ha hb hp hγ'
+    have K := hom_path hC hA ha hp hγ
+    have K' := hom_path hC hA ha hp hγ'
     obtain ⟨_, ep, ep'⟩ := hp.hom hg
     change ((a γ').arr g).inv.mul ((p γ).obj.mul ((b γ').arr g)) = (p γ').obj at ep
     change (p γ').arr g = (((a γ').arr g).inv.mul ((p γ).obj.mul ((b γ').arr g))).one at ep'
@@ -745,7 +752,7 @@ theorem GoodTm.J {A T : SemTy M} {a b d p r : SemTm M} (hA : GoodTy C A) (ha : G
     refine (hd.one hγ).trans ?_
     have sa : GoodCtx ((C.ext A).ext (.id (A.pull (.wk M)) (a.pull (.wk M)) (.var M 0))) :=
       (hC.ext hA).ext (.id (hC.ext hA) (hA.pull .wk) (ha.pull .wk) .var_zero)
-    exact (hT.one_tr sa (hom_path hC hA ha hb hp hγ) (hd.ob hγ)).symm
+    exact (hT.one_tr sa (hom_path hC hA ha hp hγ) (hd.ob hγ)).symm
   mul hg hh := hd.mul hg hh
 
 end Terms
