@@ -308,13 +308,11 @@ private theorem sound (hU : ¬ S.Universe) {j : Judgement S} (h : Derivable R j)
   | @pair Γ A B a b hA hB ha hb _ _ ia ib =>
       intro σ h g
       have k := ia σ h g
-      have k' := Canon.inst_iff.1 (ib σ h g)
       have e₁ : Connected R Γ A (.fst (.pair B a b)) a := ⟨_, .fstBeta hA hB ha hb⟩
       have c₁ := conn_sub e₁ h
       refine ⟨canon_connected hA h (Connected.flip (Δ := .closed S R) c₁) k, ?_⟩
       have hs := Derivable.pair hA hB ha hb
       have c₂ := Connected.flip (Δ := .closed S R) (conn_sub ⟨_, .sndBeta hA hB ha hb⟩ h)
-      have hB' := hs.regular.2.sig_inv.2
       exact (canon_transport hB (.fstBeta hA hB ha hb) (.snd hA hB hs) h).2
         (Canon.inst_iff.1 (canon_connected (.inst_ty hA.ctx_of_ty hB ha) h c₂ (ib σ h g)))
   | fst _ _ _ _ _ is => exact fun σ h g => (is σ h g).1
