@@ -413,9 +413,9 @@ main_result DependentPath.extBeta_iff uses [propext, Quot.sound]
 
 -- The second of these always holds, so the value rule says only that extensionality of the trivial
 -- family is trivial, and extensionality can always be corrected to satisfy it.
-main_result DependentPath.extBeta_iff_refl uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.extBeta_iff_refl uses [propext, Quot.sound]
 main_result DependentPath.World.HasValues.extCorrected
-    uses [propext, Classical.choice, Quot.sound]
+    uses [propext, Quot.sound]
 
 -- For function spaces between single objects this can fail: a path category in which every two
 -- objects have an ordinary homotopy exponential, but some two have no strong one.
