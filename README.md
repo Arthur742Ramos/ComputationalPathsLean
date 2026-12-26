@@ -154,6 +154,8 @@ calculi without them, except where numbers are mentioned.
 | The same holds for pairs with an elimination rule and no projections, with the conditions for closed terms. Pairs need no rule there either | [`SplitOnly.coherent_iff_open`, `SplitOnly.cells_generate_iff_open`, `SplitOnly.ctxDeriv_connected_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/OpenPairElimination.lean) |
 | So composition is the only way to get a path from `x` to `z` out of paths from `x` to `y` and from `y` to `z`, and without relations any two paths between the same composites are connected | [`Families.Coherent.composition_unique`, `Families.Generating.connected_of_no_cells`](ComputationalPaths/Path/TypeTheory/DependentPath/OpenExamples.lean) |
 | With a variable for a number, for a path from `0` to `1` or for a function on the base this fails | [`numberPath_not_connected`, `connected_quote_of_zero_one`, `functionPoint_not_connected`](ComputationalPaths/Path/TypeTheory/DependentPath/OpenLimits.lean) |
+| A constant added to a calculus adds nothing, that is, each term that uses it and has an old type is connected to an old term, exactly when the choices for it are unique up to paths. The same holds for a constant together with a path that comes with it. Rules for all types at once are not covered | [`addsNothing_iff`, `addsNothing₂_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/AddedConstants.lean) |
+| So a new path between two vertices always adds something. It is not enough to look at paths between vertices: a new point of a family without points creates none, but no old term is connected to it | [`path_adds`, `point_adds_no_basePath`, `point_adds`](ComputationalPaths/Path/TypeTheory/DependentPath/AddedConstants.lean) |
 
 **Higher structure.**
 
