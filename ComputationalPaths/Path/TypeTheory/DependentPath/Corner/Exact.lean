@@ -122,7 +122,7 @@ theorem cells_generate_iff_generating {X : TwoComplex.{u}} {S : Families.{u} X.g
 open TypedPath TwoComplex in
 /-- **The same with the rule for sets.**  With that rule the cells always generate all closed paths
 between base paths, because any two of them are connected.  So among the calculi without numbers and
-without a triangle of its own for every term, exactly those with the rule for sets, or with the three
+without a triangle of its own for every term, exactly those with the rule for sets or with the three
 rules of `Families.Generating`, have this property. -/
 theorem cells_generate_iff_sets_or_generating {X : TwoComplex.{u}} {S : Families.{u} X.graph}
     (hA : ¬ S.TriangleAll) (hN : ¬ S.Numbers) (v₀ : X.graph.Vertex) :
