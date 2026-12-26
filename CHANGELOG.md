@@ -225,6 +225,12 @@ it are in [`ERRATA.md`](ERRATA.md).
   `Families.Basic` and `Families.Cellular` have one more field, `noNumbers`, and some theorems about
   paths between paths assume that there are no numbers, for example `derivations_apart_iff`,
   `pairsOnly_iff` and `cells_generate_iff_of_not_functions`.
+- The proof that every closed number of a coherent calculus has a path to a numeral uses no choice
+  now, with a univalent universe too (`Families.Coherent.hasNumerals`). Typing is decidable if
+  equality of raw terms, the relations and the options are (`Exp.infer`, `Exp.infer_iff_tm`). So a
+  function finds the numeral of a closed number and a path to it, by search
+  (`Families.Coherent.findNumeral`), and it is decidable whether two closed numbers are connected
+  (`Families.Coherent.connected_iff_value_eq`).
 - Two consequences of all ordinary homotopy Pi-types. Taking values is a bijection from the homotopies
   between two functions to those between their values (`IsPi.valueCell_bijective`,
   `IsExponential.actCell_bijective`). And the Pi-type of a composite of fibrations can be made in two

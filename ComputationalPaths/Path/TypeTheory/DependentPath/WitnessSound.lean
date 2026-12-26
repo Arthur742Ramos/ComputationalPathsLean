@@ -53,7 +53,7 @@ theorem Derivable.respects (hS : S.Coherent) {j : Judgement S} (h : Derivable R 
   | base => exact TyOk.base
   | fam _ ta => exact TyOk.fam ta
   | sig _ _ iA iB => exact TyOk.sig iA iB
-  | id _ _ _ _ ia ib => exact TyOk.id ia ib
+  | id _ _ _ iA ia ib => exact TyOk.id iA ia ib
   | var _ l => exact .var l
   | vertex v => exact .vertex v
   | point x => exact .given x

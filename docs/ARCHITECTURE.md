@@ -464,9 +464,12 @@ partial function from witnesses to witnesses, and the witness of a point `a` of 
 which elements of `el a` count. The step that path induction needs is that a witness at the start
 of a path extends along the path in exactly one way (`Lifts.all`). Only contexts whose variables
 have closed values are used (`LiveWorlds.lean`): in the others there can be a path from `0` to
-`1`. This proof uses choice. The older proof for calculi without functions and universe
-(`Witness.lean` to `GluingSound.lean`, in the namespace `ClosedTerms`) covers less and does not
-use it. The weights of `ChainModel.lean` cover the calculus without functions and universe only.
+`1`. The gluing uses no choice. Where a witness is one with some property there is only one, so it can
+be described and need not be chosen (`W.desc`). That there is no closed path from `0` to `1` is proved
+with the groupoid model, which does use choice. So the gluing allows for such a path, as a second
+case in which all data are equal (`Collapsed.lean`). The older proof for calculi without functions
+and universe (`Witness.lean` to `GluingSound.lean`, in the namespace `ClosedTerms`) covers less and
+does not need the second case. The weights of `ChainModel.lean` cover the calculus without functions and universe only.
 
 A calculus has a universe `univ` if its families have `Universe`. A point `a` of it has
 elements `el a`. The types with a point `code A` are families, `el a`, identity types, and
@@ -490,7 +493,14 @@ numeral of `k`. A recursion moves the witness at the numeral along this path
 to itself is trivial in every context (`loop_numeral` in `LoopsAtNumerals.lean`). Without a
 universe neither rule is needed (`hasNumerals_of_not_universe` in `NumeralsWithoutUniverse.lean`).
 The proof there is much shorter: it gives each type a predicate on its closed terms, by recursion
-on the form of the type, and does not use choice.
+on the form of the type. Neither proof uses choice, except that the numeral is unique and that both
+rules are needed.
+If the generators can be listed and the options and relations are decidable, the numeral and the path
+to it can be computed (`Families.Coherent.findNumeral` in `FindNumeral.lean`). Typing is decidable
+(`TypeChecking.lean`): a term has at most one type, and two types agree only if they are the same
+expression, because no computation is silent. So the function searches through all raw terms
+(`RawTrees.lean`) for a path from the number to a numeral. This is an algorithm that always ends and
+not a practical one.
 Numbers change nothing for paths between paths either. The three rules are enough for the cells to
 generate all paths between base paths (`Families.Generating.exists_derivTerm`), each of them is
 needed (`Families.rules_of_cells_generate`), and different derivations stay apart

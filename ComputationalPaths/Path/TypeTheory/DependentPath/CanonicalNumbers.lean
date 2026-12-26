@@ -21,8 +21,11 @@ functions, a value rule for extensionality (`hasNumerals_iff`).
 The type of numbers has a code, so numbers can be moved along paths in the universe.  The
 computation rules are paths, so a closed number need not be equal to a numeral.
 
-All of this is about closed terms.  The proof uses choice.  Without a universe the two rules are
-not needed (`hasNumerals_of_not_universe` in `NumeralsWithoutUniverse.lean`).
+All of this is about closed terms.  The proof that the two rules are enough does not use choice.
+That the numeral is unique (`Families.Coherent.existsUnique_numeral`) and that both rules are needed
+is proved with models that do.  `FindNumeral.lean` has a function that finds the numeral and the
+path.  Without a universe the two rules are not needed (`hasNumerals_of_not_universe` in
+`NumeralsWithoutUniverse.lean`).
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -34,7 +37,8 @@ universe u
 variable {G : Graph.{u}} {S : Families.{u} G} {R : Relations G}
 
 /-- **Canonicity.**  In a calculus with the triangle rule for pairs and, if it has functions, a
-value rule for extensionality, every closed number has a path to a numeral. -/
+value rule for extensionality, every closed number has a path to a numeral.  The proof does not use
+choice. -/
 theorem Families.Coherent.hasNumerals (hS : S.Coherent) (R : Relations G) : HasNumerals R S := by
   intro a h
   obtain ⟨k, -, e⟩ := Is.nat.1 ((h.respects hS).is

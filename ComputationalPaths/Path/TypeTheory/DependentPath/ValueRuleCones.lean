@@ -267,7 +267,7 @@ theorem Connected.leg_pair (ht : (Δ.more hZ).Has t (.id X.wk v.wk W)) (hv : Δ.
   refine (cl_eq_iff hs' (World.Has.trans₂ (Δ := Δ.more hZ) hq' ht)).1 ?_
   have e₃ := (cl_eq_iff (World.Has.trans₂ (Δ := Δ.more hZ) (World.Has.symm₂ hq') hs') ht).2 e₂
   rw [cl_trans hq' ht, ← e₃, cl_trans (World.Has.symm₂ hq') hs', cl_symm hq']
-  simp [Groupoid.inv_eq_inv]
+  cancel_inverses
 
 /-- Pairs whose paths to `W z` differ by a path between their points are connected. -/
 theorem Connected.conePair (ht : (Δ.more hZ).Has t (.id X.wk v.wk W))
@@ -323,7 +323,7 @@ theorem Connected.conePair (ht : (Δ.more hZ).Has t (.id X.wk v.wk W))
     refine .lam_congr hF Δ.ok hZ hs.regular.2 h₁ hs ((cl_eq_iff h₁ hs).1 ?_)
     have e' := (cl_eq_iff ht (World.Has.trans₂ (Δ := Δ.more hZ) hrZ hs)).2 e
     rw [cl_trans hrZ.symm₂ ht, e', cl_trans hrZ hs, cl_symm hrZ]
-    simp [Groupoid.inv_eq_inv])
+    cancel_inverses)
   exact (e₀.then this).then e₁
 
 end Cones

@@ -87,7 +87,7 @@ theorem witnessPairRules (R : Relations G) (hS : S.Triangle) :
       TyOk R Γ (B.subst (inst a)) := fun hB ha => hB.subst (.inst ha.2.1 ha.2.2 ha.1)
   have rfl' : ∀ {Γ : Ctx S} {A : Ty S} {a : Tm S}, TmGood R Γ a A →
       TmGood R Γ (.refl a) (.id A a a) := fun ha =>
-    ⟨M.refl ha.1, .id ha.2.2 ha.2.2, .refl ha.2.2 ha.1⟩
+    ⟨M.refl ha.1, .id ha.2.1 ha.2.2 ha.2.2, .refl ha.2.2 ha.1⟩
   have inst₂ : ∀ {Γ : Ctx S} {A C : Ty S} {a b p : Tm S}, TmGood R Γ a A → TmGood R Γ b A →
       TmGood R Γ p (.id A a b) → TyGood R (pathCtx Γ A a) C → TyOk R Γ (C.subst (inst₂ b p)) :=
     fun ha hb hp hC => hC.2.subst (.inst₂ ha.2.1 ha.2.2 ha.1 hb.2.2 hp.2.2 hp.1)
@@ -108,7 +108,7 @@ theorem witnessPairRules (R : Relations G) (hS : S.Triangle) :
   exact {
     ty_ok := fun h => h.1
     ty := fun h => ⟨h.1.regular.2, h.2.1⟩
-    ty_id := fun ha hb => ⟨M.ty_id ha.1 hb.1, .id ha.2.2 hb.2.2⟩
+    ty_id := fun ha hb => ⟨M.ty_id ha.1 hb.1, .id ha.2.1 ha.2.2 hb.2.2⟩
     ty_sig := fun hA hB => ⟨M.ty_sig hA.1 hB.1, .sig hA.2 hB.2⟩
     ty_subst := fun h hτ hΔ => ⟨M.ty_subst h.1 hτ.1 hΔ, h.2.subst hτ.2⟩
     subst := fun h hτ hΔ => ⟨M.subst h.1 hτ.1 hΔ, h.2.1.subst hτ.2, h.2.2.subst hτ.2⟩
@@ -122,7 +122,7 @@ theorem witnessPairRules (R : Relations G) (hS : S.Triangle) :
       have hr := rfl' ha
       have H : JData R _ _ _ _ _ _ _ :=
         ⟨ha.2.1, ha.2.2, ha.1, ha.2.2, hr.2.2, hr.1, hC.2, hC.1, hd.2.2, hd.1⟩
-      exact ⟨M.jBeta ha.1 hC.1 hd.1, .id (.J H) hd.2.2, .jBeta H⟩
+      exact ⟨M.jBeta ha.1 hC.1 hd.1, .id hd.2.1 (.J H) hd.2.2, .jBeta H⟩
     pair := fun hB ha hb => ⟨M.pair hB.1 ha.1 hb.1, .sig ha.2.1 hB.2,
       .pair ⟨ha.2.1, hB.2, hB.1, ha.2.2, ha.1, hb.2.2, hb.1⟩⟩
     fst := fun hA hB hs => ⟨M.fst hA.1 hB.1 hs.1, hA.2, .fst hs.2.2⟩
@@ -130,7 +130,7 @@ theorem witnessPairRules (R : Relations G) (hS : S.Triangle) :
       .fst hs.2.2⟩, .snd hs.2.2 hA.2 (M.fst hA.1 hB.1 hs.1)⟩
     fstBeta := fun hB ha hb => by
       have H : PairData R _ _ _ _ _ := ⟨ha.2.1, hB.2, hB.1, ha.2.2, ha.1, hb.2.2, hb.1⟩
-      exact ⟨M.fstBeta hB.1 ha.1 hb.1, .id (.fst (.pair H)) ha.2.2, .fstBeta H⟩
+      exact ⟨M.fstBeta hB.1 ha.1 hb.1, .id ha.2.1 (.fst (.pair H)) ha.2.2, .fstBeta H⟩
     sndBeta := fun {Γ A B a b} hB ha hb => by
       have H : PairData R _ _ _ _ _ := ⟨ha.2.1, hB.2, hB.1, ha.2.2, ha.1, hb.2.2, hb.1⟩
       have hx : TmGood R Γ (.fst (.pair B a b)) A :=
@@ -140,8 +140,8 @@ theorem witnessPairRules (R : Relations G) (hS : S.Triangle) :
         ⟨M.snd ha.1.regular.2 hB.1 (M.pair hB.1 ha.1 hb.1), inst hB.2 hx,
           .snd (.pair H) ha.2.1 hx.1⟩
       have hf : TmGood R Γ (.fstBeta B a b) _ :=
-        ⟨M.fstBeta hB.1 ha.1 hb.1, .id hx.2.2 ha.2.2, .fstBeta H⟩
-      exact ⟨M.sndBeta hB.1 ha.1 hb.1, .id (hT hB hx ha hf hy).2.2 hb.2.2, .sndBeta H⟩
+        ⟨M.fstBeta hB.1 ha.1 hb.1, .id ha.2.1 hx.2.2 ha.2.2, .fstBeta H⟩
+      exact ⟨M.sndBeta hB.1 ha.1 hb.1, .id hb.2.1 (hT hB hx ha hf hy).2.2 hb.2.2, .sndBeta H⟩
     pairEta := fun {Γ A B s} hA hB hs => by
       have hx : TmGood R Γ (.fst s) A := ⟨M.fst hA.1 hB.1 hs.1, hA.2, .fst hs.2.2⟩
       have hy : TmOk R Γ (.snd s) (B.subst (DependentPath.inst (.fst s))) :=
@@ -149,7 +149,7 @@ theorem witnessPairRules (R : Relations G) (hS : S.Triangle) :
       have he : TmGood R Γ (Tm.eta B s) (.sig A B) :=
         ⟨M.pair hB.1 hx.1 (M.snd hA.1 hB.1 hs.1), hs.2.1,
           .pair ⟨hA.2, hB.2, hB.1, hx.2.2, hx.1, hy, M.snd hA.1 hB.1 hs.1⟩⟩
-      exact ⟨M.pairEta hA.1 hB.1 hs.1, .id he.2.2 hs.2.2,
+      exact ⟨M.pairEta hA.1 hB.1 hs.1, .id hs.2.1 he.2.2 hs.2.2,
         .pairEta hS hA.2 hA.1 hB.2 hB.1 hs.2.2 hs.1⟩ }
 
 /-! ## Witnesses that are moved back along a path -/

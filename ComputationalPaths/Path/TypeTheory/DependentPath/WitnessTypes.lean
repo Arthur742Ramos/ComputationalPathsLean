@@ -3,17 +3,18 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessTerm
+import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessPoint
 
 /-!
 # Right witnesses move along paths
 
-* `Point A Δ σ w t x`: `t : A[σ]` with its right witness `x`.
 * `WEnv Γ Δ σ w`: right witnesses `w` of the terms `σ` for the variables of `Γ`.
 * `TyOk R Γ A`: the right witnesses of the points of `A` are stable under maps of worlds, and
   a witness over a path is right if it is right at the start.  `TyOk.of_end` says that it is
-  enough to be right at any end.  Each form of type has this property (`TyOk.sig`, `TyOk.id`,
-  `TyOk.pi`, `TyOk.fam`), and `WitnessUniverse.lean` has those of the universe.
+  enough to be right at any end.  In a collapsed calculus each point of a type with a code has a
+  right witness (`TyOk.total`); this is a hypothesis that never holds, but the proof that it never
+  holds uses choice, and this file does not.  Each form of type has this property (`TyOk.sig`,
+  `TyOk.id`, `TyOk.pi`, `TyOk.fam`), and `WitnessUniverse.lean` has those of the universe.
 * `TmOk R Γ t A`: the witness of `t` is a right one, and it commutes with maps of worlds.
 * `Moves.fits_iff`: a path moves right witnesses to right witnesses, in both directions.
 * `TyOk.subst`, `TmOk.subst`: both properties are stable under substitution.
@@ -33,43 +34,7 @@ variable {G : Graph.{u}} {S : Families.{u} G} {R : Relations G}
 variable {Δ Δ' Δ'' : LiveWorld S R} {Γ : Ctx S} {A B T : Ty S} {a b c p q t v : Tm S}
 variable {σ : Nat → Tm S} {w : Nat → W Δ} {x y : W Δ}
 
-theorem thenSub_id (σ : Nat → Tm S) : thenSub σ (Hom.id Δ.toWorld).sub = σ :=
-  funext fun _ => Exp.subst_var _
-
-theorem resAll_id (w : Nat → W Δ) : resAll w (.id Δ.toWorld) = w := funext fun _ => W.res_id _
-
-theorem subst_thenSub {k : Kind} (u : Exp S k) (σ τ : Nat → Tm S) :
-    (u.subst σ).subst τ = u.subst (thenSub σ τ) := Exp.subst_subst u σ τ
-
-theorem lift_cons {k : Kind} (u : Exp S k) (a : Tm S) (σ τ : Nat → Tm S) :
-    (u.subst (lift σ)).subst (cons a τ) = u.subst (cons a (thenSub σ τ)) := by
-  rw [Exp.subst_subst]
-  refine Exp.subst_congr _ ?_
-  rintro (_ | i)
-  · rfl
-  · exact Exp.subst_ren _ _ _
-
-theorem lift_inst {k : Kind} (u : Exp S k) (a : Tm S) (σ : Nat → Tm S) :
-    (u.subst (lift σ)).subst (inst a) = u.subst (cons a σ) := by
-  rw [lift_cons, show thenSub σ .var = σ from funext fun _ => Exp.subst_var _]
-
-theorem thenSub_assoc (τ σ ρ : Nat → Tm S) :
-    thenSub (thenSub τ σ) ρ = thenSub τ (thenSub σ ρ) := funext fun _ => Exp.subst_subst _ _ _
-
-theorem wit_subst (t : Tm S) {τ : Nat → Tm S} (h : ∀ i, Natural (τ i) Δ σ w) :
-    wit (t.subst τ) Δ σ w = wit t Δ (thenSub τ σ) fun i => wit (τ i) Δ σ w := sem_subst t h
-
 /-! ## Environments -/
-
-/-- `t : A[σ]` with its witness `x`, which is the right one. -/
-structure Point (A : Ty S) (Δ : LiveWorld S R) (σ : Nat → Tm S) (w : Nat → W Δ) (t : Tm S)
-    (x : W Δ) : Prop where
-  /-- The term is typed. -/
-  has : Δ.Has t (A.subst σ)
-  /-- `x` is a witness. -/
-  is : Is (form A) t x
-  /-- It is the right one. -/
-  fits : Fits A Δ σ w t x
 
 /-- The terms `σ` for the variables of `Γ`, with their right witnesses `w`.  This holds in all
 worlds over `Δ`. -/
@@ -116,6 +81,9 @@ structure TyOk (R : Relations G) (Γ : Ctx S) (A : Ty S) : Prop where
       (Δ.path h).Has t (A.subst σ) → Is (form A) t x →
       Fits A Δ (thenSub σ (Hom.base h).sub) (resAll w (Hom.base h)) (t.subst (Hom.base h).sub)
         (x.res (Hom.base h)) → Fits A (Δ.path h) σ w t x
+  /-- In a collapsed calculus each point of a type with a code has a right witness. -/
+  total : Collapsed S R → A.HasCode → ∀ {Δ : LiveWorld S R} {σ : Nat → Tm S} {w : Nat → W Δ}
+    {t : Tm S}, WEnv Γ Δ σ w → Δ.Has t (A.subst σ) → ∃ x, Is (form A) t x ∧ Fits A Δ σ w t x
 
 /-- The witness of `t` is a right witness, and it commutes with maps of worlds. -/
 structure TmOk (R : Relations G) (Γ : Ctx S) (t : Tm S) (A : Ty S) : Prop where
@@ -169,10 +137,11 @@ end Along
 /-! ### Types of the calculus -/
 
 theorem base : TyOk R Γ .base :=
-  ⟨by intros; trivial, by intros; trivial⟩
+  ⟨by intros; trivial, by intros; trivial, fun _ h => h.elim⟩
 
 theorem nat : TyOk R Γ .nat :=
-  ⟨by intros; trivial, by intros; trivial⟩
+  ⟨by intros; trivial, by intros; trivial, fun hc _ _ _ _ _ _ ht =>
+    ⟨.num 0, Is.nat.2 ⟨0, rfl, (hc.zero ht).flip⟩, trivial⟩⟩
 
 theorem sig (hA : TyOk R Γ A) (hB : TyOk R (A :: Γ) B) : TyOk R Γ (.sig A B) := by
   have split : ∀ {Δ : LiveWorld S R} {σ : Nat → Tm S} {w : Nat → W Δ} {t : Tm S} {x : W Δ},
@@ -197,18 +166,13 @@ theorem sig (hA : TyOk R Γ A) (hB : TyOk R (A :: Γ) B) : TyOk R Γ (.sig A B) 
     obtain ⟨p₁, h₂⟩ := split e ht hx h₁
     refine ⟨h₁, hB.start h (e.cons hA p₁) h₂ hx.snd ?_⟩
     rw [thenSub_cons, resAll_cons, W.res_fst, W.res_snd]; exact H.2
-
-theorem id (ha : TmOk R Γ a A) (hb : TmOk R Γ b A) : TyOk R Γ (.id A a b) := by
-  constructor
-  · intro Δ σ w t x e h Δ' θ
-    have := Moves.res h.fits θ
-    rw [← ha.natural e, ← hb.natural e, subst_thenSub, subst_thenSub] at this
-    exact this
-  · intro Δ A' a' h σ w t x e ht hx H
-    refine Moves.of_start (X := A.subst σ) h ht (by rw [form_subst]; exact ha.is e)
-      (by rw [form_subst]; exact hb.is e) ?_
-    rw [← ha.natural e, ← hb.natural e, subst_thenSub, subst_thenSub]
-    exact H
+  · intro hcol hc Δ σ w t e ht
+    obtain ⟨tA, tB⟩ := ht.regular.2.sig_inv
+    obtain ⟨x, hx, fx⟩ := hA.total hcol hc.1 e (.fst tA tB ht)
+    have ht' := Derivable.snd tA tB ht
+    rw [lift_inst] at ht'
+    obtain ⟨y, hy, fy⟩ := hB.total hcol hc.2 (e.cons hA ⟨.fst tA tB ht, hx, fx⟩) ht'
+    exact ⟨.pair x y, .pair hx hy, fx, fy⟩
 
 /-- A function that has a value at some end of a path has a value along the path. -/
 theorem _root_.ComputationalPaths.DependentPath.Is.rel_of_end {s r : Form} {f z : _}
@@ -316,15 +280,59 @@ theorem pi (hA : TyOk R Γ A) (hB : TyOk R (A :: Γ) B) : TyOk R Γ (.pi A B) :=
       exact (key (by rwa [subst_thenSub]) hx).1 hf
     · obtain ⟨⟨T, hT⟩, ⟨x, rfl, hx⟩, _⟩ := (hz.rel hy).1
       exact (key (Has.arg_ok (hf.sub ρ) hT) hx).2 y hy
+  · -- in a collapsed calculus, the function that sends right witnesses to right witnesses
+    intro hcol hc Δ σ w f e hf
+    let z : W Δ := W.fn (form A) (form B) fun Δ' ρ c x y =>
+      Point A Δ' (thenSub σ ρ.sub) (resAll w ρ) c x ∧
+        Point B Δ' (cons c (thenSub σ ρ.sub)) (cons x (resAll w ρ)) (.app (f.subst ρ.sub) c) y
+    have tB : ∀ {Δ'} {ρ : Hom Δ' Δ} {c : Tm S}, Δ'.Has c (A.subst (thenSub σ ρ.sub)) →
+        Δ'.Has (.app (f.subst ρ.sub) c) (B.subst (cons c (thenSub σ ρ.sub))) :=
+      fun {Δ' ρ c} hc => by
+        rw [← subst_thenSub] at hc
+        have := Has.ap (hf.sub ρ) hc
+        rwa [lift_inst, lift_cons] at this
+    have ex : ∀ {Δ'} {ρ : Hom Δ' Δ} {c : Tm S} {x : W Δ'},
+        Point A Δ' (thenSub σ ρ.sub) (resAll w ρ) c x → ∃ y,
+          Point B Δ' (cons c (thenSub σ ρ.sub)) (cons x (resAll w ρ)) (.app (f.subst ρ.sub) c) y :=
+      fun {Δ' ρ c x} P =>
+        let ⟨y, hy, fy⟩ := hB.total hcol hc.2 (WEnv.cons (e.res ρ) hA P) (tB P.has)
+        ⟨y, tB P.has, hy, fy⟩
+    refine ⟨z, ⟨_, rfl, fun Δ' ρ a x y ⟨P, Q⟩ => ⟨⟨⟨_, Q.has⟩, ?_, ?_⟩, fun Δ'' θ => ⟨?_, ?_⟩⟩,
+      fun Δ' ρ a x y y' ⟨_, Q⟩ ⟨_, Q'⟩ => ?_,
+      fun Δ' A' a' h ρ c x y ⟨T, hT⟩ hx ⟨P, _⟩ => ?_⟩, ?_, ?_⟩
+    · obtain ⟨_, e, g⟩ := P.is; obtain rfl := eq_of_heq (Sigma.mk.inj e).2; exact g
+    · obtain ⟨_, e, g⟩ := Q.is; obtain rfl := eq_of_heq (Sigma.mk.inj e).2; exact g
+    · have := hA.point_res (e.res ρ) P θ
+      rwa [thenSub_comp, resAll_comp] at this
+    · have := hB.point_res (WEnv.cons (e.res ρ) hA P) Q θ
+      rwa [thenSub_cons, resAll_cons, thenSub_comp, resAll_comp, Exp.subst,
+        ← Hom.subst_comp] at this
+    · exact eq_of_heq (Sigma.mk.inj (Point.unique_or B (.inr hcol) Q Q')).2
+    · have hc := Has.arg_ok (hf.sub ρ) hT
+      rw [subst_thenSub] at hc
+      have ix : Is (form A) c (⟨_, x⟩ : W (Δ'.path h)) := ⟨_, rfl, hx⟩
+      have fx := P.fits
+      rw [← thenSub_comp, ← resAll_comp] at fx
+      have P' : Point A (Δ'.path h) (thenSub σ ρ.sub) (resAll w ρ) c ⟨_, x⟩ :=
+        ⟨hc, ix, hA.start h (e.res ρ) hc ix fx⟩
+      obtain ⟨y', Q⟩ := ex P'
+      obtain ⟨y', rfl, _⟩ := Q.is
+      exact ⟨y', P', Q⟩
+    · intro Δ' ρ c x hc hx fx
+      obtain ⟨y, Q⟩ := ex (ρ := ρ) ⟨hc, hx, fx⟩
+      exact ⟨y, W.fn_rel.2 ⟨hx.form_eq, Q.is.form_eq, ⟨hc, hx, fx⟩, Q⟩, Q.fits⟩
+    · intro Δ' ρ c x y h
+      exact (W.fn_rel.1 h).2.2.1.fits
 
 theorem fam {F : S.Sym} (ta : Derivable R (.tm Γ a .base)) : TyOk R Γ (.fam F a) := by
   constructor
   · intro Δ σ w t x e h Δ' θ
-    obtain ⟨v, y, p, hp, H⟩ := h.fits
+    refine h.fits.imp_left fun ⟨v, y, p, hp, H⟩ => ?_
     have := H.sub θ
     simp only [Exp.subst, Tm.transport_subst, subst_thenSub] at this
     exact ⟨v, y, _, subst_thenSub a σ _ ▸ hp.sub' θ, this⟩
-  · intro Δ A' a' h σ w t x e ht hx ⟨v, y, p, hp, H⟩
+  · intro Δ A' a' h σ w t x e ht hx
+    refine Or.imp_left fun ⟨v, y, p, hp, H⟩ => ?_
     have ok := (Δ.path h).ok
     have ta' := e.tm ta
     have hb := Derivable.base (S := S) ok
@@ -340,6 +348,7 @@ theorem fam {F : S.Sym} (ta : Derivable R (.tm Γ a .base)) : TyOk R Γ (.fam F 
       (ta'.sub (Hom.base h)) hq'.has.1 hq'.has.2 hy hq'
     rw [Tm.transport_subst]
     exact c.then H
+  · exact fun hcol _ _ _ _ _ _ _ => ⟨.star, Is.none.2 rfl, .inr hcol⟩
 
 end TyOk
 
@@ -371,6 +380,27 @@ theorem Moves.fits_iff' (hA : TyOk R Γ A) (e : WEnv Γ Δ σ w) (hp : Δ.Has p 
     rw [subst_back_env]; exact Hom.end_ok h) H
   simp only [thenSub_comp, resAll_comp, Hom.base, Hom.back_at, thenSub_id, resAll_id] at this
   exact this
+
+/-- A path is right if it moves the witness of its start to that of its end. -/
+theorem TyOk.id (hA : TyOk R Γ A) (ha : TmOk R Γ a A) (hb : TmOk R Γ b A) :
+    TyOk R Γ (.id A a b) := by
+  constructor
+  · intro Δ σ w t x e h Δ' θ
+    have := Moves.res h.fits θ
+    rw [← ha.natural e, ← hb.natural e, subst_thenSub, subst_thenSub] at this
+    exact this
+  · intro Δ A' a' h σ w t x e ht hx H
+    refine Moves.of_start (X := A.subst σ) h ht (by rw [form_subst]; exact ha.is e)
+      (by rw [form_subst]; exact hb.is e) ?_
+    rw [← ha.natural e, ← hb.natural e, subst_thenSub, subst_thenSub]
+    exact H
+  · intro hcol _ Δ σ w t e ht
+    obtain ⟨_, h₁, h₂⟩ := ht.regular.2.id_inv
+    obtain ⟨y, M, i⟩ := exists_fwd ht (x := wit a Δ σ w) (by rw [form_subst]; exact ha.is e)
+    rw [form_subst] at i
+    have fy := (M.fits_iff' hA e ht).1 (ha.fits e)
+    rw [Point.unique_or A (.inr hcol) ⟨h₂, i, fy⟩ ⟨h₂, hb.is e, hb.fits e⟩] at M
+    exact ⟨.star, Is.none.2 rfl, M⟩
 
 /-! ## Substitution -/
 
@@ -442,6 +472,10 @@ theorem TyOk.subst (hA : TyOk R Γ' A) (h : SubstOk R Γ Γ' τ) : TyOk R Γ (A.
       (form_subst A τ ▸ hx) ?_)
     have := (fits_subst h (e.res (Hom.base h'))).1 H
     rwa [eτ, ← thenSub_assoc] at this
+  · intro hcol hc Δ σ w t e ht
+    rw [subst_thenSub] at ht
+    obtain ⟨x, hx, fx⟩ := hA.total hcol hc.of_subst (h.env e) ht
+    exact ⟨x, (form_subst A τ).symm ▸ hx, (fits_subst h e).2 fx⟩
 
 theorem TmOk.subst (ht : TmOk R Γ' t A) (h : SubstOk R Γ Γ' τ) :
     TmOk R Γ (t.subst τ) (A.subst τ) := by

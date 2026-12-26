@@ -5,17 +5,14 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessFunction
 import ComputationalPaths.Path.TypeTheory.DependentPath.Universe
-import ComputationalPaths.Path.TypeTheory.DependentPath.Numerals
 
 /-!
 # The rules for the universe respect witnesses
 
 The witness of a point `a` of the universe says which elements of `el a` are right, in every
-world.  An element `t` of `code A` is right if `unpack A t` has a right witness for `A`.
+world.  An element `t` of `code A` is right if `unpack A t` has a right witness for `A`.  There is
+at most one (`Point.unique`), so `unpack` can give it.
 
-* `Point.unique`: **a point of a type with a code has at most one right witness.**  Such a type
-  has the base only in the arguments of functions and in the ends of paths.  So `unpack` can
-  give the right witness, if there is one.
 * `TyOk.univ`, `TyOk.el`, `TmOk.code`, `TmOk.pack`, `TmOk.unpack`, `TmOk.unpackPack`,
   `TmOk.packUnpack`: the rules for codes.
 * `Moves.el_iff`: a path between two codes moves the right elements of the one to those of the
@@ -40,71 +37,6 @@ variable {Δ Δ' Δ'' : LiveWorld S R} {Γ : Ctx S} {A B C X T : Ty S}
   {a a' b c d f g h h' p q s t : Tm S}
 variable {σ τ : Nat → Tm S} {w : Nat → W Δ} {x x' y y' z z' : W Δ}
 
-/-! ## Types with a code -/
-
-theorem Point.fst (P : Point (.sig A B) Δ σ w t x) : Point A Δ σ w (.fst t) x.fst :=
-  ⟨.fst P.has.regular.2.sig_inv.1 P.has.regular.2.sig_inv.2 P.has, P.is.fst, P.fits.1⟩
-
-theorem Point.snd (P : Point (.sig A B) Δ σ w t x) :
-    Point B Δ (cons (.fst t) σ) (cons x.fst w) (.snd t) x.snd := by
-  refine ⟨?_, P.is.snd, P.fits.2⟩
-  have := Derivable.snd P.has.regular.2.sig_inv.1 P.has.regular.2.sig_inv.2 P.has
-  rwa [lift_inst] at this
-
-/-- The argument of a function at which its witness has a value. -/
-theorem Point.arg {ρ : Hom Δ' Δ} {x y : W Δ'} (P : Point (.pi A B) Δ σ w f z)
-    (r : z.Rel ρ c x y) : Point A Δ' (thenSub σ ρ.sub) (resAll w ρ) c x := by
-  obtain ⟨⟨⟨T, hT⟩, hx, _⟩, _⟩ := P.is.rel r
-  refine ⟨?_, hx, P.fits.2 _ _ _ _ _ r⟩
-  rw [← subst_thenSub]; exact Has.arg_ok (P.has.sub ρ) hT
-
-/-- No two numerals are connected in a live world. -/
-theorem LiveWorld.numeral_eq (Δ : LiveWorld S R) {m n : Nat}
-    (h : Connected R Δ.ctx .nat (numeral S m) (numeral S n)) : m = n := by
-  obtain ⟨θ⟩ := Δ.live
-  have := h.sub θ
-  rw [numeral_subst, numeral_subst] at this
-  exact this.numeral_eq
-
-/-- **A point of a type with a code has at most one right witness.** -/
-theorem Point.unique : ∀ {k : Kind} (A : Exp S k), A.HasCode → match k, A with
-    | .ty, A => ∀ {Δ : LiveWorld S R} {σ : Nat → Tm S} {w : Nat → W Δ} {t : Tm S} {x x' : W Δ},
-        Point A Δ σ w t x → Point A Δ σ w t x' → x = x'
-    | .tm, _ => True := by
-  intro k A
-  induction A with
-  | fam => intro _ _ _ _ _ _ _ P P'; exact (Is.none.1 P.is).trans (Is.none.1 P'.is).symm
-  | id => intro _ _ _ _ _ _ _ P P'; exact (Is.none.1 P.is).trans (Is.none.1 P'.is).symm
-  | el => intro _ _ _ _ _ _ _ P P'; exact (Is.none.1 P.is).trans (Is.none.1 P'.is).symm
-  | sig A B iA iB =>
-      intro hc Δ σ w t x x' P P'
-      have e := iA hc.1 P.fst P'.fst
-      have p := P'.snd
-      rw [← e] at p
-      rw [P.is.eta, P'.is.eta, e, iB hc.2 P.snd p]
-  | pi A B _ iB =>
-      intro hc Δ σ w f z z' P P'
-      have key : ∀ {z z' : W Δ}, Point (.pi A B) Δ σ w f z → Point (.pi A B) Δ σ w f z' →
-          ∀ Δ' (ρ : Hom Δ' Δ) a x y, z.Rel ρ a x y → z'.Rel ρ a x y := by
-        intro z z' P P' Δ' ρ a x y r
-        obtain ⟨y₁, r₁, p₁⟩ := P.app (P.arg r)
-        obtain ⟨y₂, r₂, p₂⟩ := P'.app (P.arg r)
-        rwa [P.is.rel_unique r r₁, iB hc.2 p₁ p₂]
-      exact P.is.fn_ext P'.is fun Δ' ρ a x y => ⟨key P P' _ _ _ _ _, key P' P _ _ _ _ _⟩
-  | nat =>
-      intro _ Δ σ w t x x' P P'
-      obtain ⟨k, rfl, e⟩ := Is.nat.1 P.is
-      obtain ⟨k', rfl, e'⟩ := Is.nat.1 P'.is
-      rw [Δ.numeral_eq (e.flip.then e')]
-  | univ | base => intro h; exact h.elim
-  | _ => intro; trivial
-
-theorem Point.right_eq (hc : A.HasCode) (P : Point A Δ σ w t x) :
-    W.right (form A) (sem A Δ σ w).down t = x := by
-  have H : ∃ x, Is (form A) t x ∧ Fits A Δ σ w t x := ⟨x, P.is, P.fits⟩
-  rw [W.right, dif_pos H]
-  exact Point.unique A hc ⟨P.has, H.choose_spec.1, H.choose_spec.2⟩ P
-
 /-! ## Codes -/
 
 theorem W.el_res_id {z : W Δ} {θ : Hom Δ' Δ} :
@@ -112,7 +44,7 @@ theorem W.el_res_id {z : W Δ} {θ : Hom Δ' Δ} :
   rw [W.el_res, Hom.comp_id]; rfl
 
 theorem TyOk.univ : TyOk R Γ .univ :=
-  ⟨by intros; trivial, by intros; trivial⟩
+  ⟨by intros; trivial, by intros; trivial, fun _ h => h.elim⟩
 
 theorem TyOk.el (ha : TmOk R Γ a .univ) : TyOk R Γ (.el a) := by
   constructor
@@ -125,6 +57,9 @@ theorem TyOk.el (ha : TmOk R Γ a .univ) : TyOk R Γ (.el a) := by
     rw [show sem a Δ (thenSub σ _) (resAll w _) = _ from ha.natural e (Hom.base h),
       W.el_res_id] at H
     refine (ha.is e).el_of_end h (.refl h.regular.2 h) (ρ := .id _) ?_ H
+    rw [Hom.id, Exp.subst_var]; exact ht
+  · intro hcol _ Δ σ w t e ht
+    refine ⟨.star, Is.none.2 rfl, (ha.is e).el_collapsed hcol (ρ := .id _) ?_⟩
     rw [Hom.id, Exp.subst_var]; exact ht
 
 /-- The right elements of a code. -/
@@ -147,7 +82,7 @@ theorem TmOk.code (hU : S.Universe) (hc : A.HasCode) (hA : TyOk R Γ A)
     (tA : Derivable R (.ty Γ A)) : TmOk R Γ (.code A) .univ := by
   constructor
   · intro Δ σ w e
-    refine ⟨_, rfl, ?_, ?_⟩
+    refine ⟨_, rfl, ?_, ?_, ?_⟩
     · intro Δ' ρ t ⟨ht, x, hx, hf⟩
       refine ⟨by rw [Exp.subst, Exp.subst, subst_thenSub]; exact ht, fun Δ'' θ => ?_⟩
       have P : Point A Δ' (thenSub σ ρ.sub) (resAll w ρ) _ x :=
@@ -166,6 +101,10 @@ theorem TmOk.code (hU : S.Universe) (hc : A.HasCode) (hA : TyOk R Γ A)
       obtain ⟨X, hX, rfl⟩ := Is.base_surj h hu (x := x) (by rw [form_subst]; exact hx)
       rw [form_subst] at hX
       exact ⟨ht, X, hX, hA.start h (e.res ρ) hu hX hf⟩
+    · intro hcol Δ' ρ t ht
+      rw [Exp.subst, Exp.subst, subst_thenSub] at ht
+      exact ⟨ht, hA.total hcol hc (e.res ρ)
+        (.unpack hU (hc.subst (thenSub σ ρ.sub)) (WEnv.ty (e.res ρ) tA) ht)⟩
   · intros; trivial
   · intro Δ σ w e Δ' θ
     simp only [wit, sem, thenSub_comp, resAll_comp]; rfl
