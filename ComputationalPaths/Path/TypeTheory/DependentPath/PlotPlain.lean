@@ -47,6 +47,9 @@ def Exp.Plain (c : Prop) : {k : Kind} → Exp S k → Prop
   | _, .fnExt _ _ _ _ _ => False
   | _, .fnExtBeta _ B _ _ h a => B.Plain c ∧ h.Plain c ∧ a.Plain c
   | _, .rel _ _ => c
+  | _, .split A B C c' s => A.Plain c ∧ B.Plain c ∧ C.Plain c ∧ c'.Plain c ∧ s.Plain c
+  | _, .splitBeta A B C c' a b =>
+      A.Plain c ∧ B.Plain c ∧ C.Plain c ∧ c'.Plain c ∧ a.Plain c ∧ b.Plain c
   | _, _ => True
 
 namespace Exp
@@ -66,6 +69,12 @@ theorem Plain.subst {k : Kind} {t : Exp S k} (h : t.Plain c₀) {θ : Nat → Tm
   | jBeta _ _ _ iC ia id => exact ⟨iC h.1 (hl (hl hθ)), ia h.2.1 hθ, id h.2.2 hθ⟩
   | triangle _ _ _ _ _ _ iY iB ih is =>
       exact ⟨iY h.1 hθ, iB h.2.1 (hl hθ), ih h.2.2.1 (hl (hl hθ)), is h.2.2.2 hθ⟩
+  | split _ _ _ _ _ iA iB iC ic is =>
+      exact ⟨iA h.1 hθ, iB h.2.1 (hl hθ), iC h.2.2.1 (hl hθ), ic h.2.2.2.1 (hl (hl hθ)),
+        is h.2.2.2.2 hθ⟩
+  | splitBeta _ _ _ _ _ _ iA iB iC ic ia ib =>
+      exact ⟨iA h.1 hθ, iB h.2.1 (hl hθ), iC h.2.2.1 (hl hθ), ic h.2.2.2.1 (hl (hl hθ)),
+        ia h.2.2.2.2.1 hθ, ib h.2.2.2.2.2 hθ⟩
   | _ => simp_all [Plain, Exp.subst]
 
 @[simp] theorem plain_wk {k : Kind} (t : Exp S k) : t.wk.Plain c₀ ↔ t.Plain c₀ := plain_ren _ _

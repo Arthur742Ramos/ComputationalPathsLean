@@ -267,6 +267,18 @@ inductive Derivable (R : Relations G) : Judgement S → Prop where
       Derivable R (tm Γ n .nat) → Derivable R (tm Γ (.succBeta C z s n)
         (.id (C.subst (inst (.succ n))) (.natRec C z s (.succ n))
           (s.subst (inst₂ n (.natRec C z s n)))))
+  -- elimination of pairs, for calculi that have it
+  /-- **Elimination of pairs.** -/
+  | split {Γ : Ctx S} {A B C : Ty S} {c s : Tm S} : S.Split → Derivable R (ty Γ A) →
+      Derivable R (ty (A :: Γ) B) → Derivable R (ty (.sig A B :: Γ) C) →
+      Derivable R (tm (B :: A :: Γ) c (C.atPair B)) → Derivable R (tm Γ s (.sig A B)) →
+      Derivable R (tm Γ (.split A B C c s) (C.subst (inst s)))
+  | splitBeta {Γ : Ctx S} {A B C : Ty S} {c a b : Tm S} : S.Split → Derivable R (ty Γ A) →
+      Derivable R (ty (A :: Γ) B) → Derivable R (ty (.sig A B :: Γ) C) →
+      Derivable R (tm (B :: A :: Γ) c (C.atPair B)) → Derivable R (tm Γ a A) →
+      Derivable R (tm Γ b (B.subst (inst a))) →
+      Derivable R (tm Γ (.splitBeta A B C c a b) (.id (C.subst (inst (.pair B a b)))
+        (.split A B C c (.pair B a b)) (c.subst (inst₂ a b))))
 
 variable {R : Relations G}
 
@@ -527,6 +539,25 @@ theorem renStable {j : Judgement S} (h : Derivable R j) : RenStable R j := by
       simp only [Exp.ren, inst_ren, inst₂_ren] at hz ⊢
       rw [Ty.atSucc_ren] at hs
       exact .succBeta t hC hz hs (i Δ ρ hΔ hρ)
+  | split t _ _ _ _ _ iA iB iC ih is =>
+      intro Δ ρ hΔ hρ
+      have hc := hΔ.cons (iA Δ ρ hΔ hρ)
+      have hB := iB _ _ hc (hρ.lift _)
+      have hC := iC _ _ (hΔ.cons (.sig (iA Δ ρ hΔ hρ) hB)) (hρ.lift _)
+      have hh := ih _ _ (hc.cons hB) ((hρ.lift _).lift _)
+      rw [Exp.atPair_ren] at hh
+      rw [inst_ren]
+      exact .split t (iA Δ ρ hΔ hρ) hB hC hh (is Δ ρ hΔ hρ)
+  | splitBeta t _ _ _ _ _ _ iA iB iC ih ia ib =>
+      intro Δ ρ hΔ hρ
+      have hc := hΔ.cons (iA Δ ρ hΔ hρ)
+      have hB := iB _ _ hc (hρ.lift _)
+      have hC := iC _ _ (hΔ.cons (.sig (iA Δ ρ hΔ hρ) hB)) (hρ.lift _)
+      have hh := ih _ _ (hc.cons hB) ((hρ.lift _).lift _)
+      have hb := ib Δ ρ hΔ hρ
+      rw [Exp.atPair_ren] at hh
+      simp only [Exp.ren, inst_ren, inst₂_ren] at hb ⊢
+      exact .splitBeta t (iA Δ ρ hΔ hρ) hB hC hh (ia Δ ρ hΔ hρ) hb
 
 /-- Weakening of types. -/
 theorem wk_ty {Γ : Ctx S} {A B : Ty S} (h : Derivable R (ty Γ A))
@@ -805,6 +836,27 @@ theorem subStable {j : Judgement S} (h : Derivable R j) : SubStable R j := by
       simp only [Exp.subst, inst_subst, Tm.subst_inst₂] at hz ⊢
       rw [Ty.atSucc_subst] at hs
       exact .succBeta t hC hz hs (i Δ σ hΔ hσ)
+  | split t _ _ _ _ _ iA iB iC ih is =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (iA Δ σ hΔ hσ)
+      have hB := iB _ _ hc (hσ.lift hc)
+      have hC := iC _ _ (hΔ.cons (.sig (iA Δ σ hΔ hσ) hB))
+        (hσ.lift (A := .sig _ _) (hΔ.cons (.sig (iA Δ σ hΔ hσ) hB)))
+      have hh := ih _ _ (hc.cons hB) ((hσ.lift hc).lift (hc.cons hB))
+      rw [Exp.atPair_subst] at hh
+      rw [inst_subst]
+      exact .split t (iA Δ σ hΔ hσ) hB hC hh (is Δ σ hΔ hσ)
+  | splitBeta t _ _ _ _ _ _ iA iB iC ih ia ib =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (iA Δ σ hΔ hσ)
+      have hB := iB _ _ hc (hσ.lift hc)
+      have hC := iC _ _ (hΔ.cons (.sig (iA Δ σ hΔ hσ) hB))
+        (hσ.lift (A := .sig _ _) (hΔ.cons (.sig (iA Δ σ hΔ hσ) hB)))
+      have hh := ih _ _ (hc.cons hB) ((hσ.lift hc).lift (hc.cons hB))
+      have hb := ib Δ σ hΔ hσ
+      rw [Exp.atPair_subst] at hh
+      simp only [Exp.subst, inst_subst, Tm.subst_inst₂] at hb ⊢
+      exact .splitBeta t (iA Δ σ hΔ hσ) hB hC hh (ia Δ σ hΔ hσ) hb
 
 end Derivable
 

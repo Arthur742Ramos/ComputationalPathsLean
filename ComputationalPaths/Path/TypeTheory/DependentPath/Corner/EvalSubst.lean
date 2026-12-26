@@ -117,6 +117,9 @@ theorem Ev.map {R : {K : St} → Env.{v + 1} K → Env.{v + 1} K → (Nat → Tm
     intro ρ σ r; exact .natRec v (i r) (iz r) fun j h => is j h (hR.cons _ (hR.cons _ r))
   | zeroBeta _ i => intro ρ σ r; exact .zeroBeta (i r)
   | succBeta _ i => intro ρ σ r; exact .succBeta (i r)
+  | split _ _ is ic =>
+    intro ρ σ r; exact .split (is r) (ic (hR.cons _ (hR.cons _ r)))
+  | splitBeta _ i => intro ρ σ r; exact .splitBeta (i r)
 
 /-- Values are stable under renaming. -/
 theorem Ev.ren {k : Kind} {ρ : Env.{v + 1} K} {t : Exp S k} {v : Val K k} (r : Nat → Nat)

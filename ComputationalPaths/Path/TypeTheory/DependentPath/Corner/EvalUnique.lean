@@ -244,5 +244,10 @@ theorem Ev.uniq {k : Kind} {ρ : Env.{v + 1} K} {t : Exp S k} {v : Val K k} (h :
     exact this n le_rfl
   | zeroBeta _ i => intro w h; cases h with | zeroBeta h => cases i h; rfl
   | succBeta _ i => intro w h; cases h with | succBeta h => cases i h; rfl
+  | @split K ρ _ _ _ c _ _ _ _ _ _ _ is ic =>
+    intro w h; cases h with | split h h' =>
+    exact ic (Dv.sig_ind (is h).symm
+      (P := fun X Y s => Ev (k := .tm) I (cons (ssnd s) (cons ⟨X, sfst s⟩ ρ)) c w) h')
+  | splitBeta _ i => intro w h; cases h with | splitBeta h => cases i h; rfl
 
 end ComputationalPaths.DependentPath.Corner

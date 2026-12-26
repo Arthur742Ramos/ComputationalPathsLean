@@ -215,5 +215,12 @@ theorem Ev.sub {k : Kind} {ρ : Env.{v + 1} K} {t : Exp S k} {v : Val K k} (h : 
     intro L f; exact Ev.zeroBeta (X := X.sub f) (z' := z'.sub f) (i f)
   | @succBeta K ρ C z s t X x _ i =>
     intro L f; exact Ev.succBeta (X := X.sub f) (x := x.sub f) (i f)
+  | @split K ρ A B C c s v X Y s' _ _ is ic =>
+    intro L f
+    have := ic f
+    rw [cons_sub, cons_sub, ssnd_sub] at this
+    exact Ev.split (X := X.sub f) (Y := Y.sub f) (s' := s'.sub f) (is f) this
+  | @splitBeta K ρ A B C c a b X x _ i =>
+    intro L f; exact Ev.splitBeta (X := X.sub f) (x := x.sub f) (i f)
 
 end ComputationalPaths.DependentPath.Corner

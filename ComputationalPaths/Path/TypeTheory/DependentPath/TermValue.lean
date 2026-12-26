@@ -8,6 +8,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Depth
 import ComputationalPaths.Path.TypeTheory.DependentPath.IdentityFamily
 import ComputationalPaths.Path.TypeTheory.DependentPath.PairValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.Recursion
+import ComputationalPaths.Path.TypeTheory.DependentPath.SplitDepth
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseTerms
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseUaMap
 import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRulePath
@@ -29,6 +30,9 @@ every stage `c` and for every assignment of terms, values and codes to the varia
 * The value of `lam` at an argument is the value of the body, moved back along the computation rule
   (`lamVal`).  The value of `fnExt` is the one for which the value rule holds (`ExtSpec`),
   along any path of the value rule (`ValueRulePath.lean`).
+* The value of `split` is that of the derived elimination rule (`SplitTerms.lean`), moved back along
+  the path between the two.  The value of `splitBeta` is that of the computation of the derived
+  rule, moved along a path.
 * `sem_sig`, `sem_J`, …: the equations of the recursion.
 
 The recursion is on the depth and the size of a term, because the value of the eta step mentions the
@@ -181,6 +185,11 @@ noncomputable def uaVals (a b f g h h' t : Tm S) (y w : Value c) : Value c × Va
   Value.theLink fun v l => IsBack (.ofVal y) (Tm.uaMove a b f g h h' t) (.app f t)
     (.uaBeta a b f g h h' t) w v l
 
+/-- The value of `a`, if `b` has the value `y`, and the link that belongs to a path `q` from `a` to
+`b`. -/
+noncomputable def Value.backLink (T : Code c) (a b q : Tm S) (y : Value c) : Value c × Value c.sq :=
+  Value.theLink (IsBack T a b q y)
+
 /-- The value of `jBeta C a d`. -/
 noncomputable def jBetaVal (D : Family c) (d : Tm S) (x : Value c) : Value c :=
   Value.the fun v => ∃ ζ, IsBeta D d x ζ ∧ v = .path ζ
@@ -275,6 +284,12 @@ theorem depth_extMot_zeros (A B : Ty S) (f f' h : Tm S) :
   have h := Tm.depth_extMot_lt A B f f' h fun _ => 0
   rwa [cons_zeros, cons_zeros, cons_zeros] at h
 
+theorem depth_splitMid_zeros (A B C : Ty S) (c a b : Tm S) :
+    (Tm.splitMid A B C c a b).depth (fun _ => 0) <
+      (Exp.splitBeta A B C c a b).depth fun _ => 0 := by
+  have h := Tm.depth_splitMid_lt A B C c a b fun _ => 0
+  rwa [cons_zeros, cons_zeros] at h
+
 theorem depth_wk_zeros {k : Kind} (t : Exp S k) :
     t.wk.depth (fun _ => 0) = t.depth fun _ => 0 := by rw [Exp.wk, Exp.depth_ren]
 
@@ -297,6 +312,10 @@ macro "smaller" : tactic => `(tactic| first
   | with_reducible exact lex_lt (Tm.depth_extEta_lt _ _ _ _ _ _ _)
   | with_reducible exact lex_lt (Tm.depth_extEtaBeta_lt _ _ _ _ _ _ _)
   | with_reducible exact lex_lt (depth_extMot_zeros _ _ _ _ _)
+  | with_reducible exact lex_lt (Tm.depth_splitVal_lt _ _ _ _ _ _)
+  | with_reducible exact lex_lt (Tm.depth_splitVal_pair_lt _ _ _ _ _ _ _)
+  | with_reducible exact lex_lt (Tm.depth_splitCase_lt _ _ _ _ _ _ _)
+  | with_reducible exact lex_lt (depth_splitMid_zeros _ _ _ _ _ _)
   | (apply lex_lt; simp only [Exp.depth, cons_zeros, depth_quote, depth_wk_zeros] <;> omega)
   | (apply lex_le
      · simp only [Exp.depth, cons_zeros] <;> omega
@@ -524,6 +543,22 @@ noncomputable def sem (E : EdgeVals S) :
         (.natRec R.mot R.zero R.succ (.succ n'))
           (R.succ.subst (inst₂ n' (.natRec R.mot R.zero R.succ n'))) (R.val (k + 1) (.succ n'))
             (R.nextVal k n'))
+  | _, .split A B C h s, _, e =>
+      let w := sem E (Tm.splitVal A B C h s) e
+      ((Value.backLink w.2 ((Exp.split A B C h s).subst e.tm) ((Tm.splitVal A B C h s).subst e.tm)
+        ((Tm.splitPath A B C h s).subst e.tm) w.1).1, w.2)
+  | _, .splitBeta A B C h a b, _, e =>
+      let p := Exp.pair B a b
+      let s := (Exp.split A B C h p).subst e.tm
+      let t := (Tm.splitVal A B C h p).subst e.tm
+      let q := (Tm.splitPath A B C h p).subst e.tm
+      let w := sem E (Tm.splitVal A B C h p) e
+      let v := Value.backLink w.2 s t q w.1
+      let r := sem E (Tm.splitMid A B C h a b)
+        ((e.cons s v.1 w.2).cons q (.path v.2) (.id w.2 s t v.1 w.1))
+      let I := Code.id w.2 s ((Tm.at₂ h a b).subst e.tm) v.1 (sem E (Tm.at₂ h a b) e).1
+      (I.move ((Tm.splitRound A B C h a b).subst e.tm) ((Exp.splitBeta A B C h a b).subst e.tm)
+        ((Tm.splitStep A B C h a b).subst e.tm) r.1, I)
 termination_by _ t => (t.depth fun _ => 0, sizeOf t)
 decreasing_by all_goals smaller
 
@@ -771,6 +806,41 @@ theorem sem_succBeta (C : Ty S) (z s n : Tm S) : sem E (.succBeta C z s n) e =
           ((Exp.natRec C z s n).subst e.tm)))
         ((semRec E C z s e).val ((val E n e).toNat + 1) (.succ (n.subst e.tm)))
         ((semRec E C z s e).nextVal (val E n e).toNat (n.subst e.tm))) := by
+  rw [sem]; rfl
+
+/-- The value of `split A B C h s` and the link of the path to the derived rule. -/
+noncomputable def semSplit (A B C : Ty S) (h s : Tm S) (e : Asg c) : Value c × Value c.sq :=
+  Value.backLink (code E (Tm.splitVal A B C h s) e) ((Exp.split A B C h s).subst e.tm)
+    ((Tm.splitVal A B C h s).subst e.tm) ((Tm.splitPath A B C h s).subst e.tm)
+    (val E (Tm.splitVal A B C h s) e)
+
+theorem sem_split (A B C : Ty S) (h s : Tm S) : sem E (.split A B C h s) e =
+    ((semSplit E A B C h s e).1, code E (Tm.splitVal A B C h s) e) := by
+  rw [sem]; rfl
+
+/-- The code of the paths from `split A B C h s` to the derived rule. -/
+noncomputable def splitCode (A B C : Ty S) (h s : Tm S) (e : Asg c) : Code c :=
+  .id (code E (Tm.splitVal A B C h s) e) ((Exp.split A B C h s).subst e.tm)
+    ((Tm.splitVal A B C h s).subst e.tm) (semSplit E A B C h s e).1
+    (val E (Tm.splitVal A B C h s) e)
+
+/-- The assignment with `split A B C h s` and the path to the derived rule. -/
+noncomputable def splitAsg (A B C : Ty S) (h s : Tm S) (e : Asg c) : Asg c :=
+  (e.cons ((Exp.split A B C h s).subst e.tm) (semSplit E A B C h s e).1
+    (code E (Tm.splitVal A B C h s) e)).cons ((Tm.splitPath A B C h s).subst e.tm)
+      (.path (semSplit E A B C h s e).2) (splitCode E A B C h s e)
+
+/-- The code of the type of `splitBeta A B C h a b`. -/
+noncomputable def splitBetaCode (A B C : Ty S) (h a b : Tm S) (e : Asg c) : Code c :=
+  .id (code E (Tm.splitVal A B C h (.pair B a b)) e)
+    ((Exp.split A B C h (.pair B a b)).subst e.tm) ((Tm.at₂ h a b).subst e.tm)
+    (semSplit E A B C h (.pair B a b) e).1 (val E (Tm.at₂ h a b) e)
+
+theorem sem_splitBeta (A B C : Ty S) (h a b : Tm S) : sem E (.splitBeta A B C h a b) e =
+    ((splitBetaCode E A B C h a b e).move ((Tm.splitRound A B C h a b).subst e.tm)
+        ((Exp.splitBeta A B C h a b).subst e.tm) ((Tm.splitStep A B C h a b).subst e.tm)
+        (val E (Tm.splitMid A B C h a b) (splitAsg E A B C h (.pair B a b) e)),
+      splitBetaCode E A B C h a b e) := by
   rw [sem]; rfl
 
 end Equations

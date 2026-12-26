@@ -8,6 +8,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.ExtReflSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.ExtEtaSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.ExtSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.NumberSound
+import ComputationalPaths.Path.TypeTheory.DependentPath.SplitSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseUaSound
 
 /-!
@@ -182,6 +183,9 @@ theorem Families.Generating.valued (hS : S.Generating) {j : Judgement S}
   | natRec hN _ _ _ _ iC iz is i => exact TmSound.natRec hN iC iz is i
   | zeroBeta hN _ _ _ iC iz is => exact TmSound.zeroBeta hN iC iz is
   | succBeta hN _ _ _ _ iC iz is i => exact TmSound.succBeta hN iC iz is i
+  | split hP _ _ _ _ _ iA iB iC ih is => exact TmSound.split hP hS.triangle iA iB iC ih is
+  | splitBeta hP _ _ _ _ _ _ iA iB iC ih ia ib =>
+      exact TmSound.splitBeta hP hS.triangle iA iB iC ih ia ib
 
 open Values in
 /-- **The cells generate all paths between paths**, in every calculus as above, with functions and a

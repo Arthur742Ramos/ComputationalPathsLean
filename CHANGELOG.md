@@ -116,6 +116,20 @@ it are in [`ERRATA.md`](ERRATA.md).
   (`cells_generate_iff_coherent`, `derivations_apart_iff`) and `cells_generate_iff_one_value_rule`
   have an assumption on the expansion path. All of them hold as before for calculi without it, which
   is the default.
+- Pairs with an elimination rule in place of the projections need no rule of their own. The calculus
+  without projections is a separate judgement, `SplitOnly.Derivable`: its rules for pairs are `split`
+  and one computation path `splitBeta`. There the condition for loops is only the one for functions
+  (`SplitOnly.coherent_iff`), and the conditions for paths between paths are only those for functions
+  and a universe (`SplitOnly.cells_generate_iff`). So without functions and a universe there is no
+  condition (`SplitOnly.cells_generate_of_not_functions`). Numbers and derivations are covered too
+  (`SplitOnly.exists_numeral_iff`, `SplitOnly.derivations_apart_iff`). The proof makes the
+  projections, their paths and the triangle rule from the elimination rule
+  (`Derivable.splitTriangle`), and translates the calculus with projections into the one without
+  (`Derivable.unproj`).
+- The two rules `split` and `splitBeta` are also an option of the calculus with projections
+  (`Families.Split`), and all results on that calculus hold with them, except those for calculi with
+  pairs only: `Families.Basic` has the field `noSplit`, and `pairsOnly_iff` assumes `¬ S.Split`.
+  Calculi without the option are the default.
 - Natural numbers need no rule of their own for this: `Families.Generating` does not ask for a
   calculus without numbers, and numbers can be added to every such calculus
   (`Families.Generating.withNumbers`). The value of a recursion at a number is moved from its

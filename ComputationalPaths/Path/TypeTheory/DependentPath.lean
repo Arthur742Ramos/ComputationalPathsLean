@@ -25,6 +25,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.ConstantLinks
 import ComputationalPaths.Path.TypeTheory.DependentPath.ConstantSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.ContractibleFibres
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner
+import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.PairElimination
 import ComputationalPaths.Path.TypeTheory.DependentPath.CornerMoves
 import ComputationalPaths.Path.TypeTheory.DependentPath.Depth
 import ComputationalPaths.Path.TypeTheory.DependentPath.DerivationsApart
@@ -65,6 +66,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.IdentityMoves
 import ComputationalPaths.Path.TypeTheory.DependentPath.InductionData
 import ComputationalPaths.Path.TypeTheory.DependentPath.InductionValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.Interpretation
+import ComputationalPaths.Path.TypeTheory.DependentPath.InterpretationLaws
 import ComputationalPaths.Path.TypeTheory.DependentPath.InterpretationTyping
 import ComputationalPaths.Path.TypeTheory.DependentPath.Inverses
 import ComputationalPaths.Path.TypeTheory.DependentPath.LaterMoves
@@ -96,6 +98,8 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.OpenOldPaths
 import ComputationalPaths.Path.TypeTheory.DependentPath.OpenPaths
 import ComputationalPaths.Path.TypeTheory.DependentPath.OpenTerms
 import ComputationalPaths.Path.TypeTheory.DependentPath.OperationValues
+import ComputationalPaths.Path.TypeTheory.DependentPath.PairElimination
+import ComputationalPaths.Path.TypeTheory.DependentPath.PairRules
 import ComputationalPaths.Path.TypeTheory.DependentPath.PairValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.PathBicategory
 import ComputationalPaths.Path.TypeTheory.DependentPath.PathCells
@@ -140,6 +144,15 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Soundness
 import ComputationalPaths.Path.TypeTheory.DependentPath.SourceBeta
 import ComputationalPaths.Path.TypeTheory.DependentPath.SourceLinks
 import ComputationalPaths.Path.TypeTheory.DependentPath.SourceValue
+import ComputationalPaths.Path.TypeTheory.DependentPath.SplitDepth
+import ComputationalPaths.Path.TypeTheory.DependentPath.SplitModel
+import ComputationalPaths.Path.TypeTheory.DependentPath.SplitOnly
+import ComputationalPaths.Path.TypeTheory.DependentPath.SplitOptions
+import ComputationalPaths.Path.TypeTheory.DependentPath.SplitProjections
+import ComputationalPaths.Path.TypeTheory.DependentPath.SplitProjectionsTyping
+import ComputationalPaths.Path.TypeTheory.DependentPath.SplitSound
+import ComputationalPaths.Path.TypeTheory.DependentPath.SplitTerms
+import ComputationalPaths.Path.TypeTheory.DependentPath.SplitTyping
 import ComputationalPaths.Path.TypeTheory.DependentPath.StageValues
 import ComputationalPaths.Path.TypeTheory.DependentPath.Stages
 import ComputationalPaths.Path.TypeTheory.DependentPath.Syntax
@@ -184,6 +197,9 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseUaMap
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseUaSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseUaValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseValues
+import ComputationalPaths.Path.TypeTheory.DependentPath.Unproj
+import ComputationalPaths.Path.TypeTheory.DependentPath.UnprojNoProj
+import ComputationalPaths.Path.TypeTheory.DependentPath.UnprojTyping
 import ComputationalPaths.Path.TypeTheory.DependentPath.ValueInduction
 import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRelations
 import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRuleCones
@@ -201,6 +217,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessMove
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessNumbers
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessRules
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessSound
+import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessSplit
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessSteps
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessTerm
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessTriangle

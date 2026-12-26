@@ -628,5 +628,7 @@ theorem Derivable.chain (hS : S.Basic) {R : Relations G} {j : Judgement S}
   | natRec hN => exact absurd hN hS.noNumbers
   | zeroBeta hN => exact absurd hN hS.noNumbers
   | succBeta hN => exact absurd hN hS.noNumbers
+  | split hP => exact absurd hP hS.noSplit
+  | splitBeta hP => exact absurd hP hS.noSplit
 
 end ComputationalPaths.DependentPath

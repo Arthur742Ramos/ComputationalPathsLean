@@ -136,6 +136,42 @@ theorem SubstEq.extAt {A B : Ty S} {f f' b : Tm S} (iC : SubstEq E M (Tm.mapMot 
   rw [ExtAt, ExtAt, eC, e₂, e₃, e₅, w f, w f']
   simp only [e₄, iC.family hM i₁ h, hM.subst h, code, val, i₂ h, i₃ h]
 
+theorem SubstEq.semSplit {A B C : Ty S} {b s : Tm S} (i : SubstEq E M (Tm.splitVal A B C b s))
+    {τ : Nat → Tm S} {e e' : Asg c} (h : M τ e e') :
+    semSplit E (A.subst τ) (B.subst (lift τ)) (C.subst (lift τ)) (b.subst (lift (lift τ)))
+      (s.subst τ) e = semSplit E A B C b s e' := by
+  have w := i h
+  rw [Tm.splitVal_subst] at w
+  have e₁ : Exp.split (A.subst τ) (B.subst (lift τ)) (C.subst (lift τ)) (b.subst (lift (lift τ)))
+    (s.subst τ) = (Exp.split A B C b s).subst τ := rfl
+  simp only [Values.semSplit, code, val, w]
+  rw [e₁, ← Tm.splitVal_subst, ← Tm.splitPath_subst, hM.subst h, hM.subst h, hM.subst h]
+
+theorem SubstEq.split {A B C : Ty S} {b s : Tm S} (i : SubstEq E M (Tm.splitVal A B C b s)) :
+    SubstEq E M (.split A B C b s) := fun τ c e e' h => by
+  have w := i h
+  rw [Tm.splitVal_subst] at w
+  rw [Exp.subst, sem_split, sem_split, i.semSplit hM h]
+  simp only [code, w]
+
+theorem SubstEq.splitAsg {A B C : Ty S} {b s : Tm S} (i : SubstEq E M (Tm.splitVal A B C b s))
+    {τ : Nat → Tm S} {e e' : Asg c} (h : M τ e e') : M (lift (lift τ))
+      (splitAsg E (A.subst τ) (B.subst (lift τ)) (C.subst (lift τ)) (b.subst (lift (lift τ)))
+        (s.subst τ) e) (splitAsg E A B C b s e') := by
+  have w := i h
+  rw [Tm.splitVal_subst] at w
+  have e₁ : Exp.split (A.subst τ) (B.subst (lift τ)) (C.subst (lift τ)) (b.subst (lift (lift τ)))
+    (s.subst τ) = (Exp.split A B C b s).subst τ := rfl
+  have : Values.splitAsg E (A.subst τ) (B.subst (lift τ)) (C.subst (lift τ))
+      (b.subst (lift (lift τ))) (s.subst τ) e =
+        (e.cons ((Exp.split A B C b s).subst e'.tm) (Values.semSplit E A B C b s e').1
+          (code E (Tm.splitVal A B C b s) e')).cons ((Tm.splitPath A B C b s).subst e'.tm)
+            (.path (Values.semSplit E A B C b s e').2) (splitCode E A B C b s e') := by
+    simp only [Values.splitAsg, splitCode, i.semSplit hM h, code, val, w]
+    rw [e₁, ← Tm.splitVal_subst, ← Tm.splitPath_subst, hM.subst h, hM.subst h, hM.subst h]
+  rw [this]
+  exact hM.cons (hM.cons h _ _ _) _ _ _
+
 /-- **Substitution**, for all such substitutions. -/
 theorem sem_act {k : Kind} (t : Exp S k) : SubstEq E M t := by
   induction t using Exp.smaller_induction with | h t ih => ?_
@@ -377,6 +413,22 @@ theorem sem_act {k : Kind} (t : Exp S k) : SubstEq E M t := by
       have iR := iC.rec hM (ih z (by smaller)) (ih s (by smaller)) h
       simp only [Exp.subst, sem_succBeta, iR, iC.snd hM h, val, i, hM.subst h, hM.subst₁ h,
         hM.subst₂ h]
+  | split A B C b s =>
+      exact SubstEq.split hM (ih (Tm.splitVal A B C b s) (by smaller)) h
+  | splitBeta A B C b a a' =>
+      have i₁ := ih (Tm.splitVal A B C b (.pair B a a')) (by smaller)
+      have i₂ := ih (Tm.at₂ b a a') (by smaller) h
+      have i₃ := ih (Tm.splitMid A B C b a a') (by smaller) (SubstEq.splitAsg hM i₁ h)
+      rw [Tm.splitMid_subst] at i₃
+      rw [Tm.subst_inst₂] at i₂
+      have e₁ := i₁.semSplit hM h
+      have w := i₁ h
+      rw [Tm.splitVal_subst] at w
+      simp only [Exp.subst] at i₃ e₁ w
+      rw [Exp.subst, sem_splitBeta, sem_splitBeta]
+      simp only [splitBetaCode, val, code, e₁, w, i₂, i₃]
+      simp only [← Tm.splitRound_subst, ← Tm.splitStep_subst, ← Tm.subst_inst₂, hM.subst h]
+      simp only [Exp.subst, hM.subst h, hM.subst₁ h, hM.subst₂ h]
 
 end Act
 

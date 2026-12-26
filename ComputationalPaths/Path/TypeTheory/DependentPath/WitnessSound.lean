@@ -5,6 +5,7 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessUniverse
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessNumbers
+import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessSplit
 
 /-!
 # Every derivable judgement respects witnesses
@@ -13,7 +14,8 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessNumbers
 rules for extensionality if it has functions, every type and every term respects witnesses in all
 worlds.  The calculus may have a universe and natural numbers.  The proof is by induction on
 derivations, and the step for each rule is in `WitnessTypes.lean`, `WitnessRules.lean`,
-`WitnessTriangle.lean`, `WitnessFunction.lean`, `WitnessUniverse.lean` or `WitnessNumbers.lean`.
+`WitnessTriangle.lean`, `WitnessFunction.lean`, `WitnessUniverse.lean`, `WitnessNumbers.lean` or
+`WitnessSplit.lean`.
 
 `NoNewLoopsFunctions.lean` reads off the closed paths and the closed points.
 -/
@@ -122,5 +124,20 @@ theorem Derivable.respects (hS : S.Coherent) {j : Judgement S} (h : Derivable R 
   | natRec hN tC tz ts tn iC iz is i => exact .natRec ⟨hN, iC, tC, iz, tz, is, ts⟩ i tn
   | zeroBeta hN tC tz ts iC iz is => exact .zeroBeta ⟨hN, iC, tC, iz, tz, is, ts⟩
   | succBeta hN tC tz ts tn iC iz is i => exact .succBeta ⟨hN, iC, tC, iz, tz, is, ts⟩ i tn
+  | split hP tA tB tC tc ts iA iB iC ic is =>
+      have M := witnessPairRules R hS.triangle
+      have hA : TyGood R _ _ := ⟨tA, iA⟩
+      have hB : TyGood R _ _ := ⟨tB, iB⟩
+      have hC : TyGood R _ _ := ⟨tC, iC⟩
+      exact .split hP hS.triangle hA hB hC ⟨tc, (M.ty_atPair hA hB hC).2, ic⟩
+        ⟨ts, (M.ty_sig hA hB).2, is⟩
+  | splitBeta hP tA tB tC tc ta tb iA iB iC ic ia ib =>
+      have M := witnessPairRules R hS.triangle
+      have hA : TyGood R _ _ := ⟨tA, iA⟩
+      have hB : TyGood R _ _ := ⟨tB, iB⟩
+      have hC : TyGood R _ _ := ⟨tC, iC⟩
+      have ha : TmGood R _ _ _ := ⟨ta, iA, ia⟩
+      exact .splitBeta hP hS.triangle hA hB hC ⟨tc, (M.ty_atPair hA hB hC).2, ic⟩ ha
+        ⟨tb, iB.subst (.inst iA ia ta), ib⟩
 
 end ComputationalPaths.DependentPath

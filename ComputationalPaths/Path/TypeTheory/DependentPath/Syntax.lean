@@ -113,9 +113,12 @@ structure Families (G : Graph.{u}) where
   `Derivable.fnExtTriangle`.  Without this rule a calculus with `ExtEta` has new paths between
   paths. -/
   ExtTriangle : Prop := False
+  /-- Whether the calculus has an elimination rule for pairs, `Derivable.split`, with one
+  computation step, `Derivable.splitBeta`.  The projections stay. -/
+  Split : Prop := False
 
-/-- The calculus has no dependent functions, no universe, no numbers, and no rule that types with
-a code are sets. -/
+/-- The calculus has no dependent functions, no universe, no numbers, no rule that types with
+a code are sets, and no elimination rule for pairs. -/
 structure Families.Basic {G : Graph.{u}} (S : Families.{u} G) : Prop where
   /-- There are no dependent functions. -/
   noFunctions : ¬ S.Functions
@@ -125,6 +128,8 @@ structure Families.Basic {G : Graph.{u}} (S : Families.{u} G) : Prop where
   noSets : ¬ S.Sets
   /-- There are no natural numbers. -/
   noNumbers : ¬ S.Numbers
+  /-- There is no elimination rule for pairs. -/
+  noSplit : ¬ S.Split
 
 /-- The calculus has the triangle rule for pairs, no dependent functions and no universe.
 This is the fragment where `NoNewLoops.lean` proves that every closed path between
@@ -255,6 +260,11 @@ inductive Exp (S : Families.{u} G) : Kind → Type u where
   | zeroBeta (C : Exp S .ty) (z s : Exp S .tm) : Exp S .tm
   /-- Recursion on the successor of `n` computes to `s`, at `n` and the result for `n`. -/
   | succBeta (C : Exp S .ty) (z s n : Exp S .tm) : Exp S .tm
+  /-- Elimination of the pair `s : .sig A B`.  The motive `C` has one more variable, a pair.  The
+  case `c` has two more variables, the components `x : A` and `y : B[x]` of a pair. -/
+  | split (A B C : Exp S .ty) (c s : Exp S .tm) : Exp S .tm
+  /-- Elimination of `pair B a b` computes to `c`, at `a` and `b`. -/
+  | splitBeta (A B C : Exp S .ty) (c a b : Exp S .tm) : Exp S .tm
 
 /-- Raw types. -/
 abbrev Ty (S : Families.{u} G) := Exp S .ty
@@ -343,6 +353,10 @@ def ren : {k : Kind} → Exp S k → (Nat → Nat) → Exp S k
   | _, zeroBeta C z s, ρ => zeroBeta (C.ren (liftRen ρ)) (z.ren ρ) (s.ren (liftRen (liftRen ρ)))
   | _, succBeta C z s n, ρ =>
       succBeta (C.ren (liftRen ρ)) (z.ren ρ) (s.ren (liftRen (liftRen ρ))) (n.ren ρ)
+  | _, split A B C c s, ρ => split (A.ren ρ) (B.ren (liftRen ρ)) (C.ren (liftRen ρ))
+      (c.ren (liftRen (liftRen ρ))) (s.ren ρ)
+  | _, splitBeta A B C c a b, ρ => splitBeta (A.ren ρ) (B.ren (liftRen ρ)) (C.ren (liftRen ρ))
+      (c.ren (liftRen (liftRen ρ))) (a.ren ρ) (b.ren ρ)
 
 /-- Weaken by one variable. -/
 abbrev wk (t : Exp S k) : Exp S k := t.ren Nat.succ
@@ -423,6 +437,10 @@ def subst : {k : Kind} → Exp S k → (Nat → Tm S) → Exp S k
   | _, zeroBeta C z s, σ => zeroBeta (C.subst (lift σ)) (z.subst σ) (s.subst (lift (lift σ)))
   | _, succBeta C z s n, σ =>
       succBeta (C.subst (lift σ)) (z.subst σ) (s.subst (lift (lift σ))) (n.subst σ)
+  | _, split A B C c s, σ => split (A.subst σ) (B.subst (lift σ)) (C.subst (lift σ))
+      (c.subst (lift (lift σ))) (s.subst σ)
+  | _, splitBeta A B C c a b, σ => splitBeta (A.subst σ) (B.subst (lift σ)) (C.subst (lift σ))
+      (c.subst (lift (lift σ))) (a.subst σ) (b.subst σ)
 
 /-! ### Substitution lemmas -/
 
@@ -942,5 +960,24 @@ theorem Ty.atSucc_inst₂ (C : Ty S) (n x : Tm S) :
     (Ty.atSucc C).subst (inst₂ n x) = C.subst (inst (.succ n)) := by
   simp only [Ty.atSucc, Exp.subst_subst]
   exact Exp.subst_congr _ (by rintro (_ | i) <;> rfl)
+
+/-! ## The case of a pair -/
+
+/-- `t` at the pair of the two newest variables, `x : A` and `y : B[x]`. -/
+def Exp.atPair {k : Kind} (t : Exp S k) (B : Ty S) : Exp S k :=
+  t.subst (cons (Tm.pairVars B) fun i => .var (i + 2))
+
+theorem Exp.atPair_subst {k : Kind} (t : Exp S k) (B : Ty S) (σ : Nat → Tm S) :
+    (t.atPair B).subst (lift (lift σ)) = (t.subst (lift σ)).atPair (B.subst (lift σ)) := by
+  simp only [Exp.atPair, Exp.subst_subst]
+  refine Exp.subst_congr _ ?_
+  rintro (_ | i)
+  · exact Tm.pairVars_subst _ _
+  · simp only [cons_succ, lift_succ, Exp.wk, Exp.ren_ren, Exp.subst_ren, Exp.subst]
+    exact (Exp.ren_eq_subst _ _)
+
+theorem Exp.atPair_ren {k : Kind} (t : Exp S k) (B : Ty S) (ρ : Nat → Nat) :
+    (t.atPair B).ren (liftRen (liftRen ρ)) = (t.ren (liftRen ρ)).atPair (B.ren (liftRen ρ)) := by
+  simp only [Exp.ren_eq_subst _ (liftRen _), ← Exp.lift_var_comp, Exp.atPair_subst]
 
 end ComputationalPaths.DependentPath
