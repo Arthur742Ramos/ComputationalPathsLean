@@ -31,7 +31,7 @@ variable {X : TwoComplex.{u}} {S : Families.{u} X.graph} {Δ Δ' : World S X.rel
 /-- Data of the point `a` at the corners `K`, with compatible arrows between them. -/
 @[ext] structure Net (a : PointOf Δ .base) (K : Type) where
   /-- The data. -/
-  obj : K → Δ.Data a
+  obj : K → (baseData S).Fib a
   /-- The arrows. -/
   map : ∀ k l, obj k ⟶ obj l
   /-- The arrows are compatible. -/
@@ -42,19 +42,27 @@ namespace Net
 variable {a : PointOf Δ .base}
 
 /-- The data, together with their point. -/
-noncomputable def dots (N : Net a K) : Dots Δ K := ⟨a, N.obj, N.map, N.map_comp⟩
+noncomputable def dots (N : Net a K) : Spots Δ K := ⟨a, N.obj, N.map, N.map_comp⟩
 
 /-- All data are of this form. -/
-noncomputable def _root_.ComputationalPaths.DependentPath.Dots.net (D : Dots Δ K) : Net D.pt K :=
+noncomputable def _root_.ComputationalPaths.DependentPath.Corners.net (D : Spots Δ K) :
+    Net D.pt K :=
   ⟨D.obj, D.map, D.map_comp⟩
 
-theorem _root_.ComputationalPaths.DependentPath.Dots.net_dots (D : Dots Δ K) : D.net.dots = D := rfl
+theorem _root_.ComputationalPaths.DependentPath.Corners.net_dots (D : Spots Δ K) :
+    D.net.dots = D := rfl
+
+@[deprecated (since := "2026-12-26")]
+alias _root_.ComputationalPaths.DependentPath.Dots.net := Corners.net
+
+@[deprecated (since := "2026-12-26")]
+alias _root_.ComputationalPaths.DependentPath.Dots.net_dots := Corners.net_dots
 
 theorem map_self (N : Net a K) (k : K) : N.map k k = 𝟙 _ := N.dots.map_self k
 
 theorem dots_injective {N N' : Net a K} (h : N.dots = N'.dots) : N = N' := by
   cases N; cases N'
-  simp only [dots, Dots.mk.injEq, heq_eq_eq, true_and] at h
+  simp only [dots, Corners.mk.injEq, heq_eq_eq, true_and] at h
   exact Net.ext h.1 h.2
 
 /-- An arrow from `N` to `N'` at each corner. -/
@@ -103,38 +111,36 @@ theorem comp_right_cancel {l l' : Link N N'} {m : Link N' N''} (h : l.comp m = l
   Link.ext (funext fun k => (cancel_mono (m.arr k)).1 (congrArg (fun n => n.arr k) h))
 
 /-- The link, as data at two copies of the corners. -/
-noncomputable def dots (l : Link N N') : Dots Δ (K × Bool) :=
+noncomputable def dots (l : Link N N') : Spots Δ (K × Bool) :=
   .cyl N'.obj N.obj N'.map N'.map_comp l.arr
 
 theorem dots_end (l : Link N N') : l.dots.along (fun k => (k, true)) = N'.dots :=
-  Dots.cyl_end _ _ _ _ _
+  Corners.cyl_end _ _ _ _ _
 
 theorem dots_start (l : Link N N') : l.dots.along (fun k => (k, false)) = N.dots := by
-  refine Dots.ext' rfl (fun _ => rfl) (fun _ => rfl) fun k n => heq_of_eq ?_
+  refine Corners.ext' rfl (fun _ => HEq.rfl) fun k n => heq_of_eq ?_
   change l.arr k ≫ N'.map k n ≫ CategoryTheory.inv (l.arr n) = N.map k n
   rw [← Category.assoc, IsIso.comp_inv_eq, l.nat]
 
 theorem dots_map (l : Link N N') (k : K) : l.dots.map (k, false) (k, true) = l.arr k :=
-  Dots.cyl_map _ _ _ _ _ _
+  Corners.cyl_map _ _ _ _ _ _
 
 theorem dots_injective {l l' : Link N N'} (h : l.dots = l'.dots) : l = l' :=
   Link.ext (funext fun k => by
-    have := eq_of_heq (Dots.map_heq h (k, false) (k, true))
+    have := eq_of_heq (Corners.map_heq h (k, false) (k, true))
     rwa [dots_map, dots_map] at this)
 
 /-- Data at two copies of the corners are the data of a link, if the arrows are the same. -/
-theorem dots_eq {l : Link N N'} {E : Dots Δ (K × Bool)}
+theorem dots_eq {l : Link N N'} {E : Spots Δ (K × Bool)}
     (h : E.along (fun k => (k, false)) = N.dots) (h' : E.along (fun k => (k, true)) = N'.dots)
     (e : ∀ k, HEq (E.map (k, false) (k, true)) (l.arr k)) : E = l.dots := by
-  refine Dots.cyl_ext (h'.trans l.dots_end.symm) (congrArg (fun D : Dots Δ K => D.pt.1) h)
-    (fun k => ?_) (fun k => ?_) fun k => (e k).trans (heq_of_eq (l.dots_map k).symm)
-  · exact congrArg (fun D : Dots Δ K => (D.obj k).vertex) h
-  · exact congrArg (fun D : Dots Δ K => (D.obj k).arrow.1) h
+  refine Corners.cyl_ext (h'.trans l.dots_end.symm) (by have := congrArg Corners.pt h; exact this)
+    (fun k => Corners.obj_heq h k) fun k => (e k).trans (heq_of_eq (l.dots_map k).symm)
 
 end Link
 
 /-- **All data at two copies of the corners come from a link.** -/
-theorem exists_link (E : Dots Δ (K × Bool)) : ∃ (N N' : Net E.pt K) (l : Link N N'),
+theorem exists_link (E : Spots Δ (K × Bool)) : ∃ (N N' : Net E.pt K) (l : Link N N'),
     E = l.dots ∧ N.dots = E.along (fun k => (k, false)) ∧
       N'.dots = E.along fun k => (k, true) :=
   ⟨(E.along fun k => (k, false)).net, (E.along fun k => (k, true)).net,
@@ -142,16 +148,16 @@ theorem exists_link (E : Dots Δ (K × Bool)) : ∃ (N N' : Net E.pt K) (l : Lin
       (E.map_comp _ _ _).symm⟩, Link.dots_eq rfl rfl fun _ => HEq.rfl, rfl, rfl⟩
 
 /-- Data at two copies of the corners with given sides come from a link between these. -/
-theorem exists_link_of {N N' : Net a K} {E : Dots Δ (K × Bool)}
+theorem exists_link_of {N N' : Net a K} {E : Spots Δ (K × Bool)}
     (h : E.along (fun k => (k, false)) = N.dots) (h' : E.along (fun k => (k, true)) = N'.dots) :
     ∃ l : Link N N', E = l.dots := by
   obtain ⟨p, o, m, mc⟩ := E
-  obtain rfl : p = a := congrArg Dots.pt h
+  obtain rfl : p = a := congrArg Corners.pt h
   obtain ⟨n, i, ic⟩ := N
   obtain ⟨n', i', ic'⟩ := N'
   have h₁ := h
   have h₂ := h'
-  simp only [Dots.along, dots, Dots.mk.injEq, heq_eq_eq, true_and] at h₁ h₂
+  simp only [Corners.along, dots, Corners.mk.injEq, heq_eq_eq, true_and] at h₁ h₂
   obtain ⟨rfl, -⟩ := h₁
   obtain ⟨rfl, -⟩ := h₂
   have e := dots_injective (N := ⟨fun k => o (k, false), fun k l => m (k, false) (l, false),
@@ -166,7 +172,7 @@ theorem exists_link_of {N N' : Net a K} {E : Dots Δ (K × Bool)}
 /-! ## Links as values -/
 
 /-- The object of three composable data at a corner. -/
-def triObj (N N' N'' : Net a K) (x : K × Three) : Δ.Data a := match x with
+def triObj (N N' N'' : Net a K) (x : K × Three) : (baseData S).Fib a := match x with
   | (k, .mid) => N.obj k
   | (k, .end) => N'.obj k
   | (k, .far) => N''.obj k
@@ -227,7 +233,7 @@ noncomputable def _root_.ComputationalPaths.DependentPath.Value.compAt (x : Valu
 /-- **Composition of links is composition of arrows.** -/
 theorem Link.value_comp (l : Link N N') (l' : Link N' N'') :
     l.value.compAt a.1 l'.value = (l.comp l').value := by
-  let G : Dots c.world (c.corners × Three) := ⟨a, triObj N N' N'', fun x y =>
+  let G : Spots c.world (c.corners × Three) := ⟨a, triObj N N' N'', fun x y =>
     triTo l l' x ≫ N''.map x.1 y.1 ≫ CategoryTheory.inv (triTo l l' y), fun x y z => by
       simp only [Category.assoc, IsIso.inv_hom_id_assoc]
       rw [← N''.map_comp x.1 y.1 z.1, Category.assoc]⟩
@@ -235,34 +241,34 @@ theorem Link.value_comp (l : Link N N') (l' : Link N' N'') :
     ⟨.dots G, ⟨G, rfl, rfl⟩, ?_, ?_, ?_⟩
   · refine (Value.res_dots_part (c := c.tri) _ G).trans (congrArg Value.dots
       (Link.dots_eq ?_ ?_ fun k => heq_of_eq ?_))
-    · refine Dots.ext' rfl (fun _ => rfl) (fun _ => rfl) fun k n => heq_of_eq ?_
+    · refine Corners.ext' rfl (fun _ => HEq.rfl) fun k n => heq_of_eq ?_
       change (l.arr k ≫ l'.arr k) ≫ N''.map k n ≫
         CategoryTheory.inv (l.arr n ≫ l'.arr n) = N.map k n
       rw [← Category.assoc, IsIso.comp_inv_eq, Category.assoc, ← l'.nat, ← Category.assoc, ← l.nat,
         Category.assoc]
-    · refine Dots.ext' rfl (fun _ => rfl) (fun _ => rfl) fun k n => heq_of_eq ?_
+    · refine Corners.ext' rfl (fun _ => HEq.rfl) fun k n => heq_of_eq ?_
       change l'.arr k ≫ N''.map k n ≫ CategoryTheory.inv (l'.arr n) = N'.map k n
       rw [← Category.assoc, IsIso.comp_inv_eq, ← l'.nat]
     · change (l.arr k ≫ l'.arr k) ≫ N''.map k k ≫ CategoryTheory.inv (l'.arr k) = l.arr k
       rw [N''.map_self]; simp
   · refine (Value.res_dots_part (c := c.tri) _ G).trans (congrArg Value.dots
       (Link.dots_eq ?_ ?_ fun k => heq_of_eq ?_))
-    · refine Dots.ext' rfl (fun _ => rfl) (fun _ => rfl) fun k n => heq_of_eq ?_
+    · refine Corners.ext' rfl (fun _ => HEq.rfl) fun k n => heq_of_eq ?_
       change l'.arr k ≫ N''.map k n ≫ CategoryTheory.inv (l'.arr n) = N'.map k n
       rw [← Category.assoc, IsIso.comp_inv_eq, ← l'.nat]
-    · refine Dots.ext' rfl (fun _ => rfl) (fun _ => rfl) fun k n => heq_of_eq ?_
+    · refine Corners.ext' rfl (fun _ => HEq.rfl) fun k n => heq_of_eq ?_
       change 𝟙 _ ≫ N''.map k n ≫ CategoryTheory.inv (𝟙 _) = N''.map k n
       simp
     · change l'.arr k ≫ N''.map k k ≫ CategoryTheory.inv (𝟙 _) = l'.arr k
       rw [N''.map_self]; simp
   · refine (Value.res_dots_part (c := c.tri) _ G).trans (congrArg Value.dots
       (Link.dots_eq ?_ ?_ fun k => heq_of_eq ?_))
-    · refine Dots.ext' rfl (fun _ => rfl) (fun _ => rfl) fun k n => heq_of_eq ?_
+    · refine Corners.ext' rfl (fun _ => HEq.rfl) fun k n => heq_of_eq ?_
       change (l.arr k ≫ l'.arr k) ≫ N''.map k n ≫
         CategoryTheory.inv (l.arr n ≫ l'.arr n) = N.map k n
       rw [← Category.assoc, IsIso.comp_inv_eq, Category.assoc, ← l'.nat, ← Category.assoc, ← l.nat,
         Category.assoc]
-    · refine Dots.ext' rfl (fun _ => rfl) (fun _ => rfl) fun k n => heq_of_eq ?_
+    · refine Corners.ext' rfl (fun _ => HEq.rfl) fun k n => heq_of_eq ?_
       change 𝟙 _ ≫ N''.map k n ≫ CategoryTheory.inv (𝟙 _) = N''.map k n
       simp
     · change (l.arr k ≫ l'.arr k) ≫ N''.map k k ≫ CategoryTheory.inv (𝟙 _) = l.arr k ≫ l'.arr k

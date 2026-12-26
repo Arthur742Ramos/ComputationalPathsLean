@@ -29,48 +29,6 @@ universe u
 
 variable {X : TwoComplex.{u}} {S : Families.{u} X.graph} {c c' : Stage S}
 
-theorem Code.id_congr {T T' : Code c} {a a' b b' : Tm S} {x x' y y' : Value c} (e₁ : T = T')
-    (e₂ : a = a') (e₃ : b = b') (e₄ : x = x') (e₅ : y = y') :
-    Code.id T a b x y = .id T' a' b' x' y' := by rw [e₁, e₂, e₃, e₄, e₅]
-
-/-- A square whose two sides are constant is a constant link between them. -/
-theorem Value.square_const {T : Code c} (hT : T.Good) {t : Tm S} {Z : Value c.sq.sq}
-    (hZ : ((T.res c.pr).res c.sq.pr).Rt _ (.id _) t Z) {V : Bool → Value c}
-    (h : ∀ i, Z.res (c.sq.side i) = (V i).res c.pr) :
-    Z.res (c.first false) = Z.res (c.first true) := by
-  have e : Z = (Z.res (c.first false)).res c.pr.sq := by
-    have k : ∀ i, Z.res (c.sq.side i) =
-        ((Z.res (c.first false)).res c.pr.sq).res (c.sq.side i) := fun i => by
-      rw [Value.res_res, Stage.side_comp, ← Value.res_res, ← Value.side_side, h i,
-        Value.pr_side]
-    have g := (hT.res c.pr).res c.sq.pr
-    have r := ((g.res _).res_var (g.res_var hZ (ρ := c.first false) rfl) (ρ := c.pr.sq) rfl).cast
-      (T := (T.res c.pr).res c.sq.pr) (by
-        simp only [Code.res_res]; exact congrArg T.res (Map.ext rfl rfl))
-    refine g.nice.box_ext false hZ r ?_ (k false) (k true)
-    rw [Value.res_res (Z.res (c.first false))]
-    exact (Value.res_id _).symm
-  conv_rhs => rw [e]
-  rw [Value.res_res (Z.res (c.first false))]
-  exact (Value.res_id _).symm
-
-/-- **Identity types are sets, at the level of values.**  A link between two values of the same
-path, in one identity type, is constant. -/
-theorem Code.Rt.id_const {T : Code c} {a b β : Tm S} {x y : Value c} {l : Value c.sq}
-    (hT : (Code.id T a b x y).Good) (h : ((Code.id T a b x y).res c.pr).Rt _ (.id _) β l) :
-    l.res (c.side false) = l.res (c.side true) := by
-  rw [Code.res, Stage.sub_pr, Exp.subst_var, Exp.subst_var] at h
-  obtain ⟨hβ, Z, rfl, hZ, z₁, z₀⟩ := Code.right_id.1 h
-  rw [Code.ty_res, Stage.sub_pr, Exp.subst_var] at hβ
-  have m := ((hT.1.move_spec hβ hT.2.1).res hT.1 c.pr)
-  rw [Stage.sub_pr, Exp.subst_var, Exp.subst_var, Exp.subst_var] at m
-  have e := (hT.1.res c.pr).mv_unique z₀ m
-  exact congrArg Value.path (Value.square_const hT.1 hZ
-    (V := fun i => bif i then y else T.move a b β x)
-    (by rintro (_ | _)
-        · exact e
-        · exact z₁))
-
 namespace Values
 
 variable {E : EdgeVals S} {Γ : Ctx S} {A B : Ty S} {s : Tm S} {e : Asg c}

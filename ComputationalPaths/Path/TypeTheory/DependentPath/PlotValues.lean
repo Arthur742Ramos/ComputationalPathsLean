@@ -63,6 +63,7 @@ def Val (X : Type u) : ValShape → Type u
   | .fn s t => Val X s → Val X t
   | .uni => PUnit
   | .elt => PUnit
+  | .num => PUnit
 
 variable {X : Type u} [Inhabited X]
 
@@ -75,6 +76,7 @@ def Val.dflt : (s : ValShape) → Val X s
   | .fn _ t => fun _ => dflt t
   | .uni => .unit
   | .elt => .unit
+  | .num => .unit
 
 variable (X) in
 /-- Values with their shape. -/

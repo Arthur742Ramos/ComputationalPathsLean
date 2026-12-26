@@ -43,11 +43,17 @@ theorem Code.ofVal_res (x : Value c) (ρ : Map c' c) :
 
 instance : Nonempty (Value c) := ⟨.star⟩
 
+instance : Nonempty (Tm S) := ⟨.var 0⟩
+
 /-- The value with the property `P`, if there is one. -/
 noncomputable def Value.the (P : Value c → Prop) : Value c := Classical.epsilon P
 
 theorem Value.the_eq {P : Value c → Prop} {x : Value c} (h : P x) (u : ∀ y, P y → y = x) :
     Value.the P = x := u _ (Classical.epsilon_spec ⟨x, h⟩)
+
+/-- The value of a function at the argument `a` with the value `v`. -/
+noncomputable def Value.ap (x : Value c) (a : Tm S) (v : Value c) : Value c :=
+  .the (x.App c (.id c) a v)
 
 /-- The value and the link with the property `P`, if they exist. -/
 noncomputable def Value.theLink (P : Value c → Value c.sq → Prop) : Value c × Value c.sq :=

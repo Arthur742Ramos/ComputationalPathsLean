@@ -3,9 +3,11 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
+import ComputationalPaths.Path.TypeTheory.DependentPath.VertexData
 import ComputationalPaths.Path.TypeTheory.DependentPath.Depth
 import ComputationalPaths.Path.TypeTheory.DependentPath.IdentityFamily
 import ComputationalPaths.Path.TypeTheory.DependentPath.PairValue
+import ComputationalPaths.Path.TypeTheory.DependentPath.Recursion
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseTerms
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseUaMap
 
@@ -121,10 +123,6 @@ def Code.cod : Code c → Tm S → Value c → Code c
   | .pi _ _ B, t, x => B c (.id c) t x
   | _, _, _ => .base
 
-/-- The value of a function at the argument `a` with the value `v`. -/
-noncomputable def Value.ap (x : Value c) (a : Tm S) (v : Value c) : Value c :=
-  .the (x.App c (.id c) a v)
-
 /-- The value of `lam A B b`.  At the argument `a` it is the value `y` of `b[a]`, moved back along
 the computation rule. -/
 def lamVal (T : Code c) (B : Ty S) (F : SndCode c) (A : Ty S) (b : Tm S)
@@ -132,8 +130,6 @@ def lamVal (T : Code c) (B : Ty S) (F : SndCode c) (A : Ty S) (b : Tm S)
   .fn T.ty.valShape B.valShape fun c' ρ a v w => T.Rt c' ρ a v ∧ ∃ l, IsBack (F c' ρ a v)
     (.app ((Exp.lam A B b).subst ρ.sub) a) (b.subst (cons a ρ.sub))
     (.lamBeta (b.subst (lift ρ.sub)) a) (y c' ρ a v) w l
-
-instance : Nonempty (Tm S) := ⟨.var 0⟩
 
 /-- The function that `lamBeta b a` is about.  It is a part of the type of this term. -/
 noncomputable def Tm.lamOf (Δ : World S X.rel) (b a : Tm S) : Tm S :=
@@ -230,12 +226,12 @@ theorem toOne_comp (c : Stage S) (v : X.graph.Vertex) (ρ : Map c' c) :
 end Stage
 
 /-- The same data `x` at all corners. -/
-noncomputable def Dots.const {Δ : World S X.rel} {a : PointOf Δ .base} (x : Δ.Data a) (K : Type) :
-    Dots Δ K := ⟨a, fun _ => x, fun _ _ => 𝟙 x, fun _ _ _ => Category.id_comp _⟩
+noncomputable def Spots.const {Δ : World S X.rel} {a : PointOf Δ .base} (x : Δ.Spot a) (K : Type) :
+    Spots Δ K := ⟨a, fun _ => x, fun _ _ => 𝟙 x, fun _ _ _ => Category.id_comp _⟩
 
 /-- The value of a vertex. -/
 noncomputable def vertexVal (S : Families.{u} X.graph) (v : X.graph.Vertex) : Value (Stage.one S) :=
-  .dots (.const (a := ⟨.vertex v, .vertex v .nil⟩) ⟨v, .one _⟩ _)
+  .dots (.const (Spot.vertex (Stage.one S).world v) _)
 
 /-- Values for all edges, in the empty world. -/
 abbrev EdgeVals (S : Families.{u} X.graph) : Type _ :=
@@ -304,8 +300,7 @@ namespace Values
 
 /-- **The values of all terms and the codes of all types.**  A term has a value and the code of its
 type.  A type has a code, and the first component means nothing.  The numbers of the recursion are
-the depth and the size of the term.  Terms of the rule for sets, and
-those for numbers, get no meaning here. -/
+the depth and the size of the term.  Terms of the rule for sets get no meaning here. -/
 noncomputable def sem (E : EdgeVals S) :
     {k : Kind} → Exp S k → {c : Stage S} → Asg c → Value c × Code c
   | _, .base, _, _ => (.star, .base)
@@ -483,8 +478,34 @@ noncomputable def sem (E : EdgeVals S) :
       (.path (w.res c.pr), .id (.ofVal y) (Tm.uaMove (a.subst e.tm) (b.subst e.tm) (f.subst e.tm)
         (g.subst e.tm) (h.subst e.tm) (h'.subst e.tm) t) (.app (f.subst e.tm) t) p.1 w)
   | _, .isSet _ _, _, _ => (.star, .base)
-  | _, .nat, _, _ | _, .zero, _, _ | _, .succ _, _, _ | _, .natRec _ _ _ _, _, _
-  | _, .zeroBeta _ _ _, _, _ | _, .succBeta _ _ _ _, _, _ => (.star, .base)
+  | _, .nat, _, _ => (.star, .nat)
+  | _, .zero, _, _ => (.num 0, .nat)
+  | _, .succ n, _, e => (.num ((sem E n e).1.toNat + 1), .nat)
+  | _, .natRec C z s n, c, e =>
+      let F : SndCode c := fun _ ρ t x => (sem E C ((e.res ρ).cons t x .nat)).2
+      let R : RecursionVals c := ⟨C.subst (lift e.tm), z.subst e.tm, s.subst (lift (lift e.tm)), F,
+        (sem E z e).1, fun _ ρ t x r v =>
+          (sem E s (((e.res ρ).cons t x .nat).cons r v (F _ ρ t x))).1⟩
+      let x := (sem E n e).1
+      (R.val x.toNat (n.subst e.tm), F c (.id c) (n.subst e.tm) x)
+  | _, .zeroBeta C z s, c, e =>
+      let F : SndCode c := fun _ ρ t x => (sem E C ((e.res ρ).cons t x .nat)).2
+      let R : RecursionVals c := ⟨C.subst (lift e.tm), z.subst e.tm, s.subst (lift (lift e.tm)), F,
+        (sem E z e).1, fun _ ρ t x r v =>
+          (sem E s (((e.res ρ).cons t x .nat).cons r v (F _ ρ t x))).1⟩
+      (R.zeroPath, .id (F c (.id c) .zero (.num 0)) (.natRec R.mot R.zero R.succ .zero) R.zero
+        (R.val 0 .zero) R.zeroVal)
+  | _, .succBeta C z s n, c, e =>
+      let F : SndCode c := fun _ ρ t x => (sem E C ((e.res ρ).cons t x .nat)).2
+      let R : RecursionVals c := ⟨C.subst (lift e.tm), z.subst e.tm, s.subst (lift (lift e.tm)), F,
+        (sem E z e).1, fun _ ρ t x r v =>
+          (sem E s (((e.res ρ).cons t x .nat).cons r v (F _ ρ t x))).1⟩
+      let k := (sem E n e).1.toNat
+      let n' := n.subst e.tm
+      (R.succPath k n', .id (F c (.id c) (.succ n') (.num (k + 1)))
+        (.natRec R.mot R.zero R.succ (.succ n'))
+          (R.succ.subst (inst₂ n' (.natRec R.mot R.zero R.succ n'))) (R.val (k + 1) (.succ n'))
+            (R.nextVal k n'))
 termination_by _ t => (t.depth fun _ => 0, sizeOf t)
 decreasing_by all_goals smaller
 
@@ -671,6 +692,44 @@ theorem sem_fnExtBeta (A B : Ty S) (f f' h a : Tm S) : sem E (.fnExtBeta A B f f
       ((Tm.valueAt B f f' (.fnExt A B f f' h) a).subst e.tm) ((Exp.app h a).subst e.tm)
       (val E (Tm.valueAt B f f' (.fnExt A B f f' h) a) e) (val E (.app h a) e)) := by
   rw [sem]
+
+theorem sem_nat : sem E .nat e = (.star, .nat) := by rw [sem]
+
+theorem sem_zero : sem E .zero e = (.num 0, .nat) := by rw [sem]
+
+theorem sem_succ (n : Tm S) : sem E (.succ n) e = (.num ((val E n e).toNat + 1), .nat) := by
+  rw [sem]
+
+/-- The data of the recursion with the terms `z` and `s`. -/
+noncomputable def semRec (C : Ty S) (z s : Tm S) (e : Asg c) : RecursionVals c where
+  mot := C.subst (lift e.tm)
+  zero := z.subst e.tm
+  succ := s.subst (lift (lift e.tm))
+  fam := sndCode E C .nat e
+  zeroVal := val E z e
+  succVal _ ρ t x r v :=
+    val E s (((e.res ρ).cons t x .nat).cons r v (sndCode E C .nat e _ ρ t x))
+
+theorem sem_natRec (C : Ty S) (z s n : Tm S) : sem E (.natRec C z s n) e =
+    ((semRec E C z s e).val (val E n e).toNat (n.subst e.tm),
+      sndCode E C .nat e c (.id c) (n.subst e.tm) (val E n e)) := by
+  rw [sem]; rfl
+
+theorem sem_zeroBeta (C : Ty S) (z s : Tm S) : sem E (.zeroBeta C z s) e =
+    ((semRec E C z s e).zeroPath, .id (sndCode E C .nat e c (.id c) .zero (.num 0))
+      ((Exp.natRec C z s .zero).subst e.tm) (z.subst e.tm) ((semRec E C z s e).val 0 .zero)
+        (val E z e)) := by
+  rw [sem]; rfl
+
+theorem sem_succBeta (C : Ty S) (z s n : Tm S) : sem E (.succBeta C z s n) e =
+    ((semRec E C z s e).succPath (val E n e).toNat (n.subst e.tm),
+      .id (sndCode E C .nat e c (.id c) (.succ (n.subst e.tm)) (.num ((val E n e).toNat + 1)))
+        ((Exp.natRec C z s (.succ n)).subst e.tm)
+        ((s.subst (lift (lift e.tm))).subst (inst₂ (n.subst e.tm)
+          ((Exp.natRec C z s n).subst e.tm)))
+        ((semRec E C z s e).val ((val E n e).toNat + 1) (.succ (n.subst e.tm)))
+        ((semRec E C z s e).nextVal (val E n e).toNat (n.subst e.tm))) := by
+  rw [sem]; rfl
 
 end Equations
 

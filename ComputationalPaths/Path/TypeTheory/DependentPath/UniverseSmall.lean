@@ -32,7 +32,7 @@ theorem Good.small {T : Code c} (hT : T.Good) (h : T.ty.IsSmall) (c' : Stage S) 
   | univ => exact h.elim
   | base =>
       choose f hf using fun x : {x : Value c' // Code.base.Rt c' ρ t x} => x.2
-      refine small_of_injective (β := ULift.{max u 1} (Dots c'.world c'.corners))
+      refine small_of_injective (β := ULift.{max u 1} (Spots c'.world c'.corners))
         (f := fun x => ⟨f x⟩) fun x y e => ?_
       have e := congrArg ULift.down e
       exact Subtype.ext ((hf x).1.trans ((congrArg Value.dots e).trans (hf y).1.symm))
@@ -50,6 +50,11 @@ theorem Good.small {T : Code c} (hT : T.Good) (h : T.ty.IsSmall) (c' : Stage S) 
       exact congrArg (fun q : Σ g : World.Hom c'.world (_ : World S X.rel),
         ∀ k : c'.corners, (C.sys (ρ.fn k)).el g => fun Δ'' θ k =>
           (C.sys (ρ.fn k)).trace (q.2 k) Δ'' θ) e'
+  | nat =>
+      choose f hf using fun x : {x : Value c' // Code.nat.Rt c' ρ t x} => x.2
+      refine small_of_injective (β := ULift.{max u 1} Nat) (f := fun x => ⟨f x⟩) fun x y e => ?_
+      exact Subtype.ext ((hf x).1.trans ((congrArg Value.num (congrArg ULift.down e)).trans
+        (hf y).1.symm))
   | sig A B₀ B ih ih' =>
       have hA := ih hT.1 h.1
       have hB : ∀ (y : {y // A.Rt c' ρ (.fst t) y}),

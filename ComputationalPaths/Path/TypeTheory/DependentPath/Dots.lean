@@ -373,6 +373,10 @@ theorem lift_dots (H : θ.IsEquiv) [Nonempty K] (D : Dots Δ' K) (L : K → Dots
   rw [← e' k, ← eq_of_heq (e₂ k)]
   exact ext' rfl (fun _ => rfl) (fun _ => rfl) fun _ _ => heq_of_eq (E.map_self k)
 
+/-- The same data `x` at all corners. -/
+noncomputable def const {a : PointOf Δ .base} (x : Δ.Data a) (K : Type) : Dots Δ K :=
+  ⟨a, fun _ => x, fun _ _ => 𝟙 x, fun _ _ _ => Category.id_comp _⟩
+
 end Dots
 
 end ComputationalPaths.DependentPath

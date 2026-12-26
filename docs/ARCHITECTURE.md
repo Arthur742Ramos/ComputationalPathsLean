@@ -162,12 +162,13 @@ restriction to the start of a path is an equivalence of groupoids
 (`World.Data.res_base_isEquivalence`).
 
 The second step gives values to the terms of every type (`Codes.lean`); the universe is described
-below. The value of a point of the base is a family of data of it, one for each of
-several corners, with compatible arrows between them (`Dots.lean`). The value of a pair is a pair
-of values. The value of a path is a value of its end with twice as many corners. Types have codes,
-which remember the values of the terms in them. For every code, values that agree on a common part
-glue, a value on one side extends to both sides, and a value lifts along a path in exactly one way
-(`CodeLemmas.lean`: `Code.Good.glue`, `Code.Good.ext`, `Code.Good.lift`,
+below. The value of a point of the base is a family of data of it, one for each of several corners,
+with compatible arrows between them. The data are taken in all later worlds at once, so that they
+commute strictly with restriction (`Systems.lean`, `Sections.lean`, `BaseData.lean`). The value of a
+pair is a pair of values. The value of a path is a value of its end with twice as many corners.
+Types have codes, which remember the values of the terms in them. For every code, values that agree
+on a common part glue, a value on one side extends to both sides, and a value lifts along a path in
+exactly one way (`CodeLemmas.lean`: `Code.Good.glue`, `Code.Good.ext`, `Code.Good.lift`,
 `Code.Good.lift_unique`).
 
 The third step gives values to the terms, rule by rule. Path induction and its computation rule are
@@ -230,12 +231,13 @@ witnesses below satisfy it, so it merges no paths of the base and adds no loops 
 calculus with a universe (`Connected.packCorrected_triangle`).
 
 With that rule the cells generate all paths between base paths again (`UniversePaths.lean`:
-`Families.Generating.exists_derivTerm`), with functions or without them, and without functions the rule
-is exactly what a universe needs (`UniverseExact.lean`). The triangle rule for pairs stays needed with
-a universe: the model of `ShapeModel.lean` also has weights for the eta step, and the exchange of two
-copies of the new loop has a weight there (`ShapeCrossing.lean`). So without functions the exact
-condition is known (`cells_generate_iff_of_not_functions`). With functions and a universe together it
-is known too (`Corner/Exact.lean`: `cells_generate_iff_generating`), by the model described below.
+`Families.Generating.exists_derivTerm`), with or without functions and numbers, and without
+functions the rule is exactly what a universe needs (`UniverseExact.lean`). The triangle rule for
+pairs stays needed with a universe: the model of `ShapeModel.lean` also has weights for the eta
+step, and the exchange of two copies of the new loop has a weight there (`ShapeCrossing.lean`). So
+without functions the exact condition is known (`cells_generate_iff_of_not_functions`). With
+functions and a universe together it is known too (`Corner/Exact.lean`:
+`cells_generate_iff_generating`), by the model described below.
 With the rule for sets the cells always generate these paths
 (`cells_generate_iff_sets_or_generating`).
 
@@ -402,11 +404,26 @@ numeral of `k`. A recursion moves the witness at the numeral along this path
 to itself is trivial in every context (`loop_numeral` in `LoopsAtNumerals.lean`). Without a
 universe neither rule is needed (`hasNumerals_of_not_universe` in `NumeralsWithoutUniverse.lean`).
 The proof there is much shorter: it gives each type a predicate on its closed terms, by recursion
-on the form of the type, and does not use choice. The results about paths between paths are for
-calculi without natural numbers, except those of `Corner/`: with numbers too, different derivations
-stay apart (`derivations_apart_iff_universe`), and each of the three rules is needed for the cells
-to generate all paths between base paths (`Families.rules_of_cells_generate`). Whether the three
-rules are enough with numbers is open.
+on the form of the type, and does not use choice.
+Numbers change nothing for paths between paths either. The three rules are enough for the cells to
+generate all paths between base paths (`Families.Generating.exists_derivTerm`), each of them is
+needed (`Families.rules_of_cells_generate`), and different derivations stay apart
+(`derivations_apart_iff_universe`). The models in groups and in spaces with plots do not cover
+numbers, so the theorems that use only these still assume that there are none.
+
+In the values described above, the value of a number is the natural number of its numeral
+(`NumberSteps.lean`). A recursion gets its value at the numerals by recursion on `k`: the value of
+the other side of the computation path is moved back along it (`Recursion.lean`). At a number `b`
+with a path from the numeral of `k`, the value at the numeral is moved along this path. The path
+picked in one world need not restrict to the path picked in a later one. So the value is first given
+for one path at each corner (`CornerMoves.lean`), and then these values are glued to one without a
+choice. This gluing, or descent, holds for the values of every type (`Descent.lean`,
+`DescentBase.lean`, `DescentUniverse.lean`, `ChoiceValues.lean`, `DescentCodes.lean`:
+`Code.Good.glues`). It uses that all paths from a numeral to `b` are connected, and that so are the
+paths between those (`prop_paths` in `LoopsAtNumerals.lean`). The result is right and commutes with
+restriction (`NumberValues.lean`), so all rules of numbers respect the values (`NumberSound.lean`).
+No rule beyond the computation paths is used.
+
 `transport_codePath` says that a path in the base acts on codes as on the types, and
 `codeLoop_not_refl` gives a loop in the universe that is not trivial.
 

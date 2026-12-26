@@ -68,7 +68,12 @@ def depth : {k : Kind} → Exp S k → (Nat → Nat) → Nat
       (max (g.depth ν) (max (h.depth ν) (h'.depth ν)))
   | _, uaBeta a b f g h h' x, ν => max (max (max (a.depth ν) (max (b.depth ν) (f.depth ν)))
       (max (g.depth ν) (max (h.depth ν) (h'.depth ν)))) (x.depth ν)
-  | _, _, _ => 0
+  | _, succ n, ν => n.depth ν
+  | _, natRec C z s n, ν | _, succBeta C z s n, ν => max (max (C.depth (cons 0 ν)) (z.depth ν))
+      (max (s.depth (cons 0 (cons 0 ν))) (n.depth ν))
+  | _, zeroBeta C z s, ν => max (C.depth (cons 0 ν)) (max (z.depth ν) (s.depth (cons 0 (cons 0 ν))))
+  | _, base, _ | _, vertex _, _ | _, point _, _ | _, edge _, _ | _, over _ _ _, _ | _, univ, _
+  | _, isSet _ _, _ | _, nat, _ | _, zero, _ => 0
 
 theorem depth_mono {k : Kind} (t : Exp S k) : ∀ {ν ν' : Nat → Nat}, (∀ i, ν i ≤ ν' i) →
     t.depth ν ≤ t.depth ν' := by
@@ -119,6 +124,12 @@ theorem depth_mono {k : Kind} (t : Exp S k) : ∀ {ν ν' : Nat → Nat}, (∀ i
   | uaBeta _ _ _ _ _ _ _ i₁ i₂ i₃ i₄ i₅ i₆ i₇ =>
       exact fun h => max_le_max (max_le_max (max_le_max (i₁ h) (max_le_max (i₂ h) (i₃ h)))
         (max_le_max (i₄ h) (max_le_max (i₅ h) (i₆ h)))) (i₇ h)
+  | succ _ ih => exact ih
+  | natRec _ _ _ _ i₁ i₂ i₃ i₄ | succBeta _ _ _ _ i₁ i₂ i₃ i₄ =>
+      exact fun h => max_le_max (max_le_max (i₁ (l le_rfl h)) (i₂ h))
+        (max_le_max (i₃ (l le_rfl (l le_rfl h))) (i₄ h))
+  | zeroBeta _ _ _ i₁ i₂ i₃ =>
+      exact fun h => max_le_max (i₁ (l le_rfl h)) (max_le_max (i₂ h) (i₃ (l le_rfl (l le_rfl h))))
   | _ => exact fun _ => Nat.le_refl _
 
 theorem depth_ren {k : Kind} (t : Exp S k) : ∀ (ρ : Nat → Nat) (ν : Nat → Nat),
