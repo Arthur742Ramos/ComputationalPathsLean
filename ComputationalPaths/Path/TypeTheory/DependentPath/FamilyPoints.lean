@@ -189,7 +189,7 @@ abbrev Cover (v₀ : G.Vertex) : Families.{u} G where
   Over _ _ _ := False
   Triangle := True
 
-theorem Cover.pairsOnly {v₀ : G.Vertex} : (Cover v₀).PairsOnly := ⟨⟨id, id, id⟩, trivial⟩
+theorem Cover.pairsOnly {v₀ : G.Vertex} : (Cover v₀).PairsOnly := ⟨⟨id, id, id, id⟩, trivial⟩
 
 /-- The given point of `Cover v₀`. -/
 abbrev Cover.pt (v₀ : G.Vertex) : (Cover v₀).Pt ⟨⟩ v₀ := ⟨⟨rfl⟩⟩

@@ -304,7 +304,8 @@ namespace Values
 
 /-- **The values of all terms and the codes of all types.**  A term has a value and the code of its
 type.  A type has a code, and the first component means nothing.  The numbers of the recursion are
-the depth and the size of the term.  Terms of the rule for sets get no meaning here. -/
+the depth and the size of the term.  Terms of the rule for sets, and
+those for numbers, get no meaning here. -/
 noncomputable def sem (E : EdgeVals S) :
     {k : Kind} → Exp S k → {c : Stage S} → Asg c → Value c × Code c
   | _, .base, _, _ => (.star, .base)
@@ -482,6 +483,8 @@ noncomputable def sem (E : EdgeVals S) :
       (.path (w.res c.pr), .id (.ofVal y) (Tm.uaMove (a.subst e.tm) (b.subst e.tm) (f.subst e.tm)
         (g.subst e.tm) (h.subst e.tm) (h'.subst e.tm) t) (.app (f.subst e.tm) t) p.1 w)
   | _, .isSet _ _, _, _ => (.star, .base)
+  | _, .nat, _, _ | _, .zero, _, _ | _, .succ _, _, _ | _, .natRec _ _ _ _, _, _
+  | _, .zeroBeta _ _ _, _, _ | _, .succBeta _ _ _ _, _, _ => (.star, .base)
 termination_by _ t => (t.depth fun _ => 0, sizeOf t)
 decreasing_by all_goals smaller
 

@@ -4,6 +4,7 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.FunctionModel
+import ComputationalPaths.Path.TypeTheory.DependentPath.NumberModel
 
 /-!
 # The groupoid model: a universe of sets
@@ -30,8 +31,21 @@ variable {G : Graph.{u}} {S : Families.{u} G} {M : Model S} {C : SemCtx M} {A B 
 /-- The universe: the groupoid of sets and bijections. -/
 noncomputable def SemTy.univ (M : Model S) : SemTy M := .gpd (N := setGpd.{u}) .set .set .bij
 
-theorem GoodTy.univ : GoodTy C (.univ M) :=
-  .gpd ⟨fun _ => rfl, fun _ => rfl, Pt.set_inj, Ar.bij_inj, fun _ => rfl, Ar.mul_bij⟩
+theorem IsCopy.univ : IsCopy (M := M) (N := setGpd.{u}) .set .set .bij :=
+  ⟨fun _ => rfl, fun _ => rfl, Pt.set_inj, Ar.bij_inj, fun _ => rfl, Ar.mul_bij⟩
+
+theorem GoodTy.univ : GoodTy C (.univ M) := .gpd .univ
+
+/-- At pairs of sets the eta step permutes the first one. -/
+theorem GoodTm.eta_univ (hC : GoodCtx C) {s : SemTm M}
+    (hs : GoodTm C (.sig (.univ M) (.univ M)) s) :
+    GoodTm C (.id (.sig (.univ M) (.univ M)) (.pair (.fst s) (.snd s)) s) (.eta s) :=
+  .eta_gpd hC .univ (l := fun X => .loop (M.setTurn X)) (fun _ => rfl) (fun _ => rfl)
+    (SetAr.loop_natural M.setTurn_natural) (fun _ _ => rfl) hs
+
+theorem SemTy.Bends.univ : (SemTy.univ M).Bends C :=
+  .gpd .univ (l := fun X => .loop (M.setBend X)) (fun _ => rfl) (fun _ => rfl)
+    (SetAr.loop_natural M.setBend_natural) fun _ => rfl
 
 /-- The elements of the set `a`. -/
 noncomputable def SemTy.mem (a : SemTm M) : SemTy M :=
@@ -169,6 +183,11 @@ theorem SemTy.IsSmall.pi (hA : A.IsSmall) (hB : B.IsSmall) : (SemTy.pi A B).IsSm
   exact PiHom.ext α.2 β.2 (congrArg (fun p => p.1.1) e) (congrArg (fun p => p.2.1.1) e)
     fun {r} hr => congrArg (fun p => (p.2.2 ⟨r, hr⟩).1.ar) e
 
+theorem SemTy.IsSmall.nat : (SemTy.nat M).IsSmall := .discrete fun _ =>
+  small_of (β := ULift.{u} Nat) (fun x => ⟨x.2.choose⟩) fun x y e =>
+    x.2.choose_spec.trans ((congrArg (fun k : ULift.{u} Nat => Pt.num k.down) e).trans
+      y.2.choose_spec.symm)
+
 /-! ## Types without loops -/
 
 /-- A type without loops: its shape has only one arrow value, and arrows over an identity
@@ -187,6 +206,10 @@ theorem SemTy.Flat.fam {F : S.Sym} {a : SemTm M} (ha : GoodTm C (.base M) a) :
     change Pt.el e = Ar.act (a.arr γ.one) (.el e)
     rw [ha.one hγ, show a.obj γ = _ from hv]
     exact congrArg Pt.el (M.act_one he).symm
+
+theorem SemTy.Flat.nat : (SemTy.nat M).Flat C where
+  plain := trivial
+  eq _ h := h.2.2.1
 
 theorem SemTy.Flat.mem {a : SemTm M} (ha : GoodTm C (.univ M) a) : (SemTy.mem a).Flat C where
   plain := trivial

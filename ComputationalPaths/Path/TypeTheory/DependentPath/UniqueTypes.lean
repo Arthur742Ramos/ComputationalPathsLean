@@ -40,7 +40,7 @@ private def Unique (R : Relations G) : Judgement S → Prop
 
 private theorem unique_aux {j : Judgement S} (h : Derivable R j) : Unique R j := by
   induction h with
-  | nil | cons | base | fam | sig | id | pi | univ | el => trivial
+  | nil | cons | base | fam | sig | id | pi | univ | el | nat => trivial
   | var _ l => intro _ h; cases h with | var _ l' => exact l.unique l'
   | pair _ _ _ _ _ _ ia _ =>
       intro _ h
@@ -55,6 +55,7 @@ private theorem unique_aux {j : Judgement S} (h : Derivable R j) : Unique R j :=
       intro _ h
       cases h with | lamBeta _ _ _ hb ha => cases ia _ ha; cases ib _ hb; rfl
   | isSet _ _ _ _ _ _ ip _ => intro _ h; cases h with | isSet _ _ _ hp _ => cases ip _ hp; rfl
+  | natRec _ _ _ _ _ _ _ _ _ => intro _ h; cases h; rfl
   | _ => intro _ h; cases h; rfl
 
 /-- **Uniqueness of types.**  A raw term has at most one type in a context. -/

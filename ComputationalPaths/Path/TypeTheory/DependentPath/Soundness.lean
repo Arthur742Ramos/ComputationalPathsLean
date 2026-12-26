@@ -74,6 +74,13 @@ noncomputable def eval (M : Model S) : {k : Kind} → Exp S k → At M k
   | _, .ua a b f _ _ _ => SemTm.ua (eval M a) (eval M b) (eval M f)
   | _, .uaBeta _ _ f _ _ _ x => SemTm.step (SemTm.app (eval M f) (eval M x))
   | _, .isSet _ q => SemTm.step (eval M q)
+  | _, .nat => SemTy.nat M
+  | _, .zero => SemTm.const (.num 0)
+  | _, .succ n => SemTm.succ (eval M n)
+  | _, .natRec _ z s n => SemTm.natRec (eval M z) (eval M s) (eval M n)
+  | _, .zeroBeta _ z _ => SemTm.step (eval M z)
+  | _, .succBeta _ z s n => SemTm.step (SemTm.pull (eval M s)
+      (cons (SemTm.natRec (eval M z) (eval M s) (eval M n)) (cons (eval M n) (SemTm.var M))))
 
 /-! ## Change of environment -/
 
@@ -259,6 +266,18 @@ private theorem eval_subst_aux {k : Kind} (t : Exp S k) (P : (Nat → Tm S) → 
   | uaBeta a b f g h h' x _ _ ih _ _ _ ix =>
       intro σ hσ; simp only [Exp.subst, eval, ih σ hσ, ix σ hσ]; rfl
   | isSet p q _ iq => intro σ hσ; simp only [Exp.subst, eval, iq σ hσ]; rfl
+  | nat => intros; rfl
+  | zero => intros; rfl
+  | succ n ih => intro σ hσ; simp only [Exp.subst, eval, ih σ hσ]; rfl
+  | natRec C z s n _ iz is ih =>
+      intro σ hσ
+      simp only [Exp.subst, eval, iz σ hσ, ih σ hσ, is _ (hP _ (hP σ hσ)), up _ (hP σ hσ), up σ hσ]
+      exact SemTm.natRec_pull _
+  | zeroBeta C z s _ iz _ => intro σ hσ; simp only [Exp.subst, eval, iz σ hσ]; rfl
+  | succBeta C z s n _ iz is ih =>
+      intro σ hσ
+      simp only [Exp.subst, eval, iz σ hσ, ih σ hσ, is _ (hP _ (hP σ hσ)), up _ (hP σ hσ), up σ hσ]
+      exact congrArg SemTm.step (SemTm.succ_pull _)
 
 /-- Renaming is a change of environment. -/
 theorem eval_ren {k : Kind} (t : Exp S k) (ρ : Nat → Nat) :
@@ -296,6 +315,15 @@ theorem eval_inst_tm (b a : Tm S) :
 theorem eval_inst₂ (T : Ty S) (b p : Tm S) : eval M (T.subst (inst₂ b p)) =
     SemTy.pull (eval M T) (cons (eval M p) (cons (eval M b) (.var M))) := by
   rw [eval_subst, semSub_inst₂]; rfl
+
+theorem eval_inst₂_tm (t b p : Tm S) : eval M (t.subst (inst₂ b p)) =
+    SemTm.pull (eval M t) (cons (eval M p) (cons (eval M b) (.var M))) := by
+  rw [eval_subst, semSub_inst₂]; rfl
+
+theorem eval_atSucc (T : Ty S) : eval M T.atSucc = (eval M T : SemTy M).atSucc := by
+  rw [Ty.atSucc, eval_subst]
+  refine congrArg (SemTy.pull _) (funext fun i => ?_)
+  cases i <;> rfl
 
 end Subst
 
@@ -508,6 +536,7 @@ theorem eval_isSmall : ∀ {A : Ty S}, A.IsSmall → (eval M A : SemTy M).IsSmal
   | .id A _ _, h => .id (eval_isSmall (A := A) h)
   | .pi _ _, h => .pi (eval_isSmall h.1) (eval_isSmall h.2)
   | .el _, _ => .mem
+  | .nat, _ => .nat
 
 theorem evalCtx_pathCtx (Γ : Ctx S) (A : Ty S) (a : Tm S) :
     evalCtx M (pathCtx Γ A a) = motiveCtx (evalCtx M Γ) (eval M A) (eval M a) := by
@@ -523,6 +552,20 @@ private theorem eval_sk {A : Ty S} (h : (eval M A : SemTy M).sk = .base) : A = .
   | base => rfl
   | _ => cases h
 
+private theorem eval_sk' {A : Ty S} (h : (eval M A : SemTy M).sk = .set) : A = .univ := by
+  cases A with
+  | univ => rfl
+  | _ => cases h
+
+/-- The arrows of every type of the calculus can bend. -/
+private theorem eval_bends {C : SemCtx M} {B : Ty S} (hB : GoodTy C (eval M B)) :
+    (eval M B : SemTy M).Bends C := by
+  by_cases h : (eval M B : SemTy M).sk = .base
+  · obtain rfl := eval_sk h; exact .base
+  by_cases h' : (eval M B : SemTy M).sk = .set
+  · obtain rfl := eval_sk' h'; exact .univ
+  exact .of_ne hB h h'
+
 /-- The eta step is a section, for every pair type of the calculus. -/
 private theorem eval_eta {C : SemCtx M} (hC : GoodCtx C) {A B : Ty S} {s : SemTm M}
     (hA : GoodTy C (eval M A)) (hB : GoodTy (C.ext (eval M A)) (eval M B))
@@ -532,8 +575,12 @@ private theorem eval_eta {C : SemCtx M} (hC : GoodCtx C) {A B : Ty S} {s : SemTm
   · obtain rfl := eval_sk h.1
     obtain rfl := eval_sk h.2
     exact .eta_base hC hs
+  by_cases h' : (eval M A : SemTy M).sk = .set ∧ (eval M B : SemTy M).sk = .set
+  · obtain rfl := eval_sk' h'.1
+    obtain rfl := eval_sk' h'.2
+    exact .eta_univ hC hs
   · have e : ∀ {γ}, C.Ob γ → (s.obj γ).turn = (s.obj γ).one := fun hγ =>
-      Pt.turn_of_ne h (hs.ob hγ).1
+      Pt.turn_of_ne h h' (hs.ob hγ).1
     refine .congr hC (.eta_step hC hA hB hs) fun {g} hg => ?_
     simp only [SemTm.hom, SemTm.eta, SemTm.step, SemTm.ofPath, e (hC.src hg), e (hC.tgt hg)]
 
@@ -812,7 +859,7 @@ private theorem value_obj {C : SemCtx M} (ht : S.ExtBeta) (hC : GoodCtx C) {A B 
       (eval M (.app h a) : SemTm M).obj γ := by
   have hP := GoodTy.pi hC hA hB
   have hX := hB.pull (.inst hC ha)
-  have hE := GoodTm.fnExt hC hA hB (fun h => by rw [eval_sk h]; rfl) hf hf' hh
+  have hE := GoodTm.fnExt hC hA hB (eval_bends hB) hf hf' hh
   let σ : SemSub M := fun i => .var M (i + 2)
   have hσ : GoodSub (motiveCtx C (.pi (eval M A) (eval M B)) (eval M f)) C σ :=
     ⟨fun h => GoodSub.wk.ob (GoodSub.wk.ob h), fun h => GoodSub.wk.hom (GoodSub.wk.hom h),
@@ -993,7 +1040,7 @@ theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
       have hp := ip.2.2
       simp only [eval, eval_wk_tm] at hp
       exact ⟨iA.1, .id iA.1 (.pi iA.1 iA.2.1 iB.2.1) ih.2.2 ih'.2.2,
-        .fnExt iA.1 iA.2.1 iB.2.1 (fun h => by rw [eval_sk h]; rfl) ih.2.2 ih'.2.2 hp⟩
+        .fnExt iA.1 iA.2.1 iB.2.1 (eval_bends iB.2.1) ih.2.2 ih'.2.2 hp⟩
   | fnExtBeta _ ht _ _ _ _ _ _ _ _ iA iB ih ih' ip ia iv iv' =>
       have hp := ip.2.2
       simp only [eval, eval_wk_tm] at hp
@@ -1049,6 +1096,34 @@ theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
   | isSet _ s _ _ _ iA ip iq =>
       have e := fun {g} hg => (iA.2.2 s).path_hom (g := g) iA.1 iA.2.1 ip.2.2 iq.2.2 hg
       exact ⟨iA.1, .id iA.1 iq.2.1 ip.2.2 iq.2.2, .step iA.1 iq.2.1 iq.2.2 e fun _ => rfl⟩
+  | nat _ _ ih => exact ⟨ih.1, .nat ih.1, fun _ => .nat⟩
+  | zero _ _ ih => exact ⟨ih.1, .nat ih.1, .num ih.1 0⟩
+  | succ _ _ ih => exact ⟨ih.1, ih.2.1, .succ ih.1 ih.2.2⟩
+  | natRec _ _ _ _ _ iC iz is ih =>
+      have hz := iz.2.2
+      have hs := is.2.2
+      rw [eval_inst] at hz
+      rw [eval_atSucc] at hs
+      refine ⟨ih.1, ?_⟩
+      rw [eval_inst]
+      exact ⟨iC.2.1.pull (.inst ih.1 ih.2.2), .natRec ih.1 hz hs ih.2.2⟩
+  | zeroBeta _ _ _ _ iC iz is =>
+      have hz := iz.2.2
+      exact ⟨iz.1, .id iz.1 iz.2.1 (.congr iz.1 hz fun _ => rfl) hz,
+        .step iz.1 iz.2.1 hz (fun _ => rfl) fun _ => rfl⟩
+  | @succBeta _ C _ _ n _ _ _ _ _ iC iz is ih =>
+      have hz := iz.2.2
+      have hs := is.2.2
+      rw [eval_inst] at hz
+      rw [eval_atSucc] at hs
+      have hr := GoodTm.natRec ih.1 hz hs ih.2.2
+      have hT := iC.2.1.pull (.inst ih.1 (.succ ih.1 ih.2.2))
+      have ht := atSucc_pull ih.1
+        (hs.pull (.cons (T := (eval M C : SemTy M)) ih.1 (.inst ih.1 ih.2.2) hr))
+      have e := fun {g} hg => natRec_succ (g := g) ih.1 hz hs ih.2.2 hg
+      refine ⟨ih.1, ?_⟩
+      simp only [eval, eval_inst, eval_inst₂_tm]
+      exact ⟨.id ih.1 hT (.congr ih.1 ht e) ht, .step ih.1 hT ht e fun _ => rfl⟩
 
 end Sound
 

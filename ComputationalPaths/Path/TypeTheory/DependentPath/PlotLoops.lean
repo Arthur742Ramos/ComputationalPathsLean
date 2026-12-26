@@ -59,14 +59,14 @@ theorem id_pull (A : STy X) (a b : STm X) (f : Env X → Env X) :
     (A.id a b).pull f = (A.pull f).id (fun ρ => a (f ρ)) fun ρ => b (f ρ) := rfl
 
 variable {M : Interp G X} (hM : M.Good S R) (hU : ¬ S.Universe) (hs : ¬ S.Sets)
-  (hA : ¬ S.TriangleAll)
-include hM hU hs hA
+  (hA : ¬ S.TriangleAll) (hN : ¬ S.Numbers)
+include hM hU hs hA hN
 
 /-- Connected closed terms have connected values. -/
 theorem joined_of_connected {A : Ty S} {a b : Tm S} (h : Connected R [] A a b) :
     Joined (eval M A).1 (eval M a).2 (eval M b).2 :=
   let ⟨_, h⟩ := h
-  ⟨_, (sound hM hU hs hA h).2⟩
+  ⟨_, (sound hM hU hs hA hN h).2⟩
 
 /-- Moving along a path with a constant value does not change the class of the value. -/
 theorem joined_moved {A : Ty S} {w u u' w' c c' p : Tm S}
@@ -80,7 +80,7 @@ theorem joined_moved {A : Ty S} {w u u' w' c c' p : Tm S}
   let Δ : World S R := ⟨.id A w w' :: [], .cons .nil hI⟩
   have hv : Δ.Has (.var 0) (.id A.wk w.wk w'.wk) := .var Δ.ok .zero
   obtain ⟨t, ht⟩ := connected_moved_refl hv
-  have k := (sound hM hU hs hA ht).2
+  have k := (sound hM hU hs hA hN ht).2
   have s : Sends (K := SCtx.nil) (K' := ctxS M (.id A w w' :: [])) fun ρ : Env X =>
       cons ((eval M p).2 ρ) ρ := Sends.cons Sends.id _ hp
   refine ⟨_, Eq.mp (congrArg (TmOk _ _) ?_) (k.pull s)⟩
