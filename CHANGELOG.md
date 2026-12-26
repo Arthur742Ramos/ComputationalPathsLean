@@ -171,6 +171,10 @@ it are in [`ERRATA.md`](ERRATA.md).
   the derivations (`hom₂EquivNamed`), and those from a trivial path to itself are the second homotopy
   group (`piTwoEquivNamed`). For a set `K` of cells with trivial sides this is the free abelian group
   on `K` (`spheresTwoPath`). The calculus may have functions, a univalent universe and numbers.
+- For a presentation by a graph and a set of pairs of parallel paths there is no condition on the
+  relations: among the calculi with neither the rule for sets nor `TriangleAll`, the closed paths
+  between base paths are exactly the derivations if and only if the calculus has the three rules
+  (`derivationsEquivTwoPath`, `exactly_derivations_iff`).
 - Counts decide equality of paths between paths with functions, a univalent universe and numbers too:
   under the three rules two closed paths between base paths are connected exactly when they use each
   cell equally often at each place (`connected_iff_cellCount`). With numbers or a universe the count

@@ -114,6 +114,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.PullValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.Reach
 import ComputationalPaths.Path.TypeTheory.DependentPath.ReadingComposite
 import ComputationalPaths.Path.TypeTheory.DependentPath.RealisedFamilies
+import ComputationalPaths.Path.TypeTheory.DependentPath.RelationPairs
 import ComputationalPaths.Path.TypeTheory.DependentPath.Recursion
 import ComputationalPaths.Path.TypeTheory.DependentPath.Routes
 import ComputationalPaths.Path.TypeTheory.DependentPath.Sections

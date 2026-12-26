@@ -393,9 +393,10 @@ main_result PathCategories.isStrongExponential_iff uses [propext, Classical.choi
 main_result PathCategories.isStrongPi_iff uses [propext, Classical.choice, Quot.sound]
 
 -- With functions too, the terms of different derivations are not connected, exactly if no two cells
--- have the same sides. Then the closed paths between base paths are the derivations. The last three
+-- have the same sides. Then the closed paths between base paths are the derivations. The last four
 -- results are for calculi that may have a univalent universe and numbers as well, and so are the
--- results about names and the example below.
+-- results about names and the example below. If a presentation is a set of pairs of paths, each pair
+-- is one cell, and `exactly_derivations_iff` has no condition on the relations.
 main_result DependentPath.derivations_apart_iff uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.hom₂EquivTwoPath uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.piTwoEquivTwoPath uses [propext, Classical.choice, Quot.sound]
@@ -403,6 +404,7 @@ main_result DependentPath.derivations_apart_iff_universe
     uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.hom₂EquivTwoPathGenerating
     uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.exactly_derivations_iff uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.connected_iff_cellCount uses [propext, Classical.choice, Quot.sound]
 
 -- For every 2-complex, also if cells have the same sides: give each cell a name, a further edge.

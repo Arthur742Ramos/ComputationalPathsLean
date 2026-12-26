@@ -342,6 +342,10 @@ path from `refl v` to itself has an area that no derivation has (`ClosedPaths.le
 counts its cells, so different derivations stay apart, exactly if no two cells have the same sides
 (`Apart.lean`: `derivations_apart_iff_universe`, `hom₂EquivTwoPathGenerating`).
 
+If the presentation is a graph with a set of pairs of parallel paths, each pair is one cell. Then no
+two cells have the same sides, and the theorem needs no condition on the relations
+(`RelationPairs.lean`: `derivationsEquivTwoPath`, `exactly_derivations_iff`).
+
 The condition on the sides is no limit on the 2-complexes. `Path/Homotopy/TwoComplex/Named.lean` gives
 each cell a name, a further edge, and puts two cells in place of the old one: from its left side to
 the name, and from the name to its right side. No two cells have the same sides then (`named_apart`).
