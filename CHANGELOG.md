@@ -170,12 +170,14 @@ it are in [`ERRATA.md`](ERRATA.md).
   every 2-complex the closed paths between two base paths, in the calculus with names, are exactly
   the derivations (`hom₂EquivNamed`), and those from a trivial path to itself are the second homotopy
   group (`piTwoEquivNamed`). For a set `K` of cells with trivial sides this is the free abelian group
-  on `K` (`spheresTwoPath`).
-- Counts decide equality of paths between paths with functions too: in those calculi two closed paths
-  between base paths are connected exactly when they use each cell equally often at each place
-  (`connected_iff_cellCount`). An example over the projective plane, where `a · a` is trivial: the two
-  ways to simplify `a · a · a` to `a` have different counts, and their terms are not connected
-  (`TwoWays.uses_ne`, `TwoWays.cancel_not_connected`).
+  on `K` (`spheresTwoPath`). The calculus may have functions, a univalent universe and numbers.
+- Counts decide equality of paths between paths with functions, a univalent universe and numbers too:
+  under the three rules two closed paths between base paths are connected exactly when they use each
+  cell equally often at each place (`connected_iff_cellCount`). With numbers or a universe the count
+  is not the one that `cellUses` reads off the term (`exists_cellUses_ne_of_numbers`,
+  `exists_cellUses_ne_of_universe`). An example over the projective plane, where `a · a` is
+  trivial: the two ways to simplify `a · a · a` to `a` have different counts, and their terms are not
+  connected (`TwoWays.uses_ne`, `TwoWays.cancel_not_connected`).
 - The points of a family need not form a set in that calculus. Over the disc, whose closed loops
   are all trivial, a family with one given point has a different loop at it for each integer
   (`disc_family_loops`).

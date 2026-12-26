@@ -320,7 +320,10 @@ equal (`derivEq_of_same₂`). The condition is that no two cells have the same s
 (`derivations_apart_iff`). Together with `exists_connected_derivTerm` the closed paths between two
 base paths are exactly the derivations, with functions or without (`hom₂EquivTwoPath`). So each has a
 count of the cells it uses at each place, and two of them are connected exactly when their counts are
-equal (`CellCounts.lean`: `connected_iff_cellCount`). `TwoWays.lean` is the smallest example: the two
+equal (`CellCounts.lean`: `connected_iff_cellCount`, with a universe and numbers too, by the model
+described next). Without functions, a universe and numbers the count can be read off the term by
+`cellUses`. With numbers or a universe that formula fails (`exists_cellUses_ne_of_numbers`,
+`exists_cellUses_ne_of_universe`). `TwoWays.lean` is the smallest example: the two
 ways to simplify `a · a · a` to `a` over the projective plane, with a count of one at the start and a
 count of one after `a`.
 
@@ -344,7 +347,8 @@ each cell a name, a further edge, and puts two cells in place of the old one: fr
 the name, and from the name to its right side. No two cells have the same sides then (`named_apart`).
 In the boundary of a derivation between old paths each name has to cancel, so the two halves are used
 equally often at each place, and the derivations are the same as before (`namedEquiv`). So
-`hom₂EquivNamed` in `NamedCells.lean` holds for every 2-complex, without a change of the calculus.
+`hom₂EquivNamed` in `NamedCells.lean` holds for every 2-complex, without a change of the calculus. The
+calculus may have functions, a univalent universe and numbers.
 
 The points of a family can have loops as well (`FamilyLoops.lean`). If a relation identifies a
 loop with the trivial one and the loop carries a point to itself, the two reasons why transport
