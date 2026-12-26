@@ -85,8 +85,18 @@ it are in [`ERRATA.md`](ERRATA.md).
   triangle rule for pairs, the value rule `fnExtBeta` if it has functions, and
   `Derivable.codeTriangle` if it has a universe; it has neither the rule for sets nor
   `TriangleAll`. Without functions these rules are also needed, so there the condition is exact
-  (`cells_generate_iff_codeTriangle`, `cells_generate_iff_of_not_functions`). Over an aspherical complex paths between paths are unique
-  (`Families.Generating.connected_of_aspherical`).
+  (`cells_generate_iff_codeTriangle`, `cells_generate_iff_of_not_functions`). Over an aspherical complex
+  paths between paths are unique (`Families.Generating.connected_of_aspherical`).
+- The same condition is exact with functions and a universe together, among the calculi without the
+  rule for sets, numbers and `TriangleAll` (`cells_generate_iff_generating`). With the rule for sets
+  the cells always generate all these paths (`cells_generate_iff_sets_or_generating`). Without it all
+  derivations are kept apart exactly when no two cells have the same sides
+  (`derivations_apart_iff_universe`), and then, under the three rules, the closed paths between base
+  paths are the derivations (`hom₂EquivTwoPathGenerating`). The proof
+  is a model of the calculus with functions and a univalent universe, in the folder
+  `Path/TypeTheory/DependentPath/Corner/`. It follows the cubical model of Cohen, Coquand, Huber and
+  Mörtberg, arXiv:1611.02108, with the axioms of Orton and Pitts, arXiv:1712.04864. Its base is a
+  space with a given first and second homotopy group.
 - What the two rules say. The eta step of pairs can be corrected so that it satisfies the triangle
   rule, in every calculus (`Connected.etaCorrected_triangle`), and the rule says that the eta step of
   a pair is the path of its two beta steps (`triangle_iff_pairEta`). A path between functions is
