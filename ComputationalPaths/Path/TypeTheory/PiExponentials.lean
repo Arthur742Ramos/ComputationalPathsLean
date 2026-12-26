@@ -213,11 +213,10 @@ instance isWeq_whiskerLeft {A B : C} (p : A ⟶ B) [IsFib p] [IsWeq p] (X : C) :
       fun s m h h' => by ext <;> simp [← h, ← h']⟩⟩
   exact ⟨PathCategory.acyclic_pullback sq IsFib.out IsWeq.out⟩
 
-/-- **In a path category with all ordinary homotopy Pi-types, every ordinary homotopy exponential is
-strong.** -/
-theorem IsExponential.isStrongExponential (hC : HasPi C) {ε : E ⊗ X ⟶ Y} (hε : IsExponential ε) :
+/-- An ordinary homotopy exponential is strong if it is a strong homotopy Pi-type. -/
+theorem IsExponential.isStrongExponential_of_isStrongPi {ε : E ⊗ X ⟶ Y} (hε : IsExponential ε)
+    (hP : IsStrongPi (toUnit E) (toUnit X) (fst X Y) (familyEvaluation ε)) :
     IsStrongExponential ε := by
-  have hP := hε.isPi.isStrongPi hC
   have w₁ : IsWeq (Pa.r (toUnit E) ⊗ₘ Pa.r (toUnit X)) := by
     have : IsWeq (Pa.s (toUnit E) ⊗ₘ Pa.s (toUnit X)) := by rw [tensorHom_def]; infer_instance
     exact isWeq_of_section (g := Pa.s (toUnit E) ⊗ₘ Pa.s (toUnit X)) (by simp)
@@ -285,6 +284,11 @@ theorem IsExponential.isStrongExponential (hC : HasPi C) {ε : E ⊗ X ⟶ Y} (h
     Cell.res_congr (whiskerRight_fst _ _)] at e₃
   rw [Cell.mk_eq_res K h h', Cell.res_res, e₃]
   exact Cell.mk_congr (by rw [← Category.assoc, tensorHom_def]) _ _
+
+/-- **In a path category with all ordinary homotopy Pi-types, every ordinary homotopy exponential is
+strong.** -/
+theorem IsExponential.isStrongExponential (hC : HasPi C) {ε : E ⊗ X ⟶ Y} (hε : IsExponential ε) :
+    IsStrongExponential ε := hε.isStrongExponential_of_isStrongPi (hε.isPi.isStrongPi hC)
 
 /-- The path category of the small torsion groupoids has all ordinary homotopy exponentials
 (`evaluate_isExponential`), but not all ordinary homotopy Pi-types. -/

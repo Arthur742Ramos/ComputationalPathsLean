@@ -141,9 +141,10 @@ instance (X Y : C) : IsFib (snd X Y) := by
       fun s m h h' => CartesianMonoidalCategory.hom_ext _ _ (by simp [h']) (by simp [h])⟩⟩
   exact ⟨PathCategory.fib_pullback h IsFib.out⟩
 
-/-- Every map is a weak equivalence followed by a fibration. -/
-theorem exists_factorization {X Y : C} (f : X ⟶ Y) :
-    ∃ (Q : C) (w : X ⟶ Q) (q : Q ⟶ Y), IsWeq w ∧ IsFib q ∧ w ≫ q = f := by
+/-- Every map is a section of an acyclic fibration, followed by a fibration. -/
+theorem exists_factorization_section {X Y : C} (f : X ⟶ Y) :
+    ∃ (Q : C) (w : X ⟶ Q) (r : Q ⟶ X) (q : Q ⟶ Y), IsFib r ∧ IsWeq r ∧ IsFib q ∧ w ≫ r = 𝟙 X ∧
+      w ≫ q = f := by
   obtain ⟨P⟩ := PathCategory.exists_path Y
   have : IsFib (lift P.s P.t) := ⟨P.fib⟩
   have : IsWeq P.r := ⟨P.weq⟩
@@ -167,9 +168,16 @@ theorem exists_factorization {X Y : C} (f : X ⟶ Y) :
       simp [← h]
   have : IsFib (lift (Fp.fst f P.s) (Fp.snd f P.s ≫ P.t)) :=
     ⟨PathCategory.fib_pullback e P.fib⟩
-  refine ⟨_, w, Fp.snd f P.s ≫ P.t, isWeq_of_section (Fp.lift_fst _ _ _), ?_, ?_⟩
+  refine ⟨_, w, Fp.fst f P.s, Fp.snd f P.s ≫ P.t, inferInstance, inferInstance, ?_,
+    Fp.lift_fst _ _ _, ?_⟩
   · rw [← lift_snd (Fp.fst f P.s) (Fp.snd f P.s ≫ P.t)]; infer_instance
   · simp [w, P.r_t]
+
+/-- Every map is a weak equivalence followed by a fibration. -/
+theorem exists_factorization {X Y : C} (f : X ⟶ Y) :
+    ∃ (Q : C) (w : X ⟶ Q) (q : Q ⟶ Y), IsWeq w ∧ IsFib q ∧ w ≫ q = f := by
+  obtain ⟨Q, w, r, q, -, hr, hq, h, e⟩ := exists_factorization_section f
+  exact ⟨Q, w, q, isWeq_of_section h, hq, e⟩
 
 /-- A partial section of a fibration, given over a weak equivalence, shows that there is a
 section. -/

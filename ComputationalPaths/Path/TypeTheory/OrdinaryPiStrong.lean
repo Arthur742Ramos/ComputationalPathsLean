@@ -49,14 +49,17 @@ section Sections
 
 variable {J A B : C} {g : A ⟶ J} [IsFib g] {f : B ⟶ A} [IsFib f]
 
-/-- **Every loop of values of a section of an ordinary homotopy Pi-type is the value of a loop**, if
-all ordinary homotopy Pi-types exist. -/
-theorem PiOver.exists_loop (hC : HasPi C) (S : PiOver (𝟙 J) g g (𝟙 A) f)
+/-- The second and the third step: loops with given values at one point give a loop with a given
+value at every point. -/
+theorem PiOver.exists_loop_of_conj (hC : HasSliceExponentials C) (S : PiOver (𝟙 J) g g (𝟙 A) f)
     (sq : IsPullback g (𝟙 A) (𝟙 J) g) (a : J ⟶ S.E) (ha : a ≫ S.e = 𝟙 J)
     (l : (g ≫ a) ≫ S.e ≫ 𝟙 J = 𝟙 A ≫ g)
+    (hS : ∃ d : Cell f (S.app (g ≫ a) (𝟙 A) l) (S.app (g ≫ a) (𝟙 A) l),
+      ∀ h : Cell f (S.app (g ≫ a) (𝟙 A) l) (S.app (g ≫ a) (𝟙 A) l),
+        ∃ R : Cell S.e (g ≫ a) (g ≫ a), S.appCell sq R (𝟙 A) l l = d.symm ◇ h ◇ d)
     (h : Cell f (S.app (g ≫ a) (𝟙 A) l) (S.app (g ≫ a) (𝟙 A) l)) :
     ∃ k : Cell S.e a a, S.appCell sq (k.res g rfl rfl) (𝟙 A) l l = h := by
-  obtain ⟨d, hd⟩ := S.exists_conj_loop hC sq a l rfl
+  obtain ⟨d, hd⟩ := hS
   obtain ⟨R, hR⟩ := hd (d ◇ h ◇ d.symm)
   have hR : S.appCell sq R (𝟙 A) l l = h := by
     rw [hR]
@@ -174,6 +177,15 @@ theorem PiOver.exists_loop (hC : HasPi C) (S : PiOver (𝟙 J) g g (𝟙 A) f)
       Υ.res y₀ ey ey ◇ h ◇ (Υ.res y₀ ey ey).symm := by
     rw [hΥ]; simp only [Cell.trans_assoc, Cell.symm_trans_rev, Cell.symm_symm]
   rw [this, ← Cell.trans_assoc, ← comm, Cell.trans_assoc, Cell.trans_symm, Cell.trans_refl]
+
+/-- **Every loop of values of a section of an ordinary homotopy Pi-type is the value of a loop**, if
+all ordinary homotopy Pi-types exist. -/
+theorem PiOver.exists_loop (hC : HasPi C) (S : PiOver (𝟙 J) g g (𝟙 A) f)
+    (sq : IsPullback g (𝟙 A) (𝟙 J) g) (a : J ⟶ S.E) (ha : a ≫ S.e = 𝟙 J)
+    (l : (g ≫ a) ≫ S.e ≫ 𝟙 J = 𝟙 A ≫ g)
+    (h : Cell f (S.app (g ≫ a) (𝟙 A) l) (S.app (g ≫ a) (𝟙 A) l)) :
+    ∃ k : Cell S.e a a, S.appCell sq (k.res g rfl rfl) (𝟙 A) l l = h :=
+  S.exists_loop_of_conj hC.hasSliceExponentials sq a ha l (S.exists_conj_loop hC sq a l rfl) h
 
 end Sections
 
@@ -336,8 +348,15 @@ noncomputable def IsPi.pullback {ε : Fp e g ⟶ X} (hε : IsPi e g f ε) (d : T
           exact comp_baseEvaluation _ _ (by simp [φ]) (by simp [φ]))).ho)).cell
     exact (Cell.pull (Fp.isPullback d e).flip l rfl rfl c').ho
 
-/-- **If a path category has all ordinary homotopy Pi-types, they are all strong.** -/
-theorem IsPi.isStrongPi (hC : HasPi C) {ε : Fp e g ⟶ X} (hε : IsPi e g f ε) :
+/-- An ordinary homotopy Pi-type is strong if the sections of its base changes have loops with all
+values. -/
+theorem IsPi.isStrongPi_of_loops {ε : Fp e g ⟶ X} (hε : IsPi e g f ε)
+    (loops : ∀ {T : C} (d : T ⟶ J) (sq : IsPullback (Fp.fst d g) (𝟙 _) (𝟙 T) (Fp.fst d g))
+      (b : T ⟶ (hε.pullback d).E) (_ : b ≫ (hε.pullback d).e = 𝟙 T) (l)
+      (h : Cell (Fp.fst (Fp.snd d g) f) ((hε.pullback d).app (Fp.fst d g ≫ b) (𝟙 _) l)
+        ((hε.pullback d).app (Fp.fst d g ≫ b) (𝟙 _) l)),
+      ∃ k : Cell (hε.pullback d).e b b,
+        (hε.pullback d).appCell sq (k.res (Fp.fst d g) rfl rfl) (𝟙 _) l l = h) :
     IsStrongPi e g f ε := by
   refine ⟨hε.toIsWeakPi, fun {T} d a a' h h' c => ?_⟩
   obtain ⟨k₀⟩ := (hε.ext d a a' h h' c.ho).cell
@@ -358,7 +377,7 @@ theorem IsPi.isStrongPi (hC : HasPi C) {ε : Fp e g ⟶ X} (hε : IsPi e g f ε)
     · exact ((Fp.lift_fst_assoc _ _ l _).trans ((Category.assoc _ _ _).trans
         (by rw [hb]))).trans (Fp.lift_fst _ _ _).symm
     · exact ((Fp.lift_snd_assoc _ _ l _).trans (Category.id_comp _)).trans (Fp.lift_snd _ _ _).symm
-  obtain ⟨k, hk⟩ := S.exists_loop hC sq b (Fp.lift_fst _ _ _) l
+  obtain ⟨k, hk⟩ := loops d sq b (Fp.lift_fst _ _ _) l
     (Cell.pull (Fp.isPullback (Fp.snd d g) f).flip rfl v v c₁)
   refine ⟨k.push (Cell.isOver_of_isPullback (Fp.isPullback d e).flip) hb hb, ?_⟩
   have := congrArg (fun c => c.push (Cell.isOver_of_isPullback
@@ -367,6 +386,11 @@ theorem IsPi.isStrongPi (hC : HasPi C) {ε : Fp e g ⟶ X} (hε : IsPi e g f ε)
   rw [← this]
   exact (push_baseEvaluation hε.over hb hb h h k (Fp.lift_fst _ _ _) (Fp.lift_fst _ _ _)
     (Fp.lift_snd _ _ _) (Fp.lift_snd _ _ _) _ _ _ _ _).symm
+
+/-- **If a path category has all ordinary homotopy Pi-types, they are all strong.** -/
+theorem IsPi.isStrongPi (hC : HasPi C) {ε : Fp e g ⟶ X} (hε : IsPi e g f ε) :
+    IsStrongPi e g f ε :=
+  hε.isStrongPi_of_loops fun d sq b hb l h => (hε.pullback d).exists_loop hC sq b hb l h
 
 /-- **All ordinary homotopy Pi-types exist exactly if all strong ones do.** -/
 theorem hasPi_iff_strong : HasPi C ↔ ∀ {X I J : C} (f : X ⟶ I) (g : I ⟶ J) [IsFib f] [IsFib g],

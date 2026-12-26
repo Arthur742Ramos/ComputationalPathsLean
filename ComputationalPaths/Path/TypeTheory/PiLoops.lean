@@ -36,6 +36,10 @@ instance {T T₀ J₀ I₀ : C} (τ : T ⟶ T₀) [IsFib τ] [IsWeq τ] (δ : T�
     IsWeq (Fp.base τ δ g₀) :=
   ⟨PathCategory.acyclic_pullback (Fp.isPullback_base τ δ g₀).flip IsFib.out IsWeq.out⟩
 
+section NearPoints
+
+variable {Z : C} {f : B ⟶ Z} [IsFib f] {b : A ⟶ B}
+
 variable (f b) in
 /-- The points `(z, u, l)` where `l` is a path from `u` to `b z`. -/
 noncomputable abbrev Near : C := Fp b (Pa.t f)
@@ -53,8 +57,8 @@ noncomputable def src : Near f b ⟶ B := Fp.snd _ _ ≫ Pa.s f
 variable (f b) in
 theorem src_def : Fp.snd b (Pa.t f) ≫ Pa.s f = src f b := rfl
 
-theorem src_f (hb : b ≫ f = 𝟙 A) : src f b ≫ f = pt f b := by
-  rw [src, Category.assoc, Pa.s_p, ← Category.assoc, ← Fp.w, Category.assoc, hb, Category.comp_id]
+theorem src_base : src f b ≫ f = pt f b ≫ b ≫ f := by
+  rw [src, Category.assoc, Pa.s_p, ← Category.assoc, ← Fp.w, Category.assoc]
 
 variable (f b) in
 /-- The path `l`. -/
@@ -70,6 +74,11 @@ theorem exists_section_path {x : A ⟶ B} (c : Cell f x b) : ∃ (s : A ⟶ Near
   rw [path, Cell.res_res]; congr 1; simp
 
 end Near
+
+end NearPoints
+
+theorem Near.src_f (hb : b ≫ f = 𝟙 A) : src f b ≫ f = pt f b := by
+  rw [src_base, hb, Category.comp_id]
 
 /-! ### Families of paths -/
 

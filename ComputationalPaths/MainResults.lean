@@ -330,17 +330,32 @@ main_result DependentPath.World.HasValues.extCorrected
 main_result PathCategories.value_isExponential uses [propext, Classical.choice, Quot.sound]
 main_result PathCategories.evaluate_isExponential uses [propext, Classical.choice, Quot.sound]
 main_result PathCategories.not_isStrongExponential uses [propext, Classical.choice, Quot.sound]
+main_result PathCategories.all_exponentials_not_strong uses [propext, Classical.choice, Quot.sound]
 
 -- With all dependent function types it can't fail: if a path category has all ordinary homotopy
 -- Pi-types, they are strong, and so are its ordinary homotopy exponentials.
 main_result PathCategories.IsPi.isStrongPi uses [propext, Classical.choice, Quot.sound]
+main_result PathCategories.hasPi_iff_strong uses [propext, Classical.choice, Quot.sound]
 main_result PathCategories.IsExponential.isStrongExponential
     uses [propext, Classical.choice, Quot.sound]
 main_result PathCategories.not_hasPi_torsionGroupoid uses [propext, Classical.choice, Quot.sound]
 
+-- Ordinary homotopy exponentials of all fibrations into the same object are enough for this.
+main_result PathCategories.IsSliceExponential.isStrongSliceExponential
+    uses [propext, Classical.choice, Quot.sound]
+main_result PathCategories.IsExponential.isStrongExponential_of_slices
+    uses [propext, Classical.choice, Quot.sound]
+main_result PathCategories.not_hasSliceExponentials_torsionGroupoid
+    uses [propext, Classical.choice, Quot.sound]
+
+-- Homotopy Pi-types may be tested on fibrations only.
+main_result PathCategories.isPi_of_fibrations uses [propext, Classical.choice, Quot.sound]
+
 -- One Pi-type that is missing there: the constant family of the roots of unity over the paths from
 -- its point.
 main_result PathCategories.not_isPi_pathsFrom uses [propext, Classical.choice, Quot.sound]
+main_result PathCategories.not_isSliceExponential_pathsFrom
+    uses [propext, Classical.choice, Quot.sound]
 
 -- The path category of small groupoids has all ordinary homotopy Pi-types.
 main_result PathCategories.SmallGroupoid.hasPi uses [propext, Classical.choice, Quot.sound]
