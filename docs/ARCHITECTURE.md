@@ -231,7 +231,11 @@ calculus with a universe (`Connected.packCorrected_triangle`).
 
 With that rule the cells generate all paths between base paths again (`UniversePaths.lean`:
 `Families.Generating.exists_derivTerm`), with functions or without them, and without functions the rule
-is exactly what a universe needs (`UniverseExact.lean`). Whether it is needed with functions is open.
+is exactly what a universe needs (`UniverseExact.lean`). The triangle rule for pairs stays needed with
+a universe: the model of `ShapeModel.lean` also has weights for the eta step, and the exchange of two
+copies of the new loop has a weight there (`ShapeCrossing.lean`). So without functions the exact
+condition is known (`cells_generate_iff_of_not_functions`). Whether the rules are needed with
+functions and a universe together is open.
 The proof extends the values above. A point of the universe has as value, at each corner, a set that
 depends on the later worlds and their paths, with bijections between the corners
 (`UniverseSets.lean`, `UniverseCorners.lean`), and an element has a value in each of these sets. Such

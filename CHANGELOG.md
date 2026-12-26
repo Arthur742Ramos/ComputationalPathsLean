@@ -84,8 +84,8 @@ it are in [`ERRATA.md`](ERRATA.md).
   too, with functions or without them (`Families.Generating.exists_derivTerm`). The calculus needs the
   triangle rule for pairs, the value rule `fnExtBeta` if it has functions, and
   `Derivable.codeTriangle` if it has a universe; it has neither the rule for sets nor
-  `TriangleAll`. Without functions `Derivable.codeTriangle` is also needed, so there the condition is
-  exact (`cells_generate_iff_codeTriangle`). Over an aspherical complex paths between paths are unique
+  `TriangleAll`. Without functions these rules are also needed, so there the condition is exact
+  (`cells_generate_iff_codeTriangle`, `cells_generate_iff_of_not_functions`). Over an aspherical complex paths between paths are unique
   (`Families.Generating.connected_of_aspherical`).
 - What the two rules say. The eta step of pairs can be corrected so that it satisfies the triangle
   rule, in every calculus (`Connected.etaCorrected_triangle`), and the rule says that the eta step of

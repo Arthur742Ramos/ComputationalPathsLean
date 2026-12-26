@@ -18,8 +18,8 @@ of a derivation from the cells (`Families.Generating.exists_derivTerm`).  So a u
 paths between base paths and no paths between those, once `pack` and `unpack` have their triangle
 rule.
 
-Without that rule the statement is false for calculi without functions
-(`not_cells_generate_of_universe` in `UniverseLoops.lean`), so the rule can't be left out.  The
+Without functions each of the rules is needed (`UniverseExact.lean`), for example the one for codes
+(`not_cells_generate_of_universe` in `UniverseLoops.lean`).  The
 general triangle rule for every term (`Families.TriangleAll`) has to be off, because it adds paths
 between paths (`TriangleLoops.lean`).  The rule that types with a code are sets (`Families.Sets`) is
 off as well.
