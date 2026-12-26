@@ -404,9 +404,9 @@ universe neither rule is needed (`hasNumerals_of_not_universe` in `NumeralsWitho
 The proof there is much shorter: it gives each type a predicate on its closed terms, by recursion
 on the form of the type, and does not use choice. The results about paths between paths are for
 calculi without natural numbers, except those of `Corner/`: with numbers too, different derivations
-stay apart (`derivations_apart_iff_universe`), and each of the three rules is needed for the cells to
-generate all paths between base paths (`Families.rules_of_cells_generate`). Whether the three rules
-are enough with numbers is open.
+stay apart (`derivations_apart_iff_universe`), and each of the three rules is needed for the cells
+to generate all paths between base paths (`Families.rules_of_cells_generate`). Whether the three
+rules are enough with numbers is open.
 `transport_codePath` says that a path in the base acts on codes as on the types, and
 `codeLoop_not_refl` gives a loop in the universe that is not trivial.
 
