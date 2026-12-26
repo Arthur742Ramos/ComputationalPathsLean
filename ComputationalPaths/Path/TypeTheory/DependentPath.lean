@@ -3,6 +3,7 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
+import ComputationalPaths.Path.TypeTheory.DependentPath.AddedConstants
 import ComputationalPaths.Path.TypeTheory.DependentPath.BackFormula
 import ComputationalPaths.Path.TypeTheory.DependentPath.BaseData
 import ComputationalPaths.Path.TypeTheory.DependentPath.BaseMoves

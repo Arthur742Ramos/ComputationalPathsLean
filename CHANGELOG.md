@@ -170,6 +170,14 @@ it are in [`ERRATA.md`](ERRATA.md).
   pairs there is a closed path from `refl v` to itself that is not connected to the trivial one
   (`Printed.expansionLoop_not_connected`). The conservativity theorem of that paper is about types
   built from atomic types that are provably sets, so it is not affected.
+- When an added constant creates nothing (`AddedConstants.lean`). Each term that uses a new constant of
+  type `D` and has an old type is connected to an old term exactly when `D` is contractible
+  (`addsNothing_iff`), and the same for two constants and the type of pairs (`addsNothing₂_iff`). A
+  constant with a path to it from an old term adds nothing (`addsNothing₂_singleton`), and neither
+  does a function whose values are unique up to paths (`Contractible.pi_addsNothing`). A new path
+  between two vertices always adds something (`path_adds`). A new point of a family can add something
+  without creating a path between vertices (`point_adds_no_basePath`, `point_adds`). Rules for all
+  types at once are not covered.
 - What the two rules say. The eta step of pairs can be corrected so that it satisfies the triangle
   rule, in every calculus (`Connected.etaCorrected_triangle`), and the rule says that the eta step of
   a pair is the path of its two beta steps (`triangle_iff_pairEta`). A path between functions is
