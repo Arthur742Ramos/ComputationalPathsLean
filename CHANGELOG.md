@@ -98,6 +98,12 @@ it are in [`ERRATA.md`](ERRATA.md).
   (`evaluate_isExponential`), but the natural numbers and the roots of unity have no strong one
   (`not_isStrongExponential`), in the sense of den Besten, arXiv:2010.14313, Definition 4.4. For
   these two the sequences with a common finite order are an ordinary one (`value_isExponential`).
+- With dependent functions it can't fail. If a path category has an ordinary homotopy Pi-type for every
+  two composable fibrations, all its ordinary homotopy Pi-types are strong (`IsPi.isStrongPi`,
+  `hasPi_iff_strong`), in the sense of den Besten, Definition 4.5, and so are its ordinary homotopy
+  exponentials (`IsExponential.isStrongExponential`). So the category of `TorsionGroupoid` does not have
+  all ordinary homotopy Pi-types (`not_hasPi_torsionGroupoid`). The files `PathCategoryLifting.lean` and
+  `PathCategoryCells.lean` develop the homotopy theory of path categories that this needs.
 - Functions keep derivations apart. Among the calculi without universe, rule for sets and
   `TriangleAll`, connected terms of derivations come from equal derivations exactly when no two cells
   have the same sides (`derivations_apart_iff`). So in the calculi where the cells generate all paths

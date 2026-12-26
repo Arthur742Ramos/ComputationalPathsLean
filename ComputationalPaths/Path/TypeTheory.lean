@@ -9,6 +9,7 @@ import ComputationalPaths.Path.TypeTheory.MLTTAdequacy
 import ComputationalPaths.Path.TypeTheory.MetadataJ
 import ComputationalPaths.Path.TypeTheory.MetadataRepair
 import ComputationalPaths.Path.TypeTheory.PathCategory
+import ComputationalPaths.Path.TypeTheory.PiExponentials
 import ComputationalPaths.Path.TypeTheory.QuotientPathInduction
 import ComputationalPaths.Path.TypeTheory.RawConversionNecessity
 import ComputationalPaths.Path.TypeTheory.RawErasure

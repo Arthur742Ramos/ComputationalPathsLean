@@ -258,6 +258,16 @@ numbers and the roots of unity have no strong one (`not_isStrongExponential` in 
 a loop of a groupoid with this property has a finite order, and the family of its values has a common
 one.
 
+With all ordinary homotopy Pi-types it can't fail, in any path category (`IsPi.isStrongPi` in
+`OrdinaryPiStrong.lean`). `PathCategoryLifting.lean` proves the lifting properties of a path category.
+`PathCategoryCells.lean` defines a cell as a homotopy in the fibres of a fibration, up to homotopy over
+the end points. It proves that cells form groupoids on which maps act. A cell is a class of maps into a
+space of paths, so restriction is composition, and no cell is moved along an equation between its end
+points. `HomotopyPi.lean` has the three kinds of homotopy Pi-types. The proof has the same three steps
+as the one for the calculus: a loop with the right value at one point (`PiLoops.lean`, `PiLoopAt.lean`),
+a loop of a constant function whose values are these loops (`PiConstantLoop.lean`), and the diagonal
+(`OrdinaryPiStrong.lean`). `PiExponentials.lean` applies the result to functions between two objects.
+
 The same model over another space shows that functions do not identify derivations
 (`PlotApart.lean`). Fix a vertex `v`. A point of the space is a function from the interval into the
 group of loops at `v` and a point of a projective line at each place of a cell, all up to the action
