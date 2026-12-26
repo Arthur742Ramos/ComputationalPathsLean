@@ -55,7 +55,8 @@ follows from it.
    (`Pairs`, `Functions`, `UnivComp`), and a map with an inverse gives a path in the universe
    (`Univalence`).
 2. **Terms.**  The value of a term is a relation (`Evaluation`).  A term has at most one value
-   (`EvalUnique`), and all rules of the calculus hold (`Soundness`: `Corner.sound`).
+   (`EvalUnique`), and all rules of the calculus hold (`Soundness`: `Corner.sound`).  Natural
+   numbers are the same at every stage, and recursion is recursion on the number.
 3. **Areas.**  The base has a given first and second homotopy group (`Base`).  A loop has a
    holonomy, and a path between loops has an area (`Areas`, `TermAreas`).
 4. **Results.**  With functions and a universe together, the cells generate all closed paths between

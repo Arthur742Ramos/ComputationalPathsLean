@@ -175,5 +175,17 @@ theorem Ev.sub {k : Kind} {ρ : Env.{v + 1} K} {t : Exp S k} {v : Val K k} (h : 
       (κ := κ.sub f) (x' := x'.sub f) (i₁ f) (i₂ f) (i₃ f) (i₄ f) (i₅ f) (i₆ f) (i₇ f)
     exact (congrArg (Ev (k := .tm) I (ρ.sub f) (.uaBeta a b g g' h h' x))
       (strp_congr ((sQi φ γ η κ).uaZ_sub x' f))).mpr this
+  | nat => intro L f; exact .nat
+  | zero => intro L f; exact .zero
+  | succ _ i => intro L f; exact .succ (i f)
+  | natRec r _ _ _ i iz is =>
+    intro L f
+    refine .natRec (fun i => (r i).sub f) (i f) (iz f) fun i h => ?_
+    have := is i h f
+    rwa [cons_sub, cons_sub] at this
+  | @zeroBeta K ρ C z s X z' _ i =>
+    intro L f; exact Ev.zeroBeta (X := X.sub f) (z' := z'.sub f) (i f)
+  | @succBeta K ρ C z s t X x _ i =>
+    intro L f; exact Ev.succBeta (X := X.sub f) (x := x.sub f) (i f)
 
 end ComputationalPaths.DependentPath.Corner

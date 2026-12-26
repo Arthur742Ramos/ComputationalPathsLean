@@ -179,5 +179,19 @@ theorem Ev.uniq {k : Kind} {ρ : Env.{v + 1} K} {t : Exp S k} {v : Val K k} (h :
     cases scode_inj (i₁ h₁); cases scode_inj (i₂ h₂)
     cases Dv.inj (i₃ h₃); cases Dv.inj (i₄ h₄); cases Dv.inj (i₅ h₅); cases Dv.inj (i₆ h₆)
     cases Dv.inj (i₇ h₇); rfl
+  | nat => intro w h; cases h; rfl
+  | zero => intro w h; cases h; rfl
+  | succ _ i => intro w h; cases h with | succ h => cases num_inj (i h); rfl
+  | @natRec K ρ C z s t n r _ _ _ i iz is =>
+    intro w h; cases h with | natRec r' h hz hs =>
+    cases num_inj (i h)
+    have : ∀ j, j ≤ n → r j = r' j := by
+      intro j
+      induction j with
+      | zero => exact fun _ => iz hz
+      | succ j ih => exact fun h => is j h (by rw [ih (by omega)]; exact hs j h)
+    exact this n le_rfl
+  | zeroBeta _ i => intro w h; cases h with | zeroBeta h => cases i h; rfl
+  | succBeta _ i => intro w h; cases h with | succBeta h => cases i h; rfl
 
 end ComputationalPaths.DependentPath.Corner

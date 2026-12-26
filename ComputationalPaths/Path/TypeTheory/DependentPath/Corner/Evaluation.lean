@@ -84,6 +84,31 @@ def T.unit (K : St) : T.{u} K := T.atom
 /-- The element of the type with one element. -/
 def star (K : St) : Sec (T.unit.{u} K).fm.toPre := ⟨fun _ => ⟨⟩, fun _ _ => rfl⟩
 
+/-- The type of natural numbers: the same numbers at every stage. -/
+def T.nat (K : St) : T.{u} K := T.atom
+  { fam := fun _ => ULift Nat
+    res := fun _ _ n => n
+    res_id := fun _ => rfl
+    res_res := fun _ _ _ _ => rfl
+    comp := fun _ _ e s => s.at' (side e _root_.id) (.inr fun _ => rfl)
+    ext := fun γ χ e s M f m => by
+      have h : ∀ i, χ.mem (pr ∘ side i f) := fun _ => m
+      have m' : (χ.box e).mem (up f) := .inl (χ.comp pr m)
+      exact (s.res (side e _root_.id) f _ (.inr fun _ => rfl)).trans
+        ((s.res (up f) (side e _root_.id) m' _).symm.trans
+          (s.res (up f) (side (!e) _root_.id) m' _))
+    nat := fun _ _ _ s _ g => s.res _ g _ _ }
+
+/-- A number. -/
+def num (n : Nat) : Sec (T.nat.{u} K).fm.toPre := ⟨fun _ => ⟨n⟩, fun _ _ => rfl⟩
+
+theorem num_inj {m n : Nat} (h : Dv.mk (T.nat.{u} K) (num m) = ⟨T.nat K, num n⟩) : m = n :=
+  congrArg (fun s : Sec (T.nat.{u} K).fm.toPre => (s.val id).down) (Dv.inj h)
+
+/-- Every section of the type of numbers is a number. -/
+theorem exists_num (s : Sec (T.nat.{u} K).fm.toPre) : ∃ n, s = num n :=
+  ⟨(s.val id).down, Sec.ext rfl⟩
+
 /-- The constant path. -/
 noncomputable def kon {X : T.{u} K} (a : Sec X.fm.toPre) : Sec (X.path a a).fm.toPre := konst a
 
@@ -257,5 +282,18 @@ inductive Ev : {K : St} → {k : Kind} → Env.{v + 1} K → Exp S k → Val.{v 
       Ev (k := .tm) ρ h' ⟨_, κ⟩ → Ev (k := .tm) ρ x ⟨_, x'⟩ →
       Ev (k := .tm) ρ (.uaBeta a b f g h h' x)
         (strp (T.elt (sQi φ γ η κ).ua) ((sQi φ γ η κ).uaZ x'))
+  | nat {K : St} {ρ : Env K} : Ev (k := .ty) ρ .nat (T.nat K)
+  | zero {K : St} {ρ : Env K} : Ev (k := .tm) ρ .zero ⟨T.nat K, num 0⟩
+  | succ {K : St} {ρ : Env K} {t n} : Ev (k := .tm) ρ t ⟨T.nat K, num n⟩ →
+      Ev (k := .tm) ρ (.succ t) ⟨T.nat K, num (n + 1)⟩
+  | natRec {K : St} {ρ : Env K} {C z s t n} (r : Nat → Dv K) : Ev (k := .tm) ρ t ⟨T.nat K, num n⟩ →
+      Ev (k := .tm) ρ z (r 0) →
+      (∀ i, i < n → Ev (k := .tm) (cons (r i) (cons ⟨T.nat K, num i⟩ ρ)) s (r (i + 1))) →
+      Ev (k := .tm) ρ (.natRec C z s t) (r n)
+  | zeroBeta {K : St} {ρ : Env K} {C z s} {X : T K} {z' : Sec X.fm.toPre} :
+      Ev (k := .tm) ρ z ⟨X, z'⟩ → Ev (k := .tm) ρ (.zeroBeta C z s) ⟨_, kon z'⟩
+  | succBeta {K : St} {ρ : Env K} {C z s t} {X : T K} {x : Sec X.fm.toPre} :
+      Ev (k := .tm) ρ (.natRec C z s (.succ t)) ⟨X, x⟩ →
+      Ev (k := .tm) ρ (.succBeta C z s t) ⟨_, kon x⟩
 
 end ComputationalPaths.DependentPath.Corner

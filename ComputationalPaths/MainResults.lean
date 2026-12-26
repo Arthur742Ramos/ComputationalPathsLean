@@ -321,7 +321,9 @@ main_result DependentPath.cells_generate_iff_of_not_functions
 
 -- With functions and a universe together the condition is exact too, for calculi without a triangle
 -- of its own for every term and without the rule for sets. With that rule the cells always
--- generate all these paths.
+-- generate all these paths. The first result says that each rule is needed, also with numbers.
+main_result DependentPath.Families.rules_of_cells_generate
+    uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.cells_generate_iff_generating
     uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.cells_generate_iff_sets_or_generating
@@ -392,7 +394,8 @@ main_result PathCategories.isStrongPi_iff uses [propext, Classical.choice, Quot.
 
 -- With functions too, the terms of different derivations are not connected, exactly if no two cells
 -- have the same sides. Then the closed paths between base paths are the derivations. The last two
--- results say it for calculi that may have a univalent universe as well.
+-- results say it for calculi that may have a univalent universe as well, the first of them also
+-- with numbers.
 main_result DependentPath.derivations_apart_iff uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.hom₂EquivTwoPath uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.piTwoEquivTwoPath uses [propext, Classical.choice, Quot.sound]
