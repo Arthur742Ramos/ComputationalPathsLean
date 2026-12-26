@@ -17,7 +17,8 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.PathOperations
   exactly the derivations, up to the laws of a 2-groupoid.  `piTwoEquivTwoPathGenerating` says it
   for the second homotopy group.
 
-`derivations_apart_iff` and `hom₂EquivTwoPath` are the cases without a universe.
+`derivations_apart_iff` and `hom₂EquivTwoPath` are the cases without a universe.  The first three
+results also hold in a calculus with numbers.
 -/
 
 namespace ComputationalPaths.DependentPath.Corner
@@ -68,7 +69,7 @@ theorem apD_good (num : {a b : X.graph.Vertex} → BasePath X.graph a b → Base
 
 /-- **The areas of the term of a derivation** in the two interpretations differ by the number of
 uses of the cells. -/
-theorem df_derivTerm (hT : ¬ S.TriangleAll) (hS : ¬ S.Sets) (hN : ¬ S.Numbers)
+theorem df_derivTerm (hT : ¬ S.TriangleAll) (hS : ¬ S.Sets)
     (hX : ∀ ⦃a b⦄ (c c' : X.Cell a b), X.left c = X.left c' → X.right c = X.right c' → c = c')
     {p q : BasePath X.graph a b} (d : Deriv X p q) (h : Nonempty (X.Arrow v a))
     (ρ : Env.{u + 1} St.one) :
@@ -76,15 +77,15 @@ theorem df_derivTerm (hT : ¬ S.TriangleAll) (hS : ¬ S.Sets) (hN : ¬ S.Numbers
       ((apD X v).qv S q) (shift (DependentPath.conn h) (uses d)) := by
   induction d with
   | law k =>
-      obtain ⟨m, x, hx, e⟩ := exists_ar (apD_good _) hT hS hN
+      obtain ⟨m, x, hx, e⟩ := exists_ar (apD_good _) hT hS
         (derivTerm_isPath (S := S) (.law k)) ρ
       refine ⟨m, m, ⟨x, hx, e⟩, ⟨x, ?_, e⟩, by rw [uses, map_zero, sub_self]⟩
       exact Ev.changed (k := .tm) (I := (apD X v).J (cellNum X v) S) (c₀ := False)
         False.elim hx (core_lawTerm (S := S) (.ofBaseEq k))
   | @cell a b c =>
       have hc := derivTerm_isPath (S := S) (.cell c)
-      obtain ⟨m, x, hx, e⟩ := exists_ar (apD_good (cellNum X v)) hT hS hN hc ρ
-      obtain ⟨m', x', hx', e'⟩ := exists_ar (apD_good (v := v) (fun _ _ => 0)) hT hS hN hc ρ
+      obtain ⟨m, x, hx, e⟩ := exists_ar (apD_good (cellNum X v)) hT hS hc ρ
+      obtain ⟨m', x', hx', e'⟩ := exists_ar (apD_good (v := v) (fun _ _ => 0)) hT hS hc ρ
       refine ⟨m, m', ⟨x, hx, e⟩, ⟨x', hx', e'⟩, ?_⟩
       have E : (lp ((apD X v).qv S (X.left c))).hl = (lp ((apD X v).qv S (X.right c))).hl := by
         rw [apD_hl, apD_hl]; exact congrArg loopOf (Deriv.cell c).arr_eq
@@ -121,25 +122,25 @@ variable {p q : BasePath X.graph v w}
 
 /-- **The calculus keeps derivations apart, with functions and a universe.**  If the terms of two
 derivations are connected, then the derivations are equal.  The calculus has no rule for sets and
-not the general triangle rule, no numbers, and no two cells have the same sides. -/
-theorem derivEq_of_same₂_universe (hs : ¬ S.Sets) (hA : ¬ S.TriangleAll) (hN : ¬ S.Numbers)
+not the general triangle rule, and no two cells have the same sides.  It may also have numbers. -/
+theorem derivEq_of_same₂_universe (hs : ¬ S.Sets) (hA : ¬ S.TriangleAll)
     (hX : ∀ ⦃a b⦄ (c c' : X.Cell a b), X.left c = X.left c' → X.right c = X.right c' → c = c')
     {d e : Deriv X p q}
     (h : Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d)
       (derivTerm S e)) : DerivEq d e := by
   have hv := connected_self v
-  have k := (df_derivTerm hA hs hN hX d hv (ev₀ _)).eq_of_same (apD_good _) (apD_good _) hA hs
-    hN h (df_derivTerm hA hs hN hX e hv (ev₀ _))
+  have k := (df_derivTerm hA hs hX d hv (ev₀ _)).eq_of_same (apD_good _) (apD_good _) hA hs
+    h (df_derivTerm hA hs hX e hv (ev₀ _))
   exact derivEq_iff_uses.2 ((Finsupp.mapDomain_injective
     (MulAction.injective (DependentPath.conn hv))) k)
 
-/-- **The exact condition**, with functions and a universe: the calculus keeps all derivations apart
-if and only if no two cells have the same sides. -/
-theorem derivations_apart_iff_universe (hs : ¬ S.Sets) (hA : ¬ S.TriangleAll) (hN : ¬ S.Numbers) :
+/-- **The exact condition**, with functions, a universe and numbers: the calculus keeps all
+derivations apart if and only if no two cells have the same sides. -/
+theorem derivations_apart_iff_universe (hs : ¬ S.Sets) (hA : ¬ S.TriangleAll) :
     (∀ {v w} {p q : BasePath X.graph v w} {d e : Deriv X p q}, Same₂ X.rel (.vertex v) (.vertex w)
       (quote S p) (quote S q) (derivTerm S d) (derivTerm S e) → DerivEq d e) ↔
     ∀ ⦃a b⦄ (c c' : X.Cell a b), X.left c = X.left c' → X.right c = X.right c' → c = c' := by
-  refine ⟨fun h a b c c' h₁ h₂ => ?_, fun hX _ _ _ _ _ _ => derivEq_of_same₂_universe hs hA hN hX⟩
+  refine ⟨fun h a b c c' h₁ h₂ => ?_, fun hX _ _ _ _ _ _ => derivEq_of_same₂_universe hs hA hX⟩
   obtain ⟨e, he, ue⟩ : ∃ e : Deriv X (X.left c') (X.right c'),
       derivTerm S e = .rel (X.left c') (X.right c') ∧
         uses e = Finsupp.single ⟨a, b, c, arr (.refl _)⟩ 1 := by
@@ -164,7 +165,7 @@ noncomputable def hom₂EquivTwoPathGenerating : Hom₂ X p q ≃ TwoPath S X.re
   .ofBijective TwoPath.ofHom₂ ⟨fun d e h => by
     induction d using Hom₂.ind with | _ d =>
     induction e using Hom₂.ind with | _ e =>
-    exact Hom₂.mk_eq_iff.2 (derivEq_of_same₂_universe hS.noSets hS.noTriangleAll hS.noNumbers hX
+    exact Hom₂.mk_eq_iff.2 (derivEq_of_same₂_universe hS.noSets hS.noTriangleAll hX
       (Quotient.exact (s := ⟨_, _⟩) h)), fun t => by
     induction t using Quotient.ind with | _ t =>
     obtain ⟨d, h⟩ := hS.exists_derivTerm t.2

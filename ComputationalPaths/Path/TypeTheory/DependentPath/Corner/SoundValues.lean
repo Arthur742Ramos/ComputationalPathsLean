@@ -61,6 +61,7 @@ theorem Ev.small {k : Kind} {ρ : Env.{v + 1} K} {t : Exp S k} {v : Val K k} (h 
   | id _ _ _ iA => exact fun h => Fm.small_path (iA h) _ _
   | univ => exact fun h => h.elim
   | el => exact fun _ {L} x => inferInstanceAs (Small.{v} (ULift.{v + 1, v} _))
+  | nat => exact fun _ {L} x => inferInstanceAs (Small.{v} (ULift.{v + 1} Nat))
   | _ => exact fun _ => trivial
 
 theorem EvT.small {ρ : Env.{v + 1} K} {A : Exp S .ty} {X : T K} (h : EvT I ρ A X) (hA : A.IsSmall) :

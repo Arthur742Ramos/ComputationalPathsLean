@@ -92,7 +92,7 @@ univalent universe. Path induction is a rule of this calculus; the theorem is th
 loops. There is no equality judgment for points: each computation is itself a path. The universe
 has codes for families, identity types, and pairs and functions of these, but not for the base type.
 The calculus may also have natural numbers, with a code; the rows about paths between paths are for
-calculi without them.
+calculi without them, except where numbers are mentioned.
 
 | Result | Lean name |
 |---|---|
@@ -140,8 +140,8 @@ calculi without them.
 | With a universe, and without functions, the triangle rule for the universe and the rule for sets, the cells do not generate all closed paths between two base paths. `unpack (pack (unpack x))` becomes `unpack x` in two ways, and they give infinitely many closed paths from `refl v` to itself at each vertex | [`not_cells_generate_of_universe`, `infinite_twoPath_of_universe`](ComputationalPaths/Path/TypeTheory/DependentPath/UniverseLoops.lean) |
 | With that triangle rule they do, also with a univalent universe and with functions: without the rule for sets and separate triangles for every term, the cells generate all closed paths between two base paths, if the calculus has the triangle rule for pairs, the value rule for extensionality in case it has functions, and the triangle rule for the universe in case it has one | [`Families.Generating.exists_derivTerm`](ComputationalPaths/Path/TypeTheory/DependentPath/UniversePaths.lean) |
 | Without functions this condition is exact, with a universe or without one: the cells generate all closed paths between two base paths if and only if the calculus has the triangle rule for pairs, no separate triangle for every term, and the triangle rule for the universe in case it has one | [`cells_generate_iff_of_not_functions`](ComputationalPaths/Path/TypeTheory/DependentPath/UniverseExact.lean) |
-| With functions and a universe together it is exact as well, for calculi without the rule for sets and without a separate triangle for every term: the cells generate all closed paths between two base paths if and only if the calculus has the triangle rule for pairs, the value rule for extensionality in case it has functions, and the triangle rule for the universe in case it has one | [`cells_generate_iff_generating`](ComputationalPaths/Path/TypeTheory/DependentPath/Corner/Exact.lean) |
-| All derivations are kept apart exactly when no two cells have the same sides, also with functions and a univalent universe. So under these rules the closed paths between two base paths are exactly the derivations | [`derivations_apart_iff_universe`, `hom₂EquivTwoPathGenerating`](ComputationalPaths/Path/TypeTheory/DependentPath/Corner/Apart.lean) |
+| With functions and a universe together it is exact as well, for calculi without the rule for sets, without numbers and without a separate triangle for every term: the cells generate all closed paths between two base paths if and only if the calculus has the triangle rule for pairs, the value rule for extensionality in case it has functions, and the triangle rule for the universe in case it has one | [`cells_generate_iff_generating`](ComputationalPaths/Path/TypeTheory/DependentPath/Corner/Exact.lean) |
+| All derivations are kept apart exactly when no two cells have the same sides, also with functions, a univalent universe and natural numbers. So under these rules, without numbers, the closed paths between two base paths are exactly the derivations | [`derivations_apart_iff_universe`, `hom₂EquivTwoPathGenerating`](ComputationalPaths/Path/TypeTheory/DependentPath/Corner/Apart.lean) |
 | With a separate rule for every term there would be infinitely many closed paths from `refl v` to itself at each vertex, even without relations | [`infinite_twoPath`](ComputationalPaths/Path/TypeTheory/DependentPath/TriangleLoops.lean) |
 
 **Higher structure.**

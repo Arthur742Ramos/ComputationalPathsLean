@@ -96,7 +96,9 @@ it are in [`ERRATA.md`](ERRATA.md).
   is a model of the calculus with functions and a univalent universe, in the folder
   `Path/TypeTheory/DependentPath/Corner/`. It follows the cubical model of Cohen, Coquand, Huber and
   Mörtberg, arXiv:1611.02108, with the axioms of Orton and Pitts, arXiv:1712.04864. Its base is a
-  space with a given first and second homotopy group.
+  space with a given first and second homotopy group. The model also has natural numbers. So with
+  numbers too, derivations are kept apart under the same condition, and each of the three rules is
+  needed (`Families.rules_of_cells_generate`).
 - What the two rules say. The eta step of pairs can be corrected so that it satisfies the triangle
   rule, in every calculus (`Connected.etaCorrected_triangle`), and the rule says that the eta step of
   a pair is the path of its two beta steps (`triangle_iff_pairEta`). A path between functions is

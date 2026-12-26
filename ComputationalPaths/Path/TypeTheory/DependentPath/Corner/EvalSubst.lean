@@ -101,6 +101,13 @@ theorem Ev.map {R : {K : St} → Env.{v + 1} K → Env.{v + 1} K → (Nat → Tm
     intro ρ σ r; exact .ua (i₁ r) (i₂ r) (i₃ r) (i₄ r) (i₅ r) (i₆ r)
   | uaBeta _ _ _ _ _ _ _ i₁ i₂ i₃ i₄ i₅ i₆ i₇ =>
     intro ρ σ r; exact .uaBeta (i₁ r) (i₂ r) (i₃ r) (i₄ r) (i₅ r) (i₆ r) (i₇ r)
+  | nat => intro ρ σ r; exact .nat
+  | zero => intro ρ σ r; exact .zero
+  | succ _ i => intro ρ σ r; exact .succ (i r)
+  | natRec v _ _ _ i iz is =>
+    intro ρ σ r; exact .natRec v (i r) (iz r) fun j h => is j h (hR.cons _ (hR.cons _ r))
+  | zeroBeta _ i => intro ρ σ r; exact .zeroBeta (i r)
+  | succBeta _ i => intro ρ σ r; exact .succBeta (i r)
 
 /-- Values are stable under renaming. -/
 theorem Ev.ren {k : Kind} {ρ : Env.{v + 1} K} {t : Exp S k} {v : Val K k} (r : Nat → Nat)

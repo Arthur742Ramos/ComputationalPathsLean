@@ -10,8 +10,8 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.SoundRules
 
 `sound`: in an interpretation that respects the relations and has no twist where there is a rule
 against it (`Interp.Good`), every derivable judgement holds.  A typed term has a value in the
-value of its type.  The calculus may have functions and a univalent universe.  It has no rule for
-sets, no numbers and not the general triangle rule.
+value of its type.  The calculus may have functions, a univalent universe and numbers.  It has no
+rule for sets and not the general triangle rule.
 -/
 
 namespace ComputationalPaths.DependentPath.Corner
@@ -81,12 +81,41 @@ theorem sound_fam {ρ : Env.{v + 1} K} {Γ : Ctx S} {A B : Exp S .ty} {X : T K}
     (g : OkE I Γ ρ) (hA : EvT I ρ A X) (h : Sound I (.ty (A :: Γ) B)) :
     ∃ Y : TFam X, EvF I ρ X B Y := exists_fam fun f u => h _ (g.ext hA f u)
 
+/-- Recursion on a number has a value. -/
+theorem exists_rec {ρ : Env.{v + 1} K} {Γ : Ctx S} {C : Exp S .ty} {z s t : Exp S .tm}
+    {Y : TFam (T.nat.{v + 1} K)} (g : OkE I Γ ρ) (hC : EvF I ρ (T.nat K) C Y)
+    (hz : Has I ρ z (C.subst (inst .zero)))
+    (hs : ∀ {ρ' : Env.{v + 1} K}, OkE I (C :: .nat :: Γ) ρ' → Has I ρ' s (Ty.atSucc C)) {n : Nat}
+    (ht : EvM I ρ t ⟨T.nat K, num n⟩) :
+    ∃ x : Sec (Y.at' id ((num n).val id)).fm.toPre, EvM I ρ (.natRec C z s t) ⟨_, x⟩ := by
+  have step : ∀ (i : Nat) (x : Sec (Y.at' id ((num i).val id)).fm.toPre),
+      ∃ y : Sec (Y.at' id ((num (i + 1)).val id)).fm.toPre,
+        EvM I (cons ⟨_, x⟩ (cons ⟨T.nat K, num i⟩ ρ)) s ⟨_, y⟩ := fun i x => by
+    refine (hs ((g.push .nat (num i)).push (hC.at (num i)) x)).at ?_
+    refine Ev.subst (k := .ty) (fun j => ?_) (hC.at (num (i + 1)))
+    cases j with
+    | zero => exact .succ .var
+    | succ j => exact .var
+  choose f hf using step
+  obtain ⟨x₀, h₀⟩ := hz.at (Ev.inst (k := .ty) .zero (hC.at (num 0)))
+  let r : (i : Nat) → Sec (Y.at' id ((num i).val id)).fm.toPre := fun i =>
+    Nat.rec x₀ (fun i x => f i x) i
+  exact ⟨r n, .natRec (fun i => ⟨_, r i⟩) ht h₀ fun i _ => hf i (r i)⟩
+
+/-- The value of recursion on a successor. -/
+theorem ev_recSucc {ρ : Env.{v + 1} K} {C : Exp S .ty} {z s t : Exp S .tm} {n : Nat} {x : Dv K}
+    (ht : EvM I ρ t ⟨T.nat K, num n⟩) (h : EvM I ρ (.natRec C z s (.succ t)) x) :
+    EvM I ρ (s.subst (inst₂ t (.natRec C z s t))) x := by
+  cases h with | natRec r h hz hs =>
+  cases num_inj (Ev.uniq (k := .tm) h (.succ ht))
+  exact Ev.inst₂ (k := .tm) ht (.natRec r ht hz fun i h => hs i (by omega)) (hs n (by omega))
+
 variable {R : Relations G}
 
 set_option maxHeartbeats 1000000 in
 /-- **Every derivable judgement holds in the interpretation.** -/
-theorem sound (hI : I.Good S R) (hT : ¬ S.TriangleAll) (hS : ¬ S.Sets) (hN : ¬ S.Numbers)
-    {j : Judgement S} (d : Derivable R j) : Sound I j := by
+theorem sound (hI : I.Good S R) (hT : ¬ S.TriangleAll) (hS : ¬ S.Sets) {j : Judgement S}
+    (d : Derivable R j) : Sound I j := by
   induction d with
   | nil => trivial
   | cons => trivial
@@ -275,6 +304,31 @@ theorem sound (hI : I.Good S R) (hT : ¬ S.TriangleAll) (hS : ¬ S.Sets) (hN : �
     obtain ⟨x', hx⟩ := (ix ρ g).at (.el ha)
     exact ev_uaBeta ha hb h₁ h₂ h₃ h₄ hx
   | isSet s => exact absurd s hS
-  | nat n | zero n | succ n | natRec n | zeroBeta n | succBeta n => exact absurd n hN
+  | nat => exact fun ρ g => ⟨_, .nat⟩
+  | zero => exact fun ρ g => ⟨_, _, .nat, .zero⟩
+  | succ _ _ i =>
+    intro K ρ g
+    obtain ⟨n', hn⟩ := (i ρ g).at .nat; obtain ⟨n, rfl⟩ := exists_num n'
+    exact ⟨_, _, .nat, .succ hn⟩
+  | natRec _ _ _ _ _ iC iz is i =>
+    intro K ρ g
+    obtain ⟨Y, hC⟩ := sound_fam g .nat iC
+    obtain ⟨n', hn⟩ := (i ρ g).at .nat; obtain ⟨n, rfl⟩ := exists_num n'
+    obtain ⟨x, hx⟩ := exists_rec g hC (iz ρ g) (fun g' => is _ g') hn
+    exact ⟨_, x, Ev.inst (k := .ty) hn (hC.at _), hx⟩
+  | zeroBeta _ _ _ _ iC iz is =>
+    intro K ρ g
+    obtain ⟨Y, hC⟩ := sound_fam g .nat iC
+    have h₀ : EvT I ρ _ _ := Ev.inst (k := .ty) .zero (hC.at (num 0))
+    obtain ⟨x, hx⟩ := (iz ρ g).at h₀
+    exact ⟨_, _, .id h₀ (.natRec (fun _ => ⟨_, x⟩) .zero hx fun _ h => absurd h (by omega)) hx,
+      .zeroBeta hx⟩
+  | succBeta _ _ _ _ _ iC iz is i =>
+    intro K ρ g
+    obtain ⟨Y, hC⟩ := sound_fam g .nat iC
+    obtain ⟨n', hn⟩ := (i ρ g).at .nat; obtain ⟨n, rfl⟩ := exists_num n'
+    obtain ⟨x, hx⟩ := exists_rec g hC (iz ρ g) (fun g' => is _ g') (.succ hn)
+    exact ⟨_, _, .id (Ev.inst (k := .ty) (.succ hn) (hC.at (num (n + 1)))) hx (ev_recSucc hn hx),
+      .succBeta hx⟩
 
 end ComputationalPaths.DependentPath.Corner
