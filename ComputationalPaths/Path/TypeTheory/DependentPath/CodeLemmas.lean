@@ -5,6 +5,7 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.CodeSteps
 import ComputationalPaths.Path.TypeTheory.DependentPath.FunctionFill
+import ComputationalPaths.Path.TypeTheory.DependentPath.NumberSteps
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseSteps
 
 /-!
@@ -78,6 +79,7 @@ theorem below (S : Families.{u} X.graph) : ∀ n, Below S n
         | id A a b v w => exact Code.combExt_id hT (N.nice_id hT hn)
         | univ => exact Code.combExt_univ
         | el C => exact Code.combExt_el
+        | nat => exact Code.combExt_nat
       · intro c T hT hn
         cases T with
         | base => exact Code.comb_base
@@ -87,6 +89,7 @@ theorem below (S : Families.{u} X.graph) : ∀ n, Below S n
         | id A a b v w => exact Code.comb_id hT (N.nice_id hT hn)
         | univ => exact Code.comb_univ
         | el C => exact Code.comb_el
+        | nat => exact Code.comb_nat
       · intro c T hT hn
         cases T with
         | base => exact Code.ext_base
@@ -96,6 +99,7 @@ theorem below (S : Families.{u} X.graph) : ∀ n, Below S n
         | id A a b v w => exact Code.ext_id hT (N.nice_id hT hn)
         | univ => exact Code.ext_univ
         | el C => exact Code.ext_el
+        | nat => exact Code.ext_nat
       · intro c T hT hn
         cases T with
         | base => exact Code.extUnique_base
@@ -105,6 +109,7 @@ theorem below (S : Families.{u} X.graph) : ∀ n, Below S n
         | id A a b v w => exact Code.extUnique_id hT (N.nice_id hT hn)
         | univ => exact Code.extUnique_univ
         | el C => exact Code.extUnique_el
+        | nat => exact Code.extUnique_nat
       · intro c _ _ _ _ h hp T hT hn
         cases T with
         | base => exact Code.pathExt_base
@@ -114,6 +119,7 @@ theorem below (S : Families.{u} X.graph) : ∀ n, Below S n
         | id A a b v w => exact Code.pathExt_id (N.nice_id hT hn)
         | univ => exact Code.pathExt_univ
         | el C => exact Code.pathExt_el
+        | nat => exact Code.pathExt_nat
       · intro c _ _ _ _ h hp T hT hn
         cases T with
         | base => exact Code.full_base
@@ -123,6 +129,7 @@ theorem below (S : Families.{u} X.graph) : ∀ n, Below S n
         | id A a b v w => exact Code.full_id hT (N.nice_id hT hn)
         | univ => exact Code.full_univ
         | el C => exact Code.full_el
+        | nat => exact Code.full_nat
       · intro c _ _ _ _ h hp T hT hn
         cases T with
         | base => exact Code.lift_base
@@ -132,6 +139,7 @@ theorem below (S : Families.{u} X.graph) : ∀ n, Below S n
         | id A a b v w => exact Code.lift_id hT (N.nice_id hT hn)
         | univ => exact Code.lift_univ
         | el C => exact Code.lift_el
+        | nat => exact Code.lift_nat
       · intro c _ _ _ _ h hp T hT hn
         cases T with
         | base => exact Code.unique_base
@@ -141,6 +149,7 @@ theorem below (S : Families.{u} X.graph) : ∀ n, Below S n
         | id A a b v w => exact Code.unique_id hT (N.nice_id hT hn)
         | univ => exact Code.unique_univ
         | el C => exact Code.unique_el
+        | nat => exact Code.unique_nat
 
 namespace Code.Good
 

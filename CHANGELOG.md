@@ -81,14 +81,14 @@ it are in [`ERRATA.md`](ERRATA.md).
   `pack (unpack (pack a))` to `pack a` agree (`codeTriangle_iff_pack`), and the step `packUnpack`
   can be corrected so that it satisfies the rule (`Connected.packCorrected_triangle`).
 - With that rule the cells generate all paths between paths in a calculus with a univalent universe
-  too, with functions or without them (`Families.Generating.exists_derivTerm`). The calculus needs the
-  triangle rule for pairs, the value rule `fnExtBeta` if it has functions, and
-  `Derivable.codeTriangle` if it has a universe; it has neither the rule for sets nor
-  `TriangleAll`. Without functions these rules are also needed, so there the condition is exact
-  (`cells_generate_iff_codeTriangle`, `cells_generate_iff_of_not_functions`). Over an aspherical complex
-  paths between paths are unique (`Families.Generating.connected_of_aspherical`).
-- The same condition is exact with functions and a universe together, among the calculi without the
-  rule for sets, numbers and `TriangleAll` (`cells_generate_iff_generating`). With the rule for sets
+  too, with or without functions and natural numbers (`Families.Generating.exists_derivTerm`). The
+  calculus needs the triangle rule for pairs, the value rule `fnExtBeta` if it has functions, and
+  `Derivable.codeTriangle` if it has a universe; it has neither the rule for sets nor `TriangleAll`.
+  Without functions these rules are also needed, so there the condition is exact
+  (`cells_generate_iff_codeTriangle`, `cells_generate_iff_of_not_functions`). Over an aspherical
+  complex paths between paths are unique (`Families.Generating.connected_of_aspherical`).
+- The same condition is exact with functions, a universe and numbers together, among the calculi
+  without the rule for sets and `TriangleAll` (`cells_generate_iff_generating`). With the rule for sets
   the cells always generate all these paths (`cells_generate_iff_sets_or_generating`). Without it all
   derivations are kept apart exactly when no two cells have the same sides
   (`derivations_apart_iff_universe`), and then, under the three rules, the closed paths between base
@@ -99,6 +99,13 @@ it are in [`ERRATA.md`](ERRATA.md).
   space with a given first and second homotopy group. The model also has natural numbers. So with
   numbers too, derivations are kept apart under the same condition, and each of the three rules is
   needed (`Families.rules_of_cells_generate`).
+- Natural numbers need no rule of their own for this: `Families.Generating` does not ask for a
+  calculus without numbers, and numbers can be added to every such calculus
+  (`Families.Generating.withNumbers`). The value of a recursion at a number is moved from its
+  numeral along a path, and values that depend on the choice of this path glue to one value that
+  does not (`Code.Good.glues`, in `Descent.lean` to `DescentCodes.lean`). For this the value of a
+  point of the base has data in all later worlds (`BaseData.lean`); `Dots.net`, `Dots.net_dots` and
+  `Net.assocArr` are deprecated in favour of `Corners.net`, `Corners.net_dots` and `Spot.assoc`.
 - What the two rules say. The eta step of pairs can be corrected so that it satisfies the triangle
   rule, in every calculus (`Connected.etaCorrected_triangle`), and the rule says that the eta step of
   a pair is the path of its two beta steps (`triangle_iff_pairEta`). A path between functions is
@@ -137,16 +144,15 @@ it are in [`ERRATA.md`](ERRATA.md).
   (`not_hasSliceExponentials_torsionGroupoid`, `not_isSliceExponential_pathsFrom`). Homotopy Pi-types
   may be tested on fibrations only (`isPi_of_fibrations`).
 - The dependent calculus over a presented groupoid can have natural numbers, if its families have
-  `Numbers`. Recursion computes by paths, and the type of numbers has a code in the universe. With
-  a universe, every closed number has a path to a numeral exactly when the calculus has the
-  triangle rule for pairs and, if it has functions, the value rule for extensionality
-  (`hasNumerals_iff`). Without a universe this holds in every calculus
-  (`hasNumerals_of_not_universe`). The numeral is unique
-  (`Families.Coherent.existsUnique_numeral`). Every path from a numeral to itself is trivial, in
-  every context (`loop_numeral`). `coherent_iff` covers calculi with numbers too.
-  `Families.Basic`, `Families.Cellular` and `Families.Generating` have one more field,
-  `noNumbers`, and some theorems about paths between paths assume that there are no numbers, for
-  example `derivations_apart_iff`, `pairsOnly_iff` and `cells_generate_iff_of_not_functions`.
+  `Numbers`. Recursion computes by paths, and the type of numbers has a code in the universe. With a
+  universe, every closed number has a path to a numeral exactly when the calculus has the triangle
+  rule for pairs and, if it has functions, the value rule for extensionality (`hasNumerals_iff`).
+  Without a universe this holds in every calculus (`hasNumerals_of_not_universe`). The numeral is
+  unique (`Families.Coherent.existsUnique_numeral`). Every path from a numeral to itself is trivial,
+  in every context (`loop_numeral`). `coherent_iff` covers calculi with numbers too.
+  `Families.Basic` and `Families.Cellular` have one more field, `noNumbers`, and some theorems about
+  paths between paths assume that there are no numbers, for example `derivations_apart_iff`,
+  `pairsOnly_iff` and `cells_generate_iff_of_not_functions`.
 - Two consequences of all ordinary homotopy Pi-types. Taking values is a bijection from the homotopies
   between two functions to those between their values (`IsPi.valueCell_bijective`,
   `IsExponential.actCell_bijective`). And the Pi-type of a composite of fibrations can be made in two

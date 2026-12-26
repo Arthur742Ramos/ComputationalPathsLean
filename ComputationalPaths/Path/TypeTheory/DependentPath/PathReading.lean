@@ -60,7 +60,7 @@ theorem Net.Link.pull_value {a b : PointOf c.world .base} {N N' : Net b c.corner
       l.dots_start
   · exact pull_dots_congr (K := c.corners) rfl rfl (N := (l.dots.along fun k => (k, true)).net)
       l.dots_end
-  · exact congrArg (Data.push q).map (l.dots_map k)
+  · exact congrArg (Spot.push q).map (l.dots_map k)
 
 /-- Pulling back commutes with restriction. -/
 theorem Value.pull_res (hx : Code.base.Rt c (.id c) b x) (hq : c.world.Has q (.id .base a b))

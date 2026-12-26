@@ -98,6 +98,15 @@ theorem SubstEq.pair {B : Ty S} {a b : Tm S} (iB : SubstEq E M B) (ia : SubstEq 
     semPair E (B.subst (lift τ)) (a.subst τ) (b.subst τ) e = semPair E B a b e' := by
   simp only [semPair, code, val, ia h, ib h, hM.subst h, hM.subst₁ h, iB.snd hM h]
 
+theorem SubstEq.rec {C : Ty S} {z s : Tm S} (iC : SubstEq E M C) (iz : SubstEq E M z)
+    (is : SubstEq E M s) {τ : Nat → Tm S} {e e' : Asg c} (h : M τ e e') :
+    semRec E (C.subst (lift τ)) (z.subst τ) (s.subst (lift (lift τ))) e = semRec E C z s e' := by
+  have eF := iC.snd hM h .nat
+  simp only [semRec, val, iz h, hM.subst h, hM.subst₁ h, hM.subst₂ h, eF]
+  congr 1
+  funext c' ρ t x r v
+  exact congrArg Prod.fst (is (hM.cons (hM.cons (hM.res h ρ) _ _ _) _ _ _))
+
 theorem SubstEq.extAt {A B : Ty S} {f f' b : Tm S} (iC : SubstEq E M (Tm.mapMot B Tm.argApp f.wk))
     (i₁ : SubstEq E M f.wk) (i₂ : SubstEq E M (.refl (.app f.wk (.var 0))))
     (i₃ : SubstEq E M (.app b.wk (.var 0))) {τ : Nat → Tm S} {e e' : Asg c}
@@ -317,7 +326,29 @@ theorem sem_act {k : Kind} (t : Exp S k) : SubstEq E M t := by
       have i₁ := ih f (by smaller) h
       have ix := ih x (by smaller) h
       simp only [Exp.subst, sem_uaBeta, semUa, val, ib, i₁, ix, hM.subst h]
-  | _ => rw [Exp.subst, sem, sem]
+  | isSet p q => rw [Exp.subst, sem, sem]
+  | nat => exact (sem_nat _ _).trans (sem_nat _ _).symm
+  | zero => exact (sem_zero _ _).trans (sem_zero _ _).symm
+  | succ n =>
+      have i := ih n (by smaller) h
+      simp only [Exp.subst, sem_succ, val, i]
+  | natRec C z s n =>
+      have iC := ih C (by smaller)
+      have i := ih n (by smaller) h
+      have iR := iC.rec hM (ih z (by smaller)) (ih s (by smaller)) h
+      simp only [Exp.subst, sem_natRec, iR, iC.snd hM h, val, i, hM.subst h]
+  | zeroBeta C z s =>
+      have iC := ih C (by smaller)
+      have iz := ih z (by smaller)
+      have iR := iC.rec hM iz (ih s (by smaller)) h
+      simp only [Exp.subst, sem_zeroBeta, iR, iC.snd hM h, val, iz h, hM.subst h, hM.subst₁ h,
+        hM.subst₂ h]
+  | succBeta C z s n =>
+      have iC := ih C (by smaller)
+      have i := ih n (by smaller) h
+      have iR := iC.rec hM (ih z (by smaller)) (ih s (by smaller)) h
+      simp only [Exp.subst, sem_succBeta, iR, iC.snd hM h, val, i, hM.subst h, hM.subst₁ h,
+        hM.subst₂ h]
 
 end Act
 

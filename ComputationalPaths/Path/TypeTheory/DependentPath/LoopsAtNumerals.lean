@@ -455,4 +455,59 @@ theorem connected_of_numeral (hN : S.Numbers) {n : Nat} (hp : Δ.Has p (.id .nat
   exact h.flip.then ((Connected.assoc₂ hq hp.symm₂ hp).then
     ((Connected.trans₂ (.self hq) (.symm_trans₂ hp)).then (.trans_refl₂ hq)))
 
+/-! ## Connections between two paths from a numeral -/
+
+/-- If a type has a term `c` and, over one more variable, a path from the variable to `c`, then any
+two paths between the same terms are connected. -/
+theorem prop_paths {T : Ty S} {c H u v q q' : Tm S} (hT : Derivable R (ty Δ.ctx T))
+    (hH : (Δ.more hT).Has H (.id T.wk (.var 0) c.wk))
+    (hq : Δ.Has q (.id T u v)) (hq' : Δ.Has q' (.id T u v)) :
+    Connected R Δ.ctx (.id T u v) q q' := by
+  have hu : Δ.Has u T := hq.regular.2.id_inv.2.1
+  have hv := hq.regular.2.id_inv.2.2
+  have at' : ∀ {x : Tm S}, Δ.Has x T → Δ.Has (H.subst (inst x)) (.id T x c) := fun {x} hx => by
+    have := Derivable.inst_tm Δ.ok hH hx
+    simpa only [Exp.subst, Exp.wk_inst, inst_zero] using this
+  -- every path is connected to `H u ⬝ (H v)⁻¹`
+  have key : ∀ {r : Tm S}, Δ.Has r (.id T u v) → Connected R Δ.ctx (.id T u v) r
+      (Tm.trans T u c v (H.subst (inst u)) (Tm.symm T v c (H.subst (inst v)))) := by
+    intro r hr
+    have hT' := hT.subStable _ _ (Δ.path hu).ok (Hom.back hu).ok
+    have hw : ∀ {x : Tm S}, (Δ.path hu).Has x (T.subst (Hom.back hu).sub) →
+        (Δ.path hu).Has ((H.subst (lift (Hom.back hu).sub)).subst (inst x))
+          (.id (T.subst (Hom.back hu).sub) x (c.subst (Hom.back hu).sub)) := fun {x} hx => by
+      have := Derivable.inst_tm (Δ.path hu).ok
+        (hH.sub' (Hom.under (Hom.back hu) hT hT') rfl) hx
+      simp only [Hom.under, Exp.subst, wk_subst_lift, Exp.wk_inst] at this
+      exact this
+    have h₁ := Hom.end_ok hu
+    have h₀ := hu.sub (Hom.back hu)
+    have hp := Hom.path_ok hu
+    simp only [← Hom.subst_back _ hu] at h₁ hp
+    have := Connected.along hr hu hp ((hw h₀).trans₂ (hw h₁).symm₂) (by
+      simp only [Tm.trans_subst, Tm.symm_subst, Exp.subst, inst_subst₁, back_inst₂,
+        back_inst₂_lift, inst₂_one, inst₂_zero]
+      exact (Connected.trans_symm₂ (at' hu)).flip)
+    simpa only [Tm.trans_subst, Tm.symm_subst, Exp.subst, inst_subst₁, back_inst₂,
+        back_inst₂_lift, inst₂_one, inst₂_zero] using this
+  exact (key hq).then (key hq').flip
+
+/-- Any two connections between two paths from a numeral are connected, in every context. -/
+theorem conn₂_numeral (hN : S.Numbers) {n : Nat} {b p q t t' : Tm S}
+    (ht : Δ.Has t (.id (.id .nat (numeral S n) b) p q))
+    (ht' : Δ.Has t' (.id (.id .nat (numeral S n) b) p q)) :
+    Connected R Δ.ctx (.id (.id .nat (numeral S n) b) p q) t t' := by
+  obtain ⟨hT, hp, _⟩ := ht.regular.2.id_inv
+  obtain ⟨H, hH⟩ := connected_of_numeral (Δ := Δ.more hT) hN (n := n) (a := b.wk)
+    (p := .var 0) (q := p.wk) (by
+      have := more_var hT
+      rwa [show (Exp.id .nat (numeral S n) b : Ty S).wk = .id .nat (numeral S n) b.wk by
+        simp only [Exp.wk, Exp.ren, Exp.ren_eq_subst (numeral S n), numeral_subst]] at this) (by
+      have := World.Has.more hp hT
+      rwa [show (Exp.id .nat (numeral S n) b : Ty S).wk = .id .nat (numeral S n) b.wk by
+        simp only [Exp.wk, Exp.ren, Exp.ren_eq_subst (numeral S n), numeral_subst]] at this)
+  refine prop_paths hT (c := p) (H := H) ?_ ht ht'
+  rwa [show (Exp.id .nat (numeral S n) b : Ty S).wk = .id .nat (numeral S n) b.wk by
+        simp only [Exp.wk, Exp.ren, Exp.ren_eq_subst (numeral S n), numeral_subst]]
+
 end ComputationalPaths.DependentPath

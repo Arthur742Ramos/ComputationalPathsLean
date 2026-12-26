@@ -80,6 +80,9 @@ theorem Good.rigid {T : Code c} (hT : T.Good) (h : T.ty.HasCode) : T.Rigid := by
   | el C =>
       intro c' ρ e t x y hx hy h
       exact elt_ext (C := (C.res ρ.map).along ρ.fn) (right_el.2 hx) (right_el.2 hy) e h
+  | nat =>
+      rintro c' ρ e t _ _ ⟨m, rfl, -⟩ ⟨n, rfl, -⟩ h
+      exact congrArg Value.num (Value.num.inj h)
   | sig A B₀ B ih ih' =>
       rintro c' ρ e t _ _ ⟨-, x₁, x₂, rfl, r₁, r₂⟩ ⟨-, y₁, y₂, rfl, s₁, s₂⟩ h'
       obtain rfl := ih hT.1 h.1 ρ e r₁ s₁ (Value.res_pair_inj h').1

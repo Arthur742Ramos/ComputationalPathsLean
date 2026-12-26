@@ -65,8 +65,7 @@ theorem Families.Cellular.withFunctions {G : Graph.{u}} {S : Families.{u} G} (h 
   ⟨⟨h.triangle, fun _ => trivial⟩, h.noTriangleAll, h.noUniverse, h.noSets, h.noNumbers⟩
 
 theorem Families.Cellular.generating {G : Graph.{u}} {S : Families.{u} G} (h : S.Cellular) :
-    S.Generating := ⟨h.toCoherent, fun hU => absurd hU h.noUniverse, h.noTriangleAll, h.noSets,
-    h.noNumbers⟩
+    S.Generating := ⟨h.toCoherent, fun hU => absurd hU h.noUniverse, h.noTriangleAll, h.noSets⟩
 
 /-- **All rules respect the values.** -/
 theorem Derivable.valued (hS : S.Cellular) {j : Judgement S}

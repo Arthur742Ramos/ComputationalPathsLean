@@ -5,18 +5,19 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.DerivationsCoherent
 import ComputationalPaths.Path.TypeTheory.DependentPath.ExtSound
+import ComputationalPaths.Path.TypeTheory.DependentPath.NumberSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseUaSound
 
 /-!
 # The cells generate all paths between paths, with a universe
 
-Take the dependent calculus over a 2-complex.  It may have dependent functions with extensionality
-and a univalent universe of codes.  It needs three rules (`Families.Generating`): the triangle rule
-for pairs, the value rule `fnExtBeta` if it has functions, and the triangle rule `codeTriangle` for
-codes if it has a universe.  Then every closed path between two base paths is connected to the term
-of a derivation from the cells (`Families.Generating.exists_derivTerm`).  So a universe adds no
-paths between base paths and no paths between those, once `pack` and `unpack` have their triangle
-rule.
+Take the dependent calculus over a 2-complex.  It may have dependent functions with extensionality,
+a univalent universe of codes, and natural numbers.  It needs three rules (`Families.Generating`):
+the triangle rule for pairs, the value rule `fnExtBeta` if it has functions, and the triangle rule
+`codeTriangle` for codes if it has a universe.  Then every closed path between two base paths is
+connected to the term of a derivation from the cells (`Families.Generating.exists_derivTerm`).  So a
+universe adds no paths between base paths and no paths between those, once `pack` and `unpack` have
+their triangle rule.
 
 Each of the rules is needed: `UniverseExact.lean` shows it without functions, and
 `Corner/Exact.lean` with functions and a universe together.  The general triangle rule for every
@@ -26,6 +27,12 @@ term (`Families.TriangleAll`) has to be off, because it adds paths between paths
 The proof gives every term a value (`TermValue.lean`), and every rule respects the values
 (`Families.Generating.valued`).  The value of a point of the universe is a set over each later stage
 with bijections between the corners; the two rules for univalence are in `UniverseUaSound.lean`.
+
+Natural numbers need no rule of their own.  A closed number has a path to exactly one numeral, and
+paths between numbers carry no more data, so the value of a number is a natural number.  The value
+of a recursion is defined at the numerals and moved to the other numbers.  A number has many paths
+to its numeral, and `Descent.lean` glues the values that belong to them (`NumberValues.lean`,
+`Recursion.lean`, `NumberSound.lean`).
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -44,8 +51,8 @@ def Families.withCodeTriangle {G : Graph.{u}} (S : Families.{u} G) : Families.{u
 
 /-- The calculi where the cells generate all paths between paths.  They have the triangle rule for
 pairs, the value rule for extensionality if they have dependent functions, and the triangle rule for
-codes if they have a universe.  They have neither a triangle for every term `h`, nor the rule for
-sets, nor natural numbers. -/
+codes if they have a universe.  They have neither a triangle for every term `h` nor the rule for
+sets.  They may have natural numbers. -/
 structure Families.Generating {G : Graph.{u}} (S : Families.{u} G) : Prop
     extends S.Coherent where
   /-- If there is a universe, `pack` and `unpack` satisfy the triangle rule. -/
@@ -54,18 +61,25 @@ structure Families.Generating {G : Graph.{u}} (S : Families.{u} G) : Prop
   noTriangleAll : ¬ S.TriangleAll
   /-- There is no rule that types with a code are sets. -/
   noSets : ¬ S.Sets
-  /-- There are no natural numbers. -/
-  noNumbers : ¬ S.Numbers
 
 /-- A universe with its triangle rule can be added to every such calculus. -/
 theorem Families.Generating.withUniverse {G : Graph.{u}} {S : Families.{u} G} (h : S.Generating) :
     S.withUniverse.withCodeTriangle.Generating :=
-  ⟨⟨h.triangle, h.extBeta⟩, fun _ => trivial, h.noTriangleAll, h.noSets, h.noNumbers⟩
+  ⟨⟨h.triangle, h.extBeta⟩, fun _ => trivial, h.noTriangleAll, h.noSets⟩
 
 /-- Functions with extensionality and its value rule can be added to every such calculus. -/
 theorem Families.Generating.withFunctions {G : Graph.{u}} {S : Families.{u} G}
     (h : S.Generating) : S.withFunctions.withExtBeta.Generating :=
-  ⟨⟨h.triangle, fun _ => trivial⟩, h.codeTriangle, h.noTriangleAll, h.noSets, h.noNumbers⟩
+  ⟨⟨h.triangle, fun _ => trivial⟩, h.codeTriangle, h.noTriangleAll, h.noSets⟩
+
+/-- The same families, for the calculus with natural numbers. -/
+def Families.withNumbers {G : Graph.{u}} (S : Families.{u} G) : Families.{u} G :=
+  { S with Numbers := True }
+
+/-- Natural numbers can be added to every such calculus, and need no rule of their own. -/
+theorem Families.Generating.withNumbers {G : Graph.{u}} {S : Families.{u} G} (h : S.Generating) :
+    S.withNumbers.Generating :=
+  ⟨⟨h.triangle, h.extBeta⟩, h.codeTriangle, h.noTriangleAll, h.noSets⟩
 
 /-- What a judgement says about values. -/
 def Valued (E : EdgeVals S) : Judgement S → Prop
@@ -122,12 +136,12 @@ theorem Families.Generating.valued (hS : S.Generating) {j : Judgement S}
   | uaBeta hU hF _ _ _ _ _ _ _ ia ib i₁ i₂ i₃ i₄ ix =>
       exact UaSound.uaBeta ⟨hU, hF, ia, ib, i₁, i₂, i₃, i₄⟩ ix
   | isSet hs => exact absurd hs hS.noSets
-  | nat h => exact absurd h hS.noNumbers
-  | zero h => exact absurd h hS.noNumbers
-  | succ h => exact absurd h hS.noNumbers
-  | natRec h => exact absurd h hS.noNumbers
-  | zeroBeta h => exact absurd h hS.noNumbers
-  | succBeta h => exact absurd h hS.noNumbers
+  | nat hN hΓ => exact TySound.nat hN hΓ
+  | zero hN hΓ => exact TmSound.zero hN hΓ
+  | succ hN _ i => exact TmSound.succ hN i
+  | natRec hN _ _ _ _ iC iz is i => exact TmSound.natRec hN iC iz is i
+  | zeroBeta hN _ _ _ iC iz is => exact TmSound.zeroBeta hN iC iz is
+  | succBeta hN _ _ _ _ iC iz is i => exact TmSound.succBeta hN iC iz is i
 
 open Values in
 /-- **The cells generate all paths between paths**, in every calculus as above, with functions and a

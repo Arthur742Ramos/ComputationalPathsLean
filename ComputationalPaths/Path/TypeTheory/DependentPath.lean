@@ -4,12 +4,15 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.BackFormula
+import ComputationalPaths.Path.TypeTheory.DependentPath.BaseData
+import ComputationalPaths.Path.TypeTheory.DependentPath.BaseMoves
 import ComputationalPaths.Path.TypeTheory.DependentPath.BasePathValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.BasePull
 import ComputationalPaths.Path.TypeTheory.DependentPath.CanonicalNumbers
 import ComputationalPaths.Path.TypeTheory.DependentPath.Carry
 import ComputationalPaths.Path.TypeTheory.DependentPath.CellCounts
 import ComputationalPaths.Path.TypeTheory.DependentPath.ChainModel
+import ComputationalPaths.Path.TypeTheory.DependentPath.ChoiceValues
 import ComputationalPaths.Path.TypeTheory.DependentPath.CodeCovers
 import ComputationalPaths.Path.TypeTheory.DependentPath.CodeLemmas
 import ComputationalPaths.Path.TypeTheory.DependentPath.CodeParts
@@ -21,9 +24,14 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Conservative
 import ComputationalPaths.Path.TypeTheory.DependentPath.ConstantSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.ContractibleFibres
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner
+import ComputationalPaths.Path.TypeTheory.DependentPath.CornerMoves
 import ComputationalPaths.Path.TypeTheory.DependentPath.Depth
 import ComputationalPaths.Path.TypeTheory.DependentPath.DerivationsApart
 import ComputationalPaths.Path.TypeTheory.DependentPath.DerivationsCoherent
+import ComputationalPaths.Path.TypeTheory.DependentPath.Descent
+import ComputationalPaths.Path.TypeTheory.DependentPath.DescentBase
+import ComputationalPaths.Path.TypeTheory.DependentPath.DescentCodes
+import ComputationalPaths.Path.TypeTheory.DependentPath.DescentUniverse
 import ComputationalPaths.Path.TypeTheory.DependentPath.DotLift
 import ComputationalPaths.Path.TypeTheory.DependentPath.DotLinks
 import ComputationalPaths.Path.TypeTheory.DependentPath.Dots
@@ -51,6 +59,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.IdentityFamily
 import ComputationalPaths.Path.TypeTheory.DependentPath.InductionData
 import ComputationalPaths.Path.TypeTheory.DependentPath.InductionValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.Inverses
+import ComputationalPaths.Path.TypeTheory.DependentPath.LaterMoves
 import ComputationalPaths.Path.TypeTheory.DependentPath.LawSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.LawTerms
 import ComputationalPaths.Path.TypeTheory.DependentPath.Laws
@@ -67,6 +76,9 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.NoNewLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.NoNewLoopsFunctions
 import ComputationalPaths.Path.TypeTheory.DependentPath.NoTriangle
 import ComputationalPaths.Path.TypeTheory.DependentPath.NumberModel
+import ComputationalPaths.Path.TypeTheory.DependentPath.NumberSound
+import ComputationalPaths.Path.TypeTheory.DependentPath.NumberSteps
+import ComputationalPaths.Path.TypeTheory.DependentPath.NumberValues
 import ComputationalPaths.Path.TypeTheory.DependentPath.Numerals
 import ComputationalPaths.Path.TypeTheory.DependentPath.NumeralsNeedRules
 import ComputationalPaths.Path.TypeTheory.DependentPath.NumeralsWithoutUniverse
@@ -102,7 +114,9 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.PullValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.Reach
 import ComputationalPaths.Path.TypeTheory.DependentPath.ReadingComposite
 import ComputationalPaths.Path.TypeTheory.DependentPath.RealisedFamilies
+import ComputationalPaths.Path.TypeTheory.DependentPath.Recursion
 import ComputationalPaths.Path.TypeTheory.DependentPath.Routes
+import ComputationalPaths.Path.TypeTheory.DependentPath.Sections
 import ComputationalPaths.Path.TypeTheory.DependentPath.SetGroupoid
 import ComputationalPaths.Path.TypeTheory.DependentPath.SetRule
 import ComputationalPaths.Path.TypeTheory.DependentPath.ShapeCrossing
@@ -115,6 +129,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.SourceValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.StageValues
 import ComputationalPaths.Path.TypeTheory.DependentPath.Stages
 import ComputationalPaths.Path.TypeTheory.DependentPath.Syntax
+import ComputationalPaths.Path.TypeTheory.DependentPath.Systems
 import ComputationalPaths.Path.TypeTheory.DependentPath.TermModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.TermSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.TermSubst
@@ -163,6 +178,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRuleEnough
 import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRuleLocal
 import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRuleLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.Values
+import ComputationalPaths.Path.TypeTheory.DependentPath.VertexData
 import ComputationalPaths.Path.TypeTheory.DependentPath.Witness
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessFunction
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessLift

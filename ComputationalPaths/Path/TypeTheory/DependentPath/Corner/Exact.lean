@@ -12,14 +12,14 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseExact
 # The exact condition, with functions and a universe
 
 `cells_generate_iff_generating`: take a 2-complex with a vertex, and a calculus without the rule
-for sets, without numbers and without a triangle for every term.  The cells generate all closed
+for sets and without a triangle for every term.  It may have numbers.  The cells generate all closed
 paths between base paths if and only if the calculus has the triangle rule for pairs, the value
 rule for extensionality if it has functions, and the triangle rule for codes if it has a universe.
 
 One direction is `Families.Generating.exists_derivTerm`.  For the other one, a missing rule allows
 a twist, and then the area of one of the closed paths in `ClosedPaths.lean` is changed by it,
-while the area of the term of a derivation is not (`ar_generated`).  This direction also holds
-with numbers (`Families.rules_of_cells_generate`).
+while the area of the term of a derivation is not (`ar_generated`,
+`Families.rules_of_cells_generate`).
 
 With the rule for sets the cells always generate these paths, so
 `cells_generate_iff_sets_or_generating` has no assumption on that rule.
@@ -120,27 +120,28 @@ theorem Families.rules_of_cells_generate {X : TwoComplex.{u}} {S : Families.{u} 
 
 open TypedPath TwoComplex in
 /-- **When the cells generate all paths between paths, with functions and a universe.**  Take a
-2-complex with a vertex, and a calculus without the rule for sets, without numbers and without a
-triangle of its own for every term.  Every closed path between two base paths is connected to the
+2-complex with a vertex, and a calculus without the rule for sets and without a triangle of its own
+for every term.  It may have numbers.  Every closed path between two base paths is connected to the
 term of a derivation if and only if the calculus has the triangle rule for pairs, the value rule for
-extensionality if it has functions, and the triangle rule for codes if it has a universe. -/
+extensionality if it has functions, and the triangle rule for codes if it has a universe.  Numbers
+need no rule of their own. -/
 theorem cells_generate_iff_generating {X : TwoComplex.{u}} {S : Families.{u} X.graph}
-    (hS : ¬ S.Sets) (hA : ¬ S.TriangleAll) (hN : ¬ S.Numbers) (v₀ : X.graph.Vertex) :
+    (hS : ¬ S.Sets) (hA : ¬ S.TriangleAll) (v₀ : X.graph.Vertex) :
     (∀ {v w : X.graph.Vertex} {p q : BasePath X.graph v w} {t : Tm S},
       IsPath₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) t → ∃ d : Deriv X p q,
         Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d) t) ↔
       S.Generating := by
   refine ⟨fun h => ?_, fun h _ _ _ _ _ t => h.exists_derivTerm t⟩
   obtain ⟨hC, hU⟩ := Families.rules_of_cells_generate hS hA v₀ h
-  exact ⟨hC, hU, hA, hS, hN⟩
+  exact ⟨hC, hU, hA, hS⟩
 
 open TypedPath TwoComplex in
 /-- **The same with the rule for sets.**  With that rule the cells always generate all closed paths
-between base paths, because any two of them are connected.  So among the calculi without numbers and
-without a triangle of its own for every term, exactly those with the rule for sets or with the three
+between base paths, because any two of them are connected.  So among the calculi without a
+triangle of its own for every term, exactly those with the rule for sets or with the three
 rules of `Families.Generating`, have this property. -/
 theorem cells_generate_iff_sets_or_generating {X : TwoComplex.{u}} {S : Families.{u} X.graph}
-    (hA : ¬ S.TriangleAll) (hN : ¬ S.Numbers) (v₀ : X.graph.Vertex) :
+    (hA : ¬ S.TriangleAll) (v₀ : X.graph.Vertex) :
     (∀ {v w : X.graph.Vertex} {p q : BasePath X.graph v w} {t : Tm S},
       IsPath₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) t → ∃ d : Deriv X p q,
         Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d) t) ↔
@@ -149,6 +150,6 @@ theorem cells_generate_iff_sets_or_generating {X : TwoComplex.{u}} {S : Families
   · refine ⟨fun _ => .inl hS, fun _ v w p q t h => ?_⟩
     obtain ⟨d⟩ := nonempty_deriv_iff.2 (TwoPath.nonempty_iff.1 ⟨.mk t h⟩)
     exact ⟨d, .two_path hS trivial (derivTerm_isPath d) h⟩
-  · exact (cells_generate_iff_generating hS hA hN v₀).trans ⟨.inr, fun h => h.resolve_left hS⟩
+  · exact (cells_generate_iff_generating hS hA v₀).trans ⟨.inr, fun h => h.resolve_left hS⟩
 
 end ComputationalPaths.DependentPath

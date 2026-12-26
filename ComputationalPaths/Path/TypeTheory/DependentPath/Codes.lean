@@ -3,6 +3,7 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
+import ComputationalPaths.Path.TypeTheory.DependentPath.LoopsAtNumerals
 import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRelations
 
 /-!
@@ -10,7 +11,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRelations
 
 Every type has a code at every stage, and the code says which values are right for a term.
 
-* A value of a point of the base is data of it at all corners (`Dots`).
+* A value of a point of the base is data of it at all corners, in all later worlds (`Spots`).
 * A value of a pair is a pair of values, and a point of a family has no data.
 * A value of a path `q` from `a` to `b` is a value of `b` with twice as many corners.  It goes
   from the value of `a`, moved along `q`, to the value of `b`.  This one definition covers paths,
@@ -48,6 +49,7 @@ def Exp.valShape : {k : Kind} → Exp S k → ValShape
   | _, .id A _ _ => .path A.valShape
   | _, .univ => .uni
   | _, .el _ => .elt
+  | _, .nat => .num
   | _, _ => .star
 
 theorem Exp.valShape_subst {k : Kind} (t : Exp S k) : ∀ σ : Nat → Tm S,
@@ -93,6 +95,8 @@ inductive Code : Stage S → Type (max (u + 1) 2)
   | univ {c : Stage S} : Code c
   /-- The code of the elements of a point of the universe with the value `C`. -/
   | el {c : Stage S} (C : SetsAt c) : Code c
+  /-- The code of the natural numbers. -/
+  | nat {c : Stage S} : Code c
 
 namespace Code
 
@@ -105,6 +109,7 @@ def ty : {c : Stage S} → Code c → Ty S
   | _, id A a b _ _ => .id A.ty a b
   | _, univ => .univ
   | _, el C => .el C.pt.1
+  | _, nat => .nat
 
 /-- Restriction of codes. -/
 noncomputable def res : {c : Stage S} → Code c → {c' : Stage S} → Map c' c → Code c'
@@ -115,15 +120,16 @@ noncomputable def res : {c : Stage S} → Code c → {c' : Stage S} → Map c' c
   | _, id A a b x y, _, ρ => id (A.res ρ) (a.subst ρ.sub) (b.subst ρ.sub) (x.res ρ) (y.res ρ)
   | _, univ, _, _ => univ
   | _, el C, _, ρ => el ((C.res ρ.map).along ρ.fn)
+  | _, nat, _, _ => nat
 
 /-- What a code says about values.  A lift of a pair lifts the first component, extends the second
 component by constant data to the end of this lift, and lifts it from there. -/
 def rel : {c : Stage S} → Code c → Rel c
   | _, base =>
-      { rt := fun c' _ t x => ∃ D : Dots c'.world c'.corners, x = .dots D ∧ D.pt.1 = t
+      { rt := fun c' _ t x => ∃ D : Spots c'.world c'.corners, x = .dots D ∧ D.pt.1 = t
         std := fun _ _ _ _ _ h hp _ u x Y κ => ∃ D Y' κ', x = .dots D ∧ Y = .dots Y' ∧ κ = .dots
           κ' ∧
-          StdLift h hp u D Y' κ' }
+          Corners.StdLift h hp u D Y' κ' }
   | _, fam F a =>
       { rt := fun c' ρ t x => c'.world.Has t (.fam F (a.subst ρ.sub)) ∧ x = .star
         std := fun _ _ _ _ _ _ _ _ _ _ _ _ => True }
@@ -164,6 +170,9 @@ def rel : {c : Stage S} → Code c → Rel c
   | _, el C =>
       { rt := fun _ ρ t x => ∃ y, x = .elt y ∧ IsElt C ρ.map ρ.fn t y
         std := fun _ _ _ _ _ _ _ _ _ _ _ _ => True }
+  | _, nat =>
+      { rt := fun c' _ t x => ∃ n, x = .num n ∧ ∃ p, c'.world.Has p (.id .nat (numeral S n) t)
+        std := fun _ _ _ _ _ _ _ _ _ _ _ _ => True }
 
 /-- `x` is a right value of the term `t`, for the restriction of the code along `ρ`. -/
 def Rt (T : Code c) (c' : Stage S) (ρ : Map c' c) (t : Tm S) (x : Value c') : Prop :=
@@ -185,6 +194,7 @@ def Good : {c : Stage S} → Code c → Prop
   | c, id A a b x y => A.Good ∧ A.Rt c (.id c) a x ∧ A.Rt c (.id c) b y
   | _, univ => True
   | _, el _ => True
+  | _, nat => True
 
 theorem ty_res (T : Code c) : ∀ {c' : Stage S} (ρ : Map c' c), (T.res ρ).ty = T.ty.subst ρ.sub := by
   induction T with
@@ -195,6 +205,7 @@ theorem ty_res (T : Code c) : ∀ {c' : Stage S} (ρ : Map c' c), (T.res ρ).ty 
   | id A a b x y ih => intro c' ρ; exact congrArg (Exp.id · _ _) (ih ρ)
   | univ => intros; rfl
   | el C => intros; rfl
+  | nat => intros; rfl
 
 theorem res_id (T : Code c) : T.res (.id c) = T := by
   have hl : lift (S := S) .var = .var := by funext i; cases i <;> rfl
@@ -210,6 +221,7 @@ theorem res_id (T : Code c) : T.res (.id c) = T := by
   | id A a b x y ih => simp only [res, ih, Map.subst_id, Value.res_id]
   | univ => rfl
   | el C => exact congrArg el (Corners.res_id C)
+  | nat => rfl
 
 theorem res_res (T : Code c) : ∀ {c' c'' : Stage S} (ρ : Map c' c) (τ : Map c'' c'),
     (T.res ρ).res τ = T.res (ρ.comp τ) := by
@@ -227,6 +239,7 @@ theorem res_res (T : Code c) : ∀ {c' c'' : Stage S} (ρ : Map c' c) (τ : Map 
   | el C =>
       intro c' c'' ρ τ
       exact congrArg (fun C => el (Corners.along (ρ.fn ∘ τ.fn) C)) (Corners.res_res ρ.map τ.map C)
+  | nat => intros; rfl
 
 /-- **What a restricted code says about values.** -/
 theorem rel_res (T : Code c) : ∀ {c' : Stage S} (ρ : Map c' c), (T.res ρ).rel = T.rel.res ρ := by
@@ -280,6 +293,7 @@ theorem rel_res (T : Code c) : ∀ {c' : Stage S} (ρ : Map c' c), (T.res ρ).re
       refine Rel.ext ?_ rfl
       funext c'' τ t x
       exact propext (exists_congr fun y => and_congr_right fun _ => IsElt.res_iff)
+  | nat => intros; rfl
 
 /-- The right values for a restricted code. -/
 theorem rt_res (T : Code c) {c' : Stage S} (ρ : Map c' c) :
@@ -301,6 +315,7 @@ theorem Rt.has {T : Code c} {ρ : Map c' c} {t : Tm S} {x : Value c'} (H : T.Rt 
   | id => exact H.1
   | univ => obtain ⟨C, _, rfl⟩ := H; exact C.pt.2
   | el C => obtain ⟨y, _, h⟩ := H; exact h.has
+  | nat => obtain ⟨n, _, p, hp⟩ := H; exact hp.regular.2.id_inv.2.2
 
 /-- **Right values and lifts are stable under restriction.** -/
 theorem Good.stable {T : Code c} (hT : T.Good) : T.rel.Stable := by
@@ -411,6 +426,13 @@ theorem Good.stable {T : Code c} (hT : T.Good) : T.rel.Stable := by
       constructor
       · rintro c' c'' ρ t _ ⟨y, rfl, h⟩ τ; exact ⟨_, rfl, h.res τ.map τ.fn⟩
       · intros; trivial
+  | nat =>
+      constructor
+      · rintro c' c'' ρ t _ ⟨n, rfl, p, hp⟩ τ
+        have := hp.sub τ.map
+        rw [Exp.subst, Exp.subst, numeral_subst] at this
+        exact ⟨n, rfl, _, this⟩
+      · intros; trivial
 
 /-- **Right values are stable under restriction.** -/
 theorem Good.mono {T : Code c} (hT : T.Good) {ρ : Map c' c} {t : Tm S} {x : Value c'}
@@ -442,6 +464,7 @@ theorem Good.res {T : Code c} (hT : T.Good) : ∀ {c' : Stage S} (ρ : Map c' c)
       · rw [rt_res_id]; exact hT.1.mono hT.2.2 ρ
   | univ => intros; trivial
   | el C => intros; trivial
+  | nat => intros; trivial
 
 end Code
 

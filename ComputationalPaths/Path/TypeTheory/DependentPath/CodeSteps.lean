@@ -33,7 +33,7 @@ variable {A : Ty S} {a b p : Tm S} {h : c.world.Has a A} {hp : c.world.Has p (.i
 
 theorem combExt_base : (base : Code c.sq).CombExt := by
   rintro t _ _ ⟨D, rfl, -⟩ ⟨D', rfl, -⟩ h h'
-  refine congrArg Value.dots (Dots.comb_ext ?_ fun k => ?_)
+  refine congrArg Value.dots (Corners.comb_ext ?_ fun k => ?_)
   · exact Value.dots.inj ((Value.res_dots_side (c := c) false D).symm.trans
       (h.trans (Value.res_dots_side (c := c) false D')))
   · exact Value.dots.inj ((Value.res_dots_part (c := c.sq) (fun e : Bool => (k, e)) D).symm.trans
@@ -42,7 +42,7 @@ theorem combExt_base : (base : Code c.sq).CombExt := by
 theorem comb_base : (base : Code c.sq).Comb := by
   rintro t _ E ⟨D, rfl, hD⟩ hE e
   choose F eF pF using hE
-  obtain ⟨G, g, g'⟩ := Dots.exists_comb D F fun k => by
+  obtain ⟨G, g, g'⟩ := Corners.exists_comb D F fun k => by
     have := e k
     rw [eF k, Stage.tip, Stage.dot, Stage.dot, Value.res_dots_part, Value.res_dots_part] at this
     exact Value.dots.inj this
@@ -63,15 +63,15 @@ theorem extUnique_base : (base : Code c.sq).ExtUnique := by
   have h := (Value.res_dots_side (c := c) e D).symm.trans
     (h.trans (Value.res_dots_side (c := c) e D'))
   refine congrArg Value.dots (f.symm.trans (Eq.trans ?_ f'))
-  have := congrArg (Dots.along (Prod.fst : c.corners × Bool → c.corners)) (Value.dots.inj h)
-  have k : ∀ {D : Dots c.world (c.corners × Bool)}, D.along (fun k => (k.1, false)) = D →
+  have := congrArg (Corners.along (Prod.fst : c.corners × Bool → c.corners)) (Value.dots.inj h)
+  have k : ∀ {D : Spots c.world (c.corners × Bool)}, D.along (fun k => (k.1, false)) = D →
       D.along (fun k => (k.1, false)) = (D.along fun k => (k, e)).along Prod.fst := fun {D} f =>
-    congrArg (Dots.along fun k : c.corners × Bool => (k.1, e)) f
+    congrArg (Corners.along fun k : c.corners × Bool => (k.1, e)) f
   rw [k f, k f']; exact this
 
 theorem pathExt_base : (base : Code (c.path h)).PathExt h hp := by
   rintro u _ _ ⟨D, rfl, -⟩ ⟨D', rfl, -⟩ e e'
-  refine congrArg Value.dots (Dots.lift_unique (.at h hp) (Value.dots.inj e) fun k => ?_)
+  refine congrArg Value.dots (Corners.lift_unique h hp (Value.dots.inj e) fun k => ?_)
   have := e' k
   rw [Stage.dot, Value.res_dots_part, Value.res_dots_part] at this
   exact Value.dots.inj this
@@ -81,7 +81,7 @@ theorem full_base : (base : Code (c.path h)).Full h hp := by
   obtain ⟨k₀⟩ := c.ne
   obtain ⟨D, rfl, hD⟩ := H
   choose E eE pE using HL
-  obtain ⟨F, eF, eF'⟩ := Dots.lift_dots (.at h hp) D E
+  obtain ⟨F, eF, eF'⟩ := Corners.lift_corners h hp D E
     (fun k => Subtype.ext ((pE k).trans (pE _).symm)) fun k => by
       have := e k
       rw [eE k, Stage.dot, Value.res_dots_part] at this
@@ -93,7 +93,7 @@ theorem full_base : (base : Code (c.path h)).Full h hp := by
 theorem lift_base : (base : Code (c.path h)).Lift h hp := by
   intro u x hu H
   obtain ⟨D, rfl, hD⟩ := H
-  obtain ⟨Y, κ, s⟩ := StdLift.exists (hp := hp) hu D hD
+  obtain ⟨Y, κ, s⟩ := Corners.StdLift.exists (hp := hp) hu D hD
   exact ⟨.dots Y, .dots κ, ⟨Y, rfl, s.pt_lift⟩, ⟨κ, rfl, s.pt_cyl⟩,
     (Value.res_dots_side _ _).trans (congrArg _ s.start),
     (Value.res_dots_side _ _).trans (congrArg _ s.end), ⟨_, _, _, rfl, rfl, rfl, s⟩⟩
