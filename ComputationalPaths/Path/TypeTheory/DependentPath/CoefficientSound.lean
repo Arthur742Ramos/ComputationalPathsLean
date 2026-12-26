@@ -724,6 +724,12 @@ theorem _root_.ComputationalPaths.DependentPath.Derivable.coef (hS : S.Basic) (h
   | ua hU => exact absurd hU hS.noUniverse
   | uaBeta hU => exact absurd hU hS.noUniverse
   | isSet hT => exact absurd hT hS.noSets
+  | nat hN => exact absurd hN hS.noNumbers
+  | zero hN => exact absurd hN hS.noNumbers
+  | succ hN => exact absurd hN hS.noNumbers
+  | natRec hN => exact absurd hN hS.noNumbers
+  | zeroBeta hN => exact absurd hN hS.noNumbers
+  | succBeta hN => exact absurd hN hS.noNumbers
 
 end Coef
 

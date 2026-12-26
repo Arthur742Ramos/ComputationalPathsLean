@@ -91,6 +91,8 @@ groupoid, with dependent pairs and, if wanted, dependent functions with extensio
 univalent universe. Path induction is a rule of this calculus; the theorem is that it merges no
 loops. There is no equality judgment for points: each computation is itself a path. The universe
 has codes for families, identity types, and pairs and functions of these, but not for the base type.
+The calculus may also have natural numbers, with a code; the rows about paths between paths are for
+calculi without them.
 
 | Result | Lean name |
 |---|---|
@@ -104,7 +106,8 @@ has codes for families, identity types, and pairs and functions of these, but no
 | One given point and no rule for the edges gives the universal cover: its closed points over a vertex are the arrows to that vertex | [`coverEquivClosed`](ComputationalPaths/Path/TypeTheory/DependentPath/FamilyPoints.lean) |
 | There is a path between two functions exactly when there is one between their values at a variable | [`connected_pi_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/Functions.lean) |
 | Without a rule for the values of the paths that extensionality gives, there is a closed loop at every vertex that is no base path | [`extLoop_not_connected`](ComputationalPaths/Path/TypeTheory/DependentPath/Functions.lean) |
-| With that rule functions add no loops, and neither does the universe. So there are no new loops exactly when the calculus has the triangle rule for pairs and, if it has functions, this value rule | [`coherent_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/NoNewLoopsFunctions.lean) |
+| With that rule functions add no loops, and neither do a universe and natural numbers. So there are no new loops exactly when the calculus has the triangle rule for pairs and, if it has functions, this value rule | [`coherent_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/NoNewLoopsFunctions.lean) |
+| With natural numbers and a universe, every closed number has a path to a numeral exactly when the calculus has these two rules. This includes numbers that are moved along paths from univalence | [`hasNumerals_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/CanonicalNumbers.lean) |
 | Transport along the path of codes that a path gives is transport in the type itself | [`transport_codePath`](ComputationalPaths/Path/TypeTheory/DependentPath/Universe.lean) |
 | The universe has a loop that is not trivial, from the two-point family that the loop of the circle swaps | [`codeLoop_not_refl`](ComputationalPaths/Path/TypeTheory/DependentPath/Universe.lean) |
 | With functions the universe has full univalence, with or without the value rule: two paths between codes are connected exactly when their transports are connected at a variable | [`univ_connected_iff`](ComputationalPaths/Path/TypeTheory/DependentPath/Univalence.lean) |

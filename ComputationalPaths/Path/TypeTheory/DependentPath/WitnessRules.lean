@@ -20,20 +20,23 @@ of its premises do.
 
 namespace ComputationalPaths.DependentPath
 
-open TypedPath Judgement World
+attribute [local irreducible] World.path
+
+open TypedPath Judgement LiveWorld
+open World hiding Hom
 open DependentPath (cons)
 
 universe u
 
 variable {G : Graph.{u}} {S : Families.{u} G} {R : Relations G}
-variable {Δ Δ' : World S R} {Γ : Ctx S} {A B C T X : Ty S} {a b c d f f' p q s t v : Tm S}
+variable {Δ Δ' : LiveWorld S R} {Γ : Ctx S} {A B C T X : Ty S} {a b c d f f' p q s t v : Tm S}
 variable {σ : Nat → Tm S} {w : Nat → W Δ} {x y : W Δ}
 
 /-! ## Constants, projections and trivial paths -/
 
 /-- The case of a path without data. -/
-theorem TmOk.path (h : ∀ (Δ : World S R) σ w, wit t Δ σ w = .star)
-    (H : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, WEnv Γ Δ σ w →
+theorem TmOk.path (h : ∀ (Δ : LiveWorld S R) σ w, wit t Δ σ w = .star)
+    (H : ∀ {Δ : LiveWorld S R} {σ : Nat → Tm S} {w : Nat → W Δ}, WEnv Γ Δ σ w →
       Moves Δ (.var 1) (a.subst σ) (b.subst σ) (t.subst σ) (wit a Δ σ w) (wit b Δ σ w)) :
     TmOk R Γ t (.id A a b) :=
   ⟨fun _ => Is.none.2 (h _ _ _), fun e => H e, fun _ _ θ => by rw [h, h]; rfl⟩
@@ -70,7 +73,7 @@ theorem wit_quote {v w : G.Vertex} (p : BasePath G v w) (σ : Nat → Tm S) (x :
       rw [ih, witJ, bwd, trI_star, tr_star]
 
 /-- The witness of a vertex. -/
-abbrev vertexW (Δ : World S R) (v : G.Vertex) : W Δ :=
+abbrev vertexW (Δ : LiveWorld S R) (v : G.Vertex) : W Δ :=
   ⟨.leaf, cls Δ (.vertex v) v (.refl (.vertex v))⟩
 
 theorem TmOk.vertex (v : G.Vertex) : TmOk R Γ (.vertex v) .base :=
@@ -140,7 +143,7 @@ theorem witJ_spec : ∃ x₀, Is (form C) (.J C a d a (.refl a)) x₀ ∧
     Moves Δ (.var 1) (.J C a d a (.refl a)) d (.jBeta C a d) x₀ x ∧
     Moves Δ (jOver C a d) a b p x₀ (witJ Δ C a d b p x) ∧
     Is (form C) (.J C a d b p) (witJ Δ C a d b p x) := by
-  have hβ : Δ.Has _ _ := .jBeta h.regular.2 h hC hd
+  have hβ : Δ.Has _ _ := LiveWorld.jBeta_ok h hC hd
   obtain ⟨x₀, H₀, i₀⟩ := exists_bwd hβ (y := x) (by rwa [form_subst])
   rw [form_subst] at i₀
   obtain ⟨y, H, iy⟩ := Moves.exists_right h hp (jOver_spec h hC hd).1 (x := x₀) (by
@@ -278,7 +281,7 @@ theorem SubstOk.inst₂ (hA : TyOk R Γ A) (ha : TmOk R Γ a A) (ta : Derivable 
 
 theorem TmOk.J (H : JData R Γ A C a d b p) : TmOk R Γ (.J C a d b p) (C.subst (inst₂ b p)) := by
   obtain ⟨hA, ha, ta, hb, hp, tp, hC, tC, hd, td⟩ := H
-  have key : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ} (e : WEnv Γ Δ σ w),
+  have key : ∀ {Δ : LiveWorld S R} {σ : Nat → Tm S} {w : Nat → W Δ} (e : WEnv Γ Δ σ w),
       Δ.Has (p.subst σ) (.id (A.subst σ) (a.subst σ) (b.subst σ)) ∧
       Derivable R (.ty (Δ.path (e.tm ta)).ctx (C.subst (lift (lift σ)))) ∧
       Δ.Has (d.subst σ) ((C.subst (lift (lift σ))).subst (DependentPath.inst₂ (a.subst σ)
@@ -302,7 +305,7 @@ theorem TmOk.J (H : JData R Γ A C a d b p) : TmOk R Γ (.J C a d b p) (C.subst 
     have h := e.tm ta
     have tr := Derivable.refl ta.regular.2 ta
     have Sa := SubstOk.inst₂ hA ha ta ha (.refl ha ta) tr
-    have hβ : Δ.Has _ _ := .jBeta h.regular.2 h tC' td'
+    have hβ : Δ.Has _ _ := LiveWorld.jBeta_ok h tC' td'
     have eC := Tm.subst_inst₂ C a (.refl a) σ
     rw [show inst₂ (a.subst σ) (.refl (a.subst σ)) = inst₂ (a.subst σ) ((Exp.refl a).subst σ)
       from rfl, ← eC] at hβ
@@ -356,7 +359,7 @@ theorem snd_pair_ok : Δ.Has (.snd (.pair B a b)) (B.wk.subst (inst₂ (.fst (.p
   rw [Exp.wk_inst₂]; exact .snd ha.regular.2 hB (.pair ha.regular.2 hB ha hb)
 
 theorem wk_pair_ok : Derivable R (.ty (Δ.path (fst_pair_ok hB ha hb)).ctx B.wk) :=
-  hB.wk_ty (Δ.path (fst_pair_ok hB ha hb)).ok
+  LiveWorld.wk_ty _ hB
 
 theorem fstBeta_ok : Δ.Has (.fstBeta B a b) (.id A (.fst (.pair B a b)) a) :=
   .fstBeta ha.regular.2 hB ha hb
@@ -382,7 +385,7 @@ theorem witSnd_spec (hy : Is (form B) b y) : ∃ y₁ y₂,
   have hw := wk_pair_ok hB ha hb
   obtain ⟨y₂, H₂, i₂⟩ := Moves.exists_left hf (fstBeta_ok hB ha hb) (jOver_spec hf hw hz).1
     (y := y₁) (by rw [jOver_inst₂, form_ren]; exact i₁)
-  have hj : Δ.Has _ _ := .jBeta ha.regular.2 hf hw hz
+  have hj : Δ.Has _ _ := LiveWorld.jBeta_ok hf hw hz
   rw [jOver_inst₂, form_ren] at i₂
   obtain ⟨y₃, H₃, i₃⟩ := exists_fwd hj (x := y₂) (by rwa [form_subst, form_ren])
   rw [form_subst, form_ren] at i₃
@@ -516,7 +519,7 @@ theorem TmOk.pair (H : PairData R Γ A B a b) : TmOk R Γ (.pair B a b) (.sig A 
     have g₂ := M.2 g₁
     -- along `jBeta`
     have eB : WEnv (A :: Γ) Δ _ _ := WEnv.cons e H.tyA ⟨hf, i₁, f₁⟩
-    have hj : Δ.Has _ _ := .jBeta ha.regular.2 hf (wk_pair_ok hB ha hb) (snd_pair_ok hB ha hb)
+    have hj : Δ.Has _ _ := LiveWorld.jBeta_ok hf (wk_pair_ok hB ha hb) (snd_pair_ok hB ha hb)
     rw [Exp.wk_inst₂, lift_inst] at hj
     exact (H₃.fits_iff' H.tyB eB hj).1 g₂
   · intro Δ σ w e Δ' θ

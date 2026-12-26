@@ -24,13 +24,17 @@ for (`etaLoop_not_connected`).
 
 namespace ComputationalPaths.DependentPath
 
-open TypedPath Judgement World
+attribute [local irreducible] World.path
+
+open TypedPath Judgement LiveWorld
+open World hiding Hom
 open DependentPath (cons inst inst₂)
 
 universe u
 
 variable {G : Graph.{u}} {S : Families.{u} G} {R : Relations G}
-variable {Δ Δ' Δ'' : World S R} {Γ : Ctx S} {A B C X : Ty S} {a a' b c d f h p q s t z z' : Tm S}
+variable {Δ Δ' Δ'' : LiveWorld S R} {Γ : Ctx S} {A B C X : Ty S}
+  {a a' b c d f h p q s t z z' : Tm S}
 variable {σ τ : Nat → Tm S} {w : Nat → W Δ} {x x₀ x₁ xa xa' xz xz' y : W Δ}
 
 /-! ## Composition and inverses -/
@@ -47,8 +51,10 @@ theorem Moves.trans {z : W Δ} (h₀ : Δ.Has a A) (hx : Is (form A) a x)
   obtain ⟨hA, ha, _⟩ := hp.regular.2.id_inv
   have e₀ : (Exp.id A.wk.wk a.wk.wk (.var 1)).subst (Hom.base hb).sub = .id A a b := by
     simp only [Exp.subst, Hom.wk_base]; rfl
-  obtain ⟨hr, e⟩ := jOver_spec hb (B := .id A.wk.wk a.wk.wk (.var 1)) (d := p)
-    (.id (.wk₂_ty Δ.ok hA hb hA) (.wk₂_tm Δ.ok hA hb ha) (Hom.end_ok hb)) (by rwa [e₀])
+  have ha₂ : (Δ.path hb).Has a.wk.wk A.wk.wk := World.Has.wk₂ ha hb
+  have hB : Derivable R (.ty (Δ.path hb).ctx (.id A.wk.wk a.wk.wk (.var 1))) :=
+    .id ha₂.regular.2 ha₂ (Hom.end_ok hb)
+  obtain ⟨hr, e⟩ := jOver_spec hb hB (d := p) (by rw [e₀]; exact hp)
   rw [e₀] at e
   have := (Moves.of_start hb hr (x := x.res (Hom.back hb)) (by
     rw [form_ren, form_ren]; exact hx.back hb) hY (by
@@ -68,7 +74,7 @@ theorem Moves.symm (H : Moves Δ (.var 1) a b p x y) (h₀ : Δ.Has a A) :
   have e₀ : (Exp.id A.wk.wk (.var 1) a.wk.wk).subst (Hom.base ha).sub = .id A a a := by
     simp only [Exp.subst, Hom.wk_base]; rfl
   obtain ⟨hr, e⟩ := jOver_spec ha (B := .id A.wk.wk (.var 1) a.wk.wk) (d := .refl a)
-    (.id (.wk₂_ty Δ.ok hA ha hA) (Hom.end_ok ha) (.wk₂_tm Δ.ok hA ha ha)) (by rwa [e₀])
+    (.id (ha.wk₂ ha).regular.2 (Hom.end_ok ha) (ha.wk₂ ha)) (by rwa [e₀])
   rw [e₀] at e
   have hY₀ : Is (form A) a (Y.res (Hom.base ha)) := by
     have := hY.res (Hom.base ha); rwa [form_ren, form_ren] at this
@@ -209,7 +215,7 @@ theorem CompData.moves_onFst (ha : Point A Δ σ w a xa)
   obtain ⟨Y, hY, E, eY⟩ := exists_endEnv H.okA e ha.has ha.is ha.fits
   have mY : Moves Δ (.var 1) _ _ _ _ (Y.res (Hom.at ha.has hp)) :=
     ⟨_, _, ha.has, hp, Hom.end_ok ha.has, Y, by rwa [form_ren, form_ren, form_subst], E, rfl⟩
-  have hv := (jOver_spec ha.has (hB.wk_ty (Δ.path ha.has).ok) (d := z) (by
+  have hv := (jOver_spec ha.has (LiveWorld.wk_ty ha.has hB) (d := z) (by
     change Δ.Has z (Exp.subst _ (inst₂ a (.refl a))); rwa [Exp.wk_inst₂])).1
   obtain ⟨A', T, h', hp', hv', Z, hZ, E₀, E₁⟩ := M'
   obtain rfl := ha.has.unique h'
@@ -275,7 +281,7 @@ theorem CompData.moves_map₂ (ha : Point A Δ σ w a xa) (ha' : Point A Δ σ w
   rw [← lift_inst] at tz
   have hj : Δ.Has (.jBeta (B.subst (lift σ)).wk a z) (.id ((B.subst (lift σ)).subst (inst a))
       (Tm.transport (B.subst (lift σ)) a a (.refl a) z) z) := by
-    have := Derivable.jBeta ha.has.regular.2 ha.has (hB.wk_ty (Δ.path ha.has).ok) (d := z)
+    have := LiveWorld.jBeta_ok ha.has (LiveWorld.wk_ty ha.has hB) (d := z)
       (by rwa [Exp.wk_inst₂])
     rwa [Exp.wk_inst₂] at this
   rw [lift_inst] at hj hq

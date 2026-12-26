@@ -3,7 +3,8 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-import ComputationalPaths.Path.TypeTheory.DependentPath.Worlds
+import ComputationalPaths.Path.TypeTheory.DependentPath.LiveWorlds
+import ComputationalPaths.Path.TypeTheory.DependentPath.LoopsAtNumerals
 
 /-!
 # Witnesses in all worlds
@@ -31,7 +32,10 @@ and the elements of a code carry no data.
 
 namespace ComputationalPaths.DependentPath
 
-open TypedPath Judgement World
+attribute [local irreducible] World.path
+
+open TypedPath Judgement LiveWorld
+open World hiding Hom
 
 universe u
 
@@ -49,6 +53,8 @@ inductive Form where
   | fn (s t : Form)
   /-- The universe. -/
   | univ
+  /-- The natural numbers. -/
+  | nat
   /-- A type without data: a family, an identity type or the elements of a code. -/
   | none
 
@@ -58,6 +64,7 @@ def form : {k : Kind} → Exp S k → Form
   | _, .sig A B => .pair (form A) (form B)
   | _, .pi A B => .fn (form A) (form B)
   | _, .univ => .univ
+  | _, .nat => .nat
   | _, _ => .none
 
 @[simp] theorem form_subst {k : Kind} (t : Exp S k) : ∀ σ : Nat → Tm S,
@@ -69,28 +76,31 @@ def form : {k : Kind} → Exp S k → Form
 
 /-- The data of a witness of the form `s` in the world `Δ`.  For the base type it is a set of
 vertices with paths, in every world over `Δ`. -/
-def Val : Form → World S R → Type u
+def Val : Form → LiveWorld S R → Type u
   | .leaf, Δ => ∀ Δ', Hom Δ' Δ → G.Vertex → Tm S → Prop
   | .pair s t, Δ => Val s Δ × Val t Δ
   | .fn s t, Δ => ∀ Δ', Hom Δ' Δ → Tm S → Val s Δ' → Val t Δ' → Prop
   | .univ, Δ => ∀ Δ', Hom Δ' Δ → Tm S → Prop
+  | .nat, _ => ULift Nat
   | .none, _ => PUnit
 
 /-- Restriction along a map of worlds. -/
-def res : {s : Form} → {Δ Δ' : World S R} → Hom Δ' Δ → Val s Δ → Val s Δ'
+def res : {s : Form} → {Δ Δ' : LiveWorld S R} → Hom Δ' Δ → Val s Δ → Val s Δ'
   | .leaf, _, _, θ, c => fun Δ'' ρ => c Δ'' (θ.comp ρ)
   | .pair _ _, _, _, θ, x => (res θ x.1, res θ x.2)
   | .fn _ _, _, _, θ, φ => fun Δ'' ρ => φ Δ'' (θ.comp ρ)
   | .univ, _, _, θ, P => fun Δ'' ρ => P Δ'' (θ.comp ρ)
+  | .nat, _, _, _, n => n
   | .none, _, _, _, x => x
 
-variable {s t : Form} {Δ Δ₁ Δ₂ : World S R}
+variable {s t : Form} {Δ Δ₁ Δ₂ : LiveWorld S R}
 
-theorem res_id : ∀ {s : Form} (x : Val s Δ), res (.id Δ) x = x
+theorem res_id : ∀ {s : Form} (x : Val s Δ), res (.id Δ.toWorld) x = x
   | .leaf, _ => rfl
   | .pair _ _, x => Prod.ext (res_id x.1) (res_id x.2)
   | .fn _ _, _ => rfl
   | .univ, _ => rfl
+  | .nat, _ => rfl
   | .none, _ => rfl
 
 theorem res_res : ∀ {s : Form} (θ : Hom Δ₁ Δ) (ρ : Hom Δ₂ Δ₁) (x : Val s Δ),
@@ -99,12 +109,13 @@ theorem res_res : ∀ {s : Form} (θ : Hom Δ₁ Δ) (ρ : Hom Δ₂ Δ₁) (x :
   | .pair _ _, θ, ρ, x => Prod.ext (res_res θ ρ x.1) (res_res θ ρ x.2)
   | .fn _ _, θ, ρ, φ => funext fun Δ' => funext fun τ => congrArg (φ Δ') (Hom.assoc θ ρ τ).symm
   | .univ, θ, ρ, P => funext fun Δ' => funext fun τ => congrArg (P Δ') (Hom.assoc θ ρ τ).symm
+  | .nat, _, _, _ => rfl
   | .none, _, _, _ => rfl
 
 /-! ## Witnesses -/
 
 /-- All witnesses that come from the vertex `v` and the path `p` by base paths. -/
-def cls (Δ : World S R) (u : Tm S) (v : G.Vertex) (p : Tm S) : Val .leaf Δ :=
+def cls (Δ : LiveWorld S R) (u : Tm S) (v : G.Vertex) (p : Tm S) : Val .leaf Δ :=
   fun Δ' ρ v' p' => ∃ r : BasePath G v v',
     Connected R Δ'.ctx (.id .base (u.subst ρ.sub) (.vertex v')) p'
       (Tm.trans .base (u.subst ρ.sub) (.vertex v) (.vertex v') (p.subst ρ.sub) (quote S r))
@@ -119,7 +130,7 @@ between arguments and values: `φ ρ a x y` says that `φ` sends the witness `x`
 witness `y` of `f a`.  It is a partial function, it commutes with maps of worlds, and if it
 has a value at the start of a path then it has a value along the path.  The elements that a
 witness of a point of the universe counts as right move in the same two ways. -/
-def Good : (s : Form) → {Δ : World S R} → Tm S → Val s Δ → Prop
+def Good : (s : Form) → {Δ : LiveWorld S R} → Tm S → Val s Δ → Prop
   | .leaf, Δ, u, c => ∃ v p, Δ.Has p (.id .base u (.vertex v)) ∧ c = cls Δ u v p
   | .pair s t, _, u, x => Good s (.fst u) x.1 ∧ Good t (.snd u) x.2
   | .fn s t, Δ, f, φ =>
@@ -138,9 +149,10 @@ def Good : (s : Form) → {Δ : World S R} → Tm S → Val s Δ → Prop
       ∀ Δ' A c (h : Δ'.Has c A) (ρ : Hom (Δ'.path h) Δ) t,
         (Δ'.path h).Has t (.el (a.subst ρ.sub)) →
         P Δ' (ρ.comp (Hom.base h)) (t.subst (Hom.base h).sub) → P (Δ'.path h) ρ t
+  | .nat, Δ, u, n => Connected R Δ.ctx .nat u (numeral S n.down)
   | .none, _, _, _ => True
 
-theorem Good.res : ∀ {s : Form} {Δ Δ₁ : World S R} {u : Tm S} {x : Val s Δ}, Good s u x →
+theorem Good.res : ∀ {s : Form} {Δ Δ₁ : LiveWorld S R} {u : Tm S} {x : Val s Δ}, Good s u x →
     ∀ θ : Hom Δ₁ Δ, Good s (u.subst θ.sub) (DependentPath.res θ x)
   | .leaf, _, _, _, _, ⟨v, p, hp, e⟩, θ => ⟨v, _, hp.sub θ, e ▸ res_cls θ _ v p⟩
   | .pair _ _, _, _, _, _, h, θ => ⟨h.1.res θ, h.2.res θ⟩
@@ -165,6 +177,9 @@ theorem Good.res : ∀ {s : Form} {Δ Δ₁ : World S R} {u : Tm S} {x : Val s �
       · rw [← Hom.subst_comp] at ht
         refine h.2 Δ' A c h' (θ.comp ρ) t ht ?_
         rw [Hom.assoc]; exact H
+  | .nat, _, _, _, n, h, θ => by
+      have := h.sub θ
+      rwa [numeral_subst] at this
   | .none, _, _, _, _, _, _ => trivial
 
 /-- The witnesses that come from two paths are the same if a base path accounts for the
@@ -198,7 +213,7 @@ theorem cls_eq {u p p' : Tm S} {v v' : G.Vertex} (hp : Δ.Has p (.id .base u (.v
 
 /-- A path is a member of its own class. -/
 theorem mem_cls {u p : Tm S} {v : G.Vertex} (hp : Δ.Has p (.id .base u (.vertex v))) :
-    cls (R := R) Δ u v p Δ (.id Δ) v p := by
+    cls (R := R) Δ u v p Δ (.id Δ.toWorld) v p := by
   obtain ⟨hb, hu, hv⟩ := hp.regular.2.id_inv
   refine ⟨.refl v, ?_⟩
   simp only [Hom.id, Exp.subst_var]
@@ -217,7 +232,7 @@ theorem of_cls_eq {u p p' : Tm S} {v v' : G.Vertex}
 
 /-- Each witness of `u` at `(a, refl a)` is the restriction of exactly one witness of `u`. -/
 def Lifts (S : Families.{u} G) (R : Relations G) (s : Form) : Prop :=
-  ∀ {Δ : World S R} {A T : Ty S} {a u : Tm S} (h : Δ.Has a A), (Δ.path h).Has u T → form T = s →
+  ∀ {Δ : LiveWorld S R} {A T : Ty S} {a u : Tm S} (h : Δ.Has a A), (Δ.path h).Has u T → form T = s →
     ∀ y : Val s Δ, Good s (u.subst (Hom.base h).sub) y →
       ∃ x : Val s (Δ.path h), Good s u x ∧ res (Hom.base h) x = y ∧
         ∀ x', Good s u x' → res (Hom.base h) x' = y → x' = x
@@ -239,7 +254,8 @@ theorem at_inj (H : Lifts S R s) (h : Δ.Has a A) (hu : (Δ.path h).Has v T) (e 
   refine H.base_inj h hu e hx hx' (Hom.chain h (fun θ => res θ x = res θ x')
     (fun h' hp' m E => ?_) hp E)
   simp only [← res_res] at E ⊢
-  rw [H.base_inj h' (hu.sub m) ((form_subst _ _).trans e) (hx.res m) (hx'.res m) E]
+  rw [H.base_inj h' (hu.sub m) ((form_subst _ _).trans e) (hx.res m)
+    (hx'.res m) E]
 
 /-- Each witness at `(b, p)` is the restriction of a witness. -/
 theorem at_surj (H : Lifts S R s) (h : Δ.Has a A) (hu : (Δ.path h).Has v T) (e : form T = s)
@@ -253,7 +269,8 @@ theorem at_surj (H : Lifts S R s) (h : Δ.Has a A) (hu : (Δ.path h).Has v T) (e
       refine ⟨res (Hom.at h' hp') x, by rw [Hom.subst_comp]; exact hx.res _, fun x' hx' ex' => ?_⟩
       rw [← res_res] at ex'
       refine E x' hx' ?_
-      rw [← res_res, H.at_inj h' (hu.sub m) ((form_subst _ _).trans e) hp' (hx'.res m) hx ex', ex])
+      rw [← res_res, H.at_inj h' (hu.sub m) ((form_subst _ _).trans e) hp'
+        (hx'.res m) hx ex', ex])
     hp ⟨y, hy, fun _ _ e => e⟩
   obtain ⟨x, hx, ex, _⟩ := H h hu e z hz
   exact ⟨x, hx, E x hx ex⟩
@@ -290,6 +307,14 @@ theorem pair (H : Lifts S R s) (H' : Lifts S R t) : Lifts S R (.pair s t) := by
   obtain ⟨x', hx', ex', ux'⟩ := H' h (.snd hX hY hu) ((form_subst _ _).trans hf.2) y.2 h₂
   exact ⟨(x, x'), ⟨hx, hx'⟩, Prod.ext ex ex', fun z hz ez =>
     Prod.ext (ux _ hz.1 (congrArg Prod.fst ez)) (ux' _ hz.2 (congrArg Prod.snd ez))⟩
+
+theorem nat : Lifts S R .nat := by
+  intro Δ A T a u h hu hf y hy
+  obtain rfl : T = .nat := by cases T <;> simp only [form, reduceCtorEq] at hf ⊢
+  refine ⟨(⟨y.down⟩ : ULift Nat), ?_, rfl, fun x' _ e => by cases e; rfl⟩
+  have hN := hu.regular.2.nat_inv
+  refine connected_of_base h hu (.numeral hN (Δ.path h).ok _) ?_
+  rw [numeral_subst]; exact hy
 
 theorem none : Lifts S R .none := fun _ _ _ _ _ => ⟨⟨⟩, trivial, rfl, fun _ _ _ => rfl⟩
 

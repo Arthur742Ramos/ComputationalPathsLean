@@ -385,6 +385,7 @@ theorem _root_.ComputationalPaths.DependentPath.Derivable.small
       exact fun γ e he => sm fun f => N.add_mem (id γ e he f) (iC _ _ _ _
         (small_push small_zero (small_push (ip γ e he) fun _ => small_zero)) small_zero f)
   | base => exact fun _ _ _ _ _ hx f => hd _ (hx f)
+  | nat => exact fun _ _ _ _ _ hx f => hd _ (hx f)
   | fam => exact fun _ _ _ _ _ hx f => hd _ (hx f)
   | pi => exact fun _ _ _ _ _ hx f => hd _ (hx f)
   | univ => exact fun _ _ _ _ _ hx f => hd _ (hx f)

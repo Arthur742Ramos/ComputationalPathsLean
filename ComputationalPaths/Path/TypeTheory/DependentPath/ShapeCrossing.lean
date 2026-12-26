@@ -135,33 +135,34 @@ theorem exists_crossing_shaped (R : Relations G) (v : G.Vertex) : ∃ t : Tm S,
 variable {X : TwoComplex.{u}} {S : Families.{u} X.graph}
 
 /-- A closed path with a weight is not the term of a derivation. -/
-theorem not_derivTerm_of_weight (hF : ¬ S.Functions) (hT : ¬ S.Sets) {K : Type u} [AddCommGroup K]
+theorem not_derivTerm_of_weight (hF : ¬ S.Functions) (hT : ¬ S.Sets) (hN : ¬ S.Numbers)
+    {K : Type u} [AddCommGroup K]
     (w : Shaped.Weight S K) {v : X.graph.Vertex} {t : Tm S} (e : Shaped.weight w t ≠ 0)
     (d : Deriv X (.refl v) (.refl v)) :
     ¬ Same₂ X.rel (.vertex v) (.vertex v) (quote S (.refl v)) (quote S (.refl v))
       (derivTerm S d) t := fun h =>
-  e ((Shaped.weight_eq w hF hT h).symm.trans (congrFun (Shaped.val_derivTerm w d _ _) _))
+  e ((Shaped.weight_eq w hF hT hN h).symm.trans (congrFun (Shaped.val_derivTerm w d _ _) _))
 
 /-- **Without the triangle rule for pairs the cells do not generate all paths between paths**, also
 if the calculus has a universe. -/
 theorem not_cells_generate_of_not_triangle (hF : ¬ S.Functions) (hT : ¬ S.Sets)
-    (hS : ¬ S.Triangle) (v : X.graph.Vertex) : ∃ t : Tm S,
+    (hN : ¬ S.Numbers) (hS : ¬ S.Triangle) (v : X.graph.Vertex) : ∃ t : Tm S,
       IsPath₂ X.rel (.vertex v) (.vertex v) (quote S (.refl v)) (quote S (.refl v)) t ∧
         ∀ d : Deriv X (.refl v) (.refl v), ¬ Same₂ X.rel (.vertex v) (.vertex v)
           (quote S (.refl v)) (quote S (.refl v)) (derivTerm S d) t := by
   obtain ⟨t, ht, e⟩ := exists_crossing_shaped (S := S) X.rel v
-  refine ⟨t, ht, not_derivTerm_of_weight hF hT (Shaped.crossWeight S hS) ?_⟩
+  refine ⟨t, ht, not_derivTerm_of_weight hF hT hN (Shaped.crossWeight S hS) ?_⟩
   rw [e]
   exact fun h => one_ne_zero (congrArg (fun x => (Prod.snd x).down) h)
 
 /-- **With a triangle for every term they do not either.** -/
 theorem not_cells_generate_of_triangleAll (hF : ¬ S.Functions) (hT : ¬ S.Sets)
-    (hS : S.Triangle) (hA : S.TriangleAll) (v : X.graph.Vertex) : ∃ t : Tm S,
+    (hN : ¬ S.Numbers) (hS : S.Triangle) (hA : S.TriangleAll) (v : X.graph.Vertex) : ∃ t : Tm S,
       IsPath₂ X.rel (.vertex v) (.vertex v) (quote S (.refl v)) (quote S (.refl v)) t ∧
         ∀ d : Deriv X (.refl v) (.refl v), ¬ Same₂ X.rel (.vertex v) (.vertex v)
           (quote S (.refl v)) (quote S (.refl v)) (derivTerm S d) t := by
   obtain ⟨t, ht, e⟩ := exists_extraLoop_shaped hS hA X.rel v
-  refine ⟨t, ht, not_derivTerm_of_weight hF hT { triangle := (⟨1⟩ : ULift.{u} ℤ) } ?_⟩
+  refine ⟨t, ht, not_derivTerm_of_weight hF hT hN { triangle := (⟨1⟩ : ULift.{u} ℤ) } ?_⟩
   rw [e]
   exact fun h => one_ne_zero (congrArg ULift.down h)
 

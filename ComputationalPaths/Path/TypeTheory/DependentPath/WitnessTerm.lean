@@ -26,12 +26,15 @@ along the beta step, so that this step respects witnesses.
 
 namespace ComputationalPaths.DependentPath
 
-open TypedPath Judgement World
+attribute [local irreducible] World.path
+
+open TypedPath Judgement LiveWorld
+open World hiding Hom
 
 universe u
 
 variable {G : Graph.{u}} {S : Families.{u} G} {R : Relations G}
-variable {Δ Δ' Δ'' : World S R}
+variable {Δ Δ' Δ'' : LiveWorld S R}
 
 /-- Substitute `ρ` in the terms of `σ`. -/
 abbrev thenSub (σ τ : Nat → Tm S) : Nat → Tm S := fun i => (σ i).subst τ
@@ -40,33 +43,59 @@ abbrev thenSub (σ τ : Nat → Tm S) : Nat → Tm S := fun i => (σ i).subst τ
 abbrev resAll (w : Nat → W Δ) (θ : Hom Δ' Δ) : Nat → W Δ' := fun i => (w i).res θ
 
 /-- The point `t` of `F` over `a` is connected to the transport of a given point. -/
-def Reached (Δ : World S R) (F : S.Sym) (a t : Tm S) : Prop :=
+def Reached (Δ : LiveWorld S R) (F : S.Sym) (a t : Tm S) : Prop :=
   ∃ (v : G.Vertex) (x : S.Pt F v) (p : Tm S), Δ.Has p (.id .base (.vertex v) a) ∧
     Connected R Δ.ctx (.fam F a) (Tm.transport (.fam F (.var 0)) (.vertex v) a p (.point x)) t
 
 open Classical in
 /-- The value of the function `z` at the witness `x` of `a`. -/
 noncomputable def W.ap (z : W Δ) (a : Tm S) (x : W Δ) : W Δ :=
-  if H : ∃ y, z.Rel (.id Δ) a x y then H.choose else .star
+  if H : ∃ y, z.Rel (.id Δ.toWorld) a x y then H.choose else .star
 
 /-- Witnesses of `J C a d b p` from those of `d`: back along `jBeta`, then along `p`. -/
-noncomputable def witJ (Δ : World S R) (C : Ty S) (a d b p : Tm S) (x : W Δ) : W Δ :=
+noncomputable def witJ (Δ : LiveWorld S R) (C : Ty S) (a d b p : Tm S) (x : W Δ) : W Δ :=
   tr Δ (jOver C a d) a b p (bwd Δ (.J C a d a (.refl a)) d (.jBeta C a d) x)
 
 /-- Witnesses of `snd (a, b)` from those of `b`: back along `sndBeta`, back along the
 transport over `fstBeta`, and then along the computation of transport. -/
-noncomputable def witSnd (Δ : World S R) (B : Ty S) (a b : Tm S) (y : W Δ) : W Δ :=
+noncomputable def witSnd (Δ : LiveWorld S R) (B : Ty S) (a b : Tm S) (y : W Δ) : W Δ :=
   let f := Exp.fst (.pair B a b)
   let z := Exp.snd (.pair B a b)
   fwd Δ (.J B.wk f z f (.refl f)) z (.jBeta B.wk f z) (trI Δ (jOver B.wk f z) f a (.fstBeta B a b)
     (bwd Δ (.J B.wk f z a (.fstBeta B a b)) b (.sndBeta B a b) y))
 
 /-- Witnesses of `(a, b)` from those of `a` and `b`. -/
-noncomputable def witPair (Δ : World S R) (B : Ty S) (a b : Tm S) (x y : W Δ) : W Δ :=
+noncomputable def witPair (Δ : LiveWorld S R) (B : Ty S) (a b : Tm S) (x y : W Δ) : W Δ :=
   .pair (bwd Δ (.fst (.pair B a b)) a (.fstBeta B a b) x) (witSnd Δ B a b y)
 
+/-- The recursion with the data `C`, `z` and `s`, at the variable of a new number. -/
+def recFn (C : Ty S) (z s : Tm S) : Tm S :=
+  .natRec (C.ren (liftRen Nat.succ)) z.wk (s.ren (liftRen (liftRen Nat.succ))) (.var 0)
+
+/-- Witnesses of `natRec C z s k` for the numerals `k`, from the witness `x` of `z` and the function
+`f` that gives those of `s`.  They move back along the computation rules. -/
+noncomputable def recNum (Δ : LiveWorld S R) (C : Ty S) (z s : Tm S) (x : W Δ)
+    (f : Nat → W Δ → W Δ) : Nat → W Δ
+  | 0 => bwd Δ (.natRec C z s .zero) z (.zeroBeta C z s) x
+  | k + 1 => bwd Δ (.natRec C z s (.succ (numeral S k)))
+      (s.subst (inst₂ (numeral S k) (.natRec C z s (numeral S k))))
+      (.succBeta C z s (numeral S k)) (f k (recNum Δ C z s x f k))
+
+open Classical in
+/-- A path from the numeral `k` to `n`, if there is one. -/
+noncomputable def toNumber (Δ : LiveWorld S R) (k : Nat) (n : Tm S) : Tm S :=
+  if H : ∃ p, Δ.Has p (.id .nat (numeral S k) n) then H.choose else .zero
+
+/-- Witnesses of `natRec C z s n` from the witness of `n`: those for its numeral, moved along a path
+from the numeral to `n`. -/
+noncomputable def witRec (Δ : LiveWorld S R) (C : Ty S) (z s n : Tm S) (x : W Δ)
+    (f : Nat → W Δ → W Δ) : W Δ → W Δ
+  | ⟨.nat, k⟩ => tr Δ (recFn C z s).wk (numeral S k.down) n (toNumber Δ k.down n)
+      (recNum Δ C z s x f k.down)
+  | _ => .star
+
 /-- A function that is given by the pairs of an argument and its value. -/
-def W.fn (s t : Form) (P : ∀ Δ' : World S R, Hom Δ' Δ → Tm S → W Δ' → W Δ' → Prop) : W Δ :=
+def W.fn (s t : Form) (P : ∀ Δ' : LiveWorld S R, Hom Δ' Δ → Tm S → W Δ' → W Δ' → Prop) : W Δ :=
   ⟨.fn s t, fun Δ' ρ c x y => P Δ' ρ c ⟨s, x⟩ ⟨t, y⟩⟩
 
 open Classical in
@@ -76,7 +105,7 @@ noncomputable def W.right (s : Form) (P : Tm S → W Δ → Prop) (t : Tm S) : W
 
 /-- What the gluing gives for a type and for a term: a property of the witnesses of its points,
 and a witness. -/
-def Sem (Δ : World S R) : Kind → Type u
+def Sem (Δ : LiveWorld S R) : Kind → Type u
   | .ty => ULift (Tm S → W Δ → Prop)
   | .tm => W Δ
 
@@ -86,7 +115,7 @@ the one end to that of the other.  For a function type it says that the function
 values, exactly at the right witnesses.  A term gives a witness.  That of `code A` says that
 `t` is right if `unpack A t` has a right witness, and `unpack` gives this witness. -/
 noncomputable def sem :
-    {k : Kind} → Exp S k → (Δ : World S R) → (Nat → Tm S) → (Nat → W Δ) → Sem Δ k
+    {k : Kind} → Exp S k → (Δ : LiveWorld S R) → (Nat → Tm S) → (Nat → W Δ) → Sem Δ k
   | _, .base, _, _, _ => ⟨fun _ _ => True⟩
   | _, .fam F a, Δ, σ, _ => ⟨fun t _ => Reached Δ F (a.subst σ) t⟩
   | _, .sig A B, Δ, σ, w => ⟨fun t z => (sem A Δ σ w).down (.fst t) z.fst ∧
@@ -100,8 +129,8 @@ noncomputable def sem :
             (.app (f.subst ρ.sub) c) y) ∧
       ∀ Δ' (ρ : Hom Δ' Δ) c x y, z.Rel ρ c x y →
         (sem A Δ' (thenSub σ ρ.sub) (resAll w ρ)).down c x⟩
-  | _, .univ, _, _, _ => ⟨fun _ _ => True⟩
-  | _, .el a, Δ, σ, w => ⟨fun t _ => W.El (sem a Δ σ w) (.id Δ) t⟩
+  | _, .univ, _, _, _ | _, .nat, _, _, _ => ⟨fun _ _ => True⟩
+  | _, .el a, Δ, σ, w => ⟨fun t _ => W.El (sem a Δ σ w) (.id Δ.toWorld) t⟩
   | _, .var i, _, _, w => w i
   | _, .vertex v, Δ, _, _ => (⟨.leaf, cls Δ (.vertex v) v (.refl (.vertex v))⟩ : W Δ)
   | _, .pair B a b, Δ, σ, w =>
@@ -124,6 +153,15 @@ noncomputable def sem :
         (sem A Δ' (thenSub σ ρ.sub) (resAll w ρ)).down
           (.unpack (A.subst (thenSub σ ρ.sub)) t) x⟩ : W Δ)
   | _, .unpack A x, Δ, σ, w => W.right (form A) (sem A Δ σ w).down (.unpack (A.subst σ) (x.subst σ))
+  | _, .zero, Δ, _, _ => (.num 0 : W Δ)
+  | _, .succ n, Δ, σ, w => W.succ (sem n Δ σ w)
+  | _, .natRec C z s n, Δ, σ, w =>
+      let C' := C.subst (lift σ)
+      let z' := z.subst σ
+      let s' := s.subst (lift (lift σ))
+      witRec Δ C' z' s' (n.subst σ) (sem z Δ σ w)
+        (fun k v => sem s Δ (cons (.natRec C' z' s' (numeral S k)) (cons (numeral S k) σ))
+          (cons v (cons (.num k) w))) (sem n Δ σ w)
   | _, .point _, Δ, _, _ | _, .edge _, Δ, _, _ | _, .rel _ _, Δ, _, _
   | _, .over _ _ _, Δ, _, _ | _, .refl _, Δ, _, _ | _, .fstBeta _ _ _, Δ, _, _
   | _, .sndBeta _ _ _, Δ, _, _ | _, .pairEta _ _ _, Δ, _, _ | _, .jBeta _ _ _, Δ, _, _
@@ -132,14 +170,15 @@ noncomputable def sem :
   | _, .unpackPack _ _, Δ, _, _ | _, .packUnpack _ _, Δ, _, _
   | _, .codeTriangle _ _, Δ, _, _
   | _, .ua _ _ _ _ _ _, Δ, _, _ | _, .uaBeta _ _ _ _ _ _ _, Δ, _, _
+  | _, .zeroBeta _ _ _, Δ, _, _ | _, .succBeta _ _ _ _, Δ, _, _
   | _, .isSet _ _, Δ, _, _ => (W.star : W Δ)
 
 /-- The witness of a term. -/
-noncomputable abbrev wit (t : Tm S) (Δ : World S R) (σ : Nat → Tm S) (w : Nat → W Δ) : W Δ :=
+noncomputable abbrev wit (t : Tm S) (Δ : LiveWorld S R) (σ : Nat → Tm S) (w : Nat → W Δ) : W Δ :=
   sem t Δ σ w
 
 /-- The witness `x` of `t : A[σ]` is the right one. -/
-abbrev Fits (A : Ty S) (Δ : World S R) (σ : Nat → Tm S) (w : Nat → W Δ) (t : Tm S) (x : W Δ) :
+abbrev Fits (A : Ty S) (Δ : LiveWorld S R) (σ : Nat → Tm S) (w : Nat → W Δ) (t : Tm S) (x : W Δ) :
     Prop := (sem A Δ σ w).down t x
 
 /-! ## Substitution -/
@@ -164,7 +203,7 @@ private theorem cons_liftRen {X : Type u} (x : X) (f : Nat → X) (r : Nat → N
   funext i; cases i <;> rfl
 
 /-- The meaning of a renamed term. -/
-theorem sem_ren {k : Kind} (t : Exp S k) : ∀ (r : Nat → Nat) (Δ : World S R) (σ : Nat → Tm S)
+theorem sem_ren {k : Kind} (t : Exp S k) : ∀ (r : Nat → Nat) (Δ : LiveWorld S R) (σ : Nat → Tm S)
     (w : Nat → W Δ), sem (t.ren r) Δ σ w = sem t Δ (fun i => σ (r i)) fun i => w (r i) := by
   induction t <;> intro r Δ σ w <;>
     simp_all only [Exp.ren, sem, Exp.subst_ren, Exp.lift_ren, cons_liftRen, form_ren] <;> rfl
@@ -173,8 +212,8 @@ theorem sem_wk {k : Kind} (t : Exp S k) (a : Tm S) (x : W Δ) (σ : Nat → Tm S
     sem t.wk Δ (cons a σ) (cons x w) = sem t Δ σ w := sem_ren t _ _ _ _
 
 /-- The witness of `t` commutes with maps of worlds. -/
-def Natural (t : Tm S) (Δ : World S R) (σ : Nat → Tm S) (w : Nat → W Δ) : Prop :=
-  ∀ {Δ' : World S R} (θ : Hom Δ' Δ),
+def Natural (t : Tm S) (Δ : LiveWorld S R) (σ : Nat → Tm S) (w : Nat → W Δ) : Prop :=
+  ∀ {Δ' : LiveWorld S R} (θ : Hom Δ' Δ),
     wit t Δ' (thenSub σ θ.sub) (resAll w θ) = (wit t Δ σ w).res θ
 
 theorem Natural.res {t : Tm S} {σ : Nat → Tm S} {w : Nat → W Δ} (h : Natural t Δ σ w)
@@ -190,7 +229,7 @@ theorem Natural.lift {τ σ : Nat → Tm S} {w : Nat → W Δ} (h : ∀ i, Natur
 
 /-- **The meaning of a term after substitution**, if the witnesses of the new terms commute with
 maps of worlds. -/
-theorem sem_subst {k : Kind} (t : Exp S k) : ∀ {τ : Nat → Tm S} {Δ : World S R} {σ : Nat → Tm S}
+theorem sem_subst {k : Kind} (t : Exp S k) : ∀ {τ : Nat → Tm S} {Δ : LiveWorld S R} {σ : Nat → Tm S}
     {w : Nat → W Δ}, (∀ i, Natural (τ i) Δ σ w) →
       sem (t.subst τ) Δ σ w = sem t Δ (thenSub τ σ) fun i => wit (τ i) Δ σ w := by
   have e₁ : ∀ (τ σ : Nat → Tm S) (c : Tm S),
@@ -198,13 +237,13 @@ theorem sem_subst {k : Kind} (t : Exp S k) : ∀ {τ : Nat → Tm S} {Δ : World
     funext i; cases i with
     | zero => rfl
     | succ i => exact Exp.subst_ren _ _ _
-  have e₂ : ∀ {Δ : World S R} (τ σ : Nat → Tm S) (w : Nat → W Δ) (c : Tm S) (x : W Δ),
+  have e₂ : ∀ {Δ : LiveWorld S R} (τ σ : Nat → Tm S) (w : Nat → W Δ) (c : Tm S) (x : W Δ),
       (fun i => wit (lift τ i) Δ (cons c σ) (cons x w)) = cons x fun i => wit (τ i) Δ σ w :=
     fun τ σ w c x => by
       funext i; cases i with
       | zero => rfl
       | succ i => exact sem_wk _ _ _ _ _
-  have e₃ : ∀ {Δ Δ' : World S R} (τ σ : Nat → Tm S) (w : Nat → W Δ) (ρ : Hom Δ' Δ),
+  have e₃ : ∀ {Δ Δ' : LiveWorld S R} (τ σ : Nat → Tm S) (w : Nat → W Δ) (ρ : Hom Δ' Δ),
       (∀ i, Natural (τ i) Δ σ w) → (fun i => wit (τ i) Δ' (thenSub σ ρ.sub) (resAll w ρ)) =
         resAll (fun i => wit (τ i) Δ σ w) ρ := fun τ σ w ρ h => funext fun i => h i ρ
   have e₄ : ∀ (τ σ ρ : Nat → Tm S), thenSub τ (thenSub σ ρ) = thenSub (thenSub τ σ) ρ :=
@@ -255,6 +294,14 @@ theorem sem_subst {k : Kind} (t : Exp S k) : ∀ {τ : Nat → Tm S} {Δ : World
       simp only [e₃ _ _ _ _ h, e₄] at iA'
       simp only [Exp.subst, sem, iA', form_subst, Exp.subst_subst A]
       simp only [← e₄]; rfl
+  | succ n ih => intro τ Δ σ w h; simp only [Exp.subst, sem, ih h]; rfl
+  | natRec C z s n _ iz is i =>
+      intro τ Δ σ w h
+      have is' := fun (c c' : Tm S) (x x' : W Δ) =>
+        is (Natural.lift (Natural.lift h c x) c' x')
+      simp only [e₁, e₂] at is'
+      have e₇ : ∀ (τ σ : Nat → Tm S), thenSub (lift τ) (lift σ) = lift (thenSub τ σ) := e₅
+      simp only [Exp.subst, sem, iz h, i h, is', Exp.subst_subst, e₅, e₇]; rfl
   | unpack A x iA _ =>
       intro τ Δ σ w h; simp only [Exp.subst, sem, iA h, form_subst, Exp.subst_subst]; rfl
   | _ => intros; rfl

@@ -16,8 +16,9 @@ at the last two.
   second uses it once after `a`.
 * `cancel_ne`: so they are different derivations, up to the laws of a 2-groupoid.
 * `cancel_not_connected`: **their terms in the dependent calculus are not connected**: no term is a
-  path between them.  The calculus may have dependent functions.  It has no universe and no rule for
-  sets, and it does not have the general triangle rule together with functions.
+  path between them.  The calculus may have dependent functions.  It has no universe, no natural
+  numbers and no rule for sets, and it does not have the general triangle rule together with
+  functions.
 * `cancel_loop_not_connected`: going out by one way and back by the other is a path from the path
   `a · a · a` to itself that is not connected to the trivial one.
 
@@ -86,16 +87,16 @@ theorem uses_ne : uses cancelFirst ≠ uses cancelLast := by
 theorem cancel_ne : ¬ DerivEq cancelFirst cancelLast := fun h => uses_ne h.uses_eq
 
 variable {S : Families.{0} projectivePlane.graph} (hU : ¬ S.Universe) (hs : ¬ S.Sets)
-  (hA : S.TriangleAll → ¬ S.Functions)
-include hU hs hA
+  (hA : S.TriangleAll → ¬ S.Functions) (hN : ¬ S.Numbers)
+include hU hs hA hN
 
 /-- **The terms of the two ways are not connected**, with functions or without. -/
 theorem cancel_not_connected :
     ¬ Same₂ projectivePlane.rel (.vertex ()) (.vertex ()) (quote S aaa) (quote S a)
       (derivTerm S cancelFirst) (derivTerm S cancelLast) := fun h => cancel_ne <| by
   by_cases hT : S.TriangleAll
-  · exact derivEq_of_connected (fun _ _ _ _ _ _ => rfl) ⟨hA hT, hU, hs⟩ h
-  · exact derivEq_of_same₂ hU hs hT (fun _ _ _ _ _ _ => rfl) h
+  · exact derivEq_of_connected (fun _ _ _ _ _ _ => rfl) ⟨hA hT, hU, hs, hN⟩ h
+  · exact derivEq_of_same₂ hU hs hT hN (fun _ _ _ _ _ _ => rfl) h
 
 /-- **Out by one way and back by the other** is a path from `a · a · a` to itself that is not
 connected to the trivial one. -/
@@ -107,7 +108,7 @@ theorem cancel_loop_not_connected :
   let Δ := World.empty S projectivePlane.rel
   have h₁ : Δ.Has (derivTerm S cancelFirst) _ := derivTerm_isPath cancelFirst
   have h₂ : Δ.Has (derivTerm S cancelLast) _ := derivTerm_isPath cancelLast
-  refine cancel_not_connected hU hs hA ?_
+  refine cancel_not_connected hU hs hA hN ?_
   exact (Connected.trans_refl₂ h₁).flip.then ((Connected.trans₂ (Connected.self h₁)
     (Connected.symm_trans₂ h₂).flip).then ((Connected.assoc₂ h₁ h₂.symm₂ h₂).flip.then
       ((Connected.trans₂ (Δ := Δ) h (Connected.self h₂)).then (Connected.refl_trans₂ h₂))))

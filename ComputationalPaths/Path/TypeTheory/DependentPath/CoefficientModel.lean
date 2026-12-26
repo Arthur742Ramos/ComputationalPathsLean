@@ -314,6 +314,7 @@ private theorem lawfulK {k : Kind} (t : Exp S k) : LawfulK W t := by
   | pi => exact lawful_base _
   | univ => exact lawful_base _
   | el => exact lawful_base _
+  | nat => exact lawful_base _
   | _ => trivial
 
 theorem lawful (A : Ty S) : Lawful (eval W A) := lawfulK W A
@@ -469,6 +470,7 @@ theorem pull_ren {k : Kind} (t : Exp S k) :
   | pi => exact fun _ => pull_base _
   | univ => exact fun _ => pull_base _
   | el => exact fun _ => pull_base _
+  | nat => exact fun _ => pull_base _
   | var i => exact fun _ => ⟨fun _ => rfl, fun _ => rfl, fun _ _ => rfl⟩
   | edge e => exact fun _ => ⟨fun _ => rfl, fun _ => rfl, fun _ _ => rfl⟩
   | rel p q => exact fun _ => ⟨fun _ => rfl, fun _ => rfl, fun _ _ => rfl⟩
@@ -519,6 +521,7 @@ theorem pull_subst {k : Kind} (t : Exp S k) :
   | pi => exact fun _ => pull_base _
   | univ => exact fun _ => pull_base _
   | el => exact fun _ => pull_base _
+  | nat => exact fun _ => pull_base _
   | var i => exact fun _ => ⟨fun _ => rfl, fun _ => rfl, fun _ _ => rfl⟩
   | edge e => exact fun _ => ⟨fun _ => rfl, fun _ => rfl, fun _ _ => rfl⟩
   | rel p q => exact fun _ => ⟨fun _ => rfl, fun _ => rfl, fun _ _ => rfl⟩

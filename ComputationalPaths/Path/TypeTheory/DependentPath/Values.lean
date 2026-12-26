@@ -28,7 +28,7 @@ namespace ComputationalPaths.DependentPath
 
 open TypedPath
 
-universe u
+universe u w
 
 variable {G : Graph.{u}}
 
@@ -70,6 +70,19 @@ structure Model (S : Families.{u} G) extends Interp G where
     B.mul p (bend (B.tgt p)) (src_bend _).symm
   /-- If the values of extensionality paths compute, there is no such loop. -/
   bend_eq : S.ExtBeta → ∀ v, bend v = B.one v
+  /-- A permutation of each set that commutes with all bijections.  The eta step for pairs of
+  points of the universe is read as this permutation of the first component. -/
+  setTurn : ∀ X : Type u, X ≃ X := fun X => Equiv.refl X
+  setTurn_natural : ∀ {X Y : Type u} (e : X ≃ Y) (x : X), setTurn Y (e x) = e (setTurn X x) := by
+    intros; rfl
+  /-- If the calculus has the triangle rule for pairs, nothing is permuted. -/
+  setTurn_eq : S.Triangle → ∀ X, setTurn X = Equiv.refl X := by intros; rfl
+  /-- Another such permutation, for the paths of `fnExt` between points of the universe. -/
+  setBend : ∀ X : Type u, X ≃ X := fun X => Equiv.refl X
+  setBend_natural : ∀ {X Y : Type u} (e : X ≃ Y) (x : X), setBend Y (e x) = e (setBend X x) := by
+    intros; rfl
+  /-- If the values of extensionality paths compute, nothing is permuted. -/
+  setBend_eq : S.ExtBeta → ∀ X, setBend X = Equiv.refl X := by intros; rfl
 
 attribute [simp] Model.src_turn Model.tgt_turn Model.src_bend Model.tgt_bend
 
@@ -124,6 +137,8 @@ inductive Skel where
   | set
   /-- Elements of sets. -/
   | mem
+  /-- Natural numbers. -/
+  | nat
 
 namespace Skel
 
@@ -140,6 +155,7 @@ arrow between two functions gives an arrow for each arrow of the domain. -/
   | id k => ((k.interp M).2, PUnit)
   | set => (Type u, Option SetAr.{u})
   | mem => (Option SetPt.{u}, PUnit)
+  | nat => (ULift.{u + 1} Nat, PUnit)
 
 /-- A point and an arrow of each shape, for terms that make no sense. -/
 def dflt (M : Model S) : (k : Skel) → (k.interp M).1 × (k.interp M).2
@@ -150,6 +166,7 @@ def dflt (M : Model S) : (k : Skel) → (k.interp M).1 × (k.interp M).2
   | id k => ((k.dflt M).2, ⟨⟩)
   | set => (PUnit, none)
   | mem => (none, ⟨⟩)
+  | nat => (⟨0⟩, ⟨⟩)
 
 /-- The identity arrow at a point. -/
 def one (M : Model S) : (k : Skel) → (k.interp M).1 → (k.interp M).2
@@ -160,6 +177,7 @@ def one (M : Model S) : (k : Skel) → (k.interp M).1 → (k.interp M).2
   | id _, _ => ⟨⟩
   | set, X => some (setGpd.one X)
   | mem, _ => ⟨⟩
+  | nat, _ => ⟨⟩
 
 /-- The shapes with only one arrow value.  They are the shapes of types without loops. -/
 def Plain : Skel → Prop
@@ -170,6 +188,7 @@ def Plain : Skel → Prop
   | id _ => True
   | set => False
   | mem => True
+  | nat => True
 
 theorem Plain.eq {M : Model S} : ∀ {k : Skel}, k.Plain → ∀ r s : (k.interp M).2, r = s
   | el, _, _, _ => rfl
@@ -178,6 +197,7 @@ theorem Plain.eq {M : Model S} : ∀ {k : Skel}, k.Plain → ∀ r s : (k.interp
       Plain.eq (k := l) h (r x y p) (s x y p)
   | id _, _, _, _ => rfl
   | mem, _, _, _ => rfl
+  | nat, _, _, _ => rfl
 
 end Skel
 
@@ -219,6 +239,14 @@ def set (X : Type u) : Pt M := ⟨.set, X⟩
 
 /-- An element of a set. -/
 def mem (x : SetPt.{u}) : Pt M := ⟨.mem, some x⟩
+
+/-- A natural number. -/
+def num (n : Nat) : Pt M := ⟨.nat, ⟨n⟩⟩
+
+/-- The number that a point is, and zero for points of other shapes. -/
+def toNat : Pt M → Nat
+  | ⟨.nat, n⟩ => n.down
+  | _ => 0
 
 /-- A pair. -/
 def pair (x y : Pt M) : Pt M := ⟨.pair x.sk y.sk, (x.val, y.val)⟩
@@ -485,18 +513,33 @@ theorem pair_ext {k l : Skel} {r s : Arrow M} (h : r.Of (.pair k l)) (h' : s.Of 
 
 end Arrow
 
-/-- Add the loop `bend` to an arrow of the base.  Other arrows stay as they are. -/
+/-- A permutation, as an arrow of the groupoid of sets. -/
+def SetAr.loop {X : Type u} (e : X ≃ X) : SetAr.{u} := ⟨X, X, e⟩
+
+theorem SetAr.loop_natural {l : ∀ X : Type u, X ≃ X}
+    (h : ∀ {X Y : Type u} (e : X ≃ Y) (x : X), l Y (e x) = e (l X x)) (p : SetAr.{u}) :
+    setGpd.mul (loop (l p.src)) p rfl = setGpd.mul p (loop (l p.tgt)) rfl := by
+  obtain ⟨X, Y, e⟩ := p
+  exact congrArg (SetAr.mk X Y) (Equiv.ext fun x => (h e x).symm)
+
+/-- Add the loop `bend` to an arrow of the base, and the permutation `setBend` to a bijection.
+Other arrows stay as they are. -/
 def Ar.bend : Ar M → Ar M
   | ⟨.base, ⟨some p⟩⟩ => .ar (M.B.mul p (M.bend (M.B.tgt p)) (M.src_bend _).symm)
+  | ⟨.set, some p⟩ => .bij (setGpd.mul p (.loop (M.setBend p.tgt)) rfl)
   | r => r
 
 theorem Ar.bend_ar (p : M.B.Ar) : (Ar.ar p : Ar M).bend =
     .ar (M.B.mul p (M.bend (M.B.tgt p)) (M.src_bend _).symm) := rfl
 
-theorem Ar.bend_of_ne {r : Ar M} (h : r.sk ≠ .base) : r.bend = r := by
+theorem Ar.bend_bij (p : SetAr.{u}) : (Ar.bij p : Ar M).bend =
+    .bij (setGpd.mul p (.loop (M.setBend p.tgt)) rfl) := rfl
+
+theorem Ar.bend_of_ne {r : Ar M} (h : r.sk ≠ .base) (h' : r.sk ≠ .set) : r.bend = r := by
   unfold bend
   split
   · exact absurd rfl h
+  · exact absurd rfl h'
   · rfl
 
 /-- If the values of extensionality paths compute, nothing bends. -/
@@ -505,10 +548,33 @@ theorem Ar.bend_eq_self (h : S.ExtBeta) (r : Ar M) : r.bend = r := by
   split
   · exact congrArg Ar.ar ((Gpd.mul_congr _ _root_.rfl (M.bend_eq h _) _ (by simp)).trans
       (M.B.mul_one _ _ _))
+  · rw [M.setBend_eq h]; exact congrArg Ar.bij (setGpd.mul_one _ _ rfl)
   · rfl
 
 /-- `Ar.bend` for an arrow with its ends. -/
 def Arrow.bend (r : Arrow M) : Arrow M := ⟨r.src, r.tgt, r.ar.bend⟩
+
+/-- Natural loops on two sides keep a square of a groupoid commutative. -/
+theorem _root_.ComputationalPaths.TypedPath.Gpd.loop_square {N : Gpd.{w}} {l : N.Ob → N.Ar}
+    (sl : ∀ v, N.src (l v) = v) (tl : ∀ v, N.tgt (l v) = v)
+    (nat : ∀ p, N.mul (l (N.src p)) p (tl _) = N.mul p (l (N.tgt p)) (sl _).symm)
+    {p q a b : N.Ar} (h : N.tgt p = N.src b)
+    (h' : N.tgt a = N.src q) (e : N.mul p b h = N.mul a q h')
+    (k : N.tgt p = N.src (N.mul b (l (N.tgt b)) (sl _).symm))
+    (k' : N.tgt (N.mul a (l (N.tgt a)) (sl _).symm) = N.src q) :
+    N.mul p (N.mul b (l (N.tgt b)) (sl _).symm) k =
+      N.mul (N.mul a (l (N.tgt a)) (sl _).symm) q k' := by
+  have et : N.tgt b = N.tgt q := by simpa using congrArg N.tgt e
+  have hq : N.tgt a = N.src (N.mul (l (N.src q)) q (tl _)) := by simp [h', sl]
+  have hq' : N.tgt a = N.src (N.mul q (l (N.tgt q)) (sl _).symm) := by simp [h']
+  calc _ = N.mul (N.mul p b h) (l (N.tgt b)) (by simp [sl]) := (N.assoc _ _ _ _ _ _ _).symm
+    _ = N.mul (N.mul a q h') (l (N.tgt q)) (by simp [sl]) :=
+        Gpd.mul_congr _ e (congrArg _ et) _ _
+    _ = N.mul a (N.mul q (l (N.tgt q)) (sl _).symm) hq' := N.assoc _ _ _ _ _ _ _
+    _ = N.mul a (N.mul (l (N.src q)) q (tl _)) hq := Gpd.mul_congr _ _root_.rfl (nat q).symm _ _
+    _ = N.mul (N.mul a (l (N.src q)) (by simp [h', sl])) q (by simp [tl]) :=
+        (N.assoc _ _ _ _ _ _ _).symm
+    _ = _ := Gpd.mul_congr _ (Gpd.mul_congr _ _root_.rfl (congrArg _ h'.symm) _ _) _root_.rfl _ _
 
 /-- Bent sides keep a square of the base commutative. -/
 theorem Model.bend_square {p q a b : M.B.Ar} (h : M.B.tgt p = M.B.src b)
@@ -516,39 +582,30 @@ theorem Model.bend_square {p q a b : M.B.Ar} (h : M.B.tgt p = M.B.src b)
     (k : M.B.tgt p = M.B.src (M.B.mul b (M.bend (M.B.tgt b)) (M.src_bend _).symm))
     (k' : M.B.tgt (M.B.mul a (M.bend (M.B.tgt a)) (M.src_bend _).symm) = M.B.src q) :
     M.B.mul p (M.B.mul b (M.bend (M.B.tgt b)) (M.src_bend _).symm) k =
-      M.B.mul (M.B.mul a (M.bend (M.B.tgt a)) (M.src_bend _).symm) q k' := by
-  have et : M.B.tgt b = M.B.tgt q := by simpa using congrArg M.B.tgt e
-  have hq : M.B.tgt a = M.B.src (M.B.mul (M.bend (M.B.src q)) q (M.tgt_bend _)) := by simp [h']
-  have hq' : M.B.tgt a = M.B.src (M.B.mul q (M.bend (M.B.tgt q)) (M.src_bend _).symm) := by
-    simp [h']
-  calc _ = M.B.mul (M.B.mul p b h) (M.bend (M.B.tgt b)) (by simp) := (M.B.assoc _ _ _ _ _ _ _).symm
-    _ = M.B.mul (M.B.mul a q h') (M.bend (M.B.tgt q)) (by simp) :=
-        Gpd.mul_congr _ e (congrArg _ et) _ _
-    _ = M.B.mul a (M.B.mul q (M.bend (M.B.tgt q)) (M.src_bend _).symm) hq' :=
-        M.B.assoc _ _ _ _ _ _ _
-    _ = M.B.mul a (M.B.mul (M.bend (M.B.src q)) q (M.tgt_bend _)) hq :=
-        Gpd.mul_congr _ _root_.rfl (M.bend_natural q).symm _ _
-    _ = M.B.mul (M.B.mul a (M.bend (M.B.src q)) (by simp [h'])) q (by simp) :=
-        (M.B.assoc _ _ _ _ _ _ _).symm
-    _ = _ := Gpd.mul_congr _ (Gpd.mul_congr _ _root_.rfl (congrArg _ h'.symm) _ _) _root_.rfl _ _
+      M.B.mul (M.B.mul a (M.bend (M.B.tgt a)) (M.src_bend _).symm) q k' :=
+  Gpd.loop_square M.src_bend M.tgt_bend M.bend_natural h h' e k k'
 
 /-- The arrow of the eta step at a pair.  At a pair of base points it turns the
-first component, and elsewhere it is the identity. -/
+first component, at a pair of sets it permutes the first one, and elsewhere it is the
+identity. -/
 def Pt.turn : Pt M → Ar M
   | ⟨.pair .base .base, (⟨some x⟩, ⟨some y⟩)⟩ => (Ar.ar (M.turn x)).pair (.ar (M.B.one y))
+  | ⟨.pair .set .set, (X, Y)⟩ => (Ar.bij (.loop (M.setTurn X))).pair (.bij (setGpd.one Y))
   | x => x.one
 
 theorem Pt.turn_eq_one (h : S.Triangle) (x : Pt M) : x.turn = x.one := by
   unfold turn
   split
   · rw [M.turn_eq h]; rfl
+  · rw [M.setTurn_eq h]; rfl
   · rfl
 
-theorem Pt.turn_of_ne {k l : Skel} (h : ¬ (k = .base ∧ l = .base)) {x : Pt M}
-    (hx : x.sk = .pair k l) : x.turn = x.one := by
+theorem Pt.turn_of_ne {k l : Skel} (h : ¬ (k = .base ∧ l = .base)) (h' : ¬ (k = .set ∧ l = .set))
+    {x : Pt M} (hx : x.sk = .pair k l) : x.turn = x.one := by
   unfold turn
   split
   · cases hx; exact absurd ⟨rfl, rfl⟩ h
+  · cases hx; exact absurd ⟨rfl, rfl⟩ h'
   · rfl
 
 end ComputationalPaths.DependentPath

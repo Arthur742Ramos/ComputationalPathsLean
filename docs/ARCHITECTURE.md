@@ -348,19 +348,19 @@ at `a` of the path that extensionality makes from `h` with `h a`. Without it
 `extLoop_not_connected` gives a new loop at every vertex. With it functions add no loops:
 `coherent_iff` says that all closed paths between vertices are base paths exactly when the
 calculus has the triangle rule and, if it has functions, the value rule. Whether it has a
-universe makes no difference.
+universe or natural numbers makes no difference.
 The closed points of families are the transports of given points here too
 (`Families.Coherent.exists_connected_transport`).
 
-The proof (`Worlds.lean` to `WitnessSound.lean`) assigns witnesses to the terms in every
-context at once, since a function has values in all larger contexts. The witness of a function
-is a partial function from witnesses to witnesses, and the witness of a point `a` of the
-universe says which elements of `el a` count. The step that path induction needs is that
-a witness at the start of a path extends along the path in exactly one way (`Lifts.all`). This
-proof uses choice. The older proof for calculi without functions and universe (`Witness.lean` to
-`GluingSound.lean`, in the namespace `ClosedTerms`) covers less and does not use it. The
-weights of `ChainModel.lean` cover the calculus without functions and
-universe only.
+The proof (`Worlds.lean` to `WitnessSound.lean`) assigns witnesses to the terms in every context
+at once, since a function has values in all larger contexts. The witness of a function is a
+partial function from witnesses to witnesses, and the witness of a point `a` of the universe says
+which elements of `el a` count. The step that path induction needs is that a witness at the start
+of a path extends along the path in exactly one way (`Lifts.all`). Only contexts whose variables
+have closed values are used (`LiveWorlds.lean`): in the others there can be a path from `0` to
+`1`. This proof uses choice. The older proof for calculi without functions and universe
+(`Witness.lean` to `GluingSound.lean`, in the namespace `ClosedTerms`) covers less and does not
+use it. The weights of `ChainModel.lean` cover the calculus without functions and universe only.
 
 A calculus has a universe `univ` if its families have `Universe`. A point `a` of it has
 elements `el a`. The types with a point `code A` are families, `el a`, identity types, and
@@ -370,6 +370,20 @@ trips are paths. With functions the universe is univalent: a function with an in
 path `ua`, and transport along it applies the function (`Derivable.uaBeta`). The groupoid
 model covers this by reading `univ` as the groupoid of sets and bijections
 (`UniverseModel.lean`), so the results of `Conservative.lean` hold here too.
+
+A calculus has natural numbers `nat` if its families have `Numbers`. The two computation rules of
+recursion are paths, `Derivable.zeroBeta` and `Derivable.succBeta`, and `nat` has a code in the
+universe. `hasNumerals_iff` (`CanonicalNumbers.lean`) says that with a universe every closed
+number has a path to a numeral exactly when the calculus is `Coherent`, that is, when
+`coherent_iff` gives no new loops. That both rules are needed is shown by changed groupoid models
+(`NumeralsNeedRules.lean`): without one of them there is a loop at the code of a type with two
+points, and a model may read it as the exchange of the points. That they are enough is part of the
+gluing above. The witness of a number is a natural number `k` with a path from the number to the
+numeral of `k`. A recursion moves the witness at the numeral along this path
+(`WitnessNumbers.lean`), and which path is used does not matter, because every path from a numeral
+to itself is trivial in every context (`loop_numeral` in `LoopsAtNumerals.lean`). Without a
+universe the two rules should not be needed for this; that is not proved here. The results about
+paths between paths are for calculi without natural numbers.
 `transport_codePath` says that a path in the base acts on codes as on the types, and
 `codeLoop_not_refl` gives a loop in the universe that is not trivial.
 

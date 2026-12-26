@@ -259,6 +259,7 @@ private theorem renOK {k : Kind} (t : Exp S k) : RenOK w t := by
   | fam => intro ρ σ s γ x; rfl
   | pi => intro ρ σ s γ x; rfl
   | univ => intro ρ σ s γ x; rfl
+  | nat => intro ρ σ s γ x; rfl
   | _ => intro ρ σ; exact ⟨rfl, fun _ => rfl⟩
 
 /-- Drop the first shape. -/
@@ -344,6 +345,7 @@ private theorem subOK {k : Kind} (t : Exp S k) : SubOK w t := by
   | fam => intro τ σ s γ x; rfl
   | pi => intro τ σ s γ x; rfl
   | univ => intro τ σ s γ x; rfl
+  | nat => intro τ σ s γ x; rfl
   | _ => intro τ σ; exact ⟨rfl, fun _ => rfl⟩
 
 theorem eval_subst (A : Ty S) (τ : Nat → Tm S) (σ : Shapes K) (s : Shape K) (γ : Env K)
@@ -394,6 +396,7 @@ theorem fits_subst (A : Ty S) : ∀ (τ : Nat → Tm S) (σ : Shapes K) (s : Sha
     | pi => intro τ σ s; rfl
     | univ => intro τ σ s; rfl
     | el => intro τ σ s; rfl
+    | nat => intro τ σ s; rfl
     | _ => trivial
   exact h A
 
@@ -692,9 +695,9 @@ end Shaped
 
 open Shaped
 
-/-- **Soundness.**  In a calculus without functions and without the rule for sets every derivable
-judgement holds in the model, for all weights. -/
-theorem Derivable.shaped (hF : ¬ S.Functions) (hT : ¬ S.Sets)
+/-- **Soundness.**  In a calculus without functions, without the rule for sets and without numbers
+every derivable judgement holds in the model, for all weights. -/
+theorem Derivable.shaped (hF : ¬ S.Functions) (hT : ¬ S.Sets) (hN : ¬ S.Numbers)
     {R : Relations G} {j : Judgement S} (w : Weight S K) (h : Derivable R j) : Shaped.Good w j := by
   have base : ∀ {Γ : Ctx S}, GoodTy w Γ (.base : Ty S) :=
     .trivial (fun _ _ => rfl) fun _ _ => Iff.rfl
@@ -849,5 +852,11 @@ theorem Derivable.shaped (hF : ¬ S.Functions) (hT : ¬ S.Sets)
   | ua _ h => exact absurd h hF
   | uaBeta _ h => exact absurd h hF
   | isSet h => exact absurd h hT
+  | nat h => exact absurd h hN
+  | zero h => exact absurd h hN
+  | succ h => exact absurd h hN
+  | natRec h => exact absurd h hN
+  | zeroBeta h => exact absurd h hN
+  | succBeta h => exact absurd h hN
 
 end ComputationalPaths.DependentPath

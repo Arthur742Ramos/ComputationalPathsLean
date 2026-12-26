@@ -33,12 +33,13 @@ compared with `b`.
 
 The typing rules are in `Typing.lean`.  The families say whether the calculus has the
 triangle rule for pairs (`Families.Triangle`), dependent functions
-(`Families.Functions`) and a universe (`Families.Universe`).
+(`Families.Functions`), a universe (`Families.Universe`) and natural numbers
+(`Families.Numbers`).
 
 ## The universe
 
 The points `a` of the type `univ` have elements `el a`.  A type `A` has a point `code A` if
-its form passes the test `Exp.HasCode`: families, the elements of a point, identity types,
+its form passes the test `Exp.HasCode`: families, numbers, the elements of a point, identity types,
 and pairs and functions of such types.  The groupoid model reads all of these as sets, and
 `univ` as the groupoid of sets and bijections.  The base type has no code, because it may
 have loops, and `univ` has none itself.
@@ -96,9 +97,12 @@ structure Families (G : Graph.{u}) where
   base, and what pairs and functions make of them.  Without this rule they can have loops
   (`rel_not_connected_refl`, `liftLoop_not_refl`). -/
   Sets : Prop := False
+  /-- Whether the calculus has a type of natural numbers with its recursion.  The two computation
+  rules of recursion are paths (`Derivable.zeroBeta`, `Derivable.succBeta`), like all others. -/
+  Numbers : Prop := False
 
-/-- The calculus has no dependent functions, no universe, and no rule that types with a code
-are sets. -/
+/-- The calculus has no dependent functions, no universe, no numbers, and no rule that types with
+a code are sets. -/
 structure Families.Basic {G : Graph.{u}} (S : Families.{u} G) : Prop where
   /-- There are no dependent functions. -/
   noFunctions : ¬ S.Functions
@@ -106,6 +110,8 @@ structure Families.Basic {G : Graph.{u}} (S : Families.{u} G) : Prop where
   noUniverse : ¬ S.Universe
   /-- There is no rule that types with a code are sets. -/
   noSets : ¬ S.Sets
+  /-- There are no natural numbers. -/
+  noNumbers : ¬ S.Numbers
 
 /-- The calculus has the triangle rule for pairs, no dependent functions and no universe.
 This is the fragment where `NoNewLoops.lean` proves that every closed path between
@@ -115,8 +121,8 @@ structure Families.PairsOnly {G : Graph.{u}} (S : Families.{u} G) : Prop extends
   triangle : S.Triangle
 
 /-- The calculus has the triangle rule for pairs and, if it has dependent functions, the value
-rule for extensionality.  It may have a universe.  These are exactly the calculi where every
-closed path between vertices is a base path (`coherent_iff`). -/
+rule for extensionality.  It may have a universe and numbers.  These are exactly the calculi where
+every closed path between vertices is a base path (`coherent_iff`). -/
 structure Families.Coherent {G : Graph.{u}} (S : Families.{u} G) : Prop where
   /-- The triangle rule for pairs is on. -/
   triangle : S.Triangle
@@ -149,6 +155,8 @@ inductive Exp (S : Families.{u} G) : Kind → Type u where
   | univ : Exp S .ty
   /-- The elements of a point of the universe. -/
   | el (a : Exp S .tm) : Exp S .ty
+  /-- The natural numbers. -/
+  | nat : Exp S .ty
   | var (i : Nat) : Exp S .tm
   | vertex (v : G.Vertex) : Exp S .tm
   | point {F : S.Sym} {v : G.Vertex} (x : S.Pt F v) : Exp S .tm
@@ -212,6 +220,18 @@ inductive Exp (S : Families.{u} G) : Kind → Type u where
   | uaBeta (a b f g h h' x : Exp S .tm) : Exp S .tm
   /-- The path between two paths `p` and `q` with the same ends, in a type that is a set. -/
   | isSet (p q : Exp S .tm) : Exp S .tm
+  /-- The number zero. -/
+  | zero : Exp S .tm
+  /-- The number after `n`. -/
+  | succ (n : Exp S .tm) : Exp S .tm
+  /-- Recursion on the number `n`.  The motive `C` has one more variable, a number.  `z` is the case
+  of zero, and `s` the case of a successor.  `s` has two more variables, a number `k` and the
+  result for `k`. -/
+  | natRec (C : Exp S .ty) (z s n : Exp S .tm) : Exp S .tm
+  /-- Recursion on zero computes to `z`. -/
+  | zeroBeta (C : Exp S .ty) (z s : Exp S .tm) : Exp S .tm
+  /-- Recursion on the successor of `n` computes to `s`, at `n` and the result for `n`. -/
+  | succBeta (C : Exp S .ty) (z s n : Exp S .tm) : Exp S .tm
 
 /-- Raw types. -/
 abbrev Ty (S : Families.{u} G) := Exp S .ty
@@ -287,6 +307,14 @@ def ren : {k : Kind} → Exp S k → (Nat → Nat) → Exp S k
   | _, uaBeta a b f g h h' x, ρ =>
       uaBeta (a.ren ρ) (b.ren ρ) (f.ren ρ) (g.ren ρ) (h.ren ρ) (h'.ren ρ) (x.ren ρ)
   | _, isSet p q, ρ => isSet (p.ren ρ) (q.ren ρ)
+  | _, nat, _ => nat
+  | _, zero, _ => zero
+  | _, succ n, ρ => succ (n.ren ρ)
+  | _, natRec C z s n, ρ =>
+      natRec (C.ren (liftRen ρ)) (z.ren ρ) (s.ren (liftRen (liftRen ρ))) (n.ren ρ)
+  | _, zeroBeta C z s, ρ => zeroBeta (C.ren (liftRen ρ)) (z.ren ρ) (s.ren (liftRen (liftRen ρ)))
+  | _, succBeta C z s n, ρ =>
+      succBeta (C.ren (liftRen ρ)) (z.ren ρ) (s.ren (liftRen (liftRen ρ))) (n.ren ρ)
 
 /-- Weaken by one variable. -/
 abbrev wk (t : Exp S k) : Exp S k := t.ren Nat.succ
@@ -354,6 +382,14 @@ def subst : {k : Kind} → Exp S k → (Nat → Tm S) → Exp S k
   | _, uaBeta a b f g h h' x, σ =>
       uaBeta (a.subst σ) (b.subst σ) (f.subst σ) (g.subst σ) (h.subst σ) (h'.subst σ) (x.subst σ)
   | _, isSet p q, σ => isSet (p.subst σ) (q.subst σ)
+  | _, nat, _ => nat
+  | _, zero, _ => zero
+  | _, succ n, σ => succ (n.subst σ)
+  | _, natRec C z s n, σ =>
+      natRec (C.subst (lift σ)) (z.subst σ) (s.subst (lift (lift σ))) (n.subst σ)
+  | _, zeroBeta C z s, σ => zeroBeta (C.subst (lift σ)) (z.subst σ) (s.subst (lift (lift σ)))
+  | _, succBeta C z s n, σ =>
+      succBeta (C.subst (lift σ)) (z.subst σ) (s.subst (lift (lift σ))) (n.subst σ)
 
 /-! ### Substitution lemmas -/
 
@@ -429,6 +465,7 @@ def IsSmall : {k : Kind} → Exp S k → Prop
   | _, id A _ _ => A.IsSmall
   | _, pi A B => A.IsSmall ∧ B.IsSmall
   | _, el _ => True
+  | _, nat => True
   | _, _ => False
 
 /-- The types that have a code in the universe, by their form. -/
@@ -438,6 +475,7 @@ def HasCode : {k : Kind} → Exp S k → Prop
   | _, id A _ _ => A.IsSmall
   | _, pi A B => A.IsSmall ∧ B.HasCode
   | _, el _ => True
+  | _, nat => True
   | _, _ => False
 
 theorem HasCode.isSmall : ∀ {k : Kind} {A : Exp S k}, A.HasCode → A.IsSmall
@@ -446,6 +484,7 @@ theorem HasCode.isSmall : ∀ {k : Kind} {A : Exp S k}, A.HasCode → A.IsSmall
   | _, id _ _ _, h => h
   | _, pi _ _, h => ⟨h.1, h.2.isSmall⟩
   | _, el _, _ => trivial
+  | _, nat, _ => trivial
 
 theorem IsSmall.subst : ∀ {k : Kind} {A : Exp S k}, A.IsSmall → ∀ σ : Nat → Tm S,
     (A.subst σ).IsSmall
@@ -455,6 +494,7 @@ theorem IsSmall.subst : ∀ {k : Kind} {A : Exp S k}, A.IsSmall → ∀ σ : Nat
   | _, id A _ _, h, _ => IsSmall.subst (A := A) h _
   | _, pi _ _, h, _ => ⟨h.1.subst _, h.2.subst _⟩
   | _, el _, _, _ => trivial
+  | _, nat, _, _ => trivial
 
 theorem HasCode.subst : ∀ {k : Kind} {A : Exp S k}, A.HasCode → ∀ σ : Nat → Tm S,
     (A.subst σ).HasCode
@@ -463,6 +503,7 @@ theorem HasCode.subst : ∀ {k : Kind} {A : Exp S k}, A.HasCode → ∀ σ : Nat
   | _, id A _ _, h, _ => IsSmall.subst (A := A) h _
   | _, pi _ _, h, _ => ⟨h.1.subst _, h.2.subst _⟩
   | _, el _, _, _ => trivial
+  | _, nat, _, _ => trivial
 
 theorem HasCode.ren {k : Kind} {A : Exp S k} (h : A.HasCode) (ρ : Nat → Nat) :
     (A.ren ρ).HasCode := by
@@ -539,6 +580,11 @@ def unpackEta (A : Ty S) (x : Tm S) : Tm S :=
   map A (.unpack A.wk.wk (.var 1)) (.pack A (.unpack A x)) x (.packUnpack A x)
 
 end Tm
+
+/-- The type of the case of a successor in recursion with the motive `C`: the type `C` at the
+number after the last but one variable. -/
+def Ty.atSucc (C : Ty S) : Ty S :=
+  C.subst (cons (.succ (.var 1)) fun i => .var (i + 2))
 
 /-- Functions from the elements of `a` to the elements of `b`. -/
 abbrev Ty.maps (a b : Tm S) : Ty S := .pi (.el a) (.el b.wk)
@@ -737,5 +783,26 @@ theorem quote_subst {v w : G.Vertex} (p : BasePath G v w) (σ : Nat → Tm S) :
 @[simp] theorem quote_ren {v w : G.Vertex} (p : BasePath G v w) (ρ : Nat → Nat) :
     (quote S p).ren ρ = quote S p := by
   rw [Exp.ren_eq_subst, quote_subst]
+
+/-! ## The case of a successor -/
+
+theorem Ty.atSucc_subst (C : Ty S) (σ : Nat → Tm S) :
+    (Ty.atSucc C).subst (lift (lift σ)) = Ty.atSucc (C.subst (lift σ)) := by
+  simp only [Ty.atSucc, Exp.subst_subst]
+  refine Exp.subst_congr _ ?_
+  rintro (_ | i)
+  · rfl
+  · simp only [cons_succ, lift_succ, Exp.wk, Exp.ren_ren, Exp.subst_ren, Exp.subst]
+    exact (Exp.ren_eq_subst _ _)
+
+theorem Ty.atSucc_ren (C : Ty S) (ρ : Nat → Nat) :
+    (Ty.atSucc C).ren (liftRen (liftRen ρ)) = Ty.atSucc (C.ren (liftRen ρ)) := by
+  simp only [Exp.ren_eq_subst _ (liftRen _), ← Exp.lift_var_comp, Ty.atSucc_subst]
+
+/-- The type of the case of a successor, at a number and a result for it. -/
+theorem Ty.atSucc_inst₂ (C : Ty S) (n x : Tm S) :
+    (Ty.atSucc C).subst (inst₂ n x) = C.subst (inst (.succ n)) := by
+  simp only [Ty.atSucc, Exp.subst_subst]
+  exact Exp.subst_congr _ (by rintro (_ | i) <;> rfl)
 
 end ComputationalPaths.DependentPath

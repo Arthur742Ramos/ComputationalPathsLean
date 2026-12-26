@@ -377,4 +377,27 @@ theorem Square.unique (hp : Δ.Has p (.id X a b)) (hp' : Δ.Has p' (.id X a b))
       ((Connected.trans₂ (.symm_trans₂ h₀) (.self hr)).then (.refl_trans₂ hr))
   exact (c hp).flip.then ((Connected.trans₂ (.self h₀.symm₂) (e.flip.then e')).then (c hp'))
 
+/-! ## Cancelling a path -/
+
+/-- Cancel a path on the left. -/
+theorem Connected.cancel_left {A : Ty S} (hp : Δ.Has p (.id A a b)) (hq : Δ.Has q (.id A b x))
+    (hr : Δ.Has r (.id A b x)) (e : Connected R Δ.ctx (.id A a x) (Tm.trans A a b x p q)
+      (Tm.trans A a b x p r)) : Connected R Δ.ctx (.id A b x) q r := by
+  have c : ∀ {q : Tm S}, Δ.Has q (.id A b x) → Connected R Δ.ctx (.id A b x)
+      (Tm.trans A b a x (Tm.symm A a b p) (Tm.trans A a b x p q)) q := fun hq =>
+    (Connected.assoc₂ hp.symm₂ hp hq).flip.then
+      ((Connected.trans₂ (.symm_trans₂ hp) (.self hq)).then (.refl_trans₂ hq))
+  exact (c hq).flip.then ((Connected.trans₂ (.self hp.symm₂) e).then (c hr))
+
+/-- Cancel a path on the right. -/
+theorem Connected.cancel_right {c : Tm S} (hp : Δ.Has p (.id A a b)) (hp' : Δ.Has p' (.id A a b))
+    (hq : Δ.Has q (.id A b c))
+    (e : Connected R Δ.ctx (.id A a c) (Tm.trans A a b c p q) (Tm.trans A a b c p' q)) :
+    Connected R Δ.ctx (.id A a b) p p' := by
+  have h : ∀ {p}, Δ.Has p (.id A a b) → Connected R Δ.ctx (.id A a b)
+      (Tm.trans A a c b (Tm.trans A a b c p q) (Tm.symm A b c q)) p := fun hp =>
+    (Connected.assoc₂ hp hq hq.symm₂).then
+      ((Connected.trans₂ (.self hp) (.trans_symm₂ hq)).then (.trans_refl₂ hp))
+  exact (h hp).flip.then ((Connected.trans₂ e (.self hq.symm₂)).then (h hp'))
+
 end ComputationalPaths.DependentPath

@@ -45,7 +45,7 @@ variable {X : TwoComplex.{u}} {S : Families.{u} X.graph} {v w : X.graph.Vertex}
 
 /-- The calculi where the proof below works.  They have the triangle rule for pairs and, if they
 have dependent functions, the value rule for extensionality.  They don't have a triangle for every
-term `h`, a universe, or the rule for sets. -/
+term `h`, a universe, the rule for sets, or natural numbers. -/
 structure Families.Cellular {G : Graph.{u}} (S : Families.{u} G) : Prop extends S.Coherent where
   /-- The rule `triangle` is there only for the pairs themselves. -/
   noTriangleAll : ¬ S.TriangleAll
@@ -53,17 +53,20 @@ structure Families.Cellular {G : Graph.{u}} (S : Families.{u} G) : Prop extends 
   noUniverse : ¬ S.Universe
   /-- There is no rule that types with a code are sets. -/
   noSets : ¬ S.Sets
+  /-- There are no natural numbers. -/
+  noNumbers : ¬ S.Numbers
 
 theorem Families.PairsOnly.cellular {G : Graph.{u}} {S : Families.{u} G} (h : S.PairsOnly)
-    (hT : ¬ S.TriangleAll) : S.Cellular := ⟨h.coherent, hT, h.noUniverse, h.noSets⟩
+    (hT : ¬ S.TriangleAll) : S.Cellular := ⟨h.coherent, hT, h.noUniverse, h.noSets, h.noNumbers⟩
 
 /-- Functions with extensionality and its value rule can be added to every such calculus. -/
 theorem Families.Cellular.withFunctions {G : Graph.{u}} {S : Families.{u} G} (h : S.Cellular) :
     S.withFunctions.withExtBeta.Cellular :=
-  ⟨⟨h.triangle, fun _ => trivial⟩, h.noTriangleAll, h.noUniverse, h.noSets⟩
+  ⟨⟨h.triangle, fun _ => trivial⟩, h.noTriangleAll, h.noUniverse, h.noSets, h.noNumbers⟩
 
 theorem Families.Cellular.generating {G : Graph.{u}} {S : Families.{u} G} (h : S.Cellular) :
-    S.Generating := ⟨h.toCoherent, fun hU => absurd hU h.noUniverse, h.noTriangleAll, h.noSets⟩
+    S.Generating := ⟨h.toCoherent, fun hU => absurd hU h.noUniverse, h.noTriangleAll, h.noSets,
+    h.noNumbers⟩
 
 /-- **All rules respect the values.** -/
 theorem Derivable.valued (hS : S.Cellular) {j : Judgement S}

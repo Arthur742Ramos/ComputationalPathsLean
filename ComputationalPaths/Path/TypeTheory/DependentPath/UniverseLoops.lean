@@ -105,10 +105,11 @@ theorem weight_packLoop (v : G.Vertex) : weight w (packLoop S v) = w.code := by
   exact one_zsmul w.code
 
 /-- **Connected paths between paths have the same weight.** -/
-theorem weight_eq (hF : ¬ S.Functions) (hT : ¬ S.Sets) {a b p q s t : Tm S}
+theorem weight_eq (hF : ¬ S.Functions) (hT : ¬ S.Sets) (hN : ¬ S.Numbers)
+    {a b p q s t : Tm S}
     (h : Same₂ R a b p q s t) : weight w s = weight w t := by
   obtain ⟨r, hr⟩ := h
-  have e := ((hr.shaped hF hT w).2 (σ := 0) trivial).2 (1, 0)
+  have e := ((hr.shaped hF hT hN w).2 (σ := 0) trivial).2 (1, 0)
   rw [eval_id, eval_id, eval_id] at e
   change _ - _ - (val w q 0 0 - val w p 0 0 - (val w b 0 0 - val w a 0 0 - 0)) = val w r 0 0 at e
   simp only [map_zero, sub_zero] at e
@@ -186,11 +187,12 @@ def codeWeight (S : Families.{u} G) (hC : ¬ S.CodeTriangle) : Shaped.Weight S (
 /-- **With a universe there are infinitely many closed paths from `refl v` to itself**, for all
 relations, also when there are none.  They are different up to connection. -/
 theorem infinite_twoPath_of_universe (hU : S.Universe) (hF : ¬ S.Functions)
-    (hC : ¬ S.CodeTriangle) (hT : ¬ S.Sets) (R : Relations G) (v : G.Vertex) :
+    (hC : ¬ S.CodeTriangle) (hT : ¬ S.Sets) (hN : ¬ S.Numbers) (R : Relations G)
+    (v : G.Vertex) :
     Infinite (TwoPath S R (.refl v) (.refl v)) := by
   let f : TwoPath S R (.refl v) (.refl v) → ULift.{u} ℤ :=
     Quotient.lift (fun t => Shaped.weight (codeWeight S hC) t.1) fun _ _ h =>
-      Shaped.weight_eq _ hF hT h
+      Shaped.weight_eq _ hF hT hN h
   refine Infinite.of_surjective (fun t => (f t).down) fun n => ?_
   obtain ⟨t, ht, e⟩ := exists_packLoop hU R v n
   refine ⟨.mk t ht, ?_⟩
@@ -202,11 +204,12 @@ theorem infinite_twoPath_of_universe (hU : S.Universe) (hF : ¬ S.Functions)
 /-- **With a universe the cells do not generate all paths between paths.**  No derivation from the
 cells gives the path `packLoop S v` from `refl v` to itself. -/
 theorem not_cells_generate_of_universe {X : TwoComplex.{u}} {S : Families.{u} X.graph}
-    (hF : ¬ S.Functions) (hC : ¬ S.CodeTriangle) (hT : ¬ S.Sets) (v : X.graph.Vertex)
+    (hF : ¬ S.Functions) (hC : ¬ S.CodeTriangle) (hT : ¬ S.Sets) (hN : ¬ S.Numbers)
+    (v : X.graph.Vertex)
     (d : Deriv X (.refl v) (.refl v)) :
     ¬ Same₂ X.rel (.vertex v) (.vertex v) (quote S (.refl v)) (quote S (.refl v))
       (derivTerm S d) (packLoop S v) := fun h => by
-  have e₁ := Shaped.weight_eq (codeWeight S hC) hF hT h
+  have e₁ := Shaped.weight_eq (codeWeight S hC) hF hT hN h
   rw [Shaped.weight_packLoop] at e₁
   have e₀ : Shaped.weight (codeWeight S hC) (derivTerm S d) = 0 :=
     congrFun (Shaped.val_derivTerm _ d _ _) _

@@ -508,7 +508,7 @@ open DependentPath (cons inst inst₂) in
 /-- **All rules hold in the interpretation**, for calculi without a universe, the rule for sets and
 the general triangle rule. -/
 theorem sound (hM : M.Good S R) (hU : ¬ S.Universe) (hs : ¬ S.Sets) (hTA : ¬ S.TriangleAll)
-    {j : Judgement S} (h : Derivable R j) : Sound M j := by
+    (hN : ¬ S.Numbers) {j : Judgement S} (h : Derivable R j) : Sound M j := by
   induction h with
   | nil => exact fun i A l => nomatch l
   | @cons Γ A _ _ iΓ iA =>
@@ -642,6 +642,12 @@ theorem sound (hM : M.Good S R) (hU : ¬ S.Universe) (hs : ¬ S.Sets) (hTA : ¬ 
   | ua h => exact absurd h hU
   | uaBeta h => exact absurd h hU
   | isSet h => exact absurd h hs
+  | nat h => exact absurd h hN
+  | zero h => exact absurd h hN
+  | succ h => exact absurd h hN
+  | natRec h => exact absurd h hN
+  | zeroBeta h => exact absurd h hN
+  | succBeta h => exact absurd h hN
 
 end Plot
 

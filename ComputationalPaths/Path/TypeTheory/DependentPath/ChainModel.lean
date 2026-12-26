@@ -275,6 +275,7 @@ private theorem renOK {k : Kind} (t : Exp S k) : RenOK W t := by
   | pi => intro ρ γ x; rfl
   | univ => intro ρ γ x; rfl
   | el => intro ρ γ x; rfl
+  | nat => intro ρ γ x; rfl
   | triangle _ X => intro ρ γ; cases X <;> rfl
   | pairEta A B s _ _ ih =>
       intro ρ γ
@@ -321,6 +322,7 @@ private theorem subOK {k : Kind} (t : Exp S k) : SubOK W t := by
   | pi => intro σ γ x; rfl
   | univ => intro σ γ x; rfl
   | el => intro σ γ x; rfl
+  | nat => intro σ γ x; rfl
   | var i => intro σ γ; rfl
   | triangle _ X => intro σ γ; cases X <;> rfl
   | pairEta A B s _ _ ih =>
@@ -617,5 +619,11 @@ theorem Derivable.chain (hS : S.Basic) {R : Relations G} {j : Judgement S}
   | ua hU => exact absurd hU hS.noUniverse
   | uaBeta hU => exact absurd hU hS.noUniverse
   | isSet hT => exact absurd hT hS.noSets
+  | nat hN => exact absurd hN hS.noNumbers
+  | zero hN => exact absurd hN hS.noNumbers
+  | succ hN => exact absurd hN hS.noNumbers
+  | natRec hN => exact absurd hN hS.noNumbers
+  | zeroBeta hN => exact absurd hN hS.noNumbers
+  | succBeta hN => exact absurd hN hS.noNumbers
 
 end ComputationalPaths.DependentPath

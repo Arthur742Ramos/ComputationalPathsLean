@@ -24,15 +24,18 @@ path moves the witnesses of its start to witnesses of its end.
 
 namespace ComputationalPaths.DependentPath
 
-open TypedPath Judgement World
+attribute [local irreducible] World.path
+
+open TypedPath Judgement LiveWorld
+open World hiding Hom
 
 universe u
 
 variable {G : Graph.{u}} {S : Families.{u} G} {R : Relations G}
-variable {Δ Δ' Δ'' : World S R} {A B T : Ty S} {a b c p q v : Tm S} {s t : Form}
+variable {Δ Δ' Δ'' : LiveWorld S R} {A B T : Ty S} {a b c p q v : Tm S} {s t : Form}
 
 /-- A witness of any form. -/
-abbrev W (Δ : World S R) : Type u := (s : Form) × Val s Δ
+abbrev W (Δ : LiveWorld S R) : Type u := (s : Form) × Val s Δ
 
 namespace W
 
@@ -55,6 +58,14 @@ def snd : W Δ → W Δ
   | ⟨.pair _ t, x⟩ => ⟨t, x.2⟩
   | _ => star
 
+/-- The witness `k` of a number. -/
+def num (k : Nat) : W Δ := ⟨.nat, (⟨k⟩ : ULift Nat)⟩
+
+/-- The witness of the successor. -/
+def succ : W Δ → W Δ
+  | ⟨.nat, k⟩ => num (k.down + 1)
+  | _ => star
+
 /-- The function `z` sends the witness `x` of `a` to `y`. -/
 def Rel (z : W Δ) (ρ : Hom Δ' Δ) (a : Tm S) (x y : W Δ') : Prop :=
   ∃ s t φ u v, z = ⟨.fn s t, φ⟩ ∧ x = ⟨s, u⟩ ∧ y = ⟨t, v⟩ ∧ φ Δ' ρ a u v
@@ -62,7 +73,7 @@ def Rel (z : W Δ) (ρ : Hom Δ' Δ) (a : Tm S) (x y : W Δ') : Prop :=
 /-- The witness `z` of a point of the universe counts the element `t` as right. -/
 def El (z : W Δ) (ρ : Hom Δ' Δ) (t : Tm S) : Prop := ∃ P, z = ⟨.univ, P⟩ ∧ P Δ' ρ t
 
-theorem res_id (x : W Δ) : x.res (.id Δ) = x := by
+theorem res_id (x : W Δ) : x.res (.id Δ.toWorld) = x := by
   rw [res, DependentPath.res_id]
 
 theorem res_res (θ : Hom Δ' Δ) (ρ : Hom Δ'' Δ') (x : W Δ) :
@@ -74,10 +85,17 @@ theorem res_star (θ : Hom Δ' Δ) : (star : W Δ).res θ = star := rfl
 theorem res_pair (θ : Hom Δ' Δ) (x y : W Δ) : (pair x y).res θ = pair (x.res θ) (y.res θ) := rfl
 
 theorem res_fst (θ : Hom Δ' Δ) : ∀ x : W Δ, x.fst.res θ = (x.res θ).fst
-  | ⟨.leaf, _⟩ | ⟨.pair _ _, _⟩ | ⟨.fn _ _, _⟩ | ⟨.univ, _⟩ | ⟨.none, _⟩ => rfl
+  | ⟨.leaf, _⟩ | ⟨.pair _ _, _⟩ | ⟨.fn _ _, _⟩ | ⟨.univ, _⟩ | ⟨.nat, _⟩ | ⟨.none, _⟩ => rfl
 
 theorem res_snd (θ : Hom Δ' Δ) : ∀ x : W Δ, x.snd.res θ = (x.res θ).snd
-  | ⟨.leaf, _⟩ | ⟨.pair _ _, _⟩ | ⟨.fn _ _, _⟩ | ⟨.univ, _⟩ | ⟨.none, _⟩ => rfl
+  | ⟨.leaf, _⟩ | ⟨.pair _ _, _⟩ | ⟨.fn _ _, _⟩ | ⟨.univ, _⟩ | ⟨.nat, _⟩ | ⟨.none, _⟩ => rfl
+
+theorem res_num (θ : Hom Δ' Δ) (k : Nat) : (num k : W Δ).res θ = num k := rfl
+
+theorem succ_num (k : Nat) : (num k : W Δ).succ = num (k + 1) := rfl
+
+theorem res_succ (θ : Hom Δ' Δ) : ∀ x : W Δ, x.succ.res θ = (x.res θ).succ
+  | ⟨.leaf, _⟩ | ⟨.pair _ _, _⟩ | ⟨.fn _ _, _⟩ | ⟨.univ, _⟩ | ⟨.nat, _⟩ | ⟨.none, _⟩ => rfl
 
 theorem rel_res {z : W Δ} {θ : Hom Δ' Δ} {ρ : Hom Δ'' Δ'} {x y : W Δ''} :
     (z.res θ).Rel ρ a x y ↔ z.Rel (θ.comp ρ) a x y := by
@@ -118,6 +136,10 @@ theorem res (h : Is s u x) (θ : Hom Δ' Δ) : Is s (u.subst θ.sub) (x.res θ) 
 
 theorem none : Is .none u x ↔ x = .star :=
   ⟨fun ⟨_, e, _⟩ => e, fun e => ⟨⟨⟩, e, trivial⟩⟩
+
+/-- A witness of a number is a numeral with a path to it. -/
+theorem nat : Is .nat u x ↔ ∃ k, x = .num k ∧ Connected R Δ.ctx .nat u (numeral S k) :=
+  ⟨fun ⟨k, e, h⟩ => ⟨k.down, e, h⟩, fun ⟨k, e, h⟩ => ⟨(⟨k⟩ : ULift Nat), e, h⟩⟩
 
 theorem pair (h : Is s (.fst u) x) (h' : Is t (.snd u) y) : Is (.pair s t) u (.pair x y) := by
   obtain ⟨_, rfl, g⟩ := h
@@ -268,7 +290,7 @@ end Is
 
 /-- Over the path `p` from `a` to `b`, the witness `x` of `v[a, refl a]` moves to the witness
 `y` of `v[b, p]`: they are the two ends of a witness of `v`. -/
-def Moves (Δ : World S R) (v a b p : Tm S) (x y : W Δ) : Prop :=
+def Moves (Δ : LiveWorld S R) (v a b p : Tm S) (x y : W Δ) : Prop :=
   ∃ (A T : Ty S) (h : Δ.Has a A) (hp : Δ.Has p (.id A a b)) (_ : (Δ.path h).Has v T)
     (X : W (Δ.path h)), Is (form T) v X ∧ X.res (Hom.base h) = x ∧ X.res (Hom.at h hp) = y
 
@@ -324,19 +346,19 @@ end Moves
 
 open Classical in
 /-- Move a witness of `v[a, refl a]` along `p`. -/
-noncomputable def tr (Δ : World S R) (v a b p : Tm S) (x : W Δ) : W Δ :=
+noncomputable def tr (Δ : LiveWorld S R) (v a b p : Tm S) (x : W Δ) : W Δ :=
   if H : ∃ y, Moves Δ v a b p x y then H.choose else .star
 
 open Classical in
 /-- Move a witness of `v[b, p]` back along `p`. -/
-noncomputable def trI (Δ : World S R) (v a b p : Tm S) (y : W Δ) : W Δ :=
+noncomputable def trI (Δ : LiveWorld S R) (v a b p : Tm S) (y : W Δ) : W Δ :=
   if H : ∃ x, Moves Δ v a b p x y then H.choose else .star
 
 /-- Move a witness of `a` along a path from `a` to `b`. -/
-noncomputable abbrev fwd (Δ : World S R) (a b p : Tm S) : W Δ → W Δ := tr Δ (.var 1) a b p
+noncomputable abbrev fwd (Δ : LiveWorld S R) (a b p : Tm S) : W Δ → W Δ := tr Δ (.var 1) a b p
 
 /-- Move a witness of `b` back along a path from `a` to `b`. -/
-noncomputable abbrev bwd (Δ : World S R) (a b p : Tm S) : W Δ → W Δ := trI Δ (.var 1) a b p
+noncomputable abbrev bwd (Δ : LiveWorld S R) (a b p : Tm S) : W Δ → W Δ := trI Δ (.var 1) a b p
 
 theorem Moves.tr_eq {x y : W Δ} (H : Moves Δ v a b p x y) : tr Δ v a b p x = y := by
   have H' : ∃ y, Moves Δ v a b p x y := ⟨y, H⟩
@@ -431,7 +453,7 @@ theorem Moves.map {X : Ty S} {u : Tm S} {x y : W Δ} (h : Δ.Has a A)
   rw [Hom.wk_base] at h₀
   have hX := h₀.regular.2
   have hw : (Δ.path h).Has (u.subst (inst₂ a (.refl a))).wk.wk X.wk.wk :=
-    .wk₂_tm Δ.ok h.regular.2 h h₀
+    h₀.wk₂ h
   obtain ⟨hq, e⟩ := jOver_spec h (.id hu.regular.2 hw hu)
     (d := .refl (u.subst (inst₂ a (.refl a)))) (by
       simp only [Exp.subst, Hom.wk_base]; exact .refl hX h₀)
@@ -466,7 +488,7 @@ theorem Moves.cls {v : G.Vertex} (hp : Δ.Has p (.id .base a b))
   obtain ⟨hb, h, hv⟩ := hq.regular.2.id_inv
   have ok := (Δ.path h).ok
   have hb' := Derivable.base (S := S) ok
-  have hw : ∀ {t T}, Δ.Has t T → (Δ.path h).Has t.wk.wk T.wk.wk := .wk₂_tm Δ.ok hb h
+  have hw : ∀ {t T}, Δ.Has t T → (Δ.path h).Has t.wk.wk T.wk.wk := (·.wk₂ h)
   have hv' := Derivable.vertex (R := R) (S := S) v ok
   have hr := Derivable.trans ok hb' (Hom.end_ok h) (hw h) hv'
     (.symm ok hb' (hw h) (Hom.end_ok h) (Hom.path_ok h)) (hw hq)
