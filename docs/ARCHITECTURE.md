@@ -287,6 +287,21 @@ and a universe. The proof compares the two calculi.
 The options `Triangle`, `TriangleAll` and `Split` say nothing about `SplitOnly.Derivable`, and
 `SplitOptions.lean` shows that they can be changed there.
 
+The folder `Printed/` compares this with a published theory. `Printed/Syntax.lean` and
+`Printed/Typing.lean` have the rules of propositional type theory as Spadetto prints them
+(arXiv:2303.05623, Figures 3, 5, 7 and 9), with atomic terms and paths from a graph. Path induction has
+two free ends there, the second projection is compared with a component that is transported back,
+the eta step for pairs and the expansion path for extensionality go to the expanded term, and the
+value rule of extensionality is one path between two families. All these rules can be defined in the
+calculus above (`Printed/Terms.lean`), so a translation keeps every judgement
+(`Printed/Translation.lean`, `Printed.Derivable.tr`). A closed path that is not connected to a trivial
+one after the translation is not connected to it before. This gives a loop at an atomic term for pairs
+with projections (`Printed.etaLoop_not_connected`), and a path from `refl v` to itself for both forms
+of pairs (`Printed.expansionLoop_not_connected`). The translation goes one way only, so it does not show
+that the printed rules with the elimination rule for pairs have no loop at an atomic term. The
+conservativity theorem of that paper is about types built from atomic types that are provably sets,
+and here the atomic type is not required to be a set.
+
 With the rule for sets the cells always generate these paths
 (`cells_generate_iff_sets_or_generating`).
 
