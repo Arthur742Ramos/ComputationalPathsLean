@@ -322,6 +322,13 @@ main_result PathCategories.value_isExponential uses [propext, Classical.choice, 
 main_result PathCategories.evaluate_isExponential uses [propext, Classical.choice, Quot.sound]
 main_result PathCategories.not_isStrongExponential uses [propext, Classical.choice, Quot.sound]
 
+-- With all dependent function types it can't fail: if a path category has all ordinary homotopy
+-- Pi-types, they are strong, and so are its ordinary homotopy exponentials.
+main_result PathCategories.IsPi.isStrongPi uses [propext, Classical.choice, Quot.sound]
+main_result PathCategories.IsExponential.isStrongExponential
+    uses [propext, Classical.choice, Quot.sound]
+main_result PathCategories.not_hasPi_torsionGroupoid uses [propext, Classical.choice, Quot.sound]
+
 -- With functions too, the terms of different derivations are not connected, exactly if no two cells
 -- have the same sides. Then the closed paths between base paths are the derivations.
 main_result DependentPath.derivations_apart_iff uses [propext, Classical.choice, Quot.sound]
