@@ -52,14 +52,6 @@ variable {Δ : World S R} {A B : Ty S} {a f g h h' p q : Tm S}
 /-- The type of the families of paths from `f x` to `g x`. -/
 abbrev Ty.pointwise (A B : Ty S) (f g : Tm S) : Ty S := .pi A (Ty.valuePath B f g)
 
-/-- The value at the newest variable of a path from `f` to `g`. -/
-abbrev Tm.valueVar (B : Ty S) (f g p : Tm S) : Tm S :=
-  Tm.valueAt B.wkUnder f.wk g.wk p.wk (.var 0)
-
-/-- The family of the values of a path from `f` to `g`. -/
-def Tm.values (A B : Ty S) (f g p : Tm S) : Tm S :=
-  .lam A (Ty.valuePath B f g) (Tm.valueVar B f g p)
-
 /-- The path that extensionality gives, corrected by the path that it gives for the trivial
 family. -/
 def Tm.extCorrected (A B : Ty S) (f g h : Tm S) : Tm S :=
@@ -69,18 +61,6 @@ def Tm.extCorrected (A B : Ty S) (f g h : Tm S) : Tm S :=
 theorem Ty.valuePath_wkUnder (B : Ty S) (f g : Tm S) :
     (Ty.valuePath B f g).wkUnder = Ty.valuePath B.wkUnder f.wk g.wk := by
   simp only [Exp.wkUnder, Exp.wk, Exp.ren, Ty.valuePath, Exp.ren_ren, liftRen_succ, liftRen_zero]
-
-theorem Tm.valueVar_subst (B : Ty S) (f g p : Tm S) (σ : Nat → Tm S) :
-    (Tm.valueVar B f g p).subst (lift σ) =
-      Tm.valueVar (B.subst (lift σ)) (f.subst σ) (g.subst σ) (p.subst σ) := by
-  simp only [Tm.valueAt_subst, wk_subst_lift]
-  rw [show B.wkUnder.subst (lift (lift σ)) = (B.subst (lift σ)).wkUnder from Tm.wkUnder_subst B σ]
-  rfl
-
-theorem Tm.values_subst (A B : Ty S) (f g p : Tm S) (σ : Nat → Tm S) :
-    (Tm.values A B f g p).subst σ =
-      Tm.values (A.subst σ) (B.subst (lift σ)) (f.subst σ) (g.subst σ) (p.subst σ) := by
-  rw [Tm.values, Exp.subst, Ty.valuePath_subst, Tm.valueVar_subst]; rfl
 
 theorem Tm.extCorrected_subst (A B : Ty S) (f g h : Tm S) (σ : Nat → Tm S) :
     (Tm.extCorrected A B f g h).subst σ = Tm.extCorrected (A.subst σ) (B.subst (lift σ))

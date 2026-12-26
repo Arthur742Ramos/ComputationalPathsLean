@@ -3,7 +3,7 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.Values
+import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.ExtEta
 
 /-!
 # The interpretation, as a relation between terms and values
@@ -37,6 +37,7 @@ structure Interp (G : Graph.{u}) where
   tF : Tw B
   tC : Tw B
   tV : Tw B
+  tE : Tw B
 
 namespace Interp
 variable (I : Interp.{u, v} G)
@@ -110,9 +111,6 @@ theorem num_inj {m n : Nat} (h : Dv.mk (T.nat.{u} K) (num m) = ⟨T.nat K, num n
 /-- Every section of the type of numbers is a number. -/
 theorem exists_num (s : Sec (T.nat.{u} K).fm.toPre) : ∃ n, s = num n :=
   ⟨(s.val id).down, Sec.ext rfl⟩
-
-/-- The constant path. -/
-noncomputable def kon {X : T.{u} K} (a : Sec X.fm.toPre) : Sec (X.path a a).fm.toPre := konst a
 
 /-- The twisted path. -/
 noncomputable def Act.pathT {X : T.{u} K} (t : Act X.fm) {a b : Sec X.fm.toPre}
@@ -251,6 +249,30 @@ inductive Ev : {K : St} → {k : Kind} → Env.{v + 1} K → Exp S k → Val.{v 
         ⟨_, ((I.bt I.tV K).act c d).pathT w⟩
   | fnExtRefl {K : St} {ρ : Env K} {A B f} {W : T K} {φ : Sec W.fm.toPre} :
       Ev (k := .tm) ρ f ⟨W, φ⟩ → Ev (k := .tm) ρ (.fnExtRefl A B f) ⟨_, kon (kon φ)⟩
+  | fnExtEta {K : St} {ρ : Env K} {A B f f' p} {X : T K} {Y : TFam X}
+      {φ ψ : Sec (X.pi Y).fm.toPre} {η' η : Sec (X.pi (pathFam Y φ ψ)).fm.toPre}
+      {H : Sec (X.pi (pathFam (pathFam Y φ ψ) η' η)).fm.toPre} : isB B = false →
+      Ev (k := .tm) ρ p ⟨_, sext η⟩ → IsUn (.one _) H →
+      Ev (k := .tm) ρ (.fnExtEta A B f f' p) ⟨_, sext₂ H⟩
+  | fnExtEtaT {K : St} {ρ : Env K} {A f f' p} {X : T K}
+      {φ ψ : Sec (X.pi (X.const (I.base K))).fm.toPre}
+      {η' η : Sec (X.pi (pathFam (X.const (I.base K)) φ ψ)).fm.toPre}
+      {H : Sec (X.pi (pathFam (pathFam (X.const (I.base K)) φ ψ) η' η)).fm.toPre} :
+      Ev (k := .tm) ρ p ⟨_, sext η⟩ → IsUn ((I.bt I.tE K).twists φ ψ) H →
+      Ev (k := .tm) ρ (.fnExtEta A .base f f' p)
+        ⟨_, sext₂ H⟩
+  | fnExtTriangle {K : St} {ρ : Env K} {A B f f' p a} {X : T K} {Y : TFam X}
+      {φ ψ : Sec (X.pi Y).fm.toPre} {η : Sec (X.pi (pathFam Y φ ψ)).fm.toPre}
+      {a' : Sec X.fm.toPre} : isB B = false → Ev (k := .tm) ρ p ⟨_, sext η⟩ →
+      Ev (k := .tm) ρ a ⟨X, a'⟩ → Ev (k := .tm) ρ (.fnExtTriangle A B f f' p a)
+        ⟨_, tri (W := Y.at' id (a'.val id)) (.one _) (atp η id (a'.val id))⟩
+  | fnExtTriangleT {K : St} {ρ : Env K} {A f f' p a} {X : T K}
+      {φ ψ : Sec (X.pi (X.const (I.base K))).fm.toPre}
+      {η : Sec (X.pi (pathFam (X.const (I.base K)) φ ψ)).fm.toPre} {a' : Sec X.fm.toPre} :
+      Ev (k := .tm) ρ p ⟨_, sext η⟩ → Ev (k := .tm) ρ a ⟨X, a'⟩ →
+      Ev (k := .tm) ρ (.fnExtTriangle A .base f f' p a)
+        ⟨_, tri (W := I.base K) (((I.bt I.tE K).twists φ ψ).at' id (a'.val id))
+          (atp η id (a'.val id))⟩
   | code {K : St} {ρ : Env K} {A} {X : T K} (h : X.fm.toPre.IsSmall) : Ev (k := .ty) ρ A X →
       Ev (k := .tm) ρ (.code A) ⟨T.univ K, scode (X.fm.shrink h)⟩
   | pack {K : St} {ρ : Env K} {A a} {X : T K} (h : X.fm.toPre.IsSmall) {a' : Sec X.fm.toPre} :

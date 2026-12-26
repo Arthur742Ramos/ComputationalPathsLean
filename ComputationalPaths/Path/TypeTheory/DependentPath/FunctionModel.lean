@@ -572,6 +572,10 @@ the base gets the loop `M.bend`. -/
 noncomputable def SemTm.pathAt (f f' h : SemTm M) (γ : Env M) (x : Pt M) : Arrow M :=
   .bend ⟨(f.obj γ).app x, (f'.obj γ).app x, ((h.obj γ).app x).toAr⟩
 
+/-- The value of a path `p` between functions at `a`. -/
+noncomputable def SemTm.valueAt (p a : SemTm M) : SemTm M :=
+  .ofPath fun γ => ((p.obj γ).toAr.app (.one (a.obj γ))).toPt
+
 open Classical in
 /-- Extensionality: a path `h x` between `f x` and `f' x` for each `x` gives a path from
 `f` to `f'`.  Its value at an arrow is the value of `f` followed by `h` at the end. -/
@@ -744,6 +748,26 @@ theorem fnExt_one {f f' h : SemTm M} (hf : GoodTm C (.pi A B) f)
   have k := hA.one hγ hx
   exact (SemTm.fnExt_app (hA.of hC (hC.one hγ) k) k
     ((congrArg Ar.sk e).trans (hB.hom_sk hE (hP hγ hx)))).trans e
+
+/-- The extensionality path for the values of a natural transformation is that natural
+transformation. -/
+theorem fnExt_eta {f f' h p : SemTm M} {γ : Env M}
+    (hE : PiHom A B γ.one (f.path f' γ ((SemTm.fnExt A B f f' h).obj γ)))
+    (hp : PiHom A B γ.one (f.path f' γ (p.obj γ)))
+    (e : ∀ {x}, A.Ob γ x → (f.pathAt f' h γ x).ar = (p.obj γ).toAr.app (.one x)) (hγ : C.Ob γ) :
+    ((SemTm.fnExt A B f f' h).obj γ).toAr = (p.obj γ).toAr := by
+  have o := hC.one hγ
+  refine congrArg Arrow.ar (PiHom.ext hE hp rfl rfl fun {r} hr => ?_)
+  have hy := hA.tgt o hr
+  have k := hp.left hr (hA.one hγ hy) rfl
+  have m : A.mul γ.one γ.one r (.one r.tgt) = r := hA.mul_one o hr
+  have k : (f.path f' γ (p.obj γ)).app r = _ := (congrArg _ m.symm).trans k
+  have k' : ((p.obj γ).toAr.app r) = B.mulAr (.cons r γ.one) (Env.cons r.tgt γ).one
+      ((Arrow.one (f.obj γ)).app r) (f.pathAt f' h γ r.tgt) := by
+    refine (congrArg Arrow.ar k).trans (congrArg (B.mulAr _ _ _) ?_)
+    exact Arrow.ext rfl rfl (e hy).symm
+  refine (SemTm.fnExt_app (hA.of hC o hr) hr ?_).trans k'.symm
+  exact (congrArg Ar.sk k').symm.trans (hB.hom_sk (SemCtx.ext_hom o hr) (hp.hom hr))
 
 /-- **Function extensionality** in the model. -/
 theorem GoodTm.fnExt (hb : B.Bends (C.ext A)) {f f' h : SemTm M}

@@ -335,6 +335,14 @@ main_result DependentPath.cells_generate_iff_sets_or_generating
 main_result DependentPath.cells_generate_iff_one_value_rule
     uses [propext, Classical.choice, Quot.sound]
 
+-- With the value rule and an expansion path for extensionality there is a closed path that no
+-- derivation gives, unless the calculus has a triangle rule for the two.  That rule is enough.
+main_result DependentPath.Plot.expansionLoop_ok uses [propext, Quot.sound]
+main_result DependentPath.expansionLoop_not_derivation
+    uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.cells_generate_iff_extTriangle
+    uses [propext, Classical.choice, Quot.sound]
+
 -- What the two rules say. The eta step of pairs can be corrected to satisfy the triangle rule, and
 -- the rule says that the eta step of a pair is the path of its two beta steps. The value rule says
 -- that extensionality of the trivial family is trivial, and that every family of paths between

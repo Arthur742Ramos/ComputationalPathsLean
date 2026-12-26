@@ -45,8 +45,9 @@ universe u
 variable {X : TwoComplex.{u}} {S : Families.{u} X.graph} {v w : X.graph.Vertex}
 
 /-- The calculi where the proof below works.  They have the triangle rule for pairs and, if they
-have dependent functions, one of the two value rules for extensionality, not both.  They don't have
-a triangle for every term `h`, a universe, the rule for sets, or natural numbers. -/
+have dependent functions, one of the two value rules for extensionality, not both, and no expansion
+path next to the rule `fnExtBeta`.  They don't have a triangle for every term `h`, a universe, the
+rule for sets, or natural numbers. -/
 structure Families.Cellular {G : Graph.{u}} (S : Families.{u} G) : Prop extends S.Coherent where
   /-- The rule `triangle` is there only for the pairs themselves. -/
   noTriangleAll : ¬ S.TriangleAll
@@ -58,20 +59,24 @@ structure Families.Cellular {G : Graph.{u}} (S : Families.{u} G) : Prop extends 
   noNumbers : ¬ S.Numbers
   /-- With functions, it does not have both value rules for extensionality. -/
   oneValueRule : S.Functions → ¬ (S.ExtBeta ∧ S.ExtRefl)
+  /-- With functions and the value rule, there is no expansion path of extensionality. -/
+  noExtEta : S.Functions → S.ExtBeta → ¬ S.ExtEta
 
 theorem Families.PairsOnly.cellular {G : Graph.{u}} {S : Families.{u} G} (h : S.PairsOnly)
     (hT : ¬ S.TriangleAll) : S.Cellular :=
-  ⟨h.coherent, hT, h.noUniverse, h.noSets, h.noNumbers, fun hF => absurd hF h.noFunctions⟩
+  ⟨h.coherent, hT, h.noUniverse, h.noSets, h.noNumbers, fun hF => absurd hF h.noFunctions,
+    fun hF => absurd hF h.noFunctions⟩
 
 /-- Functions with extensionality and its value rule can be added to every such calculus. -/
 theorem Families.Cellular.withFunctions {G : Graph.{u}} {S : Families.{u} G} (h : S.Cellular) :
     S.withFunctions.withExtBeta.Cellular :=
   ⟨⟨h.triangle, fun _ => .inl trivial⟩, h.noTriangleAll, h.noUniverse, h.noSets, h.noNumbers,
-    fun _ h => h.2⟩
+    fun _ h => h.2, fun _ _ h => h⟩
 
 theorem Families.Cellular.generating {G : Graph.{u}} {S : Families.{u} G} (h : S.Cellular) :
     S.Generating :=
-  ⟨h.toCoherent, fun hU => absurd hU h.noUniverse, h.noTriangleAll, h.noSets, h.oneValueRule⟩
+  ⟨h.toCoherent, fun hU => absurd hU h.noUniverse,
+    fun hF hE hη => absurd hη (h.noExtEta hF hE), h.noTriangleAll, h.noSets, h.oneValueRule⟩
 
 /-- **All rules respect the values.** -/
 theorem Derivable.valued (hS : S.Cellular) {j : Judgement S}

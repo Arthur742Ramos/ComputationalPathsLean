@@ -5,6 +5,8 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.DerivationsCoherent
 import ComputationalPaths.Path.TypeTheory.DependentPath.ExtReflSound
+import ComputationalPaths.Path.TypeTheory.DependentPath.ExtEtaSound
+import ComputationalPaths.Path.TypeTheory.DependentPath.ExtSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.NumberSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseUaSound
 
@@ -16,10 +18,12 @@ a univalent universe of codes, and natural numbers.  It needs three rules (`Fami
 the triangle rule for pairs, a value rule for extensionality if it has functions, and the triangle
 rule `codeTriangle` for codes if it has a universe.  The value rule is either `fnExtBeta` or the
 simple rule `fnExtRefl`, which says that extensionality of `refl` is `refl`, but not both
-(`Corner/BothRules.lean`).  Then every closed path between two base paths is connected to the term
-of a derivation from the cells (`Families.Generating.exists_derivTerm`).  So a universe adds no
-paths between base paths and no paths between those, once `pack` and `unpack` have their triangle
-rule.
+(`Corner/BothRules.lean`).  A calculus with the expansion path `fnExtEta` next to the rule
+`fnExtBeta` needs one rule more, the triangle rule `fnExtTriangle` (`Corner/ExpansionLoop.lean`).
+
+Then every closed path between two base paths is connected to the term of a derivation from the
+cells (`Families.Generating.exists_derivTerm`).  So a universe adds no paths between base paths and
+no paths between those, once `pack` and `unpack` have their triangle rule.
 
 Each of the rules is needed: `UniverseExact.lean` shows it without functions, and
 `Corner/Exact.lean` with functions and a universe together.  The general triangle rule for every
@@ -53,12 +57,16 @@ def Families.withCodeTriangle {G : Graph.{u}} (S : Families.{u} G) : Families.{u
 
 /-- The calculi where the cells generate all paths between paths.  They have the triangle rule for
 pairs, exactly one of the two value rules for extensionality if they have dependent functions, and
-the triangle rule for codes if they have a universe.  They have neither a triangle for every term
-`h` nor the rule for sets.  They may have natural numbers. -/
+the triangle rule for codes if they have a universe.  If they have the expansion path of
+extensionality next to its value rule, they also have the triangle rule for these two.  They have
+neither a triangle for every term `h` nor the rule for sets.  They may have natural numbers. -/
 structure Families.Generating {G : Graph.{u}} (S : Families.{u} G) : Prop
     extends S.Coherent where
   /-- If there is a universe, `pack` and `unpack` satisfy the triangle rule. -/
   codeTriangle : S.Universe → S.CodeTriangle
+  /-- If the value rule and the expansion path of extensionality are there, they satisfy the
+  triangle rule. -/
+  extTriangle : S.Functions → S.ExtBeta → S.ExtEta → S.ExtTriangle
   /-- The rule `triangle` is there only for the pairs themselves. -/
   noTriangleAll : ¬ S.TriangleAll
   /-- There is no rule that types with a code are sets. -/
@@ -70,19 +78,32 @@ structure Families.Generating {G : Graph.{u}} (S : Families.{u} G) : Prop
 /-- A universe with its triangle rule can be added to every such calculus. -/
 theorem Families.Generating.withUniverse {G : Graph.{u}} {S : Families.{u} G} (h : S.Generating) :
     S.withUniverse.withCodeTriangle.Generating :=
-  ⟨⟨h.triangle, h.extBeta⟩, fun _ => trivial, h.noTriangleAll, h.noSets, h.oneValueRule⟩
+  ⟨⟨h.triangle, h.extBeta⟩, fun _ => trivial, h.extTriangle, h.noTriangleAll, h.noSets,
+    h.oneValueRule⟩
 
 /-- Functions with extensionality and its value rule can be added to every such calculus. -/
 theorem Families.Generating.withFunctions {G : Graph.{u}} {S : Families.{u} G}
     (h : S.Generating) : S.withFunctions.withExtBeta.Generating :=
-  ⟨⟨h.triangle, fun _ => .inl trivial⟩, h.codeTriangle, h.noTriangleAll, h.noSets,
-    fun _ h => h.2⟩
+  ⟨⟨h.triangle, fun _ => .inl trivial⟩, h.codeTriangle, fun _ _ => False.elim, h.noTriangleAll,
+    h.noSets, fun _ h => h.2⟩
 
 /-- They can also be added with the simple value rule instead. -/
 theorem Families.Generating.withFunctions_extRefl {G : Graph.{u}} {S : Families.{u} G}
     (h : S.Generating) : S.withFunctions.withExtRefl.Generating :=
-  ⟨⟨h.triangle, fun _ => .inr trivial⟩, h.codeTriangle, h.noTriangleAll, h.noSets,
+  ⟨⟨h.triangle, fun _ => .inr trivial⟩, h.codeTriangle, fun _ h => h.elim, h.noTriangleAll,
+    h.noSets,
     fun _ h => h.1⟩
+
+/-- The same families, for the calculus with the expansion path of extensionality and the triangle
+rule for it. -/
+def Families.withExtEta {G : Graph.{u}} (S : Families.{u} G) : Families.{u} G :=
+  { S with ExtEta := True, ExtTriangle := True }
+
+/-- The expansion path with its triangle rule can be added to every such calculus. -/
+theorem Families.Generating.withExtEta {G : Graph.{u}} {S : Families.{u} G} (h : S.Generating) :
+    S.withExtEta.Generating :=
+  ⟨⟨h.triangle, h.extBeta⟩, h.codeTriangle, fun _ _ _ => trivial, h.noTriangleAll, h.noSets,
+    h.oneValueRule⟩
 
 /-- The same families, for the calculus with natural numbers. -/
 def Families.withNumbers {G : Graph.{u}} (S : Families.{u} G) : Families.{u} G :=
@@ -91,7 +112,8 @@ def Families.withNumbers {G : Graph.{u}} (S : Families.{u} G) : Families.{u} G :
 /-- Natural numbers can be added to every such calculus, and need no rule of their own. -/
 theorem Families.Generating.withNumbers {G : Graph.{u}} {S : Families.{u} G} (h : S.Generating) :
     S.withNumbers.Generating :=
-  ⟨⟨h.triangle, h.extBeta⟩, h.codeTriangle, h.noTriangleAll, h.noSets, h.oneValueRule⟩
+  ⟨⟨h.triangle, h.extBeta⟩, h.codeTriangle, h.extTriangle, h.noTriangleAll, h.noSets,
+    h.oneValueRule⟩
 
 /-- What a judgement says about values. -/
 def Valued (E : EdgeVals S) : Judgement S → Prop
@@ -138,6 +160,10 @@ theorem Families.Generating.valued (hS : S.Generating) {j : Judgement S}
       exact TmSound.fnExtBeta ⟨hF, iA, iB, i₁, i₂, ih⟩ hE ia
   | fnExtRefl hF hR _ _ _ _ _ iA iB i =>
       exact TmSound.fnExtRefl (fun hE => hS.oneValueRule hF ⟨hE, hR⟩) hR hF iA iB i
+  | fnExtEta hF hE hη _ _ _ _ _ _ iA iB i₁ i₂ ip =>
+      exact TmSound.fnExtEta ⟨hF, hE, hη, hS.extTriangle hF hE hη, iA, iB, ip, i₁, i₂⟩
+  | fnExtTriangle hF hE hη hT tA tB t₁ t₂ tp ta tv tv' _ _ _ _ _ _ iv iv' =>
+      exact TmSound.fnExtTriangle iv iv' (.fnExtTriangle hF hE hη hT tA tB t₁ t₂ tp ta tv tv')
   | univ hU hΓ => exact TySound.univ hU hΓ
   | el hU _ ia => exact TySound.el hU ia
   | code hU hc _ iA => exact TmSound.code hU hc iA

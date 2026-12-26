@@ -47,10 +47,12 @@ noncomputable def apD : Dat X.graph (X.Arrow v v) (X.Chain X.Cell v) where
   aF := 0
   aC := 0
   aV := 0
+  aE := 0
   hP := smul_zero
   hF := smul_zero
   hC := smul_zero
   hV := smul_zero
+  hE := smul_zero
 
 open Classical in
 variable (X v) in
@@ -67,7 +69,7 @@ theorem apD_good (num : {a b : X.graph.Vertex} → BasePath X.graph a b → Base
     X.Chain X.Cell v) : ((apD X v).J num S).Good S X.rel :=
   Dat.good _ _ (fun {a b p q} r => by
     rw [apD_hl, apD_hl]; exact congrArg loopOf (arr_eq_iff.2 (.rel r)))
-    (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
+    (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
 
 /-- **The areas of the term of a derivation** in the two interpretations differ by the number of
 uses of the cells. -/
@@ -161,7 +163,7 @@ variable (hS : S.Generating)
   (hX : ∀ ⦃a b⦄ (c c' : X.Cell a b), X.left c = X.left c' → X.right c = X.right c' → c = c')
 
 /-- **The closed paths between two base paths are the derivations between them**, up to the laws
-of a 2-groupoid, in every calculus with the three rules of `Families.Generating`, with functions and
+of a 2-groupoid, in every calculus with the rules of `Families.Generating`, with functions and
 a universe or without them.  No two cells may have the same sides. -/
 noncomputable def hom₂EquivTwoPathGenerating : Hom₂ X p q ≃ TwoPath S X.rel p q :=
   .ofBijective TwoPath.ofHom₂ ⟨fun d e h => by

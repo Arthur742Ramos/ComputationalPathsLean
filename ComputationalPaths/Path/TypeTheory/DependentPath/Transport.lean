@@ -52,6 +52,11 @@ theorem wkUnder_end (B : Ty S) : B.wkUnder.wkUnder.subst (inst (.var 1)) = B.wk 
   refine Exp.subst_congr _ ?_
   rintro (_ | i) <;> rfl
 
+theorem wkUnder_inst_zero {k : Kind} (t : Exp S k) :
+    (t.ren (liftRen Nat.succ)).subst (inst (.var 0)) = t := by
+  rw [Exp.subst_ren]
+  exact (Exp.subst_congr _ (by rintro (_ | i) <;> rfl)).trans (Exp.subst_var t)
+
 namespace Derivable
 
 variable {Γ : Ctx S} {A B X : Ty S} {a : Tm S}
@@ -59,6 +64,15 @@ variable {Γ : Ctx S} {A B X : Ty S} {a : Tm S}
 theorem wkUnder (hΓ : Derivable R (ctx (X :: Γ))) (hA : Derivable R (ty Γ A))
     (hB : Derivable R (ty (A :: Γ) B)) : Derivable R (ty (A.wk :: X :: Γ) B.wkUnder) :=
   hB.renStable _ _ (hΓ.cons (hA.wk_ty hΓ)) ((RenOk.wk Γ X).lift A)
+
+/-- The value of a function at a new variable. -/
+theorem app_var {f : Tm S} (hF : S.Functions) (hΓ : Derivable R (ctx Γ))
+    (hA : Derivable R (ty Γ A)) (hB : Derivable R (ty (A :: Γ) B))
+    (hf : Derivable R (tm Γ f (.pi A B))) :
+    Derivable R (tm (A :: Γ) (.app f.wk (.var 0)) B) := by
+  have hc := hΓ.cons hA
+  have := Derivable.app hF (hA.wk_ty hc) (.wkUnder hc hA hB) (hf.wk_tm hc) (.var hc .zero)
+  rwa [wkUnder_inst_zero] at this
 
 /-- A type with one more variable, weakened to the context of a motive. -/
 theorem wkUnder₂ (hΓ : Derivable R (ctx Γ)) (hA : Derivable R (ty Γ A))

@@ -285,14 +285,15 @@ theorem sheet_injective {Y : Type u} [Inhabited Y] :
 section Closed
 
 variable (hU : ¬ S.Universe) (hs : ¬ S.Sets) (hA : ¬ S.TriangleAll) (hN : ¬ S.Numbers)
-include hU hs hA hN
+  (hη : S.Functions → S.ExtBeta → ¬ S.ExtEta)
+include hU hs hA hN hη
 
 /-- Every closed path between base paths has a count, and connected ones have the same. -/
 theorem exists_count (E : arr p = arr q)
     (h : Same₂ X.rel (.vertex a) (.vertex b) (quote S p) (quote S q) s s') (ρ : Env (Cells X v)) :
     ∃ g g' n, (eval (cellInterp t) s).2 ρ = sheet g ∧ (eval (cellInterp t) s').2 ρ = sheet g' ∧
       Count g (pathLift v p) (pathLift v q) n ∧ Count g' (pathLift v p) (pathLift v q) n := by
-  obtain ⟨w, hw⟩ := joined_of_connected (cellInterp_good t) hU hs hA hN h
+  obtain ⟨w, hw⟩ := joined_of_connected (cellInterp_good t) hU hs hA hN hη h
   have hw := hw.pl (ρ := fun _ : Unit => ρ) trivial
   obtain ⟨hW, h₀, h₁, hu⟩ := cube_of (orbitSpace _ _) hw
   have k := fun u => sheet_of (orbitSpace _ _) (hu u)
@@ -308,7 +309,7 @@ theorem exists_count (E : arr p = arr q)
 theorem HasCount.eq_of_same (h : HasCount t p q s n) (h' : HasCount t p q s' n')
     (E : arr p = arr q)
     (e : Same₂ X.rel (.vertex a) (.vertex b) (quote S p) (quote S q) s s') : n = n' := by
-  obtain ⟨g, g', m, hg, hg', c, c'⟩ := exists_count hU hs hA hN (t := t) E e (env₀ X v)
+  obtain ⟨g, g', m, hg, hg', c, c'⟩ := exists_count hU hs hA hN hη (t := t) E e (env₀ X v)
   obtain ⟨f, hf, d⟩ := h
   obtain ⟨f', hf', d'⟩ := h'
   obtain rfl := sheet_injective (hg.symm.trans hf)
@@ -319,7 +320,7 @@ theorem exists_hasCount (E : arr p = arr q)
     (h : IsPath₂ X.rel (.vertex a) (.vertex b) (quote S p) (quote S q) s) :
     ∃ n, HasCount t p q s n := by
   obtain ⟨g, -, n, hg, -, c, -⟩ :=
-    exists_count hU hs hA hN (t := t) E ⟨_, .refl h.regular.2 h⟩ (env₀ X v)
+    exists_count hU hs hA hN hη (t := t) E ⟨_, .refl h.regular.2 h⟩ (env₀ X v)
   exact ⟨n, g, hg, c⟩
 
 end Closed

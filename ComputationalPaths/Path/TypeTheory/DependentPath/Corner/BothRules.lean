@@ -15,7 +15,8 @@ A calculus can have the value rule `fnExtBeta` for extensionality, or the simple
 
 * `Plot.bothRules v`: the closed path that they make together, moved to `refl v`.
 * `Dat.turn`: the interpretation where the step `fnExtBeta` has a further twist.  This twist is
-  allowed in every calculus, because no rule compares this step with others.
+  allowed in every calculus if the step `fnExtEta` has it too, because only the rule
+  `fnExtTriangle` compares the step `fnExtBeta` with others.
 * `bothRules_ar`: the twist changes the area of `bothRules v`.  So this path is not the term of a
   derivation (`Corner/Exact.lean`).
 -/
@@ -124,41 +125,46 @@ end Plot
 /-! ## Terms without the value rule -/
 
 /-- The expression is built from the base, paths and functions, and does not use the step
-`fnExtBeta`. -/
-def Exp.noRuleOne : {k : Kind} → Exp S k → Bool
+`fnExtBeta`.  It may use the step `fnExtEta` if `η` is `true`. -/
+def Exp.noRuleOne (η : Bool) : {k : Kind} → Exp S k → Bool
   | _, .base => true
-  | _, .id A a b => A.noRuleOne && a.noRuleOne && b.noRuleOne
-  | _, .pi A B => A.noRuleOne && B.noRuleOne
+  | _, .id A a b => A.noRuleOne η && a.noRuleOne η && b.noRuleOne η
+  | _, .pi A B => A.noRuleOne η && B.noRuleOne η
   | _, .var _ => true
   | _, .vertex _ => true
-  | _, .refl a => a.noRuleOne
-  | _, .J C a d b p => C.noRuleOne && a.noRuleOne && d.noRuleOne && b.noRuleOne && p.noRuleOne
-  | _, .jBeta C a d => C.noRuleOne && a.noRuleOne && d.noRuleOne
-  | _, .lam A B b => A.noRuleOne && B.noRuleOne && b.noRuleOne
-  | _, .app f a => f.noRuleOne && a.noRuleOne
-  | _, .lamBeta b a => b.noRuleOne && a.noRuleOne
+  | _, .refl a => a.noRuleOne η
+  | _, .J C a d b p =>
+    C.noRuleOne η && a.noRuleOne η && d.noRuleOne η && b.noRuleOne η && p.noRuleOne η
+  | _, .jBeta C a d => C.noRuleOne η && a.noRuleOne η && d.noRuleOne η
+  | _, .lam A B b => A.noRuleOne η && B.noRuleOne η && b.noRuleOne η
+  | _, .app f a => f.noRuleOne η && a.noRuleOne η
+  | _, .lamBeta b a => b.noRuleOne η && a.noRuleOne η
   | _, .fnExt A B f f' h =>
-    A.noRuleOne && B.noRuleOne && f.noRuleOne && f'.noRuleOne && h.noRuleOne
-  | _, .fnExtRefl A B f => A.noRuleOne && B.noRuleOne && f.noRuleOne
+    A.noRuleOne η && B.noRuleOne η && f.noRuleOne η && f'.noRuleOne η && h.noRuleOne η
+  | _, .fnExtRefl A B f => A.noRuleOne η && B.noRuleOne η && f.noRuleOne η
+  | _, .fnExtEta A B f f' p =>
+    η && A.noRuleOne η && B.noRuleOne η && f.noRuleOne η && f'.noRuleOne η && p.noRuleOne η
   | _, _ => false
 
 namespace Corner
 
 variable {K L : St}
 
-/-- The same interpretation with another twist of the value rule. -/
-@[reducible] def Interp.turn (I : Interp.{u, v} G) (t : Tw I.B) : Interp.{u, v} G :=
-  { I with tV := t }
+/-- The same interpretation with other twists of the value rule and of the expansion path. -/
+@[reducible] def Interp.turn (I : Interp.{u, v} G) (tV tE : Tw I.B) : Interp.{u, v} G :=
+  { I with tV := tV, tE := tE }
 
-/-- Terms without the step `fnExtBeta` do not see its twist. -/
-theorem Ev.turn {I : Interp.{u, v} G} (tV : Tw I.B) {k : Kind} {ρ : Env.{v + 1} K} {t : Exp S k}
-    {x : Val K k} (h : Ev I ρ t x) : t.noRuleOne = true → Ev (I.turn tV) ρ t x := by
+/-- Terms without the step `fnExtBeta` do not see its twist, and terms without the step `fnExtEta`
+do not see that one. -/
+theorem Ev.turn {I : Interp.{u, v} G} {η : Bool} (tV tE : Tw I.B) (hη : η = true → tE = I.tE)
+    {k : Kind} {ρ : Env.{v + 1} K} {t : Exp S k} {x : Val K k} (h : Ev I ρ t x) :
+    t.noRuleOne η = true → Ev (I.turn tV tE) ρ t x := by
   induction h <;> intro c <;> simp only [Exp.noRuleOne, Bool.and_eq_true, Bool.false_eq_true] at c
-  case base => exact .base (I := I.turn tV)
+  case base => exact .base (I := I.turn tV tE)
   case id iA ia ib => exact .id (iA c.1.1) (ia c.1.2) (ib c.2)
   case pi iA iB => exact .pi (iA c.1) fun f u => iB f u c.2
   case var => exact .var
-  case vertex => exact .vertex (I := I.turn tV)
+  case vertex => exact .vertex (I := I.turn tV tE)
   case refl i => exact .refl (i c)
   case J ip iC id => exact .J (ip c.2) (iC c.1.1.1.1) (id c.1.1.2)
   case jBeta i => exact .jBeta (i c.2)
@@ -166,8 +172,11 @@ theorem Ev.turn {I : Interp.{u, v} G} (tV : Tw I.B) {k : Kind} {ρ : Env.{v + 1}
   case app i j => exact .app (i c.1) (j c.2)
   case lamBeta i j => exact .lamBeta (i c.2) (j c.1)
   case fnExt e _ _ _ i i' ih => exact .fnExt e (i c.1.1.2) (i' c.1.2) (ih c.2)
-  case fnExtT i i' ih => exact .fnExtT (I := I.turn tV) (i c.1.1.2) (i' c.1.2) (ih c.2)
+  case fnExtT i i' ih => exact .fnExtT (I := I.turn tV tE) (i c.1.1.2) (i' c.1.2) (ih c.2)
   case fnExtRefl i => exact .fnExtRefl (i c.2)
+  case fnExtEta e _ h i => exact .fnExtEta e (i c.2) h
+  case fnExtEtaT h i =>
+    cases hη c.1.1.1.1.1; exact .fnExtEtaT (I := I.turn tV I.tE) (i c.2) h
 
 /-! ## The areas -/
 
@@ -175,15 +184,16 @@ variable {H A : Type v} [Group H] [AddCommGroup A] [DistribMulAction H A]
 variable {D : Dat G H A} {num : {a b : G.Vertex} → BasePath G a b → BasePath G a b → A}
 variable {ρ : Env.{v + 1} St.one}
 
-/-- The same data with another twist of the value rule. -/
+/-- The same data with another twist of the value rule.  The expansion path has the same twist, so
+that the triangle law between them can hold. -/
 @[reducible] def Dat.turn (D : Dat G H A) (a : A) (ha : ∀ h : H, h • a = a) : Dat G H A :=
-  { D with aV := a, hV := ha }
+  { D with aV := a, aE := a, hV := ha, hE := ha }
 
 theorem HasAr.turn {t : Exp S .tm} (a : A) (ha : ∀ h : H, h • a = a)
     {e f : Sec (LT H A St.one).fm.toPre} {n : A} (h : HasAr D num ρ t e f n)
-    (ht : t.noRuleOne = true) : HasAr (D.turn a ha) num ρ t e f n := by
+    (ht : t.noRuleOne false = true) : HasAr (D.turn a ha) num ρ t e f n := by
   obtain ⟨x, hx, k⟩ := h
-  exact ⟨x, Ev.turn (I := D.J num S) (twB a ha) hx ht, k⟩
+  exact ⟨x, Ev.turn (I := D.J num S) (η := false) (twB a ha) (twB a ha) nofun hx ht, k⟩
 
 /-- A closed path at a point of the base keeps its area when the point moves along a trivial
 path. -/
@@ -277,11 +287,11 @@ theorem ruleOne_ar (hB : S.ExtBeta) {e : Sec (LT H A St.one).fm.toPre}
     obtain ⟨-, i', j'⟩ := T.path_inj l
     cases i'; cases j'; cases i; cases j
     refine ⟨(sq w).ar, fun a ha => ⟨_, .fnExtBetaT (I := (D.turn a ha).J num S)
-      (Ev.turn (I := D.J num S) (twB a ha) hq rfl) hu, ?_⟩⟩
+      (Ev.turn (I := D.J num S) (η := false) (twB a ha) (twB a ha) nofun hq rfl) hu, ?_⟩⟩
     exact Bs.ar_tw a ha (sq w)
 
 omit hI hT hS hF in
-theorem noRuleOne_ruleTwo : (Plot.ruleTwo S v).noRuleOne = true := by
+theorem noRuleOne_ruleTwo : (Plot.ruleTwo S v).noRuleOne false = true := by
   simp [Tm.valueCenter, Tm.valueAlong, Tm.valueRefl, Tm.valueAt, Tm.map, Tm.trans, Tm.symm,
     Tm.reflFam, Ty.pathsAt, Exp.noRuleOne, Exp.subst, Exp.wkUnder, Exp.ren, Exp.wk, inst, inst₂,
     cons, lift]
@@ -295,9 +305,9 @@ theorem loop_ar (hB : S.ExtBeta) (hR : S.ExtRefl) : ∃ n : A, ∀ (a : A) (ha :
   obtain ⟨m, h₁⟩ := ruleOne_ar hI hT hS hF v hB he
   refine ⟨n - m, fun a ha => ?_⟩
   have hf : EvM ((D.turn a ha).J num S) ρ (Plot.reflVal S v) ⟨LT H A St.one, ka _⟩ :=
-    Ev.turn (I := D.J num S) (twB a ha) (ev_reflVal hI hT hS hF v) rfl
+    Ev.turn (I := D.J num S) (η := false) (twB a ha) (twB a ha) nofun (ev_reflVal hI hT hS hF v) rfl
   have he' : EvM ((D.turn a ha).J num S) ρ (Plot.extVal S v) ⟨LT H A St.one, e⟩ :=
-    Ev.turn (I := D.J num S) (twB a ha) he rfl
+    Ev.turn (I := D.J num S) (η := false) (twB a ha) (twB a ha) nofun he rfl
   rw [show n - m - a = -(m + a) + n by abel]
   exact HasAr.trans_ty (ev_constLoops v) hf
     (HasAr.symm_ty (ev_constLoops v) he' (h₁ a ha)) (h₂.turn a ha (noRuleOne_ruleTwo v))
@@ -309,7 +319,7 @@ theorem bothRules_ar (hB : S.ExtBeta) (hR : S.ExtRefl) :
   obtain ⟨n, h⟩ := loop_ar (ρ := ρ) hI hT hS hF v hB hR
   refine ⟨n, fun a ha => HasAr.transport (.lamBeta .vertex .vertex) ?_⟩
   have hf : EvM ((D.turn a ha).J num S) ρ (Plot.reflVal S v) ⟨LT H A St.one, ka _⟩ :=
-    Ev.turn (I := D.J num S) (twB a ha) (ev_reflVal hI hT hS hF v) rfl
+    Ev.turn (I := D.J num S) (η := false) (twB a ha) (twB a ha) nofun (ev_reflVal hI hT hS hF v) rfl
   exact HasAr.moved_ty (ev_constLoops v) (.refl (ev_constVal v)) hf (toRefl_ar v) (toRefl_ar v)
     (h a ha)
 

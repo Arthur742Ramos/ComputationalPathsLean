@@ -166,7 +166,9 @@ noncomputable def sem :
   | _, .over _ _ _, Δ, _, _ | _, .refl _, Δ, _, _ | _, .fstBeta _ _ _, Δ, _, _
   | _, .sndBeta _ _ _, Δ, _, _ | _, .pairEta _ _ _, Δ, _, _ | _, .jBeta _ _ _, Δ, _, _
   | _, .triangle _ _ _ _ _, Δ, _, _ | _, .lamBeta _ _, Δ, _, _ | _, .fnExt _ _ _ _ _, Δ, _, _
-  | _, .fnExtBeta _ _ _ _ _ _, Δ, _, _ | _, .fnExtRefl _ _ _, Δ, _, _ | _, .pack _ _, Δ, _, _
+  | _, .fnExtBeta _ _ _ _ _ _, Δ, _, _ | _, .fnExtRefl _ _ _, Δ, _, _
+  | _, .fnExtEta _ _ _ _ _, Δ, _, _
+  | _, .fnExtTriangle _ _ _ _ _ _, Δ, _, _ | _, .pack _ _, Δ, _, _
   | _, .unpackPack _ _, Δ, _, _ | _, .packUnpack _ _, Δ, _, _
   | _, .codeTriangle _ _, Δ, _, _
   | _, .ua _ _ _ _ _ _, Δ, _, _ | _, .uaBeta _ _ _ _ _ _ _, Δ, _, _

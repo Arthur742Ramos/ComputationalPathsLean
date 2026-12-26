@@ -27,14 +27,6 @@ variable {G : Graph.{u}} {S : Families.{u} G} {R : Relations G}
 
 /-! ## Paths that move along constant paths -/
 
-/-- The path `p` between `u` and `u'`, moved along paths from `u` and `u'` to `w` and `w'`. -/
-def Tm.moved (A : Ty S) (w u u' w' c c' p : Tm S) : Tm S :=
-  Tm.trans A w u w' (Tm.symm A u w c) (Tm.trans A u u' w' p c')
-
-theorem World.Has.moved {Δ : World S R} {A : Ty S} {w u u' w' c c' p : Tm S}
-    (hc : Δ.Has c (.id A u w)) (hc' : Δ.Has c' (.id A u' w')) (hp : Δ.Has p (.id A u u')) :
-    Δ.Has (Tm.moved A w u u' w' c c' p) (.id A w w') := hc.symm₂.trans₂ (hp.trans₂ hc')
-
 /-- Moving along `refl` does nothing. -/
 theorem connected_moved_refl {Δ : World S R} {A : Ty S} {a b p : Tm S} (hp : Δ.Has p (.id A a b)) :
     Connected R Δ.ctx (.id A a b) (Tm.moved A a a b b (.refl a) (.refl b) p) p := by
@@ -59,14 +51,14 @@ theorem id_pull (A : STy X) (a b : STm X) (f : Env X → Env X) :
     (A.id a b).pull f = (A.pull f).id (fun ρ => a (f ρ)) fun ρ => b (f ρ) := rfl
 
 variable {M : Interp G X} (hM : M.Good S R) (hU : ¬ S.Universe) (hs : ¬ S.Sets)
-  (hA : ¬ S.TriangleAll) (hN : ¬ S.Numbers)
-include hM hU hs hA hN
+  (hA : ¬ S.TriangleAll) (hN : ¬ S.Numbers) (hη : S.Functions → S.ExtBeta → ¬ S.ExtEta)
+include hM hU hs hA hN hη
 
 /-- Connected closed terms have connected values. -/
 theorem joined_of_connected {A : Ty S} {a b : Tm S} (h : Connected R [] A a b) :
     Joined (eval M A).1 (eval M a).2 (eval M b).2 :=
   let ⟨_, h⟩ := h
-  ⟨_, (sound hM hU hs hA hN h).2⟩
+  ⟨_, (sound hM hU hs hA hN hη h).2⟩
 
 /-- Moving along a path with a constant value does not change the class of the value. -/
 theorem joined_moved {A : Ty S} {w u u' w' c c' p : Tm S}
@@ -80,7 +72,7 @@ theorem joined_moved {A : Ty S} {w u u' w' c c' p : Tm S}
   let Δ : World S R := ⟨.id A w w' :: [], .cons .nil hI⟩
   have hv : Δ.Has (.var 0) (.id A.wk w.wk w'.wk) := .var Δ.ok .zero
   obtain ⟨t, ht⟩ := connected_moved_refl hv
-  have k := (sound hM hU hs hA hN ht).2
+  have k := (sound hM hU hs hA hN hη ht).2
   have s : Sends (K := SCtx.nil) (K' := ctxS M (.id A w w' :: [])) fun ρ : Env X =>
       cons ((eval M p).2 ρ) ρ := Sends.cons Sends.id _ hp
   refine ⟨_, Eq.mp (congrArg (TmOk _ _) ?_) (k.pull s)⟩

@@ -141,33 +141,39 @@ theorem World.Has.valueRule_ok (hf : Δ.Has f (.pi A B)) (hg : Δ.Has g (.pi A B
     Derivable R (ty Δ.ctx (Ty.valueRule A B f g k a)) :=
   .id (hf.pathsAt hg ha) ((hf.fnExt₁ hg hk).valueAt ha) (hk.family_app ha)
 
+/-- The path from the value of `refl f` at `a` to the trivial path. -/
+theorem World.Has.valueAt_refl (hf : Δ.Has f (.pi A B)) (ha : Δ.Has a A) :
+    Δ.Has (.jBeta (.id (B.subst (inst a)).wk.wk (Exp.app f a).wk.wk (.app (.var 1) a.wk.wk)) f
+      (.refl (.app f a))) (.id (Ty.pathsAt B f f a) (Tm.valueAt B f f (.refl f) a)
+        (.refl (.app f a))) := by
+  obtain ⟨hF, hA, hB⟩ := hf.regular.2.pi_inv
+  have hP := hf.regular.2
+  have hfa := Derivable.app hF hA hB hf ha
+  have hBa := hfa.regular.2
+  have hu : (Δ.path hf).Has (.app (.var 1) a.wk.wk) (B.subst (inst a)).wk.wk := by
+    have hc := (Δ.path hf).ok
+    have := Derivable.app hF (.wk₂_ty Δ.ok hP hf hA)
+      (.wkUnder hc (hA.wk_ty (Δ.ok.cons hP)) (.wkUnder (Δ.ok.cons hP) hA hB))
+      (.endVar Δ.ok hP hf) (.wk₂_tm Δ.ok hP hf ha)
+    rwa [wkUnder_inst, wkUnder_inst] at this
+  have := Derivable.jBeta hP hf (.id (.wk₂_ty Δ.ok hP hf hBa) (.wk₂_tm Δ.ok hP hf hfa) hu)
+    (d := .refl (.app f a)) (by
+      simp only [Exp.subst, Exp.wk_wk_inst₂]
+      exact .refl hBa hfa)
+  simp only [Exp.subst, Exp.wk_wk_inst₂] at this
+  have e : Tm.valueAt B f f (.refl f) a = .J (.id (B.subst (inst a)).wk.wk (Exp.app f a).wk.wk
+      (.app (.var 1) a.wk.wk)) f (.refl (.app f a)) f (.refl f) := by
+    simp only [Tm.valueAt, Tm.map, Exp.subst, Exp.wk_wk_inst₂]; rfl
+  rw [e]; exact this
+
 theorem World.Has.valueRefl (hf : Δ.Has f (.pi A B)) (ha : Δ.Has a A) :
     Δ.Has (Tm.valueRefl A B f a) (.id (Ty.pathsAt B f f a) (Tm.valueAt B f f (.refl f) a)
       (.app (Tm.reflFam A B f) a)) := by
   obtain ⟨hF, hA, hB⟩ := hf.regular.2.pi_inv
-  have hP := hf.regular.2
-  have hr : Δ.Has (.refl f) (.id (.pi A B) f f) := .refl hP hf
-  have hfa := Derivable.app hF hA hB hf ha
-  have hBa := hfa.regular.2
-  refine World.Has.trans₂ (b := .refl (.app f a)) ?_ (World.Has.symm₂ ?_)
-  · have hu : (Δ.path hf).Has (.app (.var 1) a.wk.wk) (B.subst (inst a)).wk.wk := by
-      have hc := (Δ.path hf).ok
-      have := Derivable.app hF (.wk₂_ty Δ.ok hP hf hA)
-        (.wkUnder hc (hA.wk_ty (Δ.ok.cons hP)) (.wkUnder (Δ.ok.cons hP) hA hB))
-        (.endVar Δ.ok hP hf) (.wk₂_tm Δ.ok hP hf ha)
-      rwa [wkUnder_inst, wkUnder_inst] at this
-    have := Derivable.jBeta hP hf (.id (.wk₂_ty Δ.ok hP hf hBa) (.wk₂_tm Δ.ok hP hf hfa) hu)
-      (d := .refl (.app f a)) (by
-        simp only [Exp.subst, Exp.wk_wk_inst₂]
-        exact .refl hBa hfa)
-    simp only [Exp.subst, Exp.wk_wk_inst₂] at this
-    have e : Tm.valueAt B f f (.refl f) a = .J (.id (B.subst (inst a)).wk.wk (Exp.app f a).wk.wk
-        (.app (.var 1) a.wk.wk)) f (.refl (.app f a)) f (.refl f) := by
-      simp only [Tm.valueAt, Tm.map, Exp.subst, Exp.wk_wk_inst₂]; rfl
-    rw [e]; exact this
-  · have := Derivable.lamBeta hF hA (Ty.valuePath_ok hf hf) (.refl hB hf.app_var₁) ha
-    simp only [Exp.subst, Exp.wk_inst, inst_zero] at this
-    exact this
+  refine World.Has.trans₂ (b := .refl (.app f a)) (hf.valueAt_refl ha) (World.Has.symm₂ ?_)
+  have := Derivable.lamBeta hF hA (Ty.valuePath_ok hf hf) (.refl hB hf.app_var₁) ha
+  simp only [Exp.subst, Exp.wk_inst, inst_zero] at this
+  exact this
 
 theorem World.Has.valueAlong (hs : Δ.Has s (.id (.id (.pi A B) f f) q (.refl f)))
     (ha : Δ.Has a A) : Δ.Has (Tm.valueAlong B f a q s) (.id (Ty.pathsAt B f f a)

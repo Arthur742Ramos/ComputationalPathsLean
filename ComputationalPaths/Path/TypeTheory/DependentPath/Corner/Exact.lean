@@ -6,6 +6,7 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.BothRules
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.ClosedPaths
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.CoreTerms
+import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.ExpansionLoop
 import ComputationalPaths.Path.TypeTheory.DependentPath.SetRule
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseExact
 
@@ -16,12 +17,17 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseExact
 for sets and without a triangle for every term.  It may have numbers.  The cells generate all closed
 paths between base paths if and only if the calculus has the triangle rule for pairs, exactly one
 of the two value rules for extensionality if it has functions, and the triangle rule for codes if it
-has a universe.  So for functions `cells_generate_iff_one_value_rule` says: the rule `fnExtBeta` or
-the simple rule `fnExtRefl`, but not both.
+has a universe.  If it has the expansion path of extensionality next to the rule `fnExtBeta`, it
+also needs the triangle rule that relates the two.
+
+For functions `cells_generate_iff_one_value_rule` says: the rule `fnExtBeta` or the simple rule
+`fnExtRefl`, but not both.  With the expansion path `cells_generate_iff_extTriangle` says: its
+triangle rule `fnExtTriangle` is needed and enough.
 
 One direction is `Families.Generating.exists_derivTerm`.  For the other one, a missing rule allows
 a twist, and then the area of one of the closed paths in `ClosedPaths.lean` is changed by it,
-or that of `BothRules.lean` if the calculus has both value rules,
+or that of `BothRules.lean` if the calculus has both value rules, or that of `ExpansionLoop.lean` if
+it has the expansion path without its triangle rule (`expansionLoop_not_derivation`),
 while the area of the term of a derivation is not (`ar_generated`,
 `Families.rules_of_cells_generate`).
 
@@ -63,37 +69,63 @@ theorem ar_generated {X : TwoComplex.{u}} {S : Families.{u} X.graph} {D D' : Dat
   exact (hm.eq_of_same hI hT hS h hn).symm.trans
     ((hm.core hD (core_derivTerm d)).eq_of_same hI' hT hS h hn')
 
-/-- The data with constant edges and three of the twists. -/
+/-- The data with constant edges and three of the twists.  The other two are zero. -/
 def D₃ (G : Graph.{u}) (p f c : ZMod 2) : Dat G PUnit.{1} (ZMod 2) :=
-  { ho := fun _ => 1, aP := p, aF := f, aC := c, aV := 0, hP := fun _ => rfl,
-    hF := fun _ => rfl, hC := fun _ => rfl, hV := fun _ => rfl }
+  { ho := fun _ => 1, aP := p, aF := f, aC := c, aV := 0, aE := 0, hP := fun _ => rfl,
+    hF := fun _ => rfl, hC := fun _ => rfl, hV := fun _ => rfl, hE := fun _ => rfl }
 
 theorem D₃_good {p f c : ZMod 2} (hP : S.Triangle → p = 0) (hF : S.ExtBeta ∨ S.ExtRefl → f = 0)
     (hC : S.CodeTriangle → c = 0) :
-    ((D₃ G p f c).J (fun _ _ => 0) S).Good S R := Dat.good _ _ (fun _ => rfl) hP hF hC
+    ((D₃ G p f c).J (fun _ _ => 0) S).Good S R :=
+  Dat.good _ _ (fun _ => rfl) hP hF hC fun _ => rfl
 
 end
 
 end Corner
 
 open TypedPath TwoComplex Plot Corner in
-/-- **Each of the three rules is needed.**  Take a 2-complex with a vertex, and a calculus without
+/-- **The expansion path without its triangle rule gives a closed path that no derivation gives.**
+Take a calculus with functions, the value rule `fnExtBeta` and the expansion path `fnExtEta`, but
+without the rule `fnExtTriangle`.  Then `expansionLoop S v` is a closed path from `refl v` to itself
+(`Plot.expansionLoop_ok`) that is not connected to the term of any derivation from the cells.  So
+over a complex without cells it is not connected to the trivial path. -/
+theorem expansionLoop_not_derivation {X : TwoComplex.{u}} {S : Families.{u} X.graph}
+    (hS : ¬ S.Sets) (hA : ¬ S.TriangleAll) (hF : S.Functions) (hB : S.ExtBeta)
+    (hT : ¬ S.ExtTriangle) {v : X.graph.Vertex} (d : Deriv X (.refl v) (.refl v)) :
+    ¬ Same₂ X.rel (.vertex v) (.vertex v) (quote S (.refl v)) (quote S (.refl v)) (derivTerm S d)
+      (expansionLoop S v) := fun hd => by
+  have ρ : Corner.Env.{1} St.one := ev₀ St.one
+  -- the data where the step `fnExtEta` has the twist `a`
+  let D : ZMod 2 → Dat X.graph PUnit.{1} (ZMod 2) := fun a =>
+    { D₃ X.graph 0 0 0 with aE := a, hE := fun _ => rfl }
+  have hg : ∀ a, ((D a).J (fun _ _ => 0) S).Good S X.rel := fun a =>
+    Dat.good _ _ (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) fun h => absurd h hT
+  have ha : ∀ a, HasAr (D a) (fun _ _ => 0) ρ (expansionLoop S v) (ka _) (ka _) (a - 0) :=
+    fun a => expansionLoop_ar (D := D a) (R := X.rel) (Dat.good _ _ (fun _ => rfl) (fun _ => rfl)
+      (fun _ => rfl) (fun _ => rfl) fun _ => rfl) hA hS hF hB v 0 fun _ => rfl
+  have e := ar_generated (D := D 1) (D' := D 0) (ρ := ρ) rfl (hg 1) (hg 0) hA hS hd (ha 1) (ha 0)
+  exact (show (1 : ZMod 2) ≠ 0 by decide) (sub_left_injective e)
+
+open TypedPath TwoComplex Plot Corner in
+/-- **Each of the rules is needed.**  Take a 2-complex with a vertex, and a calculus without
 the rule for sets and without a triangle of its own for every term.  It may have functions, a
 universe and numbers.  If every closed path between two base paths is connected to the term of a
 derivation, then the calculus has the triangle rule for pairs, a value rule for extensionality if it
 has functions, and the triangle rule for codes if it has a universe.  And if it has functions, it
-does not have both value rules. -/
+does not have both value rules, and with the value rule and the expansion path it has the triangle
+rule between them. -/
 theorem Families.rules_of_cells_generate {X : TwoComplex.{u}} {S : Families.{u} X.graph}
     (hS : ¬ S.Sets) (hA : ¬ S.TriangleAll) (v₀ : X.graph.Vertex)
     (h : ∀ {v w : X.graph.Vertex} {p q : BasePath X.graph v w} {t : Tm S},
       IsPath₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) t → ∃ d : Deriv X p q,
         Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d) t) :
     S.Coherent ∧ (S.Universe → S.CodeTriangle) ∧
-      (S.Functions → ¬ (S.ExtBeta ∧ S.ExtRefl)) := by
+      (S.Functions → ¬ (S.ExtBeta ∧ S.ExtRefl)) ∧
+      (S.Functions → S.ExtBeta → S.ExtEta → S.ExtTriangle) := by
   have ρ : Corner.Env.{1} St.one := ev₀ St.one
   have h₀ : ((D₃ X.graph 0 0 0).J (fun _ _ => 0) S).Good S X.rel :=
     D₃_good (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
-  refine ⟨⟨?_, fun hF => ?_⟩, fun hU => ?_, fun hF ⟨hB, hR⟩ => ?_⟩
+  refine ⟨⟨?_, fun hF => ?_⟩, fun hU => ?_, fun hF ⟨hB, hR⟩ => ?_, fun hF hB hη => ?_⟩
   · by_contra hT
     have h₁ : ((D₃ X.graph 1 0 0).J (fun _ _ => 0) S).Good S X.rel :=
       D₃_good (fun h => absurd h hT) (fun _ => rfl) (fun _ => rfl)
@@ -126,10 +158,13 @@ theorem Families.rules_of_cells_generate {X : TwoComplex.{u}} {S : Families.{u} 
   · obtain ⟨d, hd⟩ := h (bothRules_ok (R := X.rel) hF v₀ hB hR)
     obtain ⟨n, hn⟩ := bothRules_ar (ρ := ρ) h₀ hA hS hF v₀ hB hR
     have h₁ : (((D₃ X.graph 0 0 0).turn 1 fun _ => rfl).J (fun _ _ => 0) S).Good S X.rel :=
-      Dat.good _ _ (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
+      Dat.good _ _ (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) fun _ => rfl
     have e := ar_generated (D := (D₃ X.graph 0 0 0).turn 1 fun _ => rfl)
       (D' := (D₃ X.graph 0 0 0).turn 0 fun _ => rfl) (ρ := ρ) rfl h₁ h₀ hA hS hd (hn 1 _) (hn 0 _)
     exact (show (1 : ZMod 2) ≠ 0 by decide) (sub_right_injective e)
+  · by_contra hT
+    obtain ⟨d, hd⟩ := h (expansionLoop_ok (R := X.rel) hF v₀ hB hη)
+    exact expansionLoop_not_derivation hS hA hF hB hT d hd
 
 open TypedPath TwoComplex in
 /-- **When the cells generate all paths between paths, with functions and a universe.**  Take a
@@ -137,7 +172,8 @@ open TypedPath TwoComplex in
 for every term.  It may have numbers.  Every closed path between two base paths is connected to the
 term of a derivation if and only if the calculus has the triangle rule for pairs, exactly one of the
 two value rules for extensionality if it has functions, and the triangle rule for codes if it has a
-universe.  Numbers need no rule of their own.  -/
+universe.  With functions, the value rule `fnExtBeta` and the expansion path `fnExtEta` it must have
+the triangle rule `fnExtTriangle` too.  Numbers need no rule of their own.  -/
 theorem cells_generate_iff_generating {X : TwoComplex.{u}} {S : Families.{u} X.graph}
     (hS : ¬ S.Sets) (hA : ¬ S.TriangleAll) (v₀ : X.graph.Vertex) :
     (∀ {v w : X.graph.Vertex} {p q : BasePath X.graph v w} {t : Tm S},
@@ -145,8 +181,8 @@ theorem cells_generate_iff_generating {X : TwoComplex.{u}} {S : Families.{u} X.g
         Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d) t) ↔
       S.Generating := by
   refine ⟨fun h => ?_, fun h _ _ _ _ _ t => h.exists_derivTerm t⟩
-  obtain ⟨hC, hU, hE⟩ := Families.rules_of_cells_generate hS hA v₀ h
-  exact ⟨hC, hU, hA, hS, hE⟩
+  obtain ⟨hC, hU, hE, hT⟩ := Families.rules_of_cells_generate hS hA v₀ h
+  exact ⟨hC, hU, hT, hA, hS, hE⟩
 
 open TypedPath TwoComplex in
 /-- **One value rule for extensionality, and not two.**  Take a 2-complex with a vertex, and a
@@ -154,22 +190,42 @@ calculus with functions, with the triangle rule for pairs and, if it has a unive
 rule for codes.  It has neither the rule for sets nor a triangle of its own for every term.  Every
 closed path between two base paths is connected to the term of a derivation if and only if the
 calculus has exactly one of the two value rules: `fnExtBeta` for all families of paths, or
-`fnExtRefl` for the trivial family. -/
+`fnExtRefl` for the trivial family.  Here a calculus with `fnExtBeta` and the expansion path is
+assumed to have the triangle rule for the two. -/
 theorem cells_generate_iff_one_value_rule {X : TwoComplex.{u}} {S : Families.{u} X.graph}
     (hF : S.Functions) (hT : S.Triangle) (hC : S.Universe → S.CodeTriangle) (hS : ¬ S.Sets)
-    (hA : ¬ S.TriangleAll) (v₀ : X.graph.Vertex) :
+    (hA : ¬ S.TriangleAll) (hη : S.ExtBeta → S.ExtEta → S.ExtTriangle) (v₀ : X.graph.Vertex) :
     (∀ {v w : X.graph.Vertex} {p q : BasePath X.graph v w} {t : Tm S},
       IsPath₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) t → ∃ d : Deriv X p q,
         Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d) t) ↔
       (S.ExtBeta ∨ S.ExtRefl) ∧ ¬ (S.ExtBeta ∧ S.ExtRefl) :=
   (cells_generate_iff_generating hS hA v₀).trans
     ⟨fun h => ⟨h.extBeta hF, h.oneValueRule hF⟩,
-      fun h => ⟨⟨hT, fun _ => h.1⟩, hC, hA, hS, fun _ => h.2⟩⟩
+      fun h => ⟨⟨hT, fun _ => h.1⟩, hC, fun _ => hη, hA, hS, fun _ => h.2⟩⟩
+
+open TypedPath TwoComplex in
+/-- **With the expansion path, its triangle rule is needed and enough.**  Take a 2-complex with a
+vertex, and a calculus with functions, with the value rule `fnExtBeta` and the expansion path
+`fnExtEta` but without the simple value rule, with the triangle rule for pairs and, if it has a
+universe, the triangle rule for codes.  It has neither the rule for sets nor a triangle of its own
+for every term.  Every closed path between two base paths is connected to the term of a derivation
+if and only if the calculus has the rule `fnExtTriangle`. -/
+theorem cells_generate_iff_extTriangle {X : TwoComplex.{u}} {S : Families.{u} X.graph}
+    (hF : S.Functions) (hB : S.ExtBeta) (hη : S.ExtEta) (hR : ¬ S.ExtRefl) (hT : S.Triangle)
+    (hC : S.Universe → S.CodeTriangle) (hS : ¬ S.Sets) (hA : ¬ S.TriangleAll)
+    (v₀ : X.graph.Vertex) :
+    (∀ {v w : X.graph.Vertex} {p q : BasePath X.graph v w} {t : Tm S},
+      IsPath₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) t → ∃ d : Deriv X p q,
+        Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d) t) ↔
+      S.ExtTriangle :=
+  (cells_generate_iff_generating hS hA v₀).trans
+    ⟨fun h => h.extTriangle hF hB hη,
+      fun h => ⟨⟨hT, fun _ => .inl hB⟩, hC, fun _ _ _ => h, hA, hS, fun _ h => hR h.2⟩⟩
 
 open TypedPath TwoComplex in
 /-- **The same with the rule for sets.**  With that rule the cells always generate all closed paths
 between base paths, because any two of them are connected.  So among the calculi without a
-triangle of its own for every term, exactly those with the rule for sets or with the three
+triangle of its own for every term, exactly those with the rule for sets or with the
 rules of `Families.Generating`, have this property. -/
 theorem cells_generate_iff_sets_or_generating {X : TwoComplex.{u}} {S : Families.{u} X.graph}
     (hA : ¬ S.TriangleAll) (v₀ : X.graph.Vertex) :

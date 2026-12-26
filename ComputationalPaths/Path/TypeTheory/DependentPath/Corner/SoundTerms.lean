@@ -47,10 +47,6 @@ theorem Ev.env {k : Kind} {ρ ρ' : Env.{v + 1} K} {a : Exp S k} {x : Val K k} (
     Ev I ρ' a x := e ▸ h
 
 /-- A value of a given type. -/
-theorem Dv.of_ty {x : Dv.{u} K} {X : T.{u} K} (h : x.ty = X) : ∃ a : Sec X.fm.toPre,
-    x = ⟨X, a⟩ := by
-  subst h; exact ⟨x.el, rfl⟩
-
 theorem Ev.inst {k : Kind} {ρ : Env.{v + 1} K} {a : Tm S} {x : Dv K} {t : Exp S k} {v : Val K k}
     (ha : EvM I ρ a x) (h : Ev I (cons x ρ) t v) : Ev I ρ (t.subst (inst a)) v :=
   h.subst fun i => by cases i with | zero => exact ha | succ i => exact .var
@@ -76,13 +72,6 @@ theorem exists_fam {ρ : Env.{v + 1} K} {B : Exp S .ty} {X : T K}
   rw [ext_sub] at a
   exact Ev.uniq (hY (f ∘ g) _) a
 
-theorem rs_of {X : T.{u} K} {Y : TFam X} {x : L → K} {u : X.el x} {g : M → L} {u' : X.el (x ∘ g)}
-    (h : u' = X.fm.res g u) {a : Sec (Y.at' x u).fm.toPre} {a' : Sec (Y.at' (x ∘ g) u').fm.toPre}
-    (e : Dv.sub ⟨_, a⟩ g = ⟨_, a'⟩) : Y.fam.rs g h (a.val id) = a'.val id := by
-  refine eq_of_heq ((Y.fam.rs_heq g h _).trans ((heq_of_eq (a.res g id)).trans ?_))
-  have : HEq ((Dv.sub ⟨_, a⟩ g).el.val id) ((Dv.mk _ a').el.val id) := by rw [e]
-  exact this
-
 theorem exists_lam {ρ : Env.{v + 1} K} {b : Exp S .tm} {X : T K} {Y : TFam X}
     (h : ∀ {L : St} (f : L → K) (u : X.el f), ∃ x : Sec (Y.at' f u).fm.toPre,
       EvM I (ext ρ X f u) b ⟨_, x⟩) :
@@ -98,8 +87,6 @@ theorem exists_lam {ρ : Env.{v + 1} K} {b : Exp S .tm} {X : T K} {Y : TFam X}
   exact Ev.uniq a (hc _ _)
 
 /-! ## Pairs -/
-
-theorem Dv.val_heq {v w : Dv.{u} K} (h : v = w) : HEq (v.el.val id) (w.el.val id) := by rw [h]
 
 theorem sfst_spair {X : T.{u} K} {Y : TFam X} (a : Sec X.fm.toPre)
     (b : Sec (Y.at' id (a.val id)).fm.toPre) : sfst (spair Y a b) = a :=

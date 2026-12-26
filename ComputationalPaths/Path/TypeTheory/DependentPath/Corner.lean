@@ -18,6 +18,8 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.EvalSubst
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.EvalUnique
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.Evaluation
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.Exact
+import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.ExpansionLoop
+import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.ExtEta
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.Fm
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.Forms
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.Functions
@@ -31,6 +33,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.Pairs
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.PathOperations
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.Realign
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.Sizes
+import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.SoundExtEta
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.SoundPairs
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.SoundPaths
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.SoundRules
@@ -62,9 +65,10 @@ follows from it.
    holonomy, and a path between loops has an area (`Areas`, `TermAreas`).
 4. **Results.**  With functions and a universe together, the cells generate all closed paths between
    base paths exactly if the calculus has its three rules (`Exact`:
-`cells_generate_iff_generating`). There is one value rule for extensionality and not two
-(`BothRules`), and different derivations stay apart exactly if no two cells have the same sides
-(`Apart`: `derivations_apart_iff_universe`).
+   `cells_generate_iff_generating`).  There is one value rule for extensionality and not two
+   (`BothRules`), and an expansion path next to it needs a triangle rule (`ExpansionLoop`).
+   Different derivations stay apart exactly if no two cells have the same sides (`Apart`:
+   `derivations_apart_iff_universe`).
 
 The names in the files are short, because they are used often: `St` is a stage, `Fm` a type over a
 stage, `Sec` a section, `T` a type that remembers its form, `Dv` a value, `Ev` the interpretation,

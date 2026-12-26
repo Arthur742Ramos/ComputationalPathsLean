@@ -293,6 +293,9 @@ macro "smaller" : tactic => `(tactic| first
   | with_reducible exact lex_lt (depth_etaMot_zeros _ _ _)
   | with_reducible exact lex_lt (Tm.depth_valueAt_lt _ _ _ _ _ _ _)
   | with_reducible exact lex_lt (Tm.depth_extRefl_lt _ _ _ _)
+  | with_reducible exact lex_lt (Tm.depth_fnExt_values_lt _ _ _ _ _ _)
+  | with_reducible exact lex_lt (Tm.depth_extEta_lt _ _ _ _ _ _ _)
+  | with_reducible exact lex_lt (Tm.depth_extEtaBeta_lt _ _ _ _ _ _ _)
   | with_reducible exact lex_lt (depth_extMot_zeros _ _ _ _ _)
   | (apply lex_lt; simp only [Exp.depth, cons_zeros, depth_quote, depth_wk_zeros] <;> omega)
   | (apply lex_le
@@ -440,6 +443,14 @@ noncomputable def sem (E : EdgeVals S) :
       let β := sem E (.app h a) e
       let t := Tm.valueAt B f f' (.fnExt A B f f' h) a
       (.path (β.1.res c.pr), .id β.2 (t.subst e.tm) ((Exp.app h a).subst e.tm) (sem E t e).1 β.1)
+  | _, .fnExtEta A B f f' p, c, e =>
+      let q := Exp.fnExt A B f f' (Tm.values A B f f' p)
+      let y := sem E p e
+      (.path (y.1.res c.pr), .id y.2 (q.subst e.tm) (p.subst e.tm) (sem E q e).1 y.1)
+  | _, .fnExtTriangle A B f f' p a, c, e =>
+      let β := sem E (Tm.extEtaBeta A B f f' p a) e
+      (.path (β.1.res c.pr), .id β.2 ((Tm.extEta A B f f' p a).subst e.tm)
+        ((Tm.extEtaBeta A B f f' p a).subst e.tm) (sem E (Tm.extEta A B f f' p a) e).1 β.1)
   | _, .univ, _, _ => (.star, .univ)
   | _, .el a, _, e => (.star, .ofVal (sem E a e).1)
   | _, .code A, _, e => ((sem E A e).2.pointVal, .univ)
@@ -708,6 +719,20 @@ theorem sem_fnExtBeta (A B : Ty S) (f f' h a : Tm S) : sem E (.fnExtBeta A B f f
     (.path ((val E (.app h a) e).res c.pr), .id (code E (.app h a) e)
       ((Tm.valueAt B f f' (.fnExt A B f f' h) a).subst e.tm) ((Exp.app h a).subst e.tm)
       (val E (Tm.valueAt B f f' (.fnExt A B f f' h) a) e) (val E (.app h a) e)) := by
+  rw [sem]
+
+theorem sem_fnExtEta (A B : Ty S) (f f' p : Tm S) : sem E (.fnExtEta A B f f' p) e =
+    (.path ((val E p e).res c.pr), .id (code E p e)
+      ((Exp.fnExt A B f f' (Tm.values A B f f' p)).subst e.tm) (p.subst e.tm)
+        (val E (.fnExt A B f f' (Tm.values A B f f' p)) e) (val E p e)) := by
+  rw [sem]
+
+theorem sem_fnExtTriangle (A B : Ty S) (f f' p a : Tm S) :
+    sem E (.fnExtTriangle A B f f' p a) e =
+      (.path ((val E (Tm.extEtaBeta A B f f' p a) e).res c.pr),
+        .id (code E (Tm.extEtaBeta A B f f' p a) e) ((Tm.extEta A B f f' p a).subst e.tm)
+          ((Tm.extEtaBeta A B f f' p a).subst e.tm) (val E (Tm.extEta A B f f' p a) e)
+            (val E (Tm.extEtaBeta A B f f' p a) e)) := by
   rw [sem]
 
 theorem sem_nat : sem E .nat e = (.star, .nat) := by rw [sem]

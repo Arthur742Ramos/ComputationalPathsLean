@@ -92,6 +92,12 @@ theorem Ev.map {R : {K : St} → Env.{v + 1} K → Env.{v + 1} K → (Nat → Tm
     intro ρ σ r; exact .fnExtBeta (by rw [isB_subst _ rfl]; exact e) (i r)
   | fnExtBetaT _ e i => intro ρ σ r; exact .fnExtBetaT (i r) e
   | fnExtRefl _ i => intro ρ σ r; exact .fnExtRefl (i r)
+  | @fnExtEta _ _ _ B _ _ _ _ _ _ _ _ _ _ e _ h i =>
+    intro ρ σ r; exact .fnExtEta (by rw [isB_subst B rfl]; exact e) (i r) h
+  | fnExtEtaT _ h i => intro ρ σ r; exact .fnExtEtaT (i r) h
+  | @fnExtTriangle _ _ _ B _ _ _ _ _ _ _ _ _ _ e _ _ i j =>
+    intro ρ σ r; exact .fnExtTriangle (by rw [isB_subst B rfl]; exact e) (i r) (j r)
+  | fnExtTriangleT _ _ i j => intro ρ σ r; exact .fnExtTriangleT (i r) (j r)
   | code h _ i => intro ρ σ r; exact .code h (i r)
   | pack h _ i => intro ρ σ r; exact .pack h (i r)
   | unpack h _ _ i j => intro ρ σ r; exact .unpack h (i r) (j r)

@@ -3,7 +3,7 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.SoundRules
+import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.SoundExtEta
 
 /-!
 # All rules hold
@@ -70,6 +70,7 @@ structure Interp.Good (I : Interp.{u, v} G) (S : Families.{u} G) (R : Relations 
   tP : S.Triangle → I.tP = Tw.one _
   tF : S.ExtBeta ∨ S.ExtRefl → I.tF = Tw.one _
   tC : S.CodeTriangle → I.tC = Tw.one _
+  tE : S.ExtTriangle → I.tE = I.tV
 
 /-- What soundness says of a judgement. -/
 def Sound (I : Interp.{u, v} G) : Judgement S → Prop
@@ -264,6 +265,32 @@ theorem sound (hI : I.Good S R) (hT : ¬ S.TriangleAll) (hS : ¬ S.Sets) {j : Ju
     obtain ⟨q, hq, e⟩ := ev_fnExt hB hφ hφ hη
     cases (e (hI.tF (.inr x))).trans (sext_skon φ)
     exact ⟨_, _, .id (.id (.pi hA hB) hφ hφ) hq (.refl hφ), .fnExtRefl hφ⟩
+  | fnExtEta _ x _ _ _ _ _ _ _ iA iB i i' ip =>
+    intro K ρ g; obtain ⟨X, hA⟩ := iA ρ g; obtain ⟨Y, hB⟩ := sound_fam g hA iB
+    obtain ⟨φ, hφ⟩ := (i ρ g).at (.pi hA hB); obtain ⟨ψ, hψ⟩ := (i' ρ g).at (.pi hA hB)
+    obtain ⟨p', hp⟩ := (ip ρ g).at (.id (.pi hA hB) hφ hψ)
+    obtain ⟨η, rfl⟩ := exists_sext p'
+    obtain ⟨t⟩ := exists_etaTwists hB φ ψ
+    obtain ⟨η', H, h, h'⟩ := exists_isUn t.t η
+    obtain ⟨q, hq, e⟩ := ev_fnExt (A := _) hB hφ hψ (ev_values hA hB hφ hp h')
+    cases e (hI.tF (.inl x))
+    exact ⟨_, _, .id (.id (.pi hA hB) hφ hψ) hq hp, t.eta hp h⟩
+  | @fnExtTriangle _ A B f f' p a _ x _ y _ _ _ _ _ _ _ _ iA iB i i' ip ia =>
+    intro K ρ g; obtain ⟨X, hA⟩ := iA ρ g; obtain ⟨Y, hB⟩ := sound_fam g hA iB
+    obtain ⟨φ, hφ⟩ := (i ρ g).at (.pi hA hB); obtain ⟨ψ, hψ⟩ := (i' ρ g).at (.pi hA hB)
+    obtain ⟨p', hp⟩ := (ip ρ g).at (.id (.pi hA hB) hφ hψ)
+    obtain ⟨a', ha⟩ := (ia ρ g).at hA
+    obtain ⟨η, rfl⟩ := exists_sext p'
+    obtain ⟨t⟩ := exists_etaTwists hB φ ψ
+    obtain ⟨η', H, h, h'⟩ := exists_isUn t.t η
+    obtain ⟨q, hq, e⟩ := ev_fnExt (A := _) hB hφ hψ (ev_values hA hB hφ hp h')
+    cases e (hI.tF (.inl x))
+    have hZ := Ev.inst (k := .ty) ha (hB.at a')
+    have hv := EvM.cast (ev_valueAt' (t' := f') hB ha hφ hq) (congrArg (fun w => Dv.mk _
+      (mv (W := Y.at' _root_.id (a'.val _root_.id)) w)) (h' _root_.id (a'.val _root_.id)))
+    exact ⟨_, _, .id (.id (.id hZ (.app hφ ha) (.app hψ ha)) hv (ev_valueAt' hB ha hφ hp))
+      (ev_extEta hB ha hφ hψ h hq (t.eta hp h))
+      (ev_extEtaBeta hA hB ha hφ hψ hp h' hq fun q => t.beta (hI.tE y) _ q), t.triangle hp ha⟩
   | univ => exact fun ρ g => ⟨_, .univ⟩
   | el _ _ i =>
     intro K ρ g; obtain ⟨a', ha⟩ := (i ρ g).at .univ

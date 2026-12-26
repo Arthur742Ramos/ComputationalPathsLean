@@ -51,6 +51,24 @@ def Act.path {X : Fm.{u} K} (t : Act X) {a b : Sec X.toPre} (p : Sec (X.path a b
 theorem Act.path_sub {X : Fm.{u} K} (t : Act X) {a b : Sec X.toPre} (p : Sec (X.path a b).toPre)
     (f : L → K) : (t.path p).sub f = (t.sub f).path (a := a.sub f) (b := b.sub f) (p.sub f) := rfl
 
+/-- No operation. -/
+@[reducible] def Act.one (X : Fm.{u} K) : Act X :=
+  ⟨fun _ a => a, fun _ _ _ _ => rfl, fun _ _ _ => rfl⟩
+
+/-- The operation on the elements at a stage, along a coordinate of it. -/
+def Act.on {X : Fm.{u} K} (t : Act X) (r : K → Bool) (s : Sec X.toPre) : Sec X.toPre :=
+  ⟨fun x => t.op (r ∘ x) (s.val x), fun f x => (t.res f _ _).trans (congrArg _ (s.res f x))⟩
+
+theorem Act.on_const {X : Fm.{u} K} (t : Act X) (r : K → Bool) (h : ∀ i j, r i = r j)
+    (s : Sec X.toPre) : t.on r s = s :=
+  Sec.ext (t.const _ _ fun _ _ => h _ _)
+
+/-- The line of a twisted path. -/
+theorem Act.line_path {X : Fm.{u} K} (t : Act X) {a b : Sec X.toPre}
+    (p : Sec (X.path a b).toPre) :
+    line (t.path p) = (t.sub (pr : St.dbl K → K)).on (fun y => y.2) (line p) :=
+  Sec.ext (t.res _ _ _)
+
 /-- A twist of the base: an operation that depends on two coordinates. -/
 structure Tw (B : Fm.{u} K) where
   op : {L : St} → {x : L → K} → (r s : L → Bool) → B.fam x → B.fam x
@@ -297,6 +315,22 @@ theorem str_congr {Z Z' : T.{u} (St.dbl K)} (h : Z = Z') {d : Sec (Z.sub (side f
     {d' : Sec (Z'.sub (side false id)).fm.toPre} (k : Dv.mk _ d = ⟨_, d'⟩) : str Z d =
     str Z' d' := by
   subst h; rw [Dv.inj k]
+
+theorem Dv.of_ty {x : Dv.{u} K} {X : T.{u} K} (h : x.ty = X) : ∃ a : Sec X.fm.toPre,
+    x = ⟨X, a⟩ := by
+  subst h; exact ⟨x.el, rfl⟩
+
+theorem Dv.val_heq {v w : Dv.{u} K} (h : v = w) : HEq (v.el.val id) (w.el.val id) := by rw [h]
+
+theorem rs_of {X : T.{u} K} {Y : TFam X} {x : L → K} {u : X.el x} {g : M → L} {u' : X.el (x ∘ g)}
+    (h : u' = X.fm.res g u) {a : Sec (Y.at' x u).fm.toPre} {a' : Sec (Y.at' (x ∘ g) u').fm.toPre}
+    (e : Dv.sub ⟨_, a⟩ g = ⟨_, a'⟩) : Y.fam.rs g h (a.val id) = a'.val id := by
+  refine eq_of_heq ((Y.fam.rs_heq g h _).trans ((heq_of_eq (a.res g id)).trans ?_))
+  have : HEq ((Dv.sub ⟨_, a⟩ g).el.val id) ((Dv.mk _ a').el.val id) := by rw [e]
+  exact this
+
+/-- The constant path. -/
+noncomputable def kon {X : T.{u} K} (a : Sec X.fm.toPre) : Sec (X.path a a).fm.toPre := konst a
 
 /-- The path from the computed value of `Tm.map` to the value itself. -/
 noncomputable def unm {W : T.{u} K} {a b : Sec W.fm.toPre} (w : Sec (W.path a b).fm.toPre) :

@@ -13,7 +13,8 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.PlotRules
   With the triangle rule the twist of the eta step must be trivial, and with the value rule the
   twist of extensionality must be trivial.
 * `Plot.sound`: then every derivable judgement holds in the interpretation.  This is for calculi
-  without a universe, without the rule for sets and without a triangle for every term.
+  without a universe, without the rule for sets, without a triangle for every term, and without the
+  expansion path of extensionality next to its value rule.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -506,9 +507,10 @@ theorem quote_ok (hM : M.Good S R) (K : SCtx X) {v w : G.Vertex} (p : BasePath G
 
 open DependentPath (cons inst inst₂) in
 /-- **All rules hold in the interpretation**, for calculi without a universe, the rule for sets and
-the general triangle rule. -/
+the general triangle rule, and without the rule `fnExtEta`. -/
 theorem sound (hM : M.Good S R) (hU : ¬ S.Universe) (hs : ¬ S.Sets) (hTA : ¬ S.TriangleAll)
-    (hN : ¬ S.Numbers) {j : Judgement S} (h : Derivable R j) : Sound M j := by
+    (hN : ¬ S.Numbers) (hη : S.Functions → S.ExtBeta → ¬ S.ExtEta) {j : Judgement S}
+    (h : Derivable R j) : Sound M j := by
   induction h with
   | nil => exact fun i A l => nomatch l
   | @cons Γ A _ _ iΓ iA =>
@@ -649,6 +651,8 @@ theorem sound (hM : M.Good S R) (hU : ¬ S.Universe) (hs : ¬ S.Sets) (hTA : ¬ 
         rw [wk_tm, wk_tm]
       refine (congrFun ea _).trans ?_
       exact sFnExt_value A B (hM.twF_eq (.inl hE)) k (hρ₁ p) (ia.2.pl (hρ₁ p)) _
+  | fnExtEta hF hE h => exact absurd h (hη hF hE)
+  | fnExtTriangle hF hE h => exact absurd h (hη hF hE)
   | univ h => exact absurd h hU
   | el h => exact absurd h hU
   | code h => exact absurd h hU
