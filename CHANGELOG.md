@@ -117,6 +117,13 @@ it are in [`ERRATA.md`](ERRATA.md).
   paths from the point, by a direct proof (`not_isPi_pathsFrom`). Whether an exponential or a Pi-type
   is strong does not depend on the path objects or on the action of evaluation on paths
   (`isStrongExponential_iff`, `isStrongPi_iff`).
+- Function spaces over every object are enough. If every two fibrations into the same object have an
+  ordinary homotopy exponential over it, then all these exponentials are strong
+  (`IsSliceExponential.isStrongSliceExponential`, `hasSliceExponentials_iff_strong`), and so are the
+  ordinary homotopy exponentials of two objects (`IsExponential.isStrongExponential_of_slices`). So
+  the path category of the small torsion groupoids lacks one of them
+  (`not_hasSliceExponentials_torsionGroupoid`, `not_isSliceExponential_pathsFrom`). Homotopy Pi-types
+  may be tested on fibrations only (`isPi_of_fibrations`).
 - Functions keep derivations apart. Among the calculi without universe, rule for sets and
   `TriangleAll`, connected terms of derivations come from equal derivations exactly when no two cells
   have the same sides (`derivations_apart_iff`). So in the calculi where the cells generate all paths

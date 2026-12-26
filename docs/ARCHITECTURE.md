@@ -286,6 +286,13 @@ as the one for the calculus: a loop with the right value at one point (`PiLoops.
 a loop of a constant function whose values are these loops (`PiConstantLoop.lean`), and the diagonal
 (`OrdinaryPiStrong.lean`). `PiExponentials.lean` applies the result to functions between two objects.
 
+Function spaces over every object are enough (`IsSliceExponential.isStrongSliceExponential` in
+`SliceExponentialsStrong.lean`): the hypothesis is an ordinary homotopy exponential, in the slice over
+`I`, for every two fibrations into the same object `I` (`SliceExponentials.lean`). These are the Pi-types
+of constant families. The second and the third step need no other ones. `ExponentialLoopAt.lean` replaces
+the first step: there the end point of a path may move along a loop, and a second loop removes the error
+that this makes. `isPi_of_fibrations` proves that a homotopy Pi-type may be tested on fibrations only.
+
 Three files complete the picture. Small groupoids with isofibrations and equivalences are a path category
 with all these Pi-types: the groupoids of sections (`SmallGroupoids.lean`). The groupoids whose loops
 commute and have finite order lack one that can be named, the product of the constant family of the

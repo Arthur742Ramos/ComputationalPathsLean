@@ -3,7 +3,7 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-import ComputationalPaths.Path.TypeTheory.HomotopyPi
+import ComputationalPaths.Path.TypeTheory.SliceExponentials
 
 /-!
 # Loops of a constant function
@@ -60,8 +60,9 @@ structure ConstantLoop (g : A ⟶ J) [IsFib g] (e : E ⟶ J) [IsFib e] (a : J �
 
 attribute [instance] ConstantLoop.fib
 
-/-- **Every family of loops is the value of a loop of a constant function.** -/
-theorem HasPi.constantLoop (hC : HasPi C) (ha : a ≫ e = 𝟙 J) (R : Cell e (g ≫ a) (g ≫ a)) :
+/-- **Every family of loops is the value of a loop of a constant function.**  Exponentials over the
+objects are enough for this, because the functions are into the constant family `E`. -/
+theorem HasSliceExponentials.constantLoop (hC : HasSliceExponentials C) (ha : a ≫ e = 𝟙 J) (R : Cell e (g ≫ a) (g ≫ a)) :
     Nonempty (ConstantLoop g e a R) := by
   obtain ⟨ρ, ρs, ρt, rfl⟩ := R.exists_res
   -- the paths that start at `a`
@@ -79,7 +80,7 @@ theorem HasPi.constantLoop (hC : HasPi C) (ha : a ≫ e = 𝟙 J) (R : Cell e (g
   let out : X ⟶ E := Fp.snd _ _
   have hout : IsOver fX e out := ⟨y ≫ e, (Fp.w _ _).symm⟩
   have sq := Fp.isPullback κ (Pa.m e)
-  obtain ⟨S⟩ := hC.piOver sq fX
+  obtain ⟨S⟩ := hC.piOver sq fX (Fp.isPullback_base y e e).flip
   let T := Fp e e
   let τ : T ⟶ E := Fp.fst _ _
   -- the constant functions
@@ -380,5 +381,10 @@ theorem HasPi.constantLoop (hC : HasPi C) (ha : a ≫ e = 𝟙 J) (R : Cell e (g
         (Fp.ext (by simp [aa]) (by simp))]
     rw [← e₂, e₃, ← hAl]
     simp only [vc, Cell.trans_assoc, Cell.trans_symm_cancel, Cell.trans_symm, Cell.trans_refl]
+
+/-- The same, if all ordinary homotopy Pi-types exist. -/
+theorem HasPi.constantLoop (hC : HasPi C) (ha : a ≫ e = 𝟙 J) (R : Cell e (g ≫ a) (g ≫ a)) :
+    Nonempty (ConstantLoop g e a R) :=
+  HasSliceExponentials.constantLoop hC.hasSliceExponentials ha R
 
 end ComputationalPaths.PathCategories
