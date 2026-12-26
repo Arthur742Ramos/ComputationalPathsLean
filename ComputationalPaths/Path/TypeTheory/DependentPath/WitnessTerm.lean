@@ -15,11 +15,14 @@ One recursion over the raw syntax gives every type and every term a meaning in e
 * `sem`: the meaning.  A term `t` gets a witness, `wit t Δ σ w`.  A type `A` gets a property
   `Fits A Δ σ w` of a point and a witness of it, that the witness is *the right one*.
 * For the base every witness is right.  A point of a family has to come from a given point
-  (`Reached`).  A path from `a` to `b` has to move the witness of `a` to that of `b`.  A
-  function has to have right values at the right witnesses, and no other values.  The witness of
-  a point `a` of the universe says which elements of `el a` are right.
+  (`Reached`), unless the calculus is `Collapsed`.  A path from `a` to `b` has to move the witness
+  of `a` to that of `b`.  A function has to have right values at the right witnesses, and no other
+  values.  The witness of a point `a` of the universe says which elements of `el a` are right.
 * `sem_subst`: the meaning of `t.subst τ` is the meaning of `t` at the meanings of `τ`, if
   these commute with maps of worlds (`Natural`).
+
+No choice is used: where a witness is one with some property, there is only one, and `W.desc` gives
+it.
 
 The witness of an abstraction, a pair or a path induction moves the given witnesses back
 along the beta step, so that this step respects witnesses.
@@ -48,30 +51,31 @@ def Reached (Δ : LiveWorld S R) (F : S.Sym) (a t : Tm S) : Prop :=
   ∃ (v : G.Vertex) (x : S.Pt F v) (p : Tm S), Δ.Has p (.id .base (.vertex v) a) ∧
     Connected R Δ.ctx (.fam F a) (Tm.transport (.fam F (.var 0)) (.vertex v) a p (.point x)) t
 
-open Classical in
 /-- The value of the function `z` at the witness `x` of `a`. -/
-noncomputable def W.ap (z : W Δ) (a : Tm S) (x : W Δ) : W Δ :=
-  if H : ∃ y, z.Rel (.id Δ.toWorld) a x y then H.choose else .star
+def W.ap (z : W Δ) (a : Tm S) (x : W Δ) : W Δ :=
+  match z with
+  | ⟨.fn _ t, φ⟩ => .desc t (Rel ⟨_, φ⟩ (.id Δ.toWorld) a x)
+  | _ => .star
 
 /-- Witnesses of `J C a d b p` from those of `d`: back along `jBeta`, then along `p`. -/
-noncomputable def witJ (Δ : LiveWorld S R) (C : Ty S) (a d b p : Tm S) (x : W Δ) : W Δ :=
+def witJ (Δ : LiveWorld S R) (C : Ty S) (a d b p : Tm S) (x : W Δ) : W Δ :=
   tr Δ (jOver C a d) a b p (bwd Δ (.J C a d a (.refl a)) d (.jBeta C a d) x)
 
 /-- Witnesses of `snd (a, b)` from those of `b`: back along `sndBeta`, back along the
 transport over `fstBeta`, and then along the computation of transport. -/
-noncomputable def witSnd (Δ : LiveWorld S R) (B : Ty S) (a b : Tm S) (y : W Δ) : W Δ :=
+def witSnd (Δ : LiveWorld S R) (B : Ty S) (a b : Tm S) (y : W Δ) : W Δ :=
   let f := Exp.fst (.pair B a b)
   let z := Exp.snd (.pair B a b)
   fwd Δ (.J B.wk f z f (.refl f)) z (.jBeta B.wk f z) (trI Δ (jOver B.wk f z) f a (.fstBeta B a b)
     (bwd Δ (.J B.wk f z a (.fstBeta B a b)) b (.sndBeta B a b) y))
 
 /-- Witnesses of `(a, b)` from those of `a` and `b`. -/
-noncomputable def witPair (Δ : LiveWorld S R) (B : Ty S) (a b : Tm S) (x y : W Δ) : W Δ :=
+def witPair (Δ : LiveWorld S R) (B : Ty S) (a b : Tm S) (x y : W Δ) : W Δ :=
   .pair (bwd Δ (.fst (.pair B a b)) a (.fstBeta B a b) x) (witSnd Δ B a b y)
 
 /-- Witnesses of `split A B C c s` from those of `c` at the projections of `s`: along the eta step,
 which gives those of the derived rule, and back along the path between the two rules. -/
-noncomputable def witSplit (Δ : LiveWorld S R) (A B C : Ty S) (c s : Tm S) (x : W Δ) : W Δ :=
+def witSplit (Δ : LiveWorld S R) (A B C : Ty S) (c s : Tm S) (x : W Δ) : W Δ :=
   bwd Δ (.split A B C c s) (Tm.splitVal A B C c s) (Tm.splitPath A B C c s)
     (witJ Δ C.wk (Tm.eta B s) (Tm.at₂ c (.fst s) (.snd s)) s (.pairEta A B s) x)
 
@@ -81,7 +85,7 @@ def recFn (C : Ty S) (z s : Tm S) : Tm S :=
 
 /-- Witnesses of `natRec C z s k` for the numerals `k`, from the witness `x` of `z` and the function
 `f` that gives those of `s`.  They move back along the computation rules. -/
-noncomputable def recNum (Δ : LiveWorld S R) (C : Ty S) (z s : Tm S) (x : W Δ)
+def recNum (Δ : LiveWorld S R) (C : Ty S) (z s : Tm S) (x : W Δ)
     (f : Nat → W Δ → W Δ) : Nat → W Δ
   | 0 => bwd Δ (.natRec C z s .zero) z (.zeroBeta C z s) x
   | k + 1 => bwd Δ (.natRec C z s (.succ (numeral S k)))
@@ -89,26 +93,25 @@ noncomputable def recNum (Δ : LiveWorld S R) (C : Ty S) (z s : Tm S) (x : W Δ)
       (.succBeta C z s (numeral S k)) (f k (recNum Δ C z s x f k))
 
 open Classical in
-/-- A path from the numeral `k` to `n`, if there is one. -/
+/-- A path from the numeral `k` to `n`, if there is one.  Its choice is not needed for the witnesses
+of a recursion, since all such paths move them in the same way. -/
 noncomputable def toNumber (Δ : LiveWorld S R) (k : Nat) (n : Tm S) : Tm S :=
   if H : ∃ p, Δ.Has p (.id .nat (numeral S k) n) then H.choose else .zero
 
-/-- Witnesses of `natRec C z s n` from the witness of `n`: those for its numeral, moved along a path
-from the numeral to `n`. -/
-noncomputable def witRec (Δ : LiveWorld S R) (C : Ty S) (z s n : Tm S) (x : W Δ)
-    (f : Nat → W Δ → W Δ) : W Δ → W Δ
-  | ⟨.nat, k⟩ => tr Δ (recFn C z s).wk (numeral S k.down) n (toNumber Δ k.down n)
-      (recNum Δ C z s x f k.down)
-  | _ => .star
+/-- Witnesses of `natRec C z s n` from the witness of `n`: those for its numeral, moved along any
+path from the numeral to `n`. -/
+def witRec (Δ : LiveWorld S R) (C : Ty S) (z s n : Tm S) (x : W Δ) (f : Nat → W Δ → W Δ)
+    (v : W Δ) : W Δ :=
+  .desc (form C) fun y => ∃ k, v = .num k ∧ ∃ p, Δ.Has p (.id .nat (numeral S k) n) ∧
+    Moves Δ (recFn C z s).wk (numeral S k) n p (recNum Δ C z s x f k) y
 
 /-- A function that is given by the pairs of an argument and its value. -/
 def W.fn (s t : Form) (P : ∀ Δ' : LiveWorld S R, Hom Δ' Δ → Tm S → W Δ' → W Δ' → Prop) : W Δ :=
   ⟨.fn s t, fun Δ' ρ c x y => P Δ' ρ c ⟨s, x⟩ ⟨t, y⟩⟩
 
-open Classical in
-/-- The witness of the form `s` for `t` that has the property `P`, if there is one. -/
-noncomputable def W.right (s : Form) (P : Tm S → W Δ → Prop) (t : Tm S) : W Δ :=
-  if H : ∃ x, Is s t x ∧ P t x then H.choose else .star
+/-- The witness of the form `s` for `t` that has the property `P`, if there is exactly one. -/
+def W.right (s : Form) (P : Tm S → W Δ → Prop) (t : Tm S) : W Δ :=
+  .desc s fun x => Is s t x ∧ P t x
 
 /-- What the gluing gives for a type and for a term: a property of the witnesses of its points,
 and a witness. -/
@@ -121,10 +124,10 @@ the type is the right one.  For an identity type it says that the path moves the
 the one end to that of the other.  For a function type it says that the function has right
 values, exactly at the right witnesses.  A term gives a witness.  That of `code A` says that
 `t` is right if `unpack A t` has a right witness, and `unpack` gives this witness. -/
-noncomputable def sem :
+def sem :
     {k : Kind} → Exp S k → (Δ : LiveWorld S R) → (Nat → Tm S) → (Nat → W Δ) → Sem Δ k
   | _, .base, _, _, _ => ⟨fun _ _ => True⟩
-  | _, .fam F a, Δ, σ, _ => ⟨fun t _ => Reached Δ F (a.subst σ) t⟩
+  | _, .fam F a, Δ, σ, _ => ⟨fun t _ => Reached Δ F (a.subst σ) t ∨ Collapsed S R⟩
   | _, .sig A B, Δ, σ, w => ⟨fun t z => (sem A Δ σ w).down (.fst t) z.fst ∧
       (sem B Δ (cons (.fst t) σ) (cons z.fst w)).down (.snd t) z.snd⟩
   | _, .id _ a b, Δ, σ, w => ⟨fun t _ =>
@@ -187,7 +190,7 @@ noncomputable def sem :
   | _, .isSet _ _, Δ, _, _ | _, .splitBeta _ _ _ _ _ _, Δ, _, _ => (W.star : W Δ)
 
 /-- The witness of a term. -/
-noncomputable abbrev wit (t : Tm S) (Δ : LiveWorld S R) (σ : Nat → Tm S) (w : Nat → W Δ) : W Δ :=
+abbrev wit (t : Tm S) (Δ : LiveWorld S R) (σ : Nat → Tm S) (w : Nat → W Δ) : W Δ :=
   sem t Δ σ w
 
 /-- The witness `x` of `t : A[σ]` is the right one. -/

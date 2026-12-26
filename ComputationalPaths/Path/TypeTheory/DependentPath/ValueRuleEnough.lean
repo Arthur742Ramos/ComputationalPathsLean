@@ -108,7 +108,7 @@ theorem World.Lifts.exists_conj (hF : S.Functions) (hA : Derivable R (ty Δ.ctx 
     cl_trans hk (hh.trans₂ hk.symm₂), cl_trans hh hk.symm₂, cl_symm hk,
     cl_trans hn.symm₂ (hβ.trans₂ hd.symm₂), cl_trans hβ hd.symm₂, cl_symm hn, cl_symm hβ,
     cl_symm hd]
-  simp [Groupoid.inv_eq_inv]
+  cancel_inverses
 
 /-- **Every family of loops lifts.** -/
 theorem World.Lifts.loops (hF : S.Functions) (hA : Derivable R (ty Δ.ctx A))
@@ -120,7 +120,7 @@ theorem World.Lifts.loops (hF : S.Functions) (hA : Derivable R (ty Δ.ctx A))
   refine (H _ hc).congr hF hA ((cl_eq_iff (hk.trans₂ (hc.trans₂ hk')) hh).1 ?_)
   rw [cl_trans hk (hc.trans₂ hk'), cl_trans hc hk', cl_trans hk' (hh.trans₂ hk), cl_trans hh hk,
     cl_symm hk]
-  simp [Groupoid.inv_eq_inv]
+  cancel_inverses
 
 /-- **Every family of paths lifts.** -/
 theorem World.Lifts.all (hF : S.Functions) (hA : Derivable R (ty Δ.ctx A))
@@ -130,7 +130,7 @@ theorem World.Lifts.all (hF : S.Functions) (hA : Derivable R (ty Δ.ctx A))
   refine ((World.Lifts.loops hF hA hl).trans hF hA hl hm' M).congr hF hA
     ((cl_eq_iff (hl.trans₂ hm') hm).1 ?_)
   rw [cl_trans hl hm', cl_trans hm hm'.symm₂, cl_symm hm']
-  simp [Groupoid.inv_eq_inv]
+  cancel_inverses
 
 /-- **Every family of paths between the values of two functions is the family of the values of some
 path between the functions.** -/
@@ -157,7 +157,7 @@ theorem World.Realised.all (hf : Δ.Has f (.pi A B)) (hg : Δ.Has g (.pi A B))
     cl_trans bf.symm₂ (ha.symm₂.trans₂ (hm.trans₂ (hb.trans₂ bg))),
     cl_trans ha.symm₂ (hm.trans₂ (hb.trans₂ bg)), cl_trans hm (hb.trans₂ bg), cl_trans hb bg,
     cl_symm bf, cl_symm ha, cl_symm hb]
-  simp [Groupoid.inv_eq_inv]
+  cancel_inverses
 
 /-- Every family of paths `h x : f x = g x` gives the values of a path from `f` to `g`. -/
 theorem World.exists_hasValues (hf : Δ.Has f (.pi A B)) (hg : Δ.Has g (.pi A B))

@@ -149,7 +149,7 @@ theorem World.Lifts.loop (hF : S.Functions) (he : Δ.Has e E) :
   refine (World.Lifts.trans hF hI hs hcv H₀ H').congr hF hI
     ((cl_eq_iff (hs.trans₂ hcv) hv).1 ?_)
   rw [cl_trans hs hcv, cl_trans hc' hv, cl_symm hc']
-  simp [Groupoid.inv_eq_inv]
+  cancel_inverses
 
 /-! ## Loops that depend on the argument -/
 
@@ -321,7 +321,7 @@ theorem World.Lifts.diagonal (he : Δ.Has e (.pi A B))
       v₁.then ((cl_eq_iff (hbt.trans₂ (hr.trans₂ hbt.symm₂)) h₀).1 (by
         rw [cl_trans hbt (hr.trans₂ hbt.symm₂), cl_trans hr hbt.symm₂, cl_symm hbt,
           ← Category.assoc, ← w₄]
-        simp [Groupoid.inv_eq_inv]))
+        cancel_inverses))
     rw [show k₁.subst (inst e.wk) = .app (.app c.wk r) (.var 0) from
       congrArg (fun z => Exp.app z (.var 0)) ef']
     exact w₁.flip.then ((Connected.ap_congr (hY := hE') hB hev w₆).then w₂)
@@ -371,6 +371,6 @@ theorem World.Lifts.diagonal (he : Δ.Has e (.pi A B))
     ((cl_eq_iff (hn₀.symm₂.trans₂ (hk₀.trans₂ hn₀)) hk₂).1 ?_)
   have nat' := (cl_eq_iff (hk₀.trans₂ hn₀) (hn₀.trans₂ hk₂)).2 nat
   rw [cl_trans hn₀.symm₂ (hk₀.trans₂ hn₀), nat', cl_trans hn₀ hk₂, cl_symm hn₀]
-  simp [Groupoid.inv_eq_inv]
+  cancel_inverses
 
 end ComputationalPaths.DependentPath

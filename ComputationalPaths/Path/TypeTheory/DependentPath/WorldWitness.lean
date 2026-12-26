@@ -3,8 +3,7 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-import ComputationalPaths.Path.TypeTheory.DependentPath.LiveWorlds
-import ComputationalPaths.Path.TypeTheory.DependentPath.LoopsAtNumerals
+import ComputationalPaths.Path.TypeTheory.DependentPath.Collapsed
 
 /-!
 # Witnesses in all worlds
@@ -18,6 +17,12 @@ that are the right ones for the type of `a`, and two functions with the same val
 same witness only if there are no values elsewhere.  A witness of a point `u` of the universe is a
 set of elements of `el u` in all worlds over `Δ`, the *right* ones.  Identity types, families
 and the elements of a code carry no data.
+
+The proof is constructive, so it cannot use that zero and one are not connected
+(`Collapsed.lean`).  If they were, a number would have a path to every numeral.  So a witness of a
+number is the set of numerals `numSet k`, which has only `k` unless the calculus is `Collapsed`.  In
+the same way a class of paths, and the right elements of a code, count everything in a collapsed
+calculus.  With this, a type with a code has at most one right witness for each of its points.
 
 * `Form`, `form`: the form of a type, with its base types, universes, pairs and functions.
 * `Val s Δ`: the raw data of a witness, and `res θ`: its restriction along a map of worlds.
@@ -81,7 +86,7 @@ def Val : Form → LiveWorld S R → Type u
   | .pair s t, Δ => Val s Δ × Val t Δ
   | .fn s t, Δ => ∀ Δ', Hom Δ' Δ → Tm S → Val s Δ' → Val t Δ' → Prop
   | .univ, Δ => ∀ Δ', Hom Δ' Δ → Tm S → Prop
-  | .nat, _ => ULift Nat
+  | .nat, _ => ULift (Nat → Prop)
   | .none, _ => PUnit
 
 /-- Restriction along a map of worlds. -/
@@ -114,22 +119,44 @@ theorem res_res : ∀ {s : Form} (θ : Hom Δ₁ Δ) (ρ : Hom Δ₂ Δ₁) (x :
 
 /-! ## Witnesses -/
 
-/-- All witnesses that come from the vertex `v` and the path `p` by base paths. -/
+/-- All witnesses that come from the vertex `v` and the path `p` by base paths.  In a collapsed
+calculus this is everything. -/
 def cls (Δ : LiveWorld S R) (u : Tm S) (v : G.Vertex) (p : Tm S) : Val .leaf Δ :=
-  fun Δ' ρ v' p' => ∃ r : BasePath G v v',
+  fun Δ' ρ v' p' => (∃ r : BasePath G v v',
     Connected R Δ'.ctx (.id .base (u.subst ρ.sub) (.vertex v')) p'
-      (Tm.trans .base (u.subst ρ.sub) (.vertex v) (.vertex v') (p.subst ρ.sub) (quote S r))
+      (Tm.trans .base (u.subst ρ.sub) (.vertex v) (.vertex v') (p.subst ρ.sub) (quote S r))) ∨
+    Collapsed S R
+
+/-- In a collapsed calculus there is only one class. -/
+theorem Collapsed.cls_eq (hc : Collapsed S R) (u u' : Tm S) (v v' : G.Vertex) (p p' : Tm S) :
+    cls Δ u v p = cls (R := R) Δ u' v' p' := by
+  funext Δ' ρ w q
+  exact propext ⟨fun _ => .inr hc, fun _ => .inr hc⟩
 
 theorem res_cls (θ : Hom Δ₁ Δ) (u : Tm S) (v : G.Vertex) (p : Tm S) :
     res θ (cls Δ u v p) = cls Δ₁ (u.subst θ.sub) v (p.subst θ.sub) := by
   funext Δ' ρ v' p'
   simp only [res, cls, Hom.subst_comp]
 
+/-- The numerals that stand for `k`: only `k`, or all of them in a collapsed calculus. -/
+def numSet (S : Families.{u} G) (R : Relations G) (k : Nat) : Nat → Prop :=
+  fun j => j = k ∨ Collapsed S R
+
+theorem numSet_eq_iff {m n : Nat} : numSet S R m = numSet S R n ↔ m = n ∨ Collapsed S R := by
+  constructor
+  · intro h
+    have : numSet S R n m := h ▸ .inl rfl
+    exact this
+  · rintro (rfl | hc)
+    · rfl
+    · exact funext fun _ => propext ⟨fun _ => .inr hc, fun _ => .inr hc⟩
+
 /-- `x` is a witness of `u` in the world `Δ`.  A witness `φ` of a function `f` is a relation
 between arguments and values: `φ ρ a x y` says that `φ` sends the witness `x` of `a` to the
 witness `y` of `f a`.  It is a partial function, it commutes with maps of worlds, and if it
 has a value at the start of a path then it has a value along the path.  The elements that a
-witness of a point of the universe counts as right move in the same two ways. -/
+witness of a point of the universe counts as right move in the same two ways, and in a collapsed
+calculus they are all right. -/
 def Good : (s : Form) → {Δ : LiveWorld S R} → Tm S → Val s Δ → Prop
   | .leaf, Δ, u, c => ∃ v p, Δ.Has p (.id .base u (.vertex v)) ∧ c = cls Δ u v p
   | .pair s t, _, u, x => Good s (.fst u) x.1 ∧ Good t (.snd u) x.2
@@ -146,10 +173,11 @@ def Good : (s : Form) → {Δ : LiveWorld S R} → Tm S → Val s Δ → Prop
   | .univ, Δ, a, P =>
       (∀ Δ' (ρ : Hom Δ' Δ) t, P Δ' ρ t →
         Δ'.Has t (.el (a.subst ρ.sub)) ∧ ∀ Δ'' (θ : Hom Δ'' Δ'), P Δ'' (ρ.comp θ) (t.subst θ.sub)) ∧
-      ∀ Δ' A c (h : Δ'.Has c A) (ρ : Hom (Δ'.path h) Δ) t,
+      (∀ Δ' A c (h : Δ'.Has c A) (ρ : Hom (Δ'.path h) Δ) t,
         (Δ'.path h).Has t (.el (a.subst ρ.sub)) →
-        P Δ' (ρ.comp (Hom.base h)) (t.subst (Hom.base h).sub) → P (Δ'.path h) ρ t
-  | .nat, Δ, u, n => Connected R Δ.ctx .nat u (numeral S n.down)
+        P Δ' (ρ.comp (Hom.base h)) (t.subst (Hom.base h).sub) → P (Δ'.path h) ρ t) ∧
+      (Collapsed S R → ∀ Δ' (ρ : Hom Δ' Δ) t, Δ'.Has t (.el (a.subst ρ.sub)) → P Δ' ρ t)
+  | .nat, Δ, u, n => ∃ k, Connected R Δ.ctx .nat u (numeral S k) ∧ n = ⟨numSet S R k⟩
   | .none, _, _, _ => True
 
 theorem Good.res : ∀ {s : Form} {Δ Δ₁ : LiveWorld S R} {u : Tm S} {x : Val s Δ}, Good s u x →
@@ -168,18 +196,21 @@ theorem Good.res : ∀ {s : Form} {Δ Δ₁ : LiveWorld S R} {u : Tm S} {x : Val
         refine h.2.2 Δ' A c h' (θ.comp ρ) a x y ha hx ?_
         rw [Hom.assoc]; exact H
   | .univ, _, _, _, _, h, θ => by
-      refine ⟨fun Δ' ρ t H => ?_, fun Δ' A c h' ρ t ht H => ?_⟩
+      refine ⟨fun Δ' ρ t H => ?_, fun Δ' A c h' ρ t ht H => ?_, fun hc Δ' ρ t ht => ?_⟩
       · have := h.1 Δ' (θ.comp ρ) t H
         rw [Hom.subst_comp] at this
         refine ⟨this.1, fun Δ'' τ => ?_⟩
         have := this.2 Δ'' τ
         rwa [Hom.assoc] at this
       · rw [← Hom.subst_comp] at ht
-        refine h.2 Δ' A c h' (θ.comp ρ) t ht ?_
+        refine h.2.1 Δ' A c h' (θ.comp ρ) t ht ?_
         rw [Hom.assoc]; exact H
-  | .nat, _, _, _, n, h, θ => by
+      · rw [← Hom.subst_comp] at ht
+        exact h.2.2 hc Δ' (θ.comp ρ) t ht
+  | .nat, _, _, _, _, ⟨k, h, e⟩, θ => by
       have := h.sub θ
-      rwa [numeral_subst] at this
+      rw [numeral_subst] at this
+      exact ⟨k, this, e⟩
   | .none, _, _, _, _, _, _ => trivial
 
 /-- The witnesses that come from two paths are the same if a base path accounts for the
@@ -201,7 +232,8 @@ theorem cls_eq {u p p' : Tm S} {v v' : G.Vertex} (hp : Δ.Has p (.id .base u (.v
       (e : Connected R Δ'.ctx (.id .base (u.subst ρ.sub) (.vertex v')) q q') =>
     Connected.trans_congr Δ'.ok hb hu (hv v') (hv w) e.has.1 e.has.2 (hq r) (hq r) e
       (.rfl (hq r).regular.2 (hq r))
-  refine propext ⟨fun ⟨s, h⟩ => ⟨.trans (.symm r) s, ?_⟩, fun ⟨s, h⟩ => ⟨.trans r s, ?_⟩⟩
+  refine propext (or_congr_left ⟨fun ⟨s, h⟩ => ⟨.trans (.symm r) s, ?_⟩,
+    fun ⟨s, h⟩ => ⟨.trans r s, ?_⟩⟩)
   · refine h.then (Connected.flip (Connected.then (tr (.trans (.symm r) s) e) ?_))
     refine (Connected.assoc Δ'.ok hb hu (hv v) (hv v') (hv w) hp (hq r)
       (hq (.trans (.symm r) s))).then ?_
@@ -215,15 +247,15 @@ theorem cls_eq {u p p' : Tm S} {v v' : G.Vertex} (hp : Δ.Has p (.id .base u (.v
 theorem mem_cls {u p : Tm S} {v : G.Vertex} (hp : Δ.Has p (.id .base u (.vertex v))) :
     cls (R := R) Δ u v p Δ (.id Δ.toWorld) v p := by
   obtain ⟨hb, hu, hv⟩ := hp.regular.2.id_inv
-  refine ⟨.refl v, ?_⟩
+  refine .inl ⟨.refl v, ?_⟩
   simp only [Hom.id, Exp.subst_var]
   exact (Connected.trans_refl Δ.ok hb hu hv hp).flip
 
-/-- A path in the same class differs by a base path. -/
-theorem of_cls_eq {u p p' : Tm S} {v v' : G.Vertex}
+/-- A path in the same class differs by a base path, or the calculus is collapsed. -/
+theorem of_cls_eq_or {u p p' : Tm S} {v v' : G.Vertex}
     (hp' : Δ.Has p' (.id .base u (.vertex v'))) (e : cls (R := R) Δ u v p = cls Δ u v' p') :
-    ∃ r : BasePath G v v', Connected R Δ.ctx (.id .base u (.vertex v')) p'
-      (Tm.trans .base u (.vertex v) (.vertex v') p (quote S r)) := by
+    (∃ r : BasePath G v v', Connected R Δ.ctx (.id .base u (.vertex v')) p'
+      (Tm.trans .base u (.vertex v) (.vertex v') p (quote S r))) ∨ Collapsed S R := by
   have := mem_cls hp'
   rw [← e] at this
   simpa only [cls, Hom.id, Exp.subst_var] using this
@@ -289,12 +321,13 @@ theorem leaf : Lifts S R .leaf := by
     exact (Connected.trans_refl Δ.ok hb hu hv hp).flip
   · rintro _ ⟨v', p', hp', rfl⟩ e'
     rw [res_cls] at e'
-    obtain ⟨r, hr⟩ := of_cls_eq hp e'
-    refine cls_eq hp' r (connected_of_base h hq ?_ ?_)
-    · exact .trans (Δ.path h).ok (.base (Δ.path h).ok) hu (.vertex v' (Δ.path h).ok)
-        (.vertex v (Δ.path h).ok) hp' (.quote (Δ.path h).ok r)
-    · simp only [Tm.trans_subst, quote_subst, Exp.subst]
-      exact e.then hr
+    obtain ⟨r, hr⟩ | hc := of_cls_eq_or hp e'
+    · refine cls_eq hp' r (connected_of_base h hq ?_ ?_)
+      · exact .trans (Δ.path h).ok (.base (Δ.path h).ok) hu (.vertex v' (Δ.path h).ok)
+          (.vertex v (Δ.path h).ok) hp' (.quote (Δ.path h).ok r)
+      · simp only [Tm.trans_subst, quote_subst, Exp.subst]
+        exact e.then hr
+    · exact hc.cls_eq ..
 
 theorem pair (H : Lifts S R s) (H' : Lifts S R t) : Lifts S R (.pair s t) := by
   intro Δ A T a u h hu hf y ⟨h₁, h₂⟩
@@ -311,10 +344,13 @@ theorem pair (H : Lifts S R s) (H' : Lifts S R t) : Lifts S R (.pair s t) := by
 theorem nat : Lifts S R .nat := by
   intro Δ A T a u h hu hf y hy
   obtain rfl : T = .nat := by cases T <;> simp only [form, reduceCtorEq] at hf ⊢
-  refine ⟨(⟨y.down⟩ : ULift Nat), ?_, rfl, fun x' _ e => by cases e; rfl⟩
+  obtain ⟨k, hy, rfl⟩ := hy
   have hN := hu.regular.2.nat_inv
-  refine connected_of_base h hu (.numeral hN (Δ.path h).ok _) ?_
-  rw [numeral_subst]; exact hy
+  refine ⟨(⟨numSet S R k⟩ : ULift (Nat → Prop)),
+    ⟨k, ?_, rfl⟩, rfl, fun x' _ e => ?_⟩
+  · refine connected_of_base h hu (.numeral hN (Δ.path h).ok k) ?_
+    rw [numeral_subst]; exact hy
+  · cases e; rfl
 
 theorem none : Lifts S R .none := fun _ _ _ _ _ => ⟨⟨⟩, trivial, rfl, fun _ _ _ => rfl⟩
 

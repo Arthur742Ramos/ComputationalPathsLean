@@ -126,7 +126,7 @@ theorem World.Lifts.exists_point (ht : ((Δ.more hA).more hZ).Has t (.id B.wk v.
     rw [cl_trans hqw hL', m₁, m₂, cl_trans hbw' ht', cl_trans hbw ht] at n'
     rw [cl_trans (hsw.trans₂ hr) ht', cl_trans hsw hr, cl_trans hqw hbw', cl_symm hbw,
       Category.assoc, Category.assoc, n']
-    simp [Groupoid.inv_eq_inv]
+    cancel_inverses
   · have hE : Derivable R (ty Δ.ctx (.pi A (Ty.cones B Z W))) := .pi hF hA hN
     have hE' := hE.wk_ty (Δ.more hA).ok
     have hl := hp.regular.2.id_inv.2.1
@@ -158,7 +158,7 @@ theorem World.Lifts.exists_point (ht : ((Δ.more hA).more hZ).Has t (.id B.wk v.
       cl_trans hb.symm₂ (hq.trans₂ hb'), cl_trans hq hb', cl_symm hb,
       show cl hπ = cl h₁ ≫ cl hb from cl_trans h₁ hb hπ,
       show cl hπ' = cl h₂ ≫ cl hb' from cl_trans h₂ hb' hπ']
-    simp [Groupoid.inv_eq_inv]
+    cancel_inverses
 
 end Points
 

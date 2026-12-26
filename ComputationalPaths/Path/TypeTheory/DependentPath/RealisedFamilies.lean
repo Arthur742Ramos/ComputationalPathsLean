@@ -4,6 +4,7 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.ExtCorrected
+import ComputationalPaths.Path.TypeTheory.DependentPath.GroupoidCancel
 import ComputationalPaths.Path.TypeTheory.DependentPath.PointGroupoid
 
 /-!
@@ -270,7 +271,7 @@ theorem refl (hs : (Δ.more hA).Has s B) : Δ.Lifts A B s s (.refl s) := by
   refine (Realised.refl hl).congr ((cl_eq_iff (Δ := Δ.more hA) (.refl hs.regular.2
     (World.Has.app_var₁ hl)) (.around hF hA hr)).1 ?_)
   rw [cl_around hF hA hr, cl_refl hr, cl_refl]
-  simp [Groupoid.inv_eq_inv]
+  cancel_inverses
 
 theorem trans (hm : (Δ.more hA).Has m (.id B s t)) (hm' : (Δ.more hA).Has m' (.id B t u))
     (H : Δ.Lifts A B s t m) (H' : Δ.Lifts A B t u m') :
@@ -286,7 +287,7 @@ theorem trans (hm : (Δ.more hA).Has m (.id B s t)) (hm' : (Δ.more hA).Has m' (
     (.around hF hA (hm.trans₂ hm'))).1 ?_)
   rw [cl_trans (Δ := Δ.more hA) h₁ h₂, cl_around hF hA hm, cl_around hF hA hm',
     cl_around hF hA (hm.trans₂ hm'), cl_trans hm hm']
-  simp [Groupoid.inv_eq_inv]
+  cancel_inverses
 
 theorem symm (hm : (Δ.more hA).Has m (.id B s t)) (H : Δ.Lifts A B s t m) :
     Δ.Lifts A B t s (Tm.symm B s t m) := by
@@ -297,7 +298,7 @@ theorem symm (hm : (Δ.more hA).Has m (.id B s t)) (H : Δ.Lifts A B s t m) :
   refine (Realised.symm H).congr ((cl_eq_iff (Δ := Δ.more hA) h₁.symm₂
     (.around hF hA hm.symm₂)).1 ?_)
   rw [cl_symm (Δ := Δ.more hA) h₁, cl_around hF hA hm, cl_around hF hA hm.symm₂, cl_symm hm]
-  simp [Groupoid.inv_eq_inv]
+  cancel_inverses
 
 /-- Extensionality: if there is a path from `s` to `t`, then some path between them lifts. -/
 theorem exists_lift (hm : (Δ.more hA).Has m (.id B s t)) :
@@ -311,7 +312,7 @@ theorem exists_lift (hm : (Δ.more hA).Has m (.id B s t)) :
   have hm' := bs.symm₂.trans₂ (hn.trans₂ bt)
   refine ⟨_, hm', H.congr ((cl_eq_iff (Δ := Δ.more hA) hn (.around hF hA hm')).1 ?_)⟩
   rw [cl_around hF hA hm', cl_trans bs.symm₂ (hn.trans₂ bt), cl_trans hn bt, cl_symm bs]
-  simp [Groupoid.inv_eq_inv]
+  cancel_inverses
 
 omit hA in
 /-- Lifts can be carried along a path. -/

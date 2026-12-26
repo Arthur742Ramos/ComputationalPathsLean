@@ -15,7 +15,10 @@ path moves the witnesses of its start to witnesses of its end.
 * `Moves u a b p x y`: over the path `p` from `a` to `b`, the witness `x` of `u[a, refl a]`
   moves to the witness `y` of `u[b, p]`.  Both determine each other (`Moves.right_unique`,
   `Moves.left_unique`), and moving commutes with maps of worlds (`Moves.res`).
-* `tr`, `trI`: the two functions that this gives, and `fwd`, `bwd` for a witness of the end
+* `W.desc s P`: the witness of the form `s` with the property `P`, if there is exactly one
+  (`W.desc_eq`).  This is a unique description, so it needs no choice: a witness is a tuple of
+  propositions, and each of them says that it holds for some witness with the property `P`.
+* `tr`, `trI`: the two functions that moving gives, and `fwd`, `bwd` for a witness of the end
   itself.
 * `Moves.congr`: connected paths move witnesses in the same way.
 * `Moves.map`: moving along `map u p` is moving `u` along `p`.
@@ -58,12 +61,13 @@ def snd : W Δ → W Δ
   | ⟨.pair _ t, x⟩ => ⟨t, x.2⟩
   | _ => star
 
-/-- The witness `k` of a number. -/
-def num (k : Nat) : W Δ := ⟨.nat, (⟨k⟩ : ULift Nat)⟩
+/-- The witness of the number `k`. -/
+def num (k : Nat) : W Δ := ⟨.nat, (⟨numSet S R k⟩ : ULift (Nat → Prop))⟩
 
 /-- The witness of the successor. -/
 def succ : W Δ → W Δ
-  | ⟨.nat, k⟩ => num (k.down + 1)
+  | ⟨.nat, N⟩ => ⟨.nat, (⟨fun j => (∃ i, N.down i ∧ j = i + 1) ∨ Collapsed S R⟩ :
+      ULift (Nat → Prop))⟩
   | _ => star
 
 /-- The function `z` sends the witness `x` of `a` to `y`. -/
@@ -92,7 +96,22 @@ theorem res_snd (θ : Hom Δ' Δ) : ∀ x : W Δ, x.snd.res θ = (x.res θ).snd
 
 theorem res_num (θ : Hom Δ' Δ) (k : Nat) : (num k : W Δ).res θ = num k := rfl
 
-theorem succ_num (k : Nat) : (num k : W Δ).succ = num (k + 1) := rfl
+theorem num_eq_iff {m n : Nat} : (num m : W Δ) = num n ↔ m = n ∨ Collapsed S R := by
+  rw [← numSet_eq_iff]
+  refine ⟨fun h => ?_, fun h => by rw [num, num, h]⟩
+  exact congrArg ULift.down (eq_of_heq (Sigma.mk.inj h).2)
+
+theorem succ_num (k : Nat) : (num k : W Δ).succ = num (k + 1) := by
+  refine congrArg (fun N : Nat → Prop => (⟨.nat, (⟨N⟩ : ULift (Nat → Prop))⟩ : W Δ)) ?_
+  funext j
+  refine propext ⟨?_, ?_⟩
+  · rintro (⟨i, rfl | hc, rfl⟩ | hc)
+    · exact .inl rfl
+    · exact .inr hc
+    · exact .inr hc
+  · rintro (rfl | hc)
+    · exact .inl ⟨k, .inl rfl, rfl⟩
+    · exact .inr hc
 
 theorem res_succ (θ : Hom Δ' Δ) : ∀ x : W Δ, x.succ.res θ = (x.res θ).succ
   | ⟨.leaf, _⟩ | ⟨.pair _ _, _⟩ | ⟨.fn _ _, _⟩ | ⟨.univ, _⟩ | ⟨.nat, _⟩ | ⟨.none, _⟩ => rfl
@@ -139,7 +158,7 @@ theorem none : Is .none u x ↔ x = .star :=
 
 /-- A witness of a number is a numeral with a path to it. -/
 theorem nat : Is .nat u x ↔ ∃ k, x = .num k ∧ Connected R Δ.ctx .nat u (numeral S k) :=
-  ⟨fun ⟨k, e, h⟩ => ⟨k.down, e, h⟩, fun ⟨k, e, h⟩ => ⟨(⟨k⟩ : ULift Nat), e, h⟩⟩
+  ⟨fun ⟨_, e, k, h, e'⟩ => ⟨k, by rw [e, e']; rfl, h⟩, fun ⟨k, e, h⟩ => ⟨_, e, k, h, rfl⟩⟩
 
 theorem pair (h : Is s (.fst u) x) (h' : Is t (.snd u) y) : Is (.pair s t) u (.pair x y) := by
   obtain ⟨_, rfl, g⟩ := h
@@ -236,6 +255,12 @@ theorem el_of_end (h : Is .univ u z) (h' : Δ'.Has a A) (hp : Δ'.Has p (.id A a
   obtain ⟨_, e, H⟩ := H
   obtain rfl := eq_of_heq (Sigma.mk.inj e).2
   exact ⟨_, rfl, g.univ_of_end h' hp ρ hc H⟩
+
+/-- In a collapsed calculus every element of a code is right. -/
+theorem el_collapsed (hc : Collapsed S R) (h : Is .univ u z) {ρ : Hom Δ' Δ}
+    (ht : Δ'.Has c (.el (u.subst ρ.sub))) : z.El ρ c := by
+  obtain ⟨P, rfl, g⟩ := h
+  exact ⟨_, rfl, g.2.2 hc _ ρ c ht⟩
 
 /-- Elements that are connected to a right one are right. -/
 theorem el_congr (h : Is .univ u z) {ρ : Hom Δ' Δ}
@@ -344,29 +369,61 @@ end Exists
 
 end Moves
 
-open Classical in
-/-- Move a witness of `v[a, refl a]` along `p`. -/
-noncomputable def tr (Δ : LiveWorld S R) (v a b p : Tm S) (x : W Δ) : W Δ :=
-  if H : ∃ y, Moves Δ v a b p x y then H.choose else .star
+/-- Moving keeps the form. -/
+theorem Moves.form_eq {x y : W Δ} (H : Moves Δ v a b p x y) : x.1 = y.1 := by
+  obtain ⟨_, _, _, _, _, _, _, rfl, rfl⟩ := H; rfl
 
-open Classical in
+/-- The data of the only witness with the property `P`. -/
+def Val.desc : {s : Form} → (Val s Δ → Prop) → Val s Δ
+  | .leaf, P => fun Δ' ρ v p => ∃ c, P c ∧ c Δ' ρ v p
+  | .pair _ _, P => (desc fun x => ∃ y, P (x, y), desc fun y => ∃ x, P (x, y))
+  | .fn _ _, P => fun Δ' ρ a x y => ∃ φ, P φ ∧ φ Δ' ρ a x y
+  | .univ, P => fun Δ' ρ t => ∃ Q, P Q ∧ Q Δ' ρ t
+  | .nat, P => ⟨fun j => ∃ N, P N ∧ N.down j⟩
+  | .none, _ => ⟨⟩
+
+theorem Val.desc_eq : ∀ {s : Form} {P : Val s Δ → Prop} {x : Val s Δ}, P x →
+    (∀ x', P x' → x' = x) → desc P = x
+  | .leaf, _, _, h, u => funext fun _ => funext fun _ => funext fun _ => funext fun _ =>
+      propext ⟨fun ⟨_, h', H⟩ => u _ h' ▸ H, fun H => ⟨_, h, H⟩⟩
+  | .pair _ _, _, _, h, u => Prod.ext
+      (desc_eq ⟨_, h⟩ fun _ ⟨_, h'⟩ => congrArg Prod.fst (u _ h'))
+      (desc_eq ⟨_, h⟩ fun _ ⟨_, h'⟩ => congrArg Prod.snd (u _ h'))
+  | .fn _ _, _, _, h, u => funext fun _ => funext fun _ => funext fun _ => funext fun _ =>
+      funext fun _ => propext ⟨fun ⟨_, h', H⟩ => u _ h' ▸ H, fun H => ⟨_, h, H⟩⟩
+  | .univ, _, _, h, u => funext fun _ => funext fun _ => funext fun _ =>
+      propext ⟨fun ⟨_, h', H⟩ => u _ h' ▸ H, fun H => ⟨_, h, H⟩⟩
+  | .nat, _, _, h, u => congrArg ULift.up (funext fun _ =>
+      propext ⟨fun ⟨_, h', H⟩ => u _ h' ▸ H, fun H => ⟨_, h, H⟩⟩)
+  | .none, _, _, _, _ => rfl
+
+/-- **Unique description.**  The only witness of the form `s` with the property `P`. -/
+def W.desc (s : Form) (P : W Δ → Prop) : W Δ := ⟨s, Val.desc fun x => P ⟨s, x⟩⟩
+
+theorem W.desc_eq {P : W Δ → Prop} {x : W Δ} (hs : x.1 = s) (h : P x)
+    (u : ∀ x', P x' → x' = x) : desc s P = x := by
+  subst hs
+  exact congrArg (Sigma.mk x.1) (Val.desc_eq (x := x.2) h fun _ h' =>
+    eq_of_heq (Sigma.mk.inj (u _ h')).2)
+
+/-- Move a witness of `v[a, refl a]` along `p`. -/
+def tr (Δ : LiveWorld S R) (v a b p : Tm S) (x : W Δ) : W Δ := .desc x.1 (Moves Δ v a b p x)
+
 /-- Move a witness of `v[b, p]` back along `p`. -/
-noncomputable def trI (Δ : LiveWorld S R) (v a b p : Tm S) (y : W Δ) : W Δ :=
-  if H : ∃ x, Moves Δ v a b p x y then H.choose else .star
+def trI (Δ : LiveWorld S R) (v a b p : Tm S) (y : W Δ) : W Δ :=
+  .desc y.1 fun x => Moves Δ v a b p x y
 
 /-- Move a witness of `a` along a path from `a` to `b`. -/
-noncomputable abbrev fwd (Δ : LiveWorld S R) (a b p : Tm S) : W Δ → W Δ := tr Δ (.var 1) a b p
+abbrev fwd (Δ : LiveWorld S R) (a b p : Tm S) : W Δ → W Δ := tr Δ (.var 1) a b p
 
 /-- Move a witness of `b` back along a path from `a` to `b`. -/
-noncomputable abbrev bwd (Δ : LiveWorld S R) (a b p : Tm S) : W Δ → W Δ := trI Δ (.var 1) a b p
+abbrev bwd (Δ : LiveWorld S R) (a b p : Tm S) : W Δ → W Δ := trI Δ (.var 1) a b p
 
-theorem Moves.tr_eq {x y : W Δ} (H : Moves Δ v a b p x y) : tr Δ v a b p x = y := by
-  have H' : ∃ y, Moves Δ v a b p x y := ⟨y, H⟩
-  rw [tr, dif_pos H']; exact H'.choose_spec.right_unique H
+theorem Moves.tr_eq {x y : W Δ} (H : Moves Δ v a b p x y) : tr Δ v a b p x = y :=
+  W.desc_eq H.form_eq.symm H fun _ H' => H'.right_unique H
 
-theorem Moves.trI_eq {x y : W Δ} (H : Moves Δ v a b p x y) : trI Δ v a b p y = x := by
-  have H' : ∃ x, Moves Δ v a b p x y := ⟨x, H⟩
-  rw [trI, dif_pos H']; exact H'.choose_spec.left_unique H
+theorem Moves.trI_eq {x y : W Δ} (H : Moves Δ v a b p x y) : trI Δ v a b p y = x :=
+  W.desc_eq H.form_eq H fun _ H' => H'.left_unique H
 
 section Ends
 

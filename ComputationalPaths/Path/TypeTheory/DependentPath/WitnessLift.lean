@@ -668,10 +668,10 @@ theorem Good.univ_of_end (hP : Good .univ u P) (h : Δ'.Has a A) {b p : Tm S}
     (hp : Δ'.Has p (.id A a b)) (ρ : LiveWorld.Hom (Δ'.path h) Δ)
     (hc : (Δ'.path h).Has c (.el (u.subst ρ.sub)))
     (H : P Δ' (ρ.comp (Hom.at h hp)) (c.subst (Hom.at h hp).sub)) : P (Δ'.path h) ρ c := by
-  refine hP.2 _ _ _ h ρ c hc (Hom.chain h (fun θ => P Δ' (ρ.comp θ) (c.subst θ.sub))
+  refine hP.2.1 _ _ _ h ρ c hc (Hom.chain h (fun θ => P Δ' (ρ.comp θ) (c.subst θ.sub))
     (fun h' hp' m H => ?_) hp H)
   rw [← Hom.assoc, Hom.subst_comp] at H ⊢
-  refine (hP.1 _ _ _ (hP.2 _ _ _ h' (ρ.comp m) (c.subst m.sub) ?_ H)).2 _ _
+  refine (hP.1 _ _ _ (hP.2.1 _ _ _ h' (ρ.comp m) (c.subst m.sub) ?_ H)).2 _ _
   have := hc.sub m
   rwa [Exp.subst, ← Hom.subst_comp] at this
 
@@ -683,7 +683,7 @@ theorem Good.univ_congr (hP : Good .univ u P) {ρ : LiveWorld.Hom Δ' Δ}
   have h := hq.regular.2.id_inv.2.1
   have w := Hom.end_ok h
   rw [← Hom.subst_back _ h, Exp.subst, ← Hom.subst_comp] at w
-  have := (hP.1 _ _ _ (hP.2 _ _ _ h (ρ.comp (Hom.back h)) (.var 1) w (by
+  have := (hP.1 _ _ _ (hP.2.1 _ _ _ h (ρ.comp (Hom.back h)) (.var 1) w (by
     rw [Hom.assoc, Hom.base, Hom.back_at, Hom.comp_id]; exact H))).2 _ (Hom.at h hq)
   rw [Hom.assoc, Hom.back_at, Hom.comp_id] at this
   exact this
@@ -713,17 +713,21 @@ theorem Lifts.univ : Lifts S R .univ := by
     have hc := (hφ.1 _ _ _ H).1
     rw [← Hom.subst_comp] at hc
     exact ⟨hc, hφ.univ_congr (conn hc).flip H⟩
+  have start : ∀ {Δ' : LiveWorld S R} (ρ : LiveWorld.Hom Δ' (Δ.path h)) {c : Tm S},
+      Δ'.Has c (.el (u.subst ρ.sub)) → Δ'.Has (startArg (.el u) a (z.subst (cons c ρ.sub)) ρ.sub)
+        (.el ((u.subst (Hom.base h).sub).subst ((Hom.back h).comp ρ).sub)) := fun {_} ρ {c} hc => by
+    have := (filler_ok (ρ := ρ) hX (F ρ hc).1).sub (Hom.base (start_ok h ρ))
+    rw [filler_base, ← Hom.subst_comp, square_base, Hom.subst_comp] at this
+    exact this
   have hψ : Good .univ u ψ := by
     refine ⟨fun Δ' ρ c ⟨hc, H⟩ => ⟨hc, fun Δ'' θ => ⟨?_, ?_⟩⟩,
-      fun Δ' A' a' h' ρ c hc ⟨_, H⟩ => ⟨hc, ?_⟩⟩
+      fun Δ' A' a' h' ρ c hc ⟨_, H⟩ => ⟨hc, ?_⟩, fun hcol Δ' ρ c hc => ⟨hc, ?_⟩⟩
     · rw [Hom.subst_comp]; exact hc.sub θ
     · have := (hφ.1 _ _ _ H).2 _ θ
       rwa [Hom.assoc, ← startArg_subst, ← subst_cons_comp] at this
-    · refine hφ.2 _ _ _ h' ((Hom.back h).comp ρ) _ ?_ (by
+    · exact hφ.2.1 _ _ _ h' ((Hom.back h).comp ρ) _ (start ρ hc) (by
         rwa [Hom.assoc, ← startArg_subst, ← subst_cons_comp])
-      have := (filler_ok (ρ := ρ) hX (F ρ hc).1).sub (Hom.base (start_ok h ρ))
-      rw [filler_base, ← Hom.subst_comp, square_base, Hom.subst_comp] at this
-      exact this
+    · exact hφ.2.2 hcol _ ((Hom.back h).comp ρ) _ (start ρ hc)
   refine ⟨ψ, hψ, funext fun Δ' => funext fun θ => funext fun c => propext iff, fun ψ' hψ' eψ => ?_⟩
   have key : ∀ {Δ' : LiveWorld S R} {ρ : LiveWorld.Hom Δ' (Δ.path h)} {c : Tm S},
       Δ'.Has c (.el (u.subst ρ.sub)) → (ψ' Δ' ρ c ↔ ψ Δ' ρ c) := fun hc =>
@@ -732,8 +736,8 @@ theorem Lifts.univ : Lifts S R .univ := by
         ⟨fun H' => (hψ.1 _ _ _ (H.1 (hψ'.univ_of_end h' hp' ρ hc' H'))).2 _ _,
           fun H' => (hψ'.1 _ _ _ (H.2 (hψ.univ_of_end h' hp' ρ hc' H'))).2 _ _⟩)
       (fun h' ρ c x hc' _ H =>
-        ⟨fun H' => hψ.2 _ _ _ h' ρ c hc' (H.1 ((hψ'.1 _ _ _ H').2 _ _)),
-          fun H' => hψ'.2 _ _ _ h' ρ c hc' (H.2 ((hψ.1 _ _ _ H').2 _ _))⟩)
+        ⟨fun H' => hψ.2.1 _ _ _ h' ρ c hc' (H.1 ((hψ'.1 _ _ _ H').2 _ _)),
+          fun H' => hψ'.2.1 _ _ _ h' ρ c hc' (H.2 ((hψ.1 _ _ _ H').2 _ _))⟩)
       (fun θ c x _ _ => (show ψ' _ ((Hom.base h).comp θ) c ↔ φ _ θ c by
         rw [← eψ]; rfl).trans iff.symm)
       hc trivial

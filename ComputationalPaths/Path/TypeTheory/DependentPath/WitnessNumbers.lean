@@ -34,9 +34,9 @@ variable {σ : Nat → Tm S} {w : Nat → W Δ} {x y : W Δ}
 
 /-! ## Zero and successors -/
 
-theorem W.num_inj {m n : Nat} (h : (.num m : W Δ) = .num n) : m = n := by
-  have := eq_of_heq (Sigma.mk.inj h).2
-  exact congrArg ULift.down this
+/-- Numerals with the same witness in one world have the same witness in every world. -/
+theorem W.num_congr {m n : Nat} (h : (.num m : W Δ) = .num n) : (.num m : W Δ') = .num n :=
+  W.num_eq_iff.2 (W.num_eq_iff.1 h)
 
 theorem Is.num (hN : S.Numbers) (k : Nat) : Is .nat (numeral S k) (.num k : W Δ) :=
   Is.nat.2 ⟨k, rfl, .rfl (.nat hN Δ.ok) (.numeral hN Δ.ok k)⟩
@@ -174,12 +174,12 @@ abbrev recVar (C : Ty S) (z s : Tm S) (σ : Nat → Tm S) : Tm S :=
 
 /-- The witness of the case of a successor, at the numeral `k` and a witness of the result for
 it. -/
-noncomputable abbrev stepWit (Δ : LiveWorld S R) (C : Ty S) (z s : Tm S) (σ : Nat → Tm S)
+abbrev stepWit (Δ : LiveWorld S R) (C : Ty S) (z s : Tm S) (σ : Nat → Tm S)
     (w : Nat → W Δ) (k : Nat) (v : W Δ) : W Δ :=
   wit s Δ (cons (recAt C z s σ (numeral S k)) (cons (numeral S k) σ)) (cons v (cons (.num k) w))
 
 /-- The witness of a recursion at the numeral `k`. -/
-noncomputable abbrev numWit (Δ : LiveWorld S R) (C : Ty S) (z s : Tm S) (σ : Nat → Tm S)
+abbrev numWit (Δ : LiveWorld S R) (C : Ty S) (z s : Tm S) (σ : Nat → Tm S)
     (w : Nat → W Δ) (k : Nat) : W Δ :=
   recNum Δ (C.subst (lift σ)) (z.subst σ) (s.subst (lift (lift σ))) (wit z Δ σ w)
     (stepWit Δ C z s σ w) k
@@ -270,7 +270,11 @@ theorem fits_atSucc (hN : S.Numbers) {r n t : Tm S} {v x : W Δ} {k : Nat}
   rwa [show thenSub (succSub S) (cons r (cons n σ)) = cons (.succ n) σ by
       funext i; cases i <;> rfl,
     show (fun i => wit (succSub S i) Δ (cons r (cons n σ)) (cons v (cons (.num k) w))) =
-      cons (.num (k + 1)) w by funext i; cases i <;> rfl] at this
+      cons (.num (k + 1)) w by
+        funext i
+        cases i with
+        | zero => exact W.succ_num k
+        | succ => rfl] at this
 
 namespace RecData
 
@@ -417,8 +421,7 @@ theorem exists_of (H : RecData R Γ C z s) (e : WEnv Γ Δ σ w)
         (cons X (resAll w (Hom.back h))) := exists_endEnv .nat e h (Is.num H.hN k) trivial
   have eX' : X = .num k := by
     obtain ⟨k', rfl, _⟩ := Is.nat.1 hX
-    have : (W.num k' : W Δ) = .num k := E
-    rw [W.num_inj this]
+    exact W.num_congr (Δ := Δ) E
   subst eX'
   have f := Moves.fits_iff H.tyC h hp eX (by rw [subst_endEnv]; exact hv) M
   rw [Hom.base, endEnv_at, endEnv_at, endEnv_wit_at, endEnv_wit_at, wk_subst_inst₂, wk_subst_inst₂,
@@ -434,6 +437,16 @@ theorem point (H : RecData R Γ C z s) (e : WEnv Γ Δ σ w) (h : RecVal Δ C z 
   obtain ⟨y', M', P⟩ := exists_of H e hp
   rwa [M.right_unique M']
 
+/-- Two numerals with the same witness give the same witness of the recursion. -/
+theorem unique_num (H : RecData R Γ C z s) (e : WEnv Γ Δ σ w) {k' : Nat}
+    (ek : (.num k : W Δ) = .num k') (h : RecVal Δ C z s σ w k n x)
+    (h' : RecVal Δ C z s σ w k' n y) : x = y := by
+  obtain rfl | hc := W.num_eq_iff.1 ek
+  · exact h.unique H.hN h'
+  · have P := h'.point H e
+    rw [← ek] at P
+    exact Point.unique_or C (.inr hc) (h.point H e) P
+
 /-- At a numeral it is the given witness. -/
 theorem num (H : RecData R Γ C z s) (e : WEnv Γ Δ σ w) (k : Nat) :
     RecVal Δ C z s σ w k (numeral S k) (numWit Δ C z s σ w k) := by
@@ -448,15 +461,14 @@ theorem of_wit (H : RecData R Γ C z s) (e : WEnv Γ Δ σ w) (hn : TmOk R Γ n 
     ∃ k, wit n Δ σ w = .num k ∧ RecVal Δ C z s σ w k (n.subst σ) (wit (.natRec C z s n) Δ σ w) := by
   obtain ⟨k, ek, c⟩ := Is.nat.1 (hn.is e)
   refine ⟨k, ek, ?_⟩
-  have hp : Δ.Has (toNumber Δ k (n.subst σ)) (.id .nat (numeral S k) (n.subst σ)) := by
-    have : ∃ p, Δ.Has p (.id .nat (numeral S k) (n.subst σ)) := c.flip
-    rw [toNumber, dif_pos this]; exact this.choose_spec
-  obtain ⟨y, M, -⟩ := exists_of H e hp
+  obtain ⟨p, hp⟩ : ∃ p, Δ.Has p (.id .nat (numeral S k) (n.subst σ)) := c.flip
+  obtain ⟨y, M, P⟩ := exists_of H e hp
+  have V : RecVal Δ C z s σ w k (n.subst σ) y := ⟨p, hp, M⟩
   have : wit (.natRec C z s n) Δ σ w = y := by
-    change witRec Δ _ _ _ _ _ _ (wit n Δ σ w) = y
-    rw [ek]; exact M.tr_eq
-  rw [this]
-  exact ⟨_, hp, M⟩
+    change witRec Δ (C.subst (lift σ)) _ _ _ _ _ (wit n Δ σ w) = y
+    exact W.desc_eq (P.is.form_eq.trans (form_subst _ _).symm) ⟨k, ek, V⟩ fun _ ⟨_, ek', V'⟩ =>
+      unique_num H e (ek'.symm.trans ek) V' V
+  rwa [this]
 
 end RecVal
 
@@ -473,18 +485,16 @@ theorem TmOk.natRec (H : RecData R Γ C z s) (hn : TmOk R Γ n .nat)
     obtain ⟨k', ek', V'⟩ := RecVal.of_wit H (e.res θ) hn
     have : (W.num k' : W Δ') = .num k := by
       rw [← ek', hn.natural e θ, ek]; rfl
-    obtain rfl := W.num_inj this
     have V₂ := V.res H e θ
     rw [subst_thenSub] at V₂
-    exact V'.unique H.hN V₂
+    exact V'.unique_num H (e.res θ) this V₂
 
 /-- **The computation rule for zero.** -/
 theorem TmOk.zeroBeta (H : RecData R Γ C z s) :
     TmOk R Γ (.zeroBeta C z s) (.id (C.subst (inst .zero)) (.natRec C z s .zero) z) := by
   refine .path (fun _ _ _ => rfl) fun {Δ σ w} e => ?_
   obtain ⟨k, ek, V⟩ := RecVal.of_wit H e (.zero H.hN)
-  obtain rfl : 0 = k := W.num_inj ek
-  rw [V.unique H.hN (.num H e 0)]
+  rw [V.unique_num H e (k' := 0) ek.symm (.num H e 0)]
   exact H.moves_zero e
 
 /-- **The computation rule for successors.** -/
@@ -494,7 +504,7 @@ theorem TmOk.succBeta (H : RecData R Γ C z s) (hn : TmOk R Γ n .nat)
   refine .path (fun _ _ _ => rfl) fun {Δ σ w} e => ?_
   obtain ⟨k, ek, V⟩ := RecVal.of_wit H e hn
   obtain ⟨k', ek', V'⟩ := RecVal.of_wit H e (.succ H.hN hn)
-  obtain rfl : k + 1 = k' := W.num_inj (by rw [← ek', ← W.succ_num, ← ek]; rfl)
+  have ek₁ : (W.num k' : W Δ) = .num (k + 1) := by rw [← ek', ← W.succ_num, ← ek]; rfl
   obtain ⟨p, hp, M⟩ := V
   have V : RecVal Δ C z s σ w k (n.subst σ) _ := ⟨p, hp, M⟩
   have h : Δ.Has (numeral S k) .nat := .numeral H.hN Δ.ok k
@@ -551,7 +561,7 @@ theorem TmOk.succBeta (H : RecData R Γ C z s) (hn : TmOk R Γ n .nat)
       · exact (TmOk.natRec H hn tn).natural e
       · exact hn.natural e
       · exact fun _ => rfl)
-  rw [e₄, thenSub_inst₂, wit_inst₂, ek, V'.unique H.hN c₂, V.unique H.hN c₁, subst_thenSub,
+  rw [e₄, thenSub_inst₂, wit_inst₂, ek, V'.unique_num H e ek₁ c₂, V.unique H.hN c₁, subst_thenSub,
     thenSub_inst₂]
   exact c₃
 

@@ -69,21 +69,6 @@ theorem LamData.spec (H : LamData R Γ A B b) (e : WEnv Γ Δ σ w) (hc : Point 
   rw [form_subst] at i
   exact ⟨y, M, hβ.regular.2.id_inv.2.1, i, (M.fits_iff' H.okB ec hβ).2 (H.okb.fits ec)⟩
 
-theorem W.fn_rel {s t : Form} {P : ∀ Δ' : LiveWorld S R, Hom Δ' Δ → Tm S → W Δ' → W Δ' → Prop}
-    {ρ : Hom Δ' Δ} {x y : W Δ'} :
-    (W.fn s t P).Rel ρ a x y ↔ x.1 = s ∧ y.1 = t ∧ P Δ' ρ a x y := by
-  constructor
-  · rintro ⟨s', t', φ, u, v, e, rfl, rfl, h⟩
-    obtain ⟨e₁, e⟩ := Sigma.mk.inj e
-    obtain ⟨rfl, rfl⟩ := Form.fn.inj e₁
-    obtain rfl := eq_of_heq e
-    exact ⟨rfl, rfl, h⟩
-  · rintro ⟨rfl, rfl, h⟩
-    exact ⟨_, _, _, _, _, rfl, rfl, rfl, h⟩
-
-theorem Is.form_eq {s : Form} {u : Tm S} (h : Is s u x) : x.1 = s := by
-  obtain ⟨_, rfl, _⟩ := h; rfl
-
 /-- The values of an abstraction. -/
 theorem LamData.rel (H : LamData R Γ A B b) (e : WEnv Γ Δ σ w) {ρ : Hom Δ' Δ} {x y : W Δ'} :
     (wit (.lam A B b) Δ σ w).Rel ρ c x y ↔ Point A Δ' (thenSub σ ρ.sub) (resAll w ρ) c x ∧
@@ -162,25 +147,11 @@ theorem TmOk.lam (H : LamData R Γ A B b) : TmOk R Γ (.lam A B b) (.pi A B) := 
 
 /-! ## Application -/
 
-/-- The value of a function at the right witness of an argument. -/
-theorem Point.app {ρ : Hom Δ' Δ} {x : W Δ'} (P : Point (.pi A B) Δ σ w f z)
-    (Q : Point A Δ' (thenSub σ ρ.sub) (resAll w ρ) c x) : ∃ y, z.Rel ρ c x y ∧
-      Point B Δ' (cons c (thenSub σ ρ.sub)) (cons x (resAll w ρ)) (.app (f.subst ρ.sub) c) y := by
-  obtain ⟨y, h, h'⟩ := P.fits.1 Δ' ρ c x Q.has Q.is Q.fits
-  refine ⟨y, h, ?_, (P.is.rel h).1.2.2, h'⟩
-  have := Has.ap (P.has.sub ρ) (c := c) (by rw [subst_thenSub]; exact Q.has)
-  rwa [lift_inst, lift_cons] at this
-
-/-- The value of a function in the world itself. -/
-theorem Point.app' (P : Point (.pi A B) Δ σ w f z) (Q : Point A Δ σ w c x) :
-    ∃ y, z.Rel (.id Δ.toWorld) c x y ∧ Point B Δ (cons c σ) (cons x w) (.app f c) y := by
-  have := P.app (ρ := .id Δ.toWorld) (c := c) (x := x) (by rwa [thenSub_id, resAll_id])
-  rwa [thenSub_id, resAll_id, show f.subst (Hom.id Δ.toWorld).sub = f from Exp.subst_var _] at this
-
 theorem Is.ap_eq {s t : Form} (h : Is (.fn s t) f z) (H : z.Rel (.id Δ.toWorld) c x y) :
     z.ap c x = y := by
-  have H' : ∃ y, z.Rel (.id Δ.toWorld) c x y := ⟨y, H⟩
-  rw [W.ap, dif_pos H']; exact h.rel_unique H'.choose_spec H
+  have ey := (h.rel H).1.2.2.form_eq
+  obtain ⟨φ, rfl, g⟩ := h
+  exact W.desc_eq ey H fun _ H' => Is.rel_unique ⟨φ, rfl, g⟩ H' H
 
 theorem Is.ap_res {s t : Form} (h : Is (.fn s t) f z) (H : z.Rel (.id Δ.toWorld) c x y)
     (θ : Hom Δ' Δ) :

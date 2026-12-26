@@ -51,15 +51,9 @@ theorem Moves.star_left {x y : W Δ} (H : Moves Δ v a b p x y) (hy : y = .star)
   have : s = .none := congrArg Sigma.fst hy
   subst this; rfl
 
-theorem tr_star : tr Δ v a b p .star = .star := by
-  unfold tr; split
-  · next H => exact H.choose_spec.star_right rfl
-  · rfl
+theorem tr_star : tr Δ v a b p .star = .star := rfl
 
-theorem trI_star : trI Δ v a b p .star = .star := by
-  unfold trI; split
-  · next H => exact H.choose_spec.star_left rfl
-  · rfl
+theorem trI_star : trI Δ v a b p .star = .star := rfl
 
 /-- Paths in the base have no data. -/
 theorem wit_quote {v w : G.Vertex} (p : BasePath G v w) (σ : Nat → Tm S) (x : Nat → W Δ) :
@@ -101,7 +95,7 @@ theorem TmOk.quote {v w : G.Vertex} (r : BasePath G v w) :
 
 theorem TmOk.given {F : S.Sym} {v : G.Vertex} (x : S.Pt F v) :
     TmOk R Γ (.point x) (.fam F (.vertex v)) :=
-  ⟨fun _ => Is.none.2 rfl, fun {Δ} _ _ _ => ⟨v, x, _, .refl (.base Δ.ok) (.vertex v Δ.ok),
+  ⟨fun _ => Is.none.2 rfl, fun {Δ} _ _ _ => .inl ⟨v, x, _, .refl (.base Δ.ok) (.vertex v Δ.ok),
     .transport_refl (B := .fam F (.var 0)) Δ.ok (.base Δ.ok)
       (.fam F (.var (Δ.ok.cons (.base Δ.ok)) .zero)) (.vertex v Δ.ok) (.point x Δ.ok)⟩,
     fun _ _ _ => rfl⟩
@@ -209,8 +203,8 @@ theorem exists_pathEnv (hA : TyOk R Γ A) (ha : TmOk R Γ a A) (ta : Derivable R
       (cons (.var 1) (thenSub σ (Hom.back h).sub))) := by
     simp only [Exp.subst, wk_subst_cons]
     rw [subst_back_env, subst_back_env]; exact Hom.path_ok h
-  have e₂ : WEnv (pathCtx Γ A a) (Δ.path h) _ _ := WEnv.cons e₁ (.id (ha.wk A) (.var .zero))
-    (t := .var 0) (x := .star) ⟨h₀, Is.none.2 rfl, by
+  have e₂ : WEnv (pathCtx Γ A a) (Δ.path h) _ _ := WEnv.cons e₁
+    (.id (hA.wk A) (ha.wk A) (.var .zero)) (t := .var 0) (x := .star) ⟨h₀, Is.none.2 rfl, by
       change Moves _ _ (a.wk.subst _) (.var 1) (.var 0) (wit a.wk _ _ _) X
       rw [show wit a.wk _ _ _ = _ from sem_wk a _ _ _ _, wk_subst_cons, subst_back_env,
         show sem a _ _ _ = _ from ha.natural e (Hom.back h)]

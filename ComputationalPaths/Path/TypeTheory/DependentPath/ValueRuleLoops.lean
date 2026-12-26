@@ -318,11 +318,12 @@ theorem World.exists_carry (hA : Derivable R (ty Δ.ctx A)) (hs : (Δ.more hA).H
   rw [ek] at r
   have r' : cl (hap hrf) = 𝟙 _ := r.cl_eq
   have e' : cl hδ₀ = cl hτ₀.symm₂ := e.cl_eq
-  refine (cl_eq_iff (hδ₀.trans₂ (hap hh₀)) (hh₀.trans₂ (hδ₀.trans₂ (hap hrf)))).1 ?_
+  refine (cl_eq_iff (hδ₀.trans₂ (hap hh₀)) (hh₀.trans₂ (hδ₀.trans₂ (hap hrf)))).1
+    (GroupoidCancel.of_comp_right (cl hτ₀) ?_)
   rw [cl_trans (hap hh₀) hτ₀, cl_trans hτ₀ hv, i] at n'
   rw [cl_trans hδ₀ (hap hh₀), cl_trans hh₀ (hδ₀.trans₂ (hap hrf)), cl_trans hδ₀ (hap hrf), r', e',
-    cl_symm hτ₀, ← cancel_mono (cl hτ₀), Category.assoc, n']
-  simp [Groupoid.inv_eq_inv]
+    cl_symm hτ₀, Category.assoc, n']
+  cancel_inverses
 
 /-- **Loops with a prescribed value at one point.**  Let `s y` be a term with a new variable `y`,
 and `z` a point.  There is a family `w` of loops at `s`, such that for every family `h` of loops
@@ -356,7 +357,8 @@ theorem World.Lifts.exists_local (hF : S.Functions) (hA : Derivable R (ty Δ.ctx
     refine (cl_eq_iff hgw hhw).1 ?_
     have a := (cl_eq_iff (World.Has.trans₂ (Δ := (Δ.more hA).more hZ) hgw t₁)
       (World.Has.trans₂ (Δ := (Δ.more hA).more hZ) hhw t₁)).2 (Connected.then eg (H h hh))
-    rwa [cl_trans hgw t₁, cl_trans hhw t₁, cancel_mono] at a
+    rw [cl_trans hgw t₁, cl_trans hhw t₁] at a
+    exact GroupoidCancel.of_comp_right _ a
   refine ⟨g, hg, ?_, ?_⟩
   · have := Connected.sub (Δ := Δ.path hz) hgh (Hom.base hz)
     change Connected R Δ.ctx (Exp.subst _ (inst₂ z (.refl z))) (Exp.subst _ (inst₂ z (.refl z)))
@@ -379,6 +381,6 @@ theorem World.Lifts.exists_local (hF : S.Functions) (hA : Derivable R (ty Δ.ctx
       cl_trans π' (hg.trans₂ π.symm₂), cl_trans hg π.symm₂, cl_symm hm, cl_symm π, cl_symm π',
       cl_trans (π.symm₂.trans₂ hm).symm₂ (hg.trans₂ (π.symm₂.trans₂ hm)),
       cl_trans hg (π.symm₂.trans₂ hm), cl_symm (π.symm₂.trans₂ hm), cl_trans π.symm₂ hm, cl_symm π]
-    simp [Groupoid.inv_eq_inv]
+    cancel_inverses
 
 end ComputationalPaths.DependentPath
