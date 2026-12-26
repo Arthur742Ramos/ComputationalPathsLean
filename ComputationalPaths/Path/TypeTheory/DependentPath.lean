@@ -133,6 +133,14 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.PlotValues
 import ComputationalPaths.Path.TypeTheory.DependentPath.PointData
 import ComputationalPaths.Path.TypeTheory.DependentPath.PointGroupoid
 import ComputationalPaths.Path.TypeTheory.DependentPath.PresentedModel
+import ComputationalPaths.Path.TypeTheory.DependentPath.Printed.ExpansionLoop
+import ComputationalPaths.Path.TypeTheory.DependentPath.Printed.Operations
+import ComputationalPaths.Path.TypeTheory.DependentPath.Printed.PairLoop
+import ComputationalPaths.Path.TypeTheory.DependentPath.Printed.Stability
+import ComputationalPaths.Path.TypeTheory.DependentPath.Printed.Syntax
+import ComputationalPaths.Path.TypeTheory.DependentPath.Printed.Terms
+import ComputationalPaths.Path.TypeTheory.DependentPath.Printed.Translation
+import ComputationalPaths.Path.TypeTheory.DependentPath.Printed.Typing
 import ComputationalPaths.Path.TypeTheory.DependentPath.PullValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.RawTrees
 import ComputationalPaths.Path.TypeTheory.DependentPath.Reach

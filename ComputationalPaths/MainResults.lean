@@ -380,6 +380,17 @@ main_result DependentPath.SplitOnly.cells_generate_iff_open
 main_result DependentPath.SplitOnly.ctxDeriv_connected_iff
     uses [propext, Classical.choice, Quot.sound]
 
+-- The rules of propositional type theory as Spadetto prints them (arXiv 2303.05623).  With pairs
+-- given by projections there is a new loop at an atomic term.  For both printed forms of pairs
+-- there is a closed path from `refl v` to itself that is not connected to the trivial one.
+main_result DependentPath.Printed.Derivable.tr uses [propext, Quot.sound]
+main_result DependentPath.Printed.Derivable.etaLoop uses [propext, Quot.sound]
+main_result DependentPath.Printed.etaLoop_not_connected
+    uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.Printed.Derivable.expansionLoop uses [propext, Quot.sound]
+main_result DependentPath.Printed.expansionLoop_not_connected
+    uses [propext, Classical.choice, Quot.sound]
+
 -- When an added constant creates nothing. A constant adds nothing, in any type of the old calculus,
 -- exactly when the choices for it are unique up to paths, and the same for a constant with a path
 -- that comes with it. A new path between two vertices always adds something. A new point of a family
