@@ -28,7 +28,7 @@ one (`IsStrongExponential`).  Here these conditions are written out for maps and
 
 The groupoids depend on a choice of path objects, and the action of a map on homotopies depends on a
 choice of a filler (`PathMap`), both only up to equivalence.  `IsStrongExponential` asks for *some*
-choice with the property.  So a map that is not strong here is not strong for any choice.
+choice with the property.  `StrongChoices.lean` proves that then every choice has it.
 -/
 
 namespace ComputationalPaths.PathCategories

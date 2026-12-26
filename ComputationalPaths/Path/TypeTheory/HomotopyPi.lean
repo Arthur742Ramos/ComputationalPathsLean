@@ -14,7 +14,8 @@ map `d : T ⟶ J`, evaluation sends the maps `T ⟶ E` over `J`, and the cells b
 from the pullback of `I` along `d` to `X` over `I`, and the cells between those.  This functor is
 essentially surjective for a weak homotopy Pi-type.  For an ordinary one two maps with homotopic
 values are also homotopic.  For a strong one evaluation is full: each cell between two values is the
-value of a cell.
+value of a cell.  The cells use one path object for each fibration; `StrongChoices.lean` proves that
+any other gives the same strong homotopy Pi-types.
 
 `HasPi C` says that `C` has an ordinary homotopy Pi-type for every two composable fibrations.
 

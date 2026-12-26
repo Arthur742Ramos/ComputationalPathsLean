@@ -219,6 +219,32 @@ theorem IsoFib.exists_section {F : A ⥤ B} (hF : IsoFib F) (h : F.IsEquivalence
             map_comp := fun f g => F.map_injective (by simp) }, ?_⟩
   exact CategoryTheory.Functor.ext hx fun y z f => by simp
 
+/-- An invertible functor is an isofibration and an equivalence. -/
+theorem IsoFib.of_inverse {F : A ⥤ B} {G : B ⥤ A} (h₁ : F ⋙ G = 𝟭 A) (h₂ : G ⋙ F = 𝟭 B) :
+    IsoFib F ∧ F.IsEquivalence := by
+  refine ⟨fun x y g => ?_, (CategoryTheory.Equivalence.mk F G
+    (eqToIso h₁.symm) (eqToIso h₂)).isEquivalence_functor⟩
+  have e₁ : x = G.obj (F.obj x) := congrArg (fun K : A ⥤ A => K.obj x) h₁.symm
+  have e₂ : y = F.obj (G.obj y) := congrArg (fun K : B ⥤ B => K.obj y) h₂.symm
+  refine ⟨G.obj y, eqToHom e₁ ≫ G.map g, ?_⟩
+  have h : F.map (eqToHom e₁ ≫ G.map g) = g ≫ eqToHom e₂ := by
+    have := Functor.congr_hom h₂ g
+    change F.map (G.map g) = eqToHom _ ≫ g ≫ eqToHom _ at this
+    rw [F.map_comp, this, eqToHom_map]; simp
+  rw [h]
+  have key : ∀ (y' : B) (e : y = y'), (⟨y', g ≫ eqToHom e⟩ : Σ y, F.obj x ⟶ y) = ⟨y, g⟩ := by
+    rintro _ rfl; rw [eqToHom_refl, Category.comp_id]
+  exact key _ e₂
+
+/-- Every functor to the groupoid with one object and one arrow is an isofibration. -/
+theorem isoFib_punit (F : A ⥤ Discrete PUnit.{u₂ + 1}) : IsoFib F := fun x y g => ⟨x, 𝟙 x, by
+  have : ∀ (p q : Discrete PUnit.{u₂ + 1}) (k : p ⟶ p) (g : p ⟶ q),
+      (⟨p, k⟩ : Σ q, p ⟶ q) = ⟨q, g⟩ := by
+    rintro p q k g
+    obtain rfl : p = q := Subsingleton.elim _ _
+    exact congrArg (Sigma.mk _) (Subsingleton.elim _ _)
+  exact this _ _ _ _⟩
+
 /-- Equivalences satisfy 2-out-of-6. -/
 theorem isEquivalence_of_two_of_six {A : Type u₁} {B : Type u₂} {D : Type u₃} {E : Type*}
     [Category.{v₁} A] [Category.{v₂} B] [Category.{v₃} D] [Category E]
@@ -316,23 +342,8 @@ noncomputable def arrows (A : TorsionGroupoid) : TorsionGroupoid :=
     (A.comm.prod A.comm).of_faithful (Functor.prod' (Arrow.leftFunc (C := A.of)) Arrow.rightFunc)⟩
 
 /-- An isomorphism of torsion groupoids is an acyclic isofibration. -/
-theorem iso_acyclic (F : A ⟶ B) [IsIso F] : IsoFib F ∧ Functor.IsEquivalence F := by
-  have h₁ : F ⋙ inv F = 𝟭 _ := IsIso.hom_inv_id F
-  have h₂ : inv F ⋙ F = 𝟭 _ := IsIso.inv_hom_id F
-  refine ⟨fun x y g => ?_, (CategoryTheory.Equivalence.mk (F : A.of ⥤ B.of) (inv F : B ⟶ A)
-    (eqToIso h₁.symm) (eqToIso h₂)).isEquivalence_functor⟩
-  have e₁ : x = (inv F : B ⟶ A).obj (F.obj x) := congrArg (fun K : A.of ⥤ A.of => K.obj x) h₁.symm
-  have e₂ : y = F.obj ((inv F : B ⟶ A).obj y) := congrArg (fun K : B.of ⥤ B.of => K.obj y) h₂.symm
-  refine ⟨(inv F : B ⟶ A).obj y, eqToHom e₁ ≫ (inv F : B ⟶ A).map g, ?_⟩
-  have h : F.map (eqToHom e₁ ≫ (inv F : B ⟶ A).map g) = g ≫ eqToHom e₂ := by
-    have := Functor.congr_hom h₂ g
-    change F.map ((inv F : B ⟶ A).map g) = eqToHom _ ≫ g ≫ eqToHom _ at this
-    rw [F.map_comp, this, eqToHom_map]; simp
-  rw [h]
-  have key : ∀ (y' : B.of) (e : y = y'),
-      (⟨y', g ≫ eqToHom e⟩ : Σ y, F.obj x ⟶ y) = ⟨y, g⟩ := by
-    rintro _ rfl; rw [eqToHom_refl, Category.comp_id]
-  exact key _ e₂
+theorem iso_acyclic (F : A ⟶ B) [IsIso F] : IsoFib F ∧ Functor.IsEquivalence F :=
+  IsoFib.of_inverse (F := F) (G := inv F) (IsIso.hom_inv_id F) (IsIso.inv_hom_id F)
 
 /-- The arrows of `A` are a path object of `A`. -/
 noncomputable def pathObject (A : TorsionGroupoid) :
@@ -373,13 +384,7 @@ noncomputable instance : PathCategory TorsionGroupoid where
   two_of_six F G H h h' := isEquivalence_of_two_of_six F G H h h'
   iso F h := iso_acyclic F
   exists_section F hF h := IsoFib.exists_section hF h
-  fib_terminal A := fun x y g => ⟨x, 𝟙 x, by
-    have : ∀ (p q : Discrete PUnit.{1}) (k : p ⟶ p) (g : p ⟶ q),
-        (⟨p, k⟩ : Σ q, p ⟶ q) = ⟨q, g⟩ := by
-      rintro p q k g
-      obtain rfl : p = q := Subsingleton.elim _ _
-      exact congrArg (Sigma.mk _) (Subsingleton.elim _ _)
-    exact this _ _ _ _⟩
+  fib_terminal A := isoFib_punit _
   exists_path A := ⟨pathObject A⟩
 
 end TorsionGroupoid
