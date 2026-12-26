@@ -58,6 +58,8 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.GluingSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.IdentityFamily
 import ComputationalPaths.Path.TypeTheory.DependentPath.InductionData
 import ComputationalPaths.Path.TypeTheory.DependentPath.InductionValue
+import ComputationalPaths.Path.TypeTheory.DependentPath.Interpretation
+import ComputationalPaths.Path.TypeTheory.DependentPath.InterpretationTyping
 import ComputationalPaths.Path.TypeTheory.DependentPath.Inverses
 import ComputationalPaths.Path.TypeTheory.DependentPath.LaterMoves
 import ComputationalPaths.Path.TypeTheory.DependentPath.LawSound
@@ -82,6 +84,11 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.NumberValues
 import ComputationalPaths.Path.TypeTheory.DependentPath.Numerals
 import ComputationalPaths.Path.TypeTheory.DependentPath.NumeralsNeedRules
 import ComputationalPaths.Path.TypeTheory.DependentPath.NumeralsWithoutUniverse
+import ComputationalPaths.Path.TypeTheory.DependentPath.OpenExamples
+import ComputationalPaths.Path.TypeTheory.DependentPath.OpenLimits
+import ComputationalPaths.Path.TypeTheory.DependentPath.OpenOldPaths
+import ComputationalPaths.Path.TypeTheory.DependentPath.OpenPaths
+import ComputationalPaths.Path.TypeTheory.DependentPath.OpenTerms
 import ComputationalPaths.Path.TypeTheory.DependentPath.OperationValues
 import ComputationalPaths.Path.TypeTheory.DependentPath.PairValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.PathBicategory
