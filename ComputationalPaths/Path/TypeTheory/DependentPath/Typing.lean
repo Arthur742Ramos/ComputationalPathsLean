@@ -213,6 +213,23 @@ inductive Derivable (R : Relations G) : Judgement S → Prop where
   | isSet {Γ : Ctx S} {A : Ty S} {a b p q : Tm S} : S.Sets → A.HasCode → Derivable R (ty Γ A) →
       Derivable R (tm Γ p (.id A a b)) → Derivable R (tm Γ q (.id A a b)) →
       Derivable R (tm Γ (.isSet p q) (.id (.id A a b) p q))
+  -- natural numbers, for calculi that have them
+  | nat {Γ : Ctx S} : S.Numbers → Derivable R (ctx Γ) → Derivable R (ty Γ .nat)
+  | zero {Γ : Ctx S} : S.Numbers → Derivable R (ctx Γ) → Derivable R (tm Γ .zero .nat)
+  | succ {Γ : Ctx S} {n : Tm S} : S.Numbers → Derivable R (tm Γ n .nat) →
+      Derivable R (tm Γ (.succ n) .nat)
+  /-- **Recursion on numbers.** -/
+  | natRec {Γ : Ctx S} {C : Ty S} {z s n : Tm S} : S.Numbers → Derivable R (ty (.nat :: Γ) C) →
+      Derivable R (tm Γ z (C.subst (inst .zero))) → Derivable R (tm (C :: .nat :: Γ) s C.atSucc) →
+      Derivable R (tm Γ n .nat) → Derivable R (tm Γ (.natRec C z s n) (C.subst (inst n)))
+  | zeroBeta {Γ : Ctx S} {C : Ty S} {z s : Tm S} : S.Numbers → Derivable R (ty (.nat :: Γ) C) →
+      Derivable R (tm Γ z (C.subst (inst .zero))) → Derivable R (tm (C :: .nat :: Γ) s C.atSucc) →
+      Derivable R (tm Γ (.zeroBeta C z s) (.id (C.subst (inst .zero)) (.natRec C z s .zero) z))
+  | succBeta {Γ : Ctx S} {C : Ty S} {z s n : Tm S} : S.Numbers → Derivable R (ty (.nat :: Γ) C) →
+      Derivable R (tm Γ z (C.subst (inst .zero))) → Derivable R (tm (C :: .nat :: Γ) s C.atSucc) →
+      Derivable R (tm Γ n .nat) → Derivable R (tm Γ (.succBeta C z s n)
+        (.id (C.subst (inst (.succ n))) (.natRec C z s (.succ n))
+          (s.subst (inst₂ n (.natRec C z s n)))))
 
 variable {R : Relations G}
 
@@ -420,6 +437,36 @@ theorem renStable {j : Judgement S} (h : Derivable R j) : RenStable R j := by
       exact .uaBeta t t' (ia Δ ρ hΔ hρ) (ib Δ ρ hΔ hρ) hf hg hp hq (ix Δ ρ hΔ hρ)
   | isSet t s _ _ _ iA ip iq =>
       exact fun Δ ρ hΔ hρ => .isSet t (s.ren ρ) (iA Δ ρ hΔ hρ) (ip Δ ρ hΔ hρ) (iq Δ ρ hΔ hρ)
+  | nat t _ => exact fun Δ ρ hΔ _ => .nat t hΔ
+  | zero t _ => exact fun Δ ρ hΔ _ => .zero t hΔ
+  | succ t _ ih => exact fun Δ ρ hΔ hρ => .succ t (ih Δ ρ hΔ hρ)
+  | natRec t _ _ _ _ iC iz is i =>
+      intro Δ ρ hΔ hρ
+      have hc := hΔ.cons (.nat t hΔ)
+      have hC := iC _ _ hc (hρ.lift _)
+      have hz := iz Δ ρ hΔ hρ
+      have hs := is _ _ (hc.cons hC) ((hρ.lift _).lift _)
+      rw [inst_ren] at hz ⊢
+      rw [Ty.atSucc_ren] at hs
+      exact .natRec t hC hz hs (i Δ ρ hΔ hρ)
+  | zeroBeta t _ _ _ iC iz is =>
+      intro Δ ρ hΔ hρ
+      have hc := hΔ.cons (.nat t hΔ)
+      have hC := iC _ _ hc (hρ.lift _)
+      have hz := iz Δ ρ hΔ hρ
+      have hs := is _ _ (hc.cons hC) ((hρ.lift _).lift _)
+      simp only [Exp.ren, inst_ren] at hz ⊢
+      rw [Ty.atSucc_ren] at hs
+      exact .zeroBeta t hC hz hs
+  | succBeta t _ _ _ _ iC iz is i =>
+      intro Δ ρ hΔ hρ
+      have hc := hΔ.cons (.nat t hΔ)
+      have hC := iC _ _ hc (hρ.lift _)
+      have hz := iz Δ ρ hΔ hρ
+      have hs := is _ _ (hc.cons hC) ((hρ.lift _).lift _)
+      simp only [Exp.ren, inst_ren, inst₂_ren] at hz ⊢
+      rw [Ty.atSucc_ren] at hs
+      exact .succBeta t hC hz hs (i Δ ρ hΔ hρ)
 
 /-- Weakening of types. -/
 theorem wk_ty {Γ : Ctx S} {A B : Ty S} (h : Derivable R (ty Γ A))
@@ -644,6 +691,36 @@ theorem subStable {j : Judgement S} (h : Derivable R j) : SubStable R j := by
       exact .uaBeta t t' (ia Δ σ hΔ hσ) (ib Δ σ hΔ hσ) hf hg hp hq (ix Δ σ hΔ hσ)
   | isSet t s _ _ _ iA ip iq =>
       exact fun Δ σ hΔ hσ => .isSet t (s.subst σ) (iA Δ σ hΔ hσ) (ip Δ σ hΔ hσ) (iq Δ σ hΔ hσ)
+  | nat t _ => exact fun Δ σ hΔ _ => .nat t hΔ
+  | zero t _ => exact fun Δ σ hΔ _ => .zero t hΔ
+  | succ t _ ih => exact fun Δ σ hΔ hσ => .succ t (ih Δ σ hΔ hσ)
+  | natRec t _ _ _ _ iC iz is i =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (.nat t hΔ)
+      have hC := iC _ _ hc (hσ.lift (A := .nat) hc)
+      have hz := iz Δ σ hΔ hσ
+      have hs := is _ _ (hc.cons hC) ((hσ.lift (A := .nat) hc).lift (hc.cons hC))
+      rw [inst_subst] at hz ⊢
+      rw [Ty.atSucc_subst] at hs
+      exact .natRec t hC hz hs (i Δ σ hΔ hσ)
+  | zeroBeta t _ _ _ iC iz is =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (.nat t hΔ)
+      have hC := iC _ _ hc (hσ.lift (A := .nat) hc)
+      have hz := iz Δ σ hΔ hσ
+      have hs := is _ _ (hc.cons hC) ((hσ.lift (A := .nat) hc).lift (hc.cons hC))
+      simp only [Exp.subst, inst_subst] at hz ⊢
+      rw [Ty.atSucc_subst] at hs
+      exact .zeroBeta t hC hz hs
+  | succBeta t _ _ _ _ iC iz is i =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (.nat t hΔ)
+      have hC := iC _ _ hc (hσ.lift (A := .nat) hc)
+      have hz := iz Δ σ hΔ hσ
+      have hs := is _ _ (hc.cons hC) ((hσ.lift (A := .nat) hc).lift (hc.cons hC))
+      simp only [Exp.subst, inst_subst, Tm.subst_inst₂] at hz ⊢
+      rw [Ty.atSucc_subst] at hs
+      exact .succBeta t hC hz hs (i Δ σ hΔ hσ)
 
 end Derivable
 

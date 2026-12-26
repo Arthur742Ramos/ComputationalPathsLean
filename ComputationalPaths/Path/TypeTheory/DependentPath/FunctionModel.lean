@@ -26,7 +26,7 @@ namespace ComputationalPaths.DependentPath
 
 open TypedPath
 
-universe u
+universe u w
 
 variable {G : Graph.{u}} {S : Families.{u} G} {M : Model S} {C : SemCtx M} {A B : SemTy M}
 
@@ -593,6 +593,54 @@ theorem SemTm.fnExt_app {f f' h : SemTm M} {γ : Env M} {r : Arrow M} (hk : r.Of
       else .dflt M B.sk) hk ?_).trans (if_pos hr)
   rw [if_pos hr]; exact hb
 
+/-- Arrows of the type `B` can bend. -/
+structure SemTy.Bends (C : SemCtx M) (B : SemTy M) : Prop where
+  hom : ∀ {g r}, C.Hom g → B.Hom g r → B.Hom g r.bend
+  /-- Bent sides keep a square commutative. -/
+  square : ∀ {g : EHom M} {p q a b : Arrow M}, C.Hom g.src.one → C.Hom g.tgt.one →
+    B.Hom g p → B.Hom g q → B.Hom g.src.one a → B.Hom g.tgt.one b → p.tgt = b.src →
+    a.tgt = q.src → B.mul g g.tgt.one p b = B.mul g.src.one g a q →
+      B.mul g g.tgt.one p b.bend = B.mul g.src.one g a.bend q
+
+private theorem bend_hom (hB : GoodTy C B) (h : B.sk ≠ .base) (h' : B.sk ≠ .set) {g : EHom M}
+    {r : Arrow M} (hg : C.Hom g) (hr : B.Hom g r) : r.bend = r :=
+  Arrow.ext rfl rfl (Ar.bend_of_ne (by rwa [hB.hom_sk hg hr]) (by rwa [hB.hom_sk hg hr]))
+
+private theorem bend_square (hB : GoodTy C B) (h : B.sk ≠ .base) (h' : B.sk ≠ .set) {g : EHom M}
+    {p q a b : Arrow M} (h₀ : C.Hom g.src.one) (h₁ : C.Hom g.tgt.one) (ha : B.Hom g.src.one a)
+    (hb : B.Hom g.tgt.one b) (e : B.mul g g.tgt.one p b = B.mul g.src.one g a q) :
+    B.mul g g.tgt.one p b.bend = B.mul g.src.one g a.bend q := by
+  rw [bend_hom hB h h' h₀ ha, bend_hom hB h h' h₁ hb]; exact e
+
+/-- Away from the base and the universe nothing bends. -/
+theorem SemTy.Bends.of_ne (hB : GoodTy C B) (h : B.sk ≠ .base) (h' : B.sk ≠ .set) : B.Bends C :=
+  ⟨fun hg hr => (bend_hom hB h h' hg hr).symm ▸ hr,
+    fun h₀ h₁ _ _ ha hb _ _ e => bend_square hB h h' h₀ h₁ ha hb e⟩
+
+/-- Arrows of a groupoid can bend by a natural loop. -/
+theorem SemTy.Bends.gpd {N : Gpd.{w}} {k : Skel} {pt : N.Ob → Pt M} {ar : N.Ar → Ar M}
+    (c : IsCopy k pt ar) {l : N.Ob → N.Ar} (sl : ∀ v, N.src (l v) = v) (tl : ∀ v, N.tgt (l v) = v)
+    (nat : ∀ p, N.mul (l (N.src p)) p (tl _) = N.mul p (l (N.tgt p)) (sl _).symm)
+    (hb : ∀ p, (ar p).bend = ar (N.mul p (l (N.tgt p)) (sl _).symm)) :
+    (SemTy.gpd k pt ar).Bends C where
+  hom := by
+    rintro _ _ _ ⟨p, rfl⟩
+    refine ⟨N.mul p (l (N.tgt p)) (sl _).symm, ?_⟩
+    rw [N.src_mul, N.tgt_mul, tl, ← hb]; rfl
+  square := by
+    rintro _ _ _ _ _ _ _ ⟨p, rfl⟩ ⟨q, rfl⟩ ⟨a, rfl⟩ ⟨b, rfl⟩ e e' h
+    have e : N.tgt p = N.src b := c.pt_inj e
+    have e' : N.tgt a = N.src q := c.pt_inj e'
+    refine Arrow.ext (congrArg Arrow.src h :) (congrArg Arrow.tgt h :) ?_
+    have h : Ar.mul (ar p) (ar b) = Ar.mul (ar a) (ar q) := congrArg Arrow.ar h
+    rw [c.mul e, c.mul e'] at h
+    change Ar.mul (ar p) (Ar.bend (ar b)) = Ar.mul (Ar.bend (ar a)) (ar q)
+    rw [hb, hb, c.mul (by simp [e]), c.mul (by simp [e', tl])]
+    exact congrArg ar (Gpd.loop_square sl tl nat e e' (c.ar_inj h) _ _)
+
+theorem SemTy.Bends.base : (SemTy.base M).Bends C :=
+  .gpd .base M.src_bend M.tgt_bend M.bend_natural fun _ => rfl
+
 section Terms
 
 variable (hC : GoodCtx C) (hA : GoodTy C A) (hB : GoodTy (C.ext A) B)
@@ -683,42 +731,6 @@ theorem app_lam {a b : SemTm M} (hb : GoodTm (C.ext A) B b) (ha : GoodTm C A a) 
   refine (lam_hom hC hA hB hb hg (ha.hom hg)).trans ?_
   exact (congrArg b.hom (SemSub.cons_hom (σ := .var M) hC ha hg)).symm
 
-omit hC hA in
-private theorem bend_hom (hb : B.sk = .base → B = .base M) {g : EHom M} {r : Arrow M}
-    (hg : (C.ext A).Hom g) (hr : B.Hom g r) : B.Hom g r.bend := by
-  by_cases h : B.sk = .base
-  · obtain rfl := hb h
-    obtain ⟨p, hp⟩ := hr
-    refine ⟨M.B.mul p (M.bend (M.B.tgt p)) (M.src_bend _).symm, ?_⟩
-    rw [hp, M.B.src_mul, M.B.tgt_mul, M.tgt_bend]; rfl
-  · have : r.bend = r := Arrow.ext rfl rfl (Ar.bend_of_ne (by rwa [hB.hom_sk hg hr]))
-    rwa [this]
-
-omit hC hA in
-private theorem bend_square (hb : B.sk = .base → B = .base M) {g : EHom M} {p q a b : Arrow M}
-    (h₀ : (C.ext A).Hom g.src.one) (h₁ : (C.ext A).Hom g.tgt.one)
-    (hp : B.Hom g p) (hq : B.Hom g q) (ha : B.Hom g.src.one a) (hb' : B.Hom g.tgt.one b)
-    (e : p.tgt = b.src) (e' : a.tgt = q.src)
-    (h : B.mul g g.tgt.one p b = B.mul g.src.one g a q) :
-    B.mul g g.tgt.one p b.bend = B.mul g.src.one g a.bend q := by
-  by_cases k : B.sk = .base
-  · obtain rfl := hb k
-    obtain ⟨p, rfl⟩ := hp
-    obtain ⟨q, rfl⟩ := hq
-    obtain ⟨a, rfl⟩ := ha
-    obtain ⟨b, rfl⟩ := hb'
-    have e : M.B.tgt p = M.B.src b := Pt.ob_inj e
-    have e' : M.B.tgt a = M.B.src q := Pt.ob_inj e'
-    refine Arrow.ext (congrArg Arrow.src h :) (congrArg Arrow.tgt h :) ?_
-    have h : Ar.mul (.ar p) (.ar b) = Ar.mul (.ar a) (.ar q) := congrArg Arrow.ar h
-    rw [Ar.mul_ar e, Ar.mul_ar e'] at h
-    change Ar.mul (.ar p) (Ar.bend (.ar b)) = Ar.mul (Ar.bend (.ar a)) (.ar q)
-    rw [Ar.bend_ar, Ar.bend_ar, Ar.mul_ar (by simp [e]), Ar.mul_ar (by simp [e'])]
-    exact congrArg Ar.ar (M.bend_square e e' (Ar.ar_inj h) _ _)
-  · have : ∀ {g r}, (C.ext A).Hom g → B.Hom g r → r.bend = r := fun hg hr =>
-      Arrow.ext rfl rfl (Ar.bend_of_ne (by rwa [hB.hom_sk hg hr]))
-    rw [this h₀ ha, this h₁ hb']; exact h
-
 /-- The value of an extensionality path at a point. -/
 theorem fnExt_one {f f' h : SemTm M} (hf : GoodTm C (.pi A B) f)
     (hP : ∀ {γ x}, C.Ob γ → A.Ob γ x → B.Hom (Env.cons x γ).one (f.pathAt f' h γ x))
@@ -733,9 +745,8 @@ theorem fnExt_one {f f' h : SemTm M} (hf : GoodTm C (.pi A B) f)
   exact (SemTm.fnExt_app (hA.of hC (hC.one hγ) k) k
     ((congrArg Ar.sk e).trans (hB.hom_sk hE (hP hγ hx)))).trans e
 
-/-- **Function extensionality** in the model.  Only the base type may have the shape of
-the base type. -/
-theorem GoodTm.fnExt (hb : B.sk = .base → B = .base M) {f f' h : SemTm M}
+/-- **Function extensionality** in the model. -/
+theorem GoodTm.fnExt (hb : B.Bends (C.ext A)) {f f' h : SemTm M}
     (hf : GoodTm C (.pi A B) f)
     (hf' : GoodTm C (.pi A B) f')
     (hh : GoodTm C (.pi A (.id B (.app f.wk (.var M 0)) (.app f'.wk (.var M 0)))) h) :
@@ -747,11 +758,11 @@ theorem GoodTm.fnExt (hb : B.sk = .base → B = .base M) {f f' h : SemTm M}
   have oE : ∀ {γ x}, C.Ob γ → A.Ob γ x → (C.ext A).Hom (Env.cons x γ).one :=
     fun hγ hx => hE.one ⟨_, _, rfl, hγ, hx⟩
   have hP : ∀ {γ x}, C.Ob γ → A.Ob γ x → B.Hom (Env.cons x γ).one (P γ x) :=
-    fun hγ hx => bend_hom hB hb (oE hγ hx) ((hh.ob hγ).ob hx).2
+    fun hγ hx => hb.hom (oE hγ hx) ((hh.ob hγ).ob hx).2
   have sq : ∀ {g r}, C.Hom g → A.Hom g r →
       B.mul (.cons r g) (Env.cons r.tgt g.tgt).one ((f.hom g).app r) (P g.tgt r.tgt) =
         B.mul (Env.cons r.src g.src).one (.cons r g) (P g.src r.src) ((f'.hom g).app r) :=
-    fun {g r} hg hr => bend_square (g := .cons r g) hB hb
+    fun {g r} hg hr => hb.square (g := .cons r g)
       (oE (hC.src hg) (hA.src hg hr)) (oE (hC.tgt hg) (hA.tgt hg hr)) ((hf.hom hg).hom hr)
       ((hf'.hom hg).hom hr) ((hh.ob (hC.src hg)).ob (hA.src hg hr)).2
       ((hh.ob (hC.tgt hg)).ob (hA.tgt hg hr)).2 rfl rfl ((hh.hom hg).hom hr).2.2.1

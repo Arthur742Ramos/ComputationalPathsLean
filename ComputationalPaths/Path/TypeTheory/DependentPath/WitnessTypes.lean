@@ -21,19 +21,22 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessTerm
 
 namespace ComputationalPaths.DependentPath
 
-open TypedPath Judgement World
+attribute [local irreducible] World.path
+
+open TypedPath Judgement LiveWorld
+open World hiding Hom
 open DependentPath (cons)
 
 universe u
 
 variable {G : Graph.{u}} {S : Families.{u} G} {R : Relations G}
-variable {Δ Δ' Δ'' : World S R} {Γ : Ctx S} {A B T : Ty S} {a b c p q t v : Tm S}
+variable {Δ Δ' Δ'' : LiveWorld S R} {Γ : Ctx S} {A B T : Ty S} {a b c p q t v : Tm S}
 variable {σ : Nat → Tm S} {w : Nat → W Δ} {x y : W Δ}
 
-theorem thenSub_id (σ : Nat → Tm S) : thenSub σ (Hom.id Δ).sub = σ :=
+theorem thenSub_id (σ : Nat → Tm S) : thenSub σ (Hom.id Δ.toWorld).sub = σ :=
   funext fun _ => Exp.subst_var _
 
-theorem resAll_id (w : Nat → W Δ) : resAll w (.id Δ) = w := funext fun _ => W.res_id _
+theorem resAll_id (w : Nat → W Δ) : resAll w (.id Δ.toWorld) = w := funext fun _ => W.res_id _
 
 theorem subst_thenSub {k : Kind} (u : Exp S k) (σ τ : Nat → Tm S) :
     (u.subst σ).subst τ = u.subst (thenSub σ τ) := Exp.subst_subst u σ τ
@@ -59,7 +62,7 @@ theorem wit_subst (t : Tm S) {τ : Nat → Tm S} (h : ∀ i, Natural (τ i) Δ �
 /-! ## Environments -/
 
 /-- `t : A[σ]` with its witness `x`, which is the right one. -/
-structure Point (A : Ty S) (Δ : World S R) (σ : Nat → Tm S) (w : Nat → W Δ) (t : Tm S)
+structure Point (A : Ty S) (Δ : LiveWorld S R) (σ : Nat → Tm S) (w : Nat → W Δ) (t : Tm S)
     (x : W Δ) : Prop where
   /-- The term is typed. -/
   has : Δ.Has t (A.subst σ)
@@ -70,14 +73,14 @@ structure Point (A : Ty S) (Δ : World S R) (σ : Nat → Tm S) (w : Nat → W �
 
 /-- The terms `σ` for the variables of `Γ`, with their right witnesses `w`.  This holds in all
 worlds over `Δ`. -/
-def WEnv (Γ : Ctx S) (Δ : World S R) (σ : Nat → Tm S) (w : Nat → W Δ) : Prop :=
-  ∀ {Δ' : World S R} (θ : Hom Δ' Δ) {i : Nat} {A : Ty S}, Lookup Γ i A →
+def WEnv (Γ : Ctx S) (Δ : LiveWorld S R) (σ : Nat → Tm S) (w : Nat → W Δ) : Prop :=
+  ∀ {Δ' : LiveWorld S R} (θ : Hom Δ' Δ) {i : Nat} {A : Ty S}, Lookup Γ i A →
     Point A Δ' (thenSub σ θ.sub) (resAll w θ) ((σ i).subst θ.sub) ((w i).res θ)
 
 namespace WEnv
 
 theorem point (e : WEnv Γ Δ σ w) {i : Nat} (l : Lookup Γ i A) : Point A Δ σ w (σ i) (w i) := by
-  have := e (.id Δ) l
+  have := e (.id Δ.toWorld) l
   rwa [thenSub_id, resAll_id, W.res_id, Hom.id, Exp.subst_var] at this
 
 theorem sub (e : WEnv Γ Δ σ w) : SubOk R Γ Δ.ctx σ := fun _ _ l => (e.point l).has
@@ -93,7 +96,7 @@ theorem ty (e : WEnv Γ Δ σ w) (h : Derivable R (.ty Γ A)) : Derivable R (.ty
 theorem tm (e : WEnv Γ Δ σ w) (h : Derivable R (.tm Γ t A)) : Δ.Has (t.subst σ) (A.subst σ) :=
   h.subStable _ _ Δ.ok e.sub
 
-theorem nil (Δ : World S R) (σ : Nat → Tm S) (w : Nat → W Δ) : WEnv [] Δ σ w :=
+theorem nil (Δ : LiveWorld S R) (σ : Nat → Tm S) (w : Nat → W Δ) : WEnv [] Δ σ w :=
   fun _ _ _ l => nomatch l
 
 end WEnv
@@ -104,11 +107,11 @@ end WEnv
 over a path is right if it is right at the start. -/
 structure TyOk (R : Relations G) (Γ : Ctx S) (A : Ty S) : Prop where
   /-- Stability. -/
-  mono : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ} {t : Tm S} {x : W Δ}, WEnv Γ Δ σ w →
-    Point A Δ σ w t x → ∀ {Δ' : World S R} (θ : Hom Δ' Δ),
+  mono : ∀ {Δ : LiveWorld S R} {σ : Nat → Tm S} {w : Nat → W Δ} {t : Tm S} {x : W Δ}, WEnv Γ Δ σ w →
+    Point A Δ σ w t x → ∀ {Δ' : LiveWorld S R} (θ : Hom Δ' Δ),
       Fits A Δ' (thenSub σ θ.sub) (resAll w θ) (t.subst θ.sub) (x.res θ)
   /-- From the start of a path to the path. -/
-  start : ∀ {Δ : World S R} {A' : Ty S} {a' : Tm S} (h : Δ.Has a' A') {σ : Nat → Tm S}
+  start : ∀ {Δ : LiveWorld S R} {A' : Ty S} {a' : Tm S} (h : Δ.Has a' A') {σ : Nat → Tm S}
     {w : Nat → W (Δ.path h)} {t : Tm S} {x : W (Δ.path h)}, WEnv Γ (Δ.path h) σ w →
       (Δ.path h).Has t (A.subst σ) → Is (form A) t x →
       Fits A Δ (thenSub σ (Hom.base h).sub) (resAll w (Hom.base h)) (t.subst (Hom.base h).sub)
@@ -117,13 +120,13 @@ structure TyOk (R : Relations G) (Γ : Ctx S) (A : Ty S) : Prop where
 /-- The witness of `t` is a right witness, and it commutes with maps of worlds. -/
 structure TmOk (R : Relations G) (Γ : Ctx S) (t : Tm S) (A : Ty S) : Prop where
   /-- It is a witness. -/
-  is : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, WEnv Γ Δ σ w →
+  is : ∀ {Δ : LiveWorld S R} {σ : Nat → Tm S} {w : Nat → W Δ}, WEnv Γ Δ σ w →
     Is (form A) (t.subst σ) (wit t Δ σ w)
   /-- It is the right one. -/
-  fits : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, WEnv Γ Δ σ w →
+  fits : ∀ {Δ : LiveWorld S R} {σ : Nat → Tm S} {w : Nat → W Δ}, WEnv Γ Δ σ w →
     Fits A Δ σ w (t.subst σ) (wit t Δ σ w)
   /-- It commutes with maps of worlds. -/
-  natural : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, WEnv Γ Δ σ w → Natural t Δ σ w
+  natural : ∀ {Δ : LiveWorld S R} {σ : Nat → Tm S} {w : Nat → W Δ}, WEnv Γ Δ σ w → Natural t Δ σ w
 
 namespace TyOk
 
@@ -168,8 +171,11 @@ end Along
 theorem base : TyOk R Γ .base :=
   ⟨by intros; trivial, by intros; trivial⟩
 
+theorem nat : TyOk R Γ .nat :=
+  ⟨by intros; trivial, by intros; trivial⟩
+
 theorem sig (hA : TyOk R Γ A) (hB : TyOk R (A :: Γ) B) : TyOk R Γ (.sig A B) := by
-  have split : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ} {t : Tm S} {x : W Δ},
+  have split : ∀ {Δ : LiveWorld S R} {σ : Nat → Tm S} {w : Nat → W Δ} {t : Tm S} {x : W Δ},
       WEnv Γ Δ σ w → Δ.Has t ((Exp.sig A B).subst σ) → Is (form (Exp.sig A B)) t x →
         Fits A Δ σ w (.fst t) x.fst → Point A Δ σ w (.fst t) x.fst ∧
           Δ.Has (.snd t) (B.subst (DependentPath.cons (.fst t) σ)) := by
@@ -248,7 +254,7 @@ theorem pi (hA : TyOk R Γ A) (hB : TyOk R (A :: Γ) B) : TyOk R Γ (.pi A B) :=
         have := Has.ap (hf.sub ρ) hc
         rwa [lift_inst, lift_cons] at this
     -- the property of the points over the path
-    let Q : ∀ {Δ' : World S R}, Hom Δ' (Δ.path h) → Tm S → Val (form A) Δ' → Prop :=
+    let Q : ∀ {Δ' : LiveWorld S R}, Hom Δ' (Δ.path h) → Tm S → Val (form A) Δ' → Prop :=
       fun {Δ'} ρ c x => (Fits A Δ' (thenSub σ ρ.sub) (resAll w ρ) c ⟨_, x⟩ →
           ∃ y, z.Rel ρ c ⟨_, x⟩ y ∧ Fits B Δ' (cons c (thenSub σ ρ.sub))
             (cons ⟨_, x⟩ (resAll w ρ)) (.app (f.subst ρ.sub) c) y) ∧
@@ -324,9 +330,10 @@ theorem fam {F : S.Sym} (ta : Derivable R (.tm Γ a .base)) : TyOk R Γ (.fam F 
     have hb := Derivable.base (S := S) ok
     rw [← subst_thenSub] at hp H
     obtain ⟨hq, hq'⟩ := jOver_spec h (.id hb (.vertex v ok) ta') hp
-    have hF : ∀ {Δ : World S R}, Derivable R (.ty (.base :: Δ.ctx) (.fam F (.var 0))) :=
+    have hF : ∀ {Δ : LiveWorld S R}, Derivable R (.ty (.base :: Δ.ctx) (.fam F (.var 0))) :=
       fun {Δ} => .fam F (.var (Δ.ok.cons (.base Δ.ok)) .zero)
-    have hy : ∀ {Δ : World S R}, Δ.Has (.point y) ((Exp.fam F (.var 0)).subst (inst (.vertex v))) :=
+    have hy : ∀ {Δ : LiveWorld S R}, Δ.Has (.point y) ((Exp.fam F (.var 0)).subst
+        (inst (.vertex v))) :=
       fun {Δ} => .point y Δ.ok
     refine ⟨v, y, _, hq, connected_of_base h (.transport ok hb hF (.vertex v ok) ta' hq hy) ht ?_⟩
     have c := Connected.transport_congr Δ.ok (.base Δ.ok) hF (.vertex v Δ.ok)
@@ -370,10 +377,10 @@ theorem Moves.fits_iff' (hA : TyOk R Γ A) (e : WEnv Γ Δ σ w) (hp : Δ.Has p 
 /-- The terms `τ` for the variables of `Γ'` have right witnesses. -/
 structure SubstOk (R : Relations G) (Γ Γ' : Ctx S) (τ : Nat → Tm S) : Prop where
   /-- They give an environment. -/
-  env : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, WEnv Γ Δ σ w →
+  env : ∀ {Δ : LiveWorld S R} {σ : Nat → Tm S} {w : Nat → W Δ}, WEnv Γ Δ σ w →
     WEnv Γ' Δ (thenSub τ σ) fun i => wit (τ i) Δ σ w
   /-- Their witnesses commute with maps of worlds. -/
-  natural : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, WEnv Γ Δ σ w →
+  natural : ∀ {Δ : LiveWorld S R} {σ : Nat → Tm S} {w : Nat → W Δ}, WEnv Γ Δ σ w →
     ∀ i, Natural (τ i) Δ σ w
 
 theorem TmOk.point (ht : TmOk R Γ t A) (tt : Derivable R (.tm Γ t A)) (e : WEnv Γ Δ σ w) :

@@ -222,6 +222,12 @@ main_result DependentPath.Families.Coherent.exists_connected_quote
 main_result DependentPath.coherent_iff uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.pairsOnly_iff uses [propext, Classical.choice, Quot.sound]
 
+-- With natural numbers and a universe, every closed number has a path to a numeral exactly when the
+-- calculus has the same two rules.
+main_result DependentPath.hasNumerals_iff uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.Families.Coherent.existsUnique_numeral
+    uses [propext, Classical.choice, Quot.sound]
+
 -- Transport along the path of codes that a path gives is transport in the type itself.
 main_result DependentPath.transport_codePath uses [propext, Quot.sound]
 

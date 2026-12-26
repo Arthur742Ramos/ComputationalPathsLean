@@ -253,12 +253,12 @@ theorem HasDf.trans {a b : G.Vertex} {p q r : BasePath G a b}
 
 /-- Connected closed paths have the same difference. -/
 theorem HasDf.eq_of_same {R : Relations G} (hI : (D.J num S).Good S R) (hI' : (D.J num' S).Good S R)
-    (hT : ¬ S.TriangleAll) (hS : ¬ S.Sets) {a b : G.Vertex} {p q : Exp S .tm}
+    (hT : ¬ S.TriangleAll) (hS : ¬ S.Sets) (hN : ¬ S.Numbers) {a b : G.Vertex} {p q : Exp S .tm}
     (h : Same₂ R (.vertex a) (.vertex b) p q s t) {e f e' f' : Sec (LT H A St.one).fm.toPre}
     (hs : HasDf D num num' ρ s e f n) (ht : HasDf D num num' ρ t e' f' m) : n = m := by
   obtain ⟨m, m', h₁, h₂, rfl⟩ := hs
   obtain ⟨_, _, k₁, k₂, rfl⟩ := ht
-  rw [h₁.eq_of_same hI hT hS h k₁, h₂.eq_of_same hI' hT hS h k₂]
+  rw [h₁.eq_of_same hI hT hS hN h k₁, h₂.eq_of_same hI' hT hS hN h k₂]
 
 end
 

@@ -109,17 +109,17 @@ theorem HasAr.map {a b : G.Vertex} {u s t p : Exp S .tm} {W : T.{v + 1} St.one}
 
 /-- Connected closed paths have the same area. -/
 theorem HasAr.eq_of_same {R : Relations G} (hI : (D.J num S).Good S R) (hT : ¬ S.TriangleAll)
-    (hS : ¬ S.Sets) {a b : G.Vertex} {p q s t : Exp S .tm}
+    (hS : ¬ S.Sets) (hN : ¬ S.Numbers) {a b : G.Vertex} {p q s t : Exp S .tm}
     (h : Same₂ R (.vertex a) (.vertex b) p q s t) {e f e' f' : Sec (LT H A St.one).fm.toPre}
     {n m : A}
     (hs : HasAr D num ρ s e f n) (ht : HasAr D num ρ t e' f' m) : n = m := by
   obtain ⟨r, hr⟩ := h
-  obtain ⟨X, x, hX, hx⟩ := sound hI hT hS hr ρ (fun i A l => nomatch l)
+  obtain ⟨X, x, hX, hx⟩ := sound hI hT hS hN hr ρ (fun i A l => nomatch l)
   obtain ⟨x₁, h₁, rfl⟩ := hs; obtain ⟨x₂, h₂, rfl⟩ := ht
   have hE := hr.regular.2.id_inv.1
-  obtain ⟨Y, hY⟩ := sound hI hT hS hE ρ (fun i A l => nomatch l)
-  obtain ⟨y₁, k₁⟩ := (sound hI hT hS hr.regular.2.id_inv.2.1 ρ (fun i A l => nomatch l)).at hY
-  obtain ⟨y₂, k₂⟩ := (sound hI hT hS hr.regular.2.id_inv.2.2 ρ (fun i A l => nomatch l)).at hY
+  obtain ⟨Y, hY⟩ := sound hI hT hS hN hE ρ (fun i A l => nomatch l)
+  obtain ⟨y₁, k₁⟩ := (sound hI hT hS hN hr.regular.2.id_inv.2.1 ρ (fun i A l => nomatch l)).at hY
+  obtain ⟨y₂, k₂⟩ := (sound hI hT hS hN hr.regular.2.id_inv.2.2 ρ (fun i A l => nomatch l)).at hY
   cases Ev.uniq (k := .ty) hX (.id hY k₁ k₂)
   cases Ev.uniq (k := .tm) h₁ k₁
   obtain ⟨-, i₁, i₂⟩ := T.path_inj (congrArg Dv.ty (Ev.uniq (k := .tm) h₂ k₂))

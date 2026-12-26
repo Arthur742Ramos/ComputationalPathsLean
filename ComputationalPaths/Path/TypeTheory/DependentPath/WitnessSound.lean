@@ -4,22 +4,26 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessUniverse
+import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessNumbers
 
 /-!
 # Every derivable judgement respects witnesses
 
 `Derivable.respects`: in a calculus with the triangle rule for pairs, and with the value rule for
 extensionality if it has functions, every type and every term respects witnesses in all
-worlds.  The calculus may have a universe.  The proof is by induction on derivations, and the
-step for each rule is in `WitnessTypes.lean`, `WitnessRules.lean`, `WitnessTriangle.lean`,
-`WitnessFunction.lean` or `WitnessUniverse.lean`.
+worlds.  The calculus may have a universe and natural numbers.  The proof is by induction on
+derivations, and the step for each rule is in `WitnessTypes.lean`, `WitnessRules.lean`,
+`WitnessTriangle.lean`, `WitnessFunction.lean`, `WitnessUniverse.lean` or `WitnessNumbers.lean`.
 
 `NoNewLoopsFunctions.lean` reads off the closed paths and the closed points.
 -/
 
 namespace ComputationalPaths.DependentPath
 
-open TypedPath Judgement World
+attribute [local irreducible] World.path
+
+open TypedPath Judgement LiveWorld
+open World hiding Hom
 open DependentPath (cons)
 
 universe u
@@ -32,7 +36,7 @@ def Respects (R : Relations G) : Judgement S → Prop
   | .ty Γ A => TyOk R Γ A
   | .tm Γ a A => TmOk R Γ a A
 
-private theorem wit_transport_star {Δ : World S R} {B : Ty S} {a b p t : Tm S}
+private theorem wit_transport_star {Δ : LiveWorld S R} {B : Ty S} {a b p t : Tm S}
     {σ : Nat → Tm S} {w : Nat → W Δ} (h : wit t Δ σ w = .star) :
     wit (Tm.transport B a b p t) Δ σ w = .star := by
   change witJ Δ _ _ _ _ _ (wit t Δ σ w) = _
@@ -103,5 +107,11 @@ theorem Derivable.respects (hS : S.Coherent) {j : Judgement S} (h : Derivable R 
   | isSet hT hc tA tp tq _ ip iq =>
       exact .of_none rfl (.isSet hT hc tA tp tq) (fun _ _ _ => rfl)
         (fun e => Is.none.1 (ip.is e)) fun e => Is.none.1 (iq.is e)
+  | nat => exact TyOk.nat
+  | zero hN => exact .zero hN
+  | succ hN _ ih => exact .succ hN ih
+  | natRec hN tC tz ts tn iC iz is i => exact .natRec ⟨hN, iC, tC, iz, tz, is, ts⟩ i tn
+  | zeroBeta hN tC tz ts iC iz is => exact .zeroBeta ⟨hN, iC, tC, iz, tz, is, ts⟩
+  | succBeta hN tC tz ts tn iC iz is i => exact .succBeta ⟨hN, iC, tC, iz, tz, is, ts⟩ i tn
 
 end ComputationalPaths.DependentPath

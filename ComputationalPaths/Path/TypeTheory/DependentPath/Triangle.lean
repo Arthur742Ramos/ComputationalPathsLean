@@ -40,7 +40,7 @@ def Families.withTriangle (S : Families.{u} G) : Families.{u} G := { S with Tria
 /-- Without functions and universe this is the calculus where all closed loops are base
 paths. -/
 theorem Families.withTriangle_pairsOnly (S : Families.{u} G) (h : S.Basic) :
-    S.withTriangle.PairsOnly := ⟨⟨h.1, h.2, h.3⟩, trivial⟩
+    S.withTriangle.PairsOnly := ⟨⟨h.1, h.2, h.3, h.4⟩, trivial⟩
 
 theorem Families.withTriangle_triangle (S : Families.{u} G) : S.withTriangle.Triangle := trivial
 

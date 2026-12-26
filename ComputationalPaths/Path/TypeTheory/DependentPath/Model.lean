@@ -648,8 +648,10 @@ theorem GoodTy.gpd {C : SemCtx M} {N : Gpd.{v}} {k : Skel} {pt : N.Ob → Pt M} 
 /-- The base type: the groupoid `M.B`. -/
 noncomputable def SemTy.base (M : Model S) : SemTy M := .gpd (N := M.B) .base .ob .ar
 
-theorem GoodTy.base {C : SemCtx M} : GoodTy C (.base M) :=
-  .gpd ⟨fun _ => rfl, fun _ => rfl, Pt.ob_inj, Ar.ar_inj, fun _ => rfl, Ar.mul_ar⟩
+theorem IsCopy.base : IsCopy (M := M) (N := M.B) .base .ob .ar :=
+  ⟨fun _ => rfl, fun _ => rfl, Pt.ob_inj, Ar.ar_inj, fun _ => rfl, Ar.mul_ar⟩
+
+theorem GoodTy.base {C : SemCtx M} : GoodTy C (.base M) := .gpd .base
 
 /-- The family `F` at a point of the base. -/
 def SemTy.fam (F : S.Sym) (a : SemTm M) : SemTy M :=

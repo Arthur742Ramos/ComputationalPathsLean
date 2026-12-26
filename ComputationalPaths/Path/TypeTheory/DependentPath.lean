@@ -6,6 +6,7 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 import ComputationalPaths.Path.TypeTheory.DependentPath.BackFormula
 import ComputationalPaths.Path.TypeTheory.DependentPath.BasePathValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.BasePull
+import ComputationalPaths.Path.TypeTheory.DependentPath.CanonicalNumbers
 import ComputationalPaths.Path.TypeTheory.DependentPath.Carry
 import ComputationalPaths.Path.TypeTheory.DependentPath.CellCounts
 import ComputationalPaths.Path.TypeTheory.DependentPath.ChainModel
@@ -56,6 +57,8 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Laws
 import ComputationalPaths.Path.TypeTheory.DependentPath.Leaves
 import ComputationalPaths.Path.TypeTheory.DependentPath.LinkComposites
 import ComputationalPaths.Path.TypeTheory.DependentPath.Links
+import ComputationalPaths.Path.TypeTheory.DependentPath.LiveWorlds
+import ComputationalPaths.Path.TypeTheory.DependentPath.LoopsAtNumerals
 import ComputationalPaths.Path.TypeTheory.DependentPath.Model
 import ComputationalPaths.Path.TypeTheory.DependentPath.Moves
 import ComputationalPaths.Path.TypeTheory.DependentPath.NamedCells
@@ -63,6 +66,9 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.NewLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.NoNewLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.NoNewLoopsFunctions
 import ComputationalPaths.Path.TypeTheory.DependentPath.NoTriangle
+import ComputationalPaths.Path.TypeTheory.DependentPath.NumberModel
+import ComputationalPaths.Path.TypeTheory.DependentPath.Numerals
+import ComputationalPaths.Path.TypeTheory.DependentPath.NumeralsNeedRules
 import ComputationalPaths.Path.TypeTheory.DependentPath.OperationValues
 import ComputationalPaths.Path.TypeTheory.DependentPath.PairValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.PathBicategory
@@ -160,6 +166,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Witness
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessFunction
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessLift
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessMove
+import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessNumbers
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessRules
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessSteps
@@ -176,5 +183,6 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Worlds
 # `DependentPath`
 
 Index of the modules in `ComputationalPaths/Path/TypeTheory/DependentPath/`: families over the base,
-dependent pairs, dependent functions, a universe and path induction over a presented groupoid.
+dependent pairs, dependent functions, natural numbers, a universe and path induction over a
+presented groupoid.
 -/

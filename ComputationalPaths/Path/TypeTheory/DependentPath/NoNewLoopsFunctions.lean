@@ -16,8 +16,8 @@ extensionality makes from `h` with `h a`.  The rule `Derivable.fnExtBeta` connec
 This file shows that this one rule removes all new loops.
 
 A calculus is `Coherent` if it has the triangle rule for pairs and, if it has functions, the
-value rule.  It may have a universe, which is univalent if there are functions.  For these
-calculi, over every graph, all relations and all families:
+value rule.  It may have natural numbers, and a universe, which is univalent if there are functions.
+For these calculi, over every graph, all relations and all families:
 
 * `Families.Coherent.exists_connected_quote`: every closed path between two vertices is
   connected to the term of a base path.
@@ -28,7 +28,8 @@ calculi, over every graph, all relations and all families:
 * `Families.Coherent.exists_connected_transport`: every closed point of a family is connected
   to the transport of a given point along a base path.
 * `coherent_iff`: the coherent calculi are the only ones without new loops.  So a universe adds
-  no loops of the base, with univalence or without it, and it removes none.
+  no loops of the base, with univalence or without it, and it removes none.  The same holds for
+  numbers.
 
 The proof is by gluing over all contexts (`Worlds.lean` to `WitnessSound.lean`).  It uses
 choice.  The proof in `GluingSound.lean`, for the calculi without functions and universe, does
@@ -37,14 +38,17 @@ not.  All results are about closed terms.
 
 namespace ComputationalPaths.DependentPath
 
-open TypedPath Judgement World
+attribute [local irreducible] World.path
+
+open TypedPath Judgement LiveWorld
+open World hiding Hom
 
 universe u
 
 variable {G : Graph.{u}} {S : Families.{u} G} {R : Relations G}
 
 /-- The world without variables. -/
-private abbrev emptyWorld (S : Families.{u} G) (R : Relations G) : World S R := ⟨[], .nil⟩
+private abbrev emptyWorld (S : Families.{u} G) (R : Relations G) : LiveWorld S R := .closed S R
 
 namespace Families.Coherent
 
@@ -112,7 +116,7 @@ end Families.Coherent
 /-- **When there are no new loops.**  Over a graph with a vertex, every closed path between
 vertices is connected to a base path if and only if the calculus has the triangle rule for
 pairs and, if it has functions, the value rule for extensionality.  Whether it has a universe
-makes no difference. -/
+or numbers makes no difference. -/
 theorem coherent_iff (v₀ : G.Vertex) :
     S.Coherent ↔ ∀ (v w : G.Vertex) (t : Tm S),
       Derivable R (tm [] t (.id .base (.vertex v) (.vertex w))) →

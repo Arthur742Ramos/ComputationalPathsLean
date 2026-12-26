@@ -24,7 +24,7 @@ namespace ComputationalPaths.DependentPath
 
 open TypedPath
 
-universe u
+universe u w
 
 variable {G : Graph.{u}} {S : Families.{u} G} {M : Model S} {C : SemCtx M}
 
@@ -180,39 +180,52 @@ theorem GoodTm.eta_step {A B : SemTy M} {s : SemTm M} (hA : GoodTy C A)
     GoodTm C (.id (.sig A B) (.pair (.fst s) (.snd s)) s) (.step s) :=
   .step hC (.sig hC hA hB) hs (eta_hom hs) fun _ => rfl
 
-/-- At pairs of base points the eta step turns the first component. -/
-theorem GoodTm.eta_base {s : SemTm M} (hs : GoodTm C (.sig (.base M) (.base M)) s) :
-    GoodTm C (.id (.sig (.base M) (.base M)) (.pair (.fst s) (.snd s)) s) (.eta s) := by
-  have ob : ∀ {γ}, C.Ob γ → ∃ v w, s.obj γ = (Pt.ob v).pair (.ob w) := by
+/-- The eta step for pairs of points of a groupoid, if the first component turns by a natural
+loop. -/
+theorem GoodTm.eta_gpd {N : Gpd.{w}} {k : Skel} {pt : N.Ob → Pt M} {ar : N.Ar → Ar M}
+    (c : IsCopy k pt ar) {l : N.Ob → N.Ar} (sl : ∀ v, N.src (l v) = v) (tl : ∀ v, N.tgt (l v) = v)
+    (nat : ∀ p, N.mul (l (N.src p)) p (tl _) = N.mul p (l (N.tgt p)) (sl _).symm)
+    (ht : ∀ v w, ((pt v).pair (pt w)).turn = (ar (l v)).pair (ar (N.one w))) {s : SemTm M}
+    (hs : GoodTm C (.sig (.gpd k pt ar) (.gpd k pt ar)) s) :
+    GoodTm C (.id (.sig (.gpd k pt ar) (.gpd k pt ar)) (.pair (.fst s) (.snd s)) s) (.eta s) := by
+  have ob : ∀ {γ}, C.Ob γ → ∃ v w, s.obj γ = (pt v).pair (pt w) := by
     intro γ hγ
     obtain ⟨h, ⟨v, e⟩, ⟨w, e'⟩⟩ := hs.ob hγ
     exact ⟨v, w, by rw [← Pt.pair_eta h, e, e']⟩
-  have pt : ∀ {γ v w}, s.obj γ = (Pt.ob v).pair (.ob w) →
+  have pe : ∀ {γ v w}, s.obj γ = (pt v).pair (pt w) →
       (SemTm.pair (.fst s) (.snd s)).path s γ (s.obj γ).turn.toPt =
-        Arrow.pair ⟨.ob v, .ob v, .ar (M.turn v)⟩ (.one (.ob w)) := by
+        Arrow.pair ⟨pt v, pt v, ar (l v)⟩ (.one (pt w)) := by
     intro γ v w e
     refine Arrow.ext ?_ e ?_
     · change (s.obj γ).fst.pair (s.obj γ).snd = _
       rw [e]; rfl
     · change (s.obj γ).turn = _
-      rw [e]; rfl
-  refine .ofPath hC (.sig hC .base .base) (fun _ => rfl) (fun {γ} hγ => ?_) fun {g} hg => ?_
+      rw [e, ht, ← c.one]; rfl
+  refine .ofPath hC (.sig hC (.gpd c) (.gpd c)) (fun _ => rfl) (fun {γ} hγ => ?_) fun {g} hg => ?_
   · obtain ⟨v, w, e⟩ := ob hγ
-    rw [pt e]
-    exact ⟨⟨rfl, rfl, rfl⟩, ⟨M.turn v, by rw [M.src_turn, M.tgt_turn]; rfl⟩,
-      ⟨M.B.one w, by rw [M.B.src_one, M.B.tgt_one]; rfl⟩⟩
+    rw [pe e]
+    refine ⟨⟨?_, ?_, ?_⟩, ⟨l v, by rw [sl, tl]; rfl⟩,
+      ⟨N.one w, by rw [N.src_one, N.tgt_one, ← c.one]; rfl⟩⟩
+    · exact congr2 Skel.pair (c.pt_sk v) (c.pt_sk w)
+    · exact congr2 Skel.pair (c.pt_sk v) (c.pt_sk w)
+    · exact congr2 Skel.pair (c.ar_sk _) (c.pt_sk w)
   · rw [eta_hom hs hg]
     obtain ⟨h, ⟨p, hp⟩, ⟨q, hq⟩⟩ := hs.hom hg
-    have es : s.hom g = Arrow.pair ⟨.ob (M.B.src p), .ob (M.B.tgt p), .ar p⟩
-        ⟨.ob (M.B.src q), .ob (M.B.tgt q), .ar q⟩ := by
+    have es : s.hom g = Arrow.pair ⟨pt (N.src p), pt (N.tgt p), ar p⟩
+        ⟨pt (N.src q), pt (N.tgt q), ar q⟩ := by
       rw [← Arrow.pair_eta h]; exact congr2 Arrow.pair hp hq
-    rw [pt (congrArg Arrow.src es :), pt (congrArg Arrow.tgt es :), es]
+    rw [pe (congrArg Arrow.src es :), pe (congrArg Arrow.tgt es :), es]
     refine Arrow.ext rfl rfl ?_
     refine congr2 Ar.pair ?_ ?_
-    · change Ar.mul (.ar p) (.ar _) = Ar.mul (.ar _) (.ar p)
-      rw [Ar.mul_ar (by simp), Ar.mul_ar (by simp), M.turn_natural]
-    · change Ar.mul (.ar q) (.ar (M.B.one _)) = Ar.mul (.ar (M.B.one _)) (.ar q)
-      rw [Ar.mul_ar (by simp), Ar.mul_ar (by simp), M.B.mul_one, M.B.one_mul]
+    · change Ar.mul (ar p) (ar _) = Ar.mul (ar _) (ar p)
+      rw [c.mul (sl _).symm, c.mul (tl _), nat]
+    · change Ar.mul (ar q) (pt _).one = Ar.mul (pt _).one (ar q)
+      rw [c.one, c.one, c.mul (by simp), c.mul (by simp), N.mul_one, N.one_mul]
+
+/-- At pairs of base points the eta step turns the first component. -/
+theorem GoodTm.eta_base {s : SemTm M} (hs : GoodTm C (.sig (.base M) (.base M)) s) :
+    GoodTm C (.id (.sig (.base M) (.base M)) (.pair (.fst s) (.snd s)) s) (.eta s) :=
+  .eta_gpd hC .base M.src_turn M.tgt_turn M.turn_natural (fun _ _ => rfl) hs
 
 end Terms
 

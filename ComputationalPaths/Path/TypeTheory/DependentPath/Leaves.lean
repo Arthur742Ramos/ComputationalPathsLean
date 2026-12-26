@@ -102,6 +102,17 @@ private theorem regular_aux {j : Judgement S} (h : Derivable R j) : Regular R j 
       simp only [Exp.subst, Exp.wk_inst] at v
       exact ⟨ih.1, .id (.el hU hb) t v⟩
   | isSet _ _ _ hp hq ih ip _ => exact ⟨ih, .id ip.2 hp hq⟩
+  | nat _ h _ => exact h
+  | zero hN h _ => exact ⟨h, .nat hN h⟩
+  | succ _ _ ih => exact ih
+  | natRec _ hC _ _ hn _ _ _ ih => exact ⟨ih.1, .inst_ty ih.1 hC hn⟩
+  | zeroBeta hN hC hz hs _ iz _ =>
+      exact ⟨iz.1, .id iz.2 (.natRec hN hC hz hs (.zero hN iz.1)) hz⟩
+  | succBeta hN hC hz hs hn _ iz _ _ =>
+      refine ⟨iz.1, .id (.inst_ty iz.1 hC (.succ hN hn)) (.natRec hN hC hz hs (.succ hN hn)) ?_⟩
+      have hr := Derivable.natRec hN hC hz hs hn
+      have := hs.subStable _ (inst₂ _ _) iz.1 (((SubOk.id iz.1).cons (A := .nat) hn).cons hr)
+      rwa [Ty.atSucc_inst₂] at this
 
 /-- **Regularity.**  The type of a derivable term is derivable, and so is its
 context. -/
@@ -114,6 +125,9 @@ theorem ctx_of_ty {Γ : Ctx S} {A : Ty S} (h : Derivable R (ty Γ A)) : Derivabl
 theorem sig_inv {Γ : Ctx S} {A B : Ty S} (h : Derivable R (ty Γ (.sig A B))) :
     Derivable R (ty Γ A) ∧ Derivable R (ty (A :: Γ) B) := by
   cases h with | sig h h' => exact ⟨h, h'⟩
+
+theorem nat_inv {Γ : Ctx S} (h : Derivable R (ty Γ .nat)) : S.Numbers := by
+  cases h with | nat hN _ => exact hN
 
 theorem id_inv {Γ : Ctx S} {A : Ty S} {a b : Tm S} (h : Derivable R (ty Γ (.id A a b))) :
     Derivable R (ty Γ A) ∧ Derivable R (tm Γ a A) ∧ Derivable R (tm Γ b A) := by

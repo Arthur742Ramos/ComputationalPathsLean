@@ -44,8 +44,8 @@ def Families.withCodeTriangle {G : Graph.{u}} (S : Families.{u} G) : Families.{u
 
 /-- The calculi where the cells generate all paths between paths.  They have the triangle rule for
 pairs, the value rule for extensionality if they have dependent functions, and the triangle rule for
-codes if they have a universe.  They have neither a triangle for every term `h` nor the rule for
-sets. -/
+codes if they have a universe.  They have neither a triangle for every term `h`, nor the rule for
+sets, nor natural numbers. -/
 structure Families.Generating {G : Graph.{u}} (S : Families.{u} G) : Prop
     extends S.Coherent where
   /-- If there is a universe, `pack` and `unpack` satisfy the triangle rule. -/
@@ -54,16 +54,18 @@ structure Families.Generating {G : Graph.{u}} (S : Families.{u} G) : Prop
   noTriangleAll : ¬ S.TriangleAll
   /-- There is no rule that types with a code are sets. -/
   noSets : ¬ S.Sets
+  /-- There are no natural numbers. -/
+  noNumbers : ¬ S.Numbers
 
 /-- A universe with its triangle rule can be added to every such calculus. -/
 theorem Families.Generating.withUniverse {G : Graph.{u}} {S : Families.{u} G} (h : S.Generating) :
     S.withUniverse.withCodeTriangle.Generating :=
-  ⟨⟨h.triangle, h.extBeta⟩, fun _ => trivial, h.noTriangleAll, h.noSets⟩
+  ⟨⟨h.triangle, h.extBeta⟩, fun _ => trivial, h.noTriangleAll, h.noSets, h.noNumbers⟩
 
 /-- Functions with extensionality and its value rule can be added to every such calculus. -/
 theorem Families.Generating.withFunctions {G : Graph.{u}} {S : Families.{u} G}
     (h : S.Generating) : S.withFunctions.withExtBeta.Generating :=
-  ⟨⟨h.triangle, fun _ => trivial⟩, h.codeTriangle, h.noTriangleAll, h.noSets⟩
+  ⟨⟨h.triangle, fun _ => trivial⟩, h.codeTriangle, h.noTriangleAll, h.noSets, h.noNumbers⟩
 
 /-- What a judgement says about values. -/
 def Valued (E : EdgeVals S) : Judgement S → Prop
@@ -120,6 +122,12 @@ theorem Families.Generating.valued (hS : S.Generating) {j : Judgement S}
   | uaBeta hU hF _ _ _ _ _ _ _ ia ib i₁ i₂ i₃ i₄ ix =>
       exact UaSound.uaBeta ⟨hU, hF, ia, ib, i₁, i₂, i₃, i₄⟩ ix
   | isSet hs => exact absurd hs hS.noSets
+  | nat h => exact absurd h hS.noNumbers
+  | zero h => exact absurd h hS.noNumbers
+  | succ h => exact absurd h hS.noNumbers
+  | natRec h => exact absurd h hS.noNumbers
+  | zeroBeta h => exact absurd h hS.noNumbers
+  | succBeta h => exact absurd h hS.noNumbers
 
 open Values in
 /-- **The cells generate all paths between paths**, in every calculus as above, with functions and a

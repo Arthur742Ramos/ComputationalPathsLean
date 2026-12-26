@@ -128,7 +128,7 @@ theorem cellCount_eq_cellUses (hF : ¬ S.Functions)
     (hs : IsPath₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) s) :
     cellCount hS hX hs = cellUses v s := by
   obtain ⟨d, k⟩ := exists_connected_derivTerm hS hs
-  rw [eq_uses hS hX hs k, ← Connected.cellUses_eq ⟨hF, hS.noUniverse, hS.noSets⟩ k,
+  rw [eq_uses hS hX hs k, ← Connected.cellUses_eq ⟨hF, hS.noUniverse, hS.noSets, hS.noNumbers⟩ k,
     cellUses_derivTerm hX]
 
 end

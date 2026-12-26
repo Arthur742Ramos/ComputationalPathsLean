@@ -213,6 +213,12 @@ noncomputable def eval (M : Interp G X) : {k : Kind} → Exp S k → Sem X
   | _, .ua _ _ _ _ _ _ => .tm fun _ => .star
   | _, .uaBeta _ _ _ _ _ _ _ => .tm fun _ => .star
   | _, .isSet _ _ => .tm fun _ => .star
+  | _, .nat => .ty .fam
+  | _, .zero => .tm fun _ => .star
+  | _, .succ _ => .tm fun _ => .star
+  | _, .natRec _ _ _ _ => .tm fun _ => .star
+  | _, .zeroBeta _ _ _ => .tm fun _ => .star
+  | _, .succBeta _ _ _ _ => .tm fun _ => .star
 
 variable (M : Interp G X)
 

@@ -88,7 +88,7 @@ it are in [`ERRATA.md`](ERRATA.md).
   (`cells_generate_iff_codeTriangle`, `cells_generate_iff_of_not_functions`). Over an aspherical complex
   paths between paths are unique (`Families.Generating.connected_of_aspherical`).
 - The same condition is exact with functions and a universe together, among the calculi without the
-  rule for sets and without `TriangleAll` (`cells_generate_iff_generating`). With the rule for sets
+  rule for sets, numbers and `TriangleAll` (`cells_generate_iff_generating`). With the rule for sets
   the cells always generate all these paths (`cells_generate_iff_sets_or_generating`). Without it all
   derivations are kept apart exactly when no two cells have the same sides
   (`derivations_apart_iff_universe`), and then, under the three rules, the closed paths between base
@@ -134,6 +134,16 @@ it are in [`ERRATA.md`](ERRATA.md).
   the path category of the small torsion groupoids lacks one of them
   (`not_hasSliceExponentials_torsionGroupoid`, `not_isSliceExponential_pathsFrom`). Homotopy Pi-types
   may be tested on fibrations only (`isPi_of_fibrations`).
+- The dependent calculus over a presented groupoid can have natural numbers, if its families have
+  `Numbers`. Recursion computes by paths, and the type of numbers has a code in the universe. With
+  a universe, every closed number has a path to a numeral exactly when the calculus has the
+  triangle rule for pairs and, if it has functions, the value rule for extensionality
+  (`hasNumerals_iff`). The numeral is unique (`Families.Coherent.existsUnique_numeral`). Every
+  path from a numeral to itself is trivial, in every context (`loop_numeral`). `coherent_iff`
+  covers calculi with numbers too. `Families.Basic`, `Families.Cellular` and `Families.Generating`
+  have one more field, `noNumbers`, and some theorems about paths between paths assume that there
+  are no numbers, for example `derivations_apart_iff`, `pairsOnly_iff` and
+  `cells_generate_iff_of_not_functions`.
 - Two consequences of all ordinary homotopy Pi-types. Taking values is a bijection from the homotopies
   between two functions to those between their values (`IsPi.valueCell_bijective`,
   `IsExponential.actCell_bijective`). And the Pi-type of a composite of fibrations can be made in two

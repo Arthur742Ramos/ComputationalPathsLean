@@ -23,13 +23,17 @@ The value rule is needed: without it there is a closed loop that no base path ac
 
 namespace ComputationalPaths.DependentPath
 
-open TypedPath Judgement World
+attribute [local irreducible] World.path
+
+open TypedPath Judgement LiveWorld
+open World hiding Hom
 open DependentPath (cons inst inst₂)
 
 universe u
 
 variable {G : Graph.{u}} {S : Families.{u} G} {R : Relations G}
-variable {Δ Δ' Δ'' : World S R} {Γ : Ctx S} {A B C X T : Ty S} {a a' b c d f f' h p q s t : Tm S}
+variable {Δ Δ' Δ'' : LiveWorld S R} {Γ : Ctx S} {A B C X T : Ty S}
+  {a a' b c d f f' h p q s t : Tm S}
 variable {σ τ : Nat → Tm S} {w : Nat → W Δ} {x x' y y' z z' : W Δ}
 
 /-- The premises of an abstraction. -/
@@ -64,7 +68,7 @@ theorem LamData.spec (H : LamData R Γ A B b) (e : WEnv Γ Δ σ w) (hc : Point 
   rw [form_subst] at i
   exact ⟨y, M, hβ.regular.2.id_inv.2.1, i, (M.fits_iff' H.okB ec hβ).2 (H.okb.fits ec)⟩
 
-theorem W.fn_rel {s t : Form} {P : ∀ Δ' : World S R, Hom Δ' Δ → Tm S → W Δ' → W Δ' → Prop}
+theorem W.fn_rel {s t : Form} {P : ∀ Δ' : LiveWorld S R, Hom Δ' Δ → Tm S → W Δ' → W Δ' → Prop}
     {ρ : Hom Δ' Δ} {x y : W Δ'} :
     (W.fn s t P).Rel ρ a x y ↔ x.1 = s ∧ y.1 = t ∧ P Δ' ρ a x y := by
   constructor
@@ -168,16 +172,17 @@ theorem Point.app {ρ : Hom Δ' Δ} {x : W Δ'} (P : Point (.pi A B) Δ σ w f z
 
 /-- The value of a function in the world itself. -/
 theorem Point.app' (P : Point (.pi A B) Δ σ w f z) (Q : Point A Δ σ w c x) :
-    ∃ y, z.Rel (.id Δ) c x y ∧ Point B Δ (cons c σ) (cons x w) (.app f c) y := by
-  have := P.app (ρ := .id Δ) (c := c) (x := x) (by rwa [thenSub_id, resAll_id])
-  rwa [thenSub_id, resAll_id, show f.subst (Hom.id Δ).sub = f from Exp.subst_var _] at this
+    ∃ y, z.Rel (.id Δ.toWorld) c x y ∧ Point B Δ (cons c σ) (cons x w) (.app f c) y := by
+  have := P.app (ρ := .id Δ.toWorld) (c := c) (x := x) (by rwa [thenSub_id, resAll_id])
+  rwa [thenSub_id, resAll_id, show f.subst (Hom.id Δ.toWorld).sub = f from Exp.subst_var _] at this
 
-theorem Is.ap_eq {s t : Form} (h : Is (.fn s t) f z) (H : z.Rel (.id Δ) c x y) :
+theorem Is.ap_eq {s t : Form} (h : Is (.fn s t) f z) (H : z.Rel (.id Δ.toWorld) c x y) :
     z.ap c x = y := by
-  have H' : ∃ y, z.Rel (.id Δ) c x y := ⟨y, H⟩
+  have H' : ∃ y, z.Rel (.id Δ.toWorld) c x y := ⟨y, H⟩
   rw [W.ap, dif_pos H']; exact h.rel_unique H'.choose_spec H
 
-theorem Is.ap_res {s t : Form} (h : Is (.fn s t) f z) (H : z.Rel (.id Δ) c x y) (θ : Hom Δ' Δ) :
+theorem Is.ap_res {s t : Form} (h : Is (.fn s t) f z) (H : z.Rel (.id Δ.toWorld) c x y)
+    (θ : Hom Δ' Δ) :
     (z.res θ).ap (c.subst θ.sub) (x.res θ) = y.res θ :=
   (h.res θ).ap_eq (W.rel_res.2 (by rw [Hom.comp_id]; exact (h.rel H).2 θ))
 
@@ -206,7 +211,7 @@ theorem TmOk.lamBeta (H : LamData R Γ A B b) (ha : TmOk R Γ a A) (ta : Derivab
   refine .path (fun _ _ _ => rfl) fun {Δ σ w} e => ?_
   have pa := ha.point ta e
   obtain ⟨y, M, p⟩ := H.spec e pa
-  have h : (wit (.lam A B b) Δ σ w).Rel (.id Δ) (a.subst σ) (wit a Δ σ w) y :=
+  have h : (wit (.lam A B b) Δ σ w).Rel (.id Δ.toWorld) (a.subst σ) (wit a Δ σ w) y :=
     (H.rel e).2 (by rw [thenSub_id, resAll_id]; exact ⟨pa, M⟩)
   have E : wit (.app (.lam A B b) a) Δ σ w = y := ((TmOk.lam H).is e).ap_eq h
   rw [E, wit_subst b ((SubstOk.inst H.okA ha ta).natural e), wit_inst, subst_thenSub, thenSub_inst]
@@ -258,8 +263,8 @@ structure ExtData (R : Relations G) (Γ : Ctx S) (A B : Ty S) (f f' h : Tm S) : 
 theorem Moves.valueAt (hA : TyOk R Γ A) (hB : TyOk R (A :: Γ) B)
     (e : WEnv Γ Δ σ w)
     (P : Point (.pi A B) Δ σ w f z) (hp : Δ.Has p (.id ((Exp.pi A B).subst σ) f f'))
-    (M : Moves Δ (.var 1) f f' p z z') (Q : Point A Δ σ w c x) (h : z.Rel (.id Δ) c x y)
-    (h' : z'.Rel (.id Δ) c x y') (P' : Point (.pi A B) Δ σ w f' z') :
+    (M : Moves Δ (.var 1) f f' p z z') (Q : Point A Δ σ w c x) (h : z.Rel (.id Δ.toWorld) c x y)
+    (h' : z'.Rel (.id Δ.toWorld) c x y') (P' : Point (.pi A B) Δ σ w f' z') :
     Moves Δ (.var 1) (.app f c) (.app f' c) (Tm.valueAt (B.subst (lift σ)) f f' p c) y y' := by
   obtain ⟨X, PX, E⟩ := P.extend (hA.pi hB) e
   have mX : Moves Δ (.var 1) f f' p z (X.res (Hom.at P.has hp)) :=
@@ -280,11 +285,13 @@ theorem Moves.valueAt (hA : TyOk R Γ A) (hB : TyOk R (A :: Γ) B)
       rw [show c.subst (Hom.back P.has).sub = c.wk.wk from Hom.subst_back _ _] at this
       rwa [form_ren, form_ren, form_subst, form_subst]
     · have := (PX.is.rel hY).2 (Hom.base P.has)
-      rw [W.res_back_base, show (Hom.id _).comp (Hom.base P.has) = (Hom.base P.has).comp (.id Δ)
+      rw [W.res_back_base, show (Hom.id _).comp (Hom.base P.has) =
+          (Hom.base P.has).comp (.id Δ.toWorld)
         from (Hom.comp_id _).symm, Hom.subst_back, Hom.wk_base, ← W.rel_res, E] at this
       exact P.is.rel_unique this h
     · have := (PX.is.rel hY).2 (Hom.at P.has hp)
-      rw [W.res_back_at, show (Hom.id _).comp (Hom.at P.has hp) = (Hom.at P.has hp).comp (.id Δ)
+      rw [W.res_back_at, show (Hom.id _).comp (Hom.at P.has hp) =
+          (Hom.at P.has hp).comp (.id Δ.toWorld)
         from (Hom.comp_id _).symm, Hom.subst_back, Hom.wk_at, ← W.rel_res] at this
       exact P'.is.rel_unique this h'
   have := K.map P.has hv
@@ -296,7 +303,8 @@ value at `c` is connected to `h c`. -/
 theorem ExtData.value (H : ExtData R Γ A B f f' h) (e : WEnv Γ Δ σ w)
     (M : Moves Δ (.var 1) (f.subst σ) (f'.subst σ) ((Exp.fnExt A B f f' h).subst σ)
       (wit f Δ σ w) z') (P' : Point (.pi A B) Δ σ w (f'.subst σ) z') (Q : Point A Δ σ w c x)
-    (r : z'.Rel (.id Δ) c x y) (r' : (wit f' Δ σ w).Rel (.id Δ) c x y') : y = y' := by
+    (r : z'.Rel (.id Δ.toWorld) c x y)
+    (r' : (wit f' Δ σ w).Rel (.id Δ.toWorld) c x y') : y = y' := by
   have pf := H.okf.point H.tf e
   have pf' := H.okf'.point H.tf' e
   obtain ⟨y₀, h₀, p₀⟩ := pf.app' Q
@@ -379,9 +387,11 @@ theorem TmOk.fnExt (H : ExtData R Γ A B f f' h) :
 
 /-- Paths in a type whose points have only the trivial witness. -/
 theorem TmOk.of_none (hT : form T = .none) (tt : Derivable R (.tm Γ t (.id T p q)))
-    (ht : ∀ (Δ : World S R) σ w, wit t Δ σ w = .star)
-    (hp : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, WEnv Γ Δ σ w → wit p Δ σ w = .star)
-    (hq : ∀ {Δ : World S R} {σ : Nat → Tm S} {w : Nat → W Δ}, WEnv Γ Δ σ w → wit q Δ σ w = .star) :
+    (ht : ∀ (Δ : LiveWorld S R) σ w, wit t Δ σ w = .star)
+    (hp : ∀ {Δ : LiveWorld S R} {σ : Nat → Tm S} {w : Nat → W Δ},
+      WEnv Γ Δ σ w → wit p Δ σ w = .star)
+    (hq : ∀ {Δ : LiveWorld S R} {σ : Nat → Tm S} {w : Nat → W Δ},
+      WEnv Γ Δ σ w → wit q Δ σ w = .star) :
     TmOk R Γ t (.id T p q) := by
   refine .path ht fun {Δ σ w} e => ?_
   rw [hp e, hq e]

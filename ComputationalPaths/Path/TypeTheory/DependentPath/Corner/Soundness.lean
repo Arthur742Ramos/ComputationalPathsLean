@@ -11,7 +11,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.SoundRules
 `sound`: in an interpretation that respects the relations and has no twist where there is a rule
 against it (`Interp.Good`), every derivable judgement holds.  A typed term has a value in the
 value of its type.  The calculus may have functions and a univalent universe.  It has no rule for
-sets and not the general triangle rule.
+sets, no numbers and not the general triangle rule.
 -/
 
 namespace ComputationalPaths.DependentPath.Corner
@@ -85,8 +85,8 @@ variable {R : Relations G}
 
 set_option maxHeartbeats 1000000 in
 /-- **Every derivable judgement holds in the interpretation.** -/
-theorem sound (hI : I.Good S R) (hT : ¬ S.TriangleAll) (hS : ¬ S.Sets) {j : Judgement S}
-    (d : Derivable R j) : Sound I j := by
+theorem sound (hI : I.Good S R) (hT : ¬ S.TriangleAll) (hS : ¬ S.Sets) (hN : ¬ S.Numbers)
+    {j : Judgement S} (d : Derivable R j) : Sound I j := by
   induction d with
   | nil => trivial
   | cons => trivial
@@ -275,5 +275,6 @@ theorem sound (hI : I.Good S R) (hT : ¬ S.TriangleAll) (hS : ¬ S.Sets) {j : Ju
     obtain ⟨x', hx⟩ := (ix ρ g).at (.el ha)
     exact ev_uaBeta ha hb h₁ h₂ h₃ h₄ hx
   | isSet s => exact absurd s hS
+  | nat n | zero n | succ n | natRec n | zeroBeta n | succBeta n => exact absurd n hN
 
 end ComputationalPaths.DependentPath.Corner

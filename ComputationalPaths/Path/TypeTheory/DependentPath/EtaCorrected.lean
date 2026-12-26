@@ -40,17 +40,6 @@ variable {Δ : World S R} {A B X Y : Ty S} {a b c k m p p' q q' r s x y z : Tm S
 
 /-! ## Cancelling -/
 
-/-- Cancel a path on the right. -/
-theorem Connected.cancel_right (hp : Δ.Has p (.id A a b)) (hp' : Δ.Has p' (.id A a b))
-    (hq : Δ.Has q (.id A b c))
-    (e : Connected R Δ.ctx (.id A a c) (Tm.trans A a b c p q) (Tm.trans A a b c p' q)) :
-    Connected R Δ.ctx (.id A a b) p p' := by
-  have h : ∀ {p}, Δ.Has p (.id A a b) → Connected R Δ.ctx (.id A a b)
-      (Tm.trans A a c b (Tm.trans A a b c p q) (Tm.symm A b c q)) p := fun hp =>
-    (Connected.assoc₂ hp hq hq.symm₂).then
-      ((Connected.trans₂ (.self hp) (.trans_symm₂ hq)).then (.trans_refl₂ hp))
-  exact (h hp).flip.then ((Connected.trans₂ e (.self hq.symm₂)).then (h hp'))
-
 /-- Cancel a path and its inverse on the left. -/
 theorem Connected.symm_trans_cancel (hp : Δ.Has p (.id A a b)) (hq : Δ.Has q (.id A b c)) :
     Connected R Δ.ctx (.id A b c) (Tm.trans A b a c (Tm.symm A a b p) (Tm.trans A a b c p q)) q :=
