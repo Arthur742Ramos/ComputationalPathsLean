@@ -17,8 +17,8 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.PathOperations
   exactly the derivations, up to the laws of a 2-groupoid.  `piTwoEquivTwoPathGenerating` says it
   for the second homotopy group.
 
-`derivations_apart_iff` and `hom₂EquivTwoPath` are the cases without a universe.  The first three
-results also hold in a calculus with numbers.
+`derivations_apart_iff` and `hom₂EquivTwoPath` are the cases without a universe.  All these results
+also hold in a calculus with numbers.
 -/
 
 namespace ComputationalPaths.DependentPath.Corner
@@ -174,6 +174,28 @@ noncomputable def hom₂EquivTwoPathGenerating : Hom₂ X p q ≃ TwoPath S X.re
 /-- The closed paths from the trivial path to itself are the second homotopy group. -/
 noncomputable def piTwoEquivTwoPathGenerating (v : X.graph.Vertex) :
     PiTwo X v ≃ TwoPath S X.rel (.refl v) (.refl v) := hom₂EquivTwoPathGenerating hS hX
+
+/-- Composition of paths between paths is the sum in the second homotopy group. -/
+theorem piTwoEquivTwoPathGenerating_symm_trans {v : X.graph.Vertex} {s t : Tm S}
+    (hs : IsPath₂ X.rel (.vertex v) (.vertex v) (quote S (.refl v)) (quote S (.refl v)) s)
+    (ht : IsPath₂ X.rel (.vertex v) (.vertex v) (quote S (.refl v)) (quote S (.refl v)) t) :
+    (piTwoEquivTwoPathGenerating hS hX v).symm (.mk (Tm.trans (.id .base (.vertex v) (.vertex v))
+      (quote S (.refl v)) (quote S (.refl v)) (quote S (.refl v)) s t)
+        (World.Has.trans₂ (Δ := .empty S X.rel) hs ht)) =
+      (piTwoEquivTwoPathGenerating hS hX v).symm (.mk s hs) +
+        (piTwoEquivTwoPathGenerating hS hX v).symm (.mk t ht) := by
+  let e := piTwoEquivTwoPathGenerating hS hX v
+  obtain ⟨d, hd⟩ := e.surjective (.mk s hs)
+  obtain ⟨d', hd'⟩ := e.surjective (.mk t ht)
+  refine e.symm_apply_eq.2 ?_
+  rw [← hd, ← hd', Equiv.symm_apply_apply, Equiv.symm_apply_apply]
+  induction d using Hom₂.ind with | _ d =>
+  induction d' using Hom₂.ind with | _ d' =>
+  have k : Same₂ X.rel (.vertex v) (.vertex v) _ _ (derivTerm S d) s :=
+    Quotient.exact (s := ⟨_, _⟩) hd
+  have k' : Same₂ X.rel (.vertex v) (.vertex v) _ _ (derivTerm S d') t :=
+    Quotient.exact (s := ⟨_, _⟩) hd'
+  exact (Quotient.sound (Connected.trans₂ (Δ := .empty S X.rel) k k')).symm
 
 end Equivalence
 
