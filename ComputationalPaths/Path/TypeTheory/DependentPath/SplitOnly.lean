@@ -51,7 +51,8 @@ def Exp.NoProj : {k : Kind} → Exp S k → Prop
       C.NoProj ∧ a.NoProj ∧ d.NoProj ∧ b.NoProj ∧ p.NoProj ∧ q.NoProj
   | _, uaBeta C a d b p q r =>
       C.NoProj ∧ a.NoProj ∧ d.NoProj ∧ b.NoProj ∧ p.NoProj ∧ q.NoProj ∧ r.NoProj
-  | _, natRec C z s n | _, succBeta C z s n => C.NoProj ∧ z.NoProj ∧ s.NoProj ∧ n.NoProj
+  | _, natRec C z s n | _, succBeta C z s n | _, fnExtReflTriangle C z s n =>
+      C.NoProj ∧ z.NoProj ∧ s.NoProj ∧ n.NoProj
   | _, zeroBeta C z s => C.NoProj ∧ z.NoProj ∧ s.NoProj
 
 namespace Exp
@@ -123,6 +124,27 @@ open Exp
 @[simp] theorem Tm.noProj_valueAt (hB : B.NoProj) (hf : f.NoProj) (hh : h.NoProj) (hp : p.NoProj)
     (ha : a.NoProj) : (Tm.valueAt B f h p a).NoProj :=
   Tm.noProj_map (hB.inst ha) ⟨trivial, by simpa using ha⟩ hf hh hp
+
+theorem Tm.noProj_fnExtBeta_refl (hA : A.NoProj) (hB : B.NoProj) (hf : f.NoProj) (ha : a.NoProj) :
+    (Exp.fnExtBeta A B f f (Tm.reflFam A B f) a).NoProj :=
+  ⟨hA, hB, hf, hf, Tm.noProj_reflFam hA hB hf, ha⟩
+
+theorem Tm.noProj_valueRuleRefl (hA : A.NoProj) (hB : B.NoProj) (hf : f.NoProj) (ha : a.NoProj) :
+    (Tm.valueRuleRefl A B f a).NoProj := by
+  have hr := Tm.noProj_reflFam hA hB hf
+  have hv : ∀ {q : Tm S}, q.NoProj → (Tm.valueAt B f f q a).NoProj := fun hq =>
+    Tm.noProj_valueAt hB hf hf hq ha
+  have hP : (Ty.pathsAt B f f a).NoProj := ⟨hB.inst ha, ⟨hf, ha⟩, hf, ha⟩
+  have hE : (Exp.fnExt A B f f (Tm.reflFam A B f)).NoProj := ⟨hA, hB, hf, hf, hr⟩
+  refine Tm.noProj_trans hP (hv hE) (hv hf) ⟨hr, ha⟩ ?_ (Tm.noProj_trans hP (hv hf) ⟨hf, ha⟩
+    ⟨hr, ha⟩ ⟨⟨?_, ?_, trivial, ?_⟩, hf, hf, ha⟩ (Tm.noProj_symm hP ⟨hr, ha⟩ ⟨hf, ha⟩
+      ⟨⟨?_, trivial⟩, ha⟩))
+  · exact Tm.noProj_map hP (Tm.noProj_valueAt (by simpa using hB) (by simpa using hf)
+      (by simpa using hf) trivial (by simpa using ha)) hE hf ⟨hA, hB, hf⟩
+  · simpa using hB.inst ha
+  · simpa [NoProj] using And.intro hf ha
+  · simpa using ha
+  · simpa using hf
 
 theorem Tm.noProj_values (hA : A.NoProj) (hB : B.NoProj) (hf : f.NoProj) (hh : h.NoProj)
     (hp : p.NoProj) : (Tm.values A B f h p).NoProj := by
@@ -321,6 +343,18 @@ inductive Derivable (R : Relations G) : Judgement S → Prop where
         (.id (.id (.id (B.subst (inst a)) (.app f a) (.app f' a))
           (Tm.valueAt B f f' (.fnExt A B f f' (Tm.values A B f f' p)) a)
           (Tm.valueAt B f f' p a)) (Tm.extEta A B f f' p a) (Tm.extEtaBeta A B f f' p a)))
+  /-- **The law for the two value rules**, for calculi that have it.  For the family of the trivial
+  paths, the step `fnExtBeta` is the path that the simple value rule `fnExtRefl` gives. -/
+  | fnExtReflTriangle {Γ : Ctx S} {A B : Ty S} {f a : Tm S} : S.Functions → S.ExtBeta →
+      S.ExtRefl → S.ExtReflTriangle →
+      Derivable R (ty Γ A) → Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ f (.pi A B)) →
+      Derivable R (tm Γ a A) →
+      Derivable R (tm Γ (.fnExtBeta A B f f (Tm.reflFam A B f) a)
+        (Ty.valueRule A B f f (Tm.reflFam A B f) a)) →
+      Derivable R (tm Γ (Tm.valueRuleRefl A B f a) (Ty.valueRule A B f f (Tm.reflFam A B f) a)) →
+      Derivable R (tm Γ (.fnExtReflTriangle A B f a)
+        (.id (Ty.valueRule A B f f (Tm.reflFam A B f) a)
+          (.fnExtBeta A B f f (Tm.reflFam A B f) a) (Tm.valueRuleRefl A B f a)))
   -- a universe of sets, for calculi that have it
   | univ {Γ : Ctx S} : S.Universe → Derivable R (ctx Γ) → Derivable R (ty Γ .univ)
   | el {Γ : Ctx S} {a : Tm S} : S.Universe → Derivable R (tm Γ a .univ) →
@@ -431,6 +465,8 @@ theorem Derivable.toDerivable (hP : S.Split) {j : Judgement S} (h : Derivable R 
       exact .fnExtEta t0 t1 t2 h3 h4 h5 h6 h7 h8
   | fnExtTriangle t0 t1 t2 t3 _ _ _ _ _ _ _ _ h4 h5 h6 h7 h8 h9 h10 h11 =>
       exact .fnExtTriangle t0 t1 t2 t3 h4 h5 h6 h7 h8 h9 h10 h11
+  | fnExtReflTriangle t0 t1 t2 t3 _ _ _ _ _ _ h4 h5 h6 h7 h8 h9 =>
+      exact .fnExtReflTriangle t0 t1 t2 t3 h4 h5 h6 h7 h8 h9
   | univ t0 _ h1 => exact .univ t0 h1
   | el t0 _ h1 => exact .el t0 h1
   | code t0 t1 _ h2 => exact .code t0 t1 h2
@@ -554,6 +590,13 @@ theorem keeps {j : Judgement S} (h : DependentPath.Derivable R j) : Keeps R j :=
       have h₂ := Tm.noProj_extEtaBeta hA hB hf hf' hp ha;
       ⟨⟨(iv h h₁).1, h₁, h₂⟩, .fnExtTriangle t t' u u' (iA h hA) (iB (cc h hA) hB) (ih h hf).2
         (ih' h hf').2 (ip h hp).2 (ia h ha).2 (iv h h₁).2 (iv' h h₂).2⟩
+  | fnExtReflTriangle t t' u u' _ _ _ _ _ _ iA iB ih ia iv iv' =>
+    exact fun h ht =>
+      let ⟨hA, hB, hf, ha⟩ := ht;
+      have h₁ := Tm.noProj_fnExtBeta_refl hA hB hf ha;
+      have h₂ := Tm.noProj_valueRuleRefl hA hB hf ha;
+      ⟨⟨(iv h h₁).1, h₁, h₂⟩, .fnExtReflTriangle t t' u u' (iA h hA) (iB (cc h hA) hB) (ih h hf).2
+        (ia h ha).2 (iv h h₁).2 (iv' h h₂).2⟩
   | univ t _ i => exact fun h _ => .univ t (i h)
   | el t _ i => exact fun h ha => .el t (i h ha).2
   | code t c _ i => exact fun h hA => ⟨trivial, .code t c (i h hA)⟩

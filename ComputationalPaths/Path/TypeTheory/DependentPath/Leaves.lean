@@ -91,6 +91,7 @@ private theorem regular_aux {j : Judgement S} (h : Derivable R j) : Regular R j 
           (.app_var hF ih hA hB hf')) hv)) hp⟩
   | fnExtTriangle _ _ _ _ _ _ _ _ _ _ hv hv' _ _ _ _ _ _ iv _ =>
       exact ⟨iv.1, .id iv.2 hv hv'⟩
+  | fnExtReflTriangle _ _ _ _ _ _ _ _ hv hv' _ _ _ _ iv _ => exact ⟨iv.1, .id iv.2 hv hv'⟩
   | univ _ h _ => exact h
   | el _ _ ih => exact ih.1
   | code hU _ _ ih => exact ⟨ih, .univ hU ih⟩

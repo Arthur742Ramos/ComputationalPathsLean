@@ -281,7 +281,8 @@ theorem outNoProj (t : Exp S k) : t.OutNoProj := by
       Tm.noProj_splitPairEta ?_ ?_ ?_, Tm.noProj_splitTriangle ?_ ?_ ?_,
       Tm.noProj_ap ?_ ?_ ?_ ?_ ?_, Tm.noProj_values ?_ ?_ ?_ ?_ ?_,
       Tm.noProj_extEta ?_ ?_ ?_ ?_ ?_ ?_, Tm.noProj_extEtaBeta ?_ ?_ ?_ ?_ ?_ ?_,
-      Tm.noProj_valueAt ?_ ?_ ?_ ?_ ?_, Tm.noProj_reflFam ?_ ?_ ?_, Tm.noProj_unpackEta ?_ ?_,
+      Tm.noProj_valueAt ?_ ?_ ?_ ?_ ?_, Tm.noProj_reflFam ?_ ?_ ?_,
+      Tm.noProj_valueRuleRefl ?_ ?_ ?_ ?_, Tm.noProj_unpackEta ?_ ?_,
       noProj_quote _, Exp.NoProj.domTy ?_, Exp.NoProj.codTy ?_, Exp.OutNoProj.fst ?_ ?_,
       Exp.OutNoProj.snd ?_ ?_, Exp.noProj_extTys ?_ ?_]
 

@@ -3,7 +3,7 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.SoundExtEta
+import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.SoundValueRules
 
 /-!
 # All rules hold
@@ -71,6 +71,7 @@ structure Interp.Good (I : Interp.{u, v} G) (S : Families.{u} G) (R : Relations 
   tF : S.ExtBeta ∨ S.ExtRefl → I.tF = Tw.one _
   tC : S.CodeTriangle → I.tC = Tw.one _
   tE : S.ExtTriangle → I.tE = I.tV
+  tV : S.ExtReflTriangle → I.tV = Tw.one _
 
 /-- What soundness says of a judgement. -/
 def Sound (I : Interp.{u, v} G) : Judgement S → Prop
@@ -302,6 +303,15 @@ theorem sound (hI : I.Good S R) (hT : ¬ S.TriangleAll) (hS : ¬ S.Sets) {j : Ju
     exact ⟨_, _, .id (.id (.id hZ (.app hφ ha) (.app hψ ha)) hv (ev_valueAt' hB ha hφ hp))
       (ev_extEta hB ha hφ hψ h hq (t.eta hp h))
       (ev_extEtaBeta hA hB ha hφ hψ hp h' hq fun q => t.beta (hI.tE y) _ q), t.triangle hp ha⟩
+  | fnExtReflTriangle _ x _ y _ _ _ _ _ _ iA iB i ia =>
+    intro K ρ g; obtain ⟨X, hA⟩ := iA ρ g; obtain ⟨Y, hB⟩ := sound_fam g hA iB
+    obtain ⟨φ, hφ⟩ := (i ρ g).at (.pi hA hB); obtain ⟨a', ha⟩ := (ia ρ g).at hA
+    have hF := hI.tF (.inl x)
+    exact ⟨_, _, .id (.id (ev_pathsAt hB hφ ha)
+        (ev_valueAt_kon hB hφ ha (ev_fnExt_reflFam hF hA hB hφ))
+          (ev_reflFam_app hA hφ ha))
+      (ev_fnExtBeta (hI.tV y) hB _ _ (ev_reflFam_app hA hφ ha)) (ev_valueRuleRefl hF hA hB hφ ha),
+        .fnExtReflTriangle (.app hφ ha)⟩
   | univ => exact fun ρ g => ⟨_, .univ⟩
   | el _ _ i =>
     intro K ρ g; obtain ⟨a', ha⟩ := (i ρ g).at .univ

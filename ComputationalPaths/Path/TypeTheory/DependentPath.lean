@@ -208,6 +208,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRuleEnough
 import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRuleLocal
 import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRuleLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRulePath
+import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRuleTerms
 import ComputationalPaths.Path.TypeTheory.DependentPath.Values
 import ComputationalPaths.Path.TypeTheory.DependentPath.VertexData
 import ComputationalPaths.Path.TypeTheory.DependentPath.Witness

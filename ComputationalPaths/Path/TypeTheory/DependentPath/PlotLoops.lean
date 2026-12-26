@@ -51,7 +51,7 @@ theorem id_pull (A : STy X) (a b : STm X) (f : Env X → Env X) :
     (A.id a b).pull f = (A.pull f).id (fun ρ => a (f ρ)) fun ρ => b (f ρ) := rfl
 
 variable {M : Interp G X} (hM : M.Good S R) (hU : ¬ S.Universe) (hs : ¬ S.Sets)
-  (hA : ¬ S.TriangleAll) (hN : ¬ S.Numbers) (hη : S.Functions → S.ExtBeta → ¬ S.ExtEta)
+  (hA : ¬ S.TriangleAll) (hN : ¬ S.Numbers) (hη : S.PlainExt)
 include hM hU hs hA hN hη
 
 /-- Connected closed terms have connected values. -/

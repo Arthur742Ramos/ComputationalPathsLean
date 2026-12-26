@@ -202,6 +202,10 @@ theorem SplitOnly.Derivable.keep {j : Judgement (S.options T T' P)} (h : SplitOn
   | fnExtTriangle t0 t1 t2 t3 _ _ _ _ _ _ _ _ h4 h5 h6 h7 h8 h9 h10 h11 =>
     keep_simp
     exact .fnExtTriangle t0 t1 t2 t3 h4 h5 h6 h7 h8 h9 h10 h11
+  | fnExtReflTriangle t0 t1 t2 t3 _ _ _ _ _ _ h4 h5 h6 h7 h8 h9 =>
+    simp only [Judgement.keep, Exp.keep, Exp.tr, Ty.pathsAt, Tm.valueRuleRefl_tr] at h8 h9 ⊢
+    keep_simp
+    exact .fnExtReflTriangle t0 t1 t2 t3 h4 h5 h6 h7 h8 h9
   | univ t0 _ h1 =>
     keep_simp
     exact .univ t0 h1

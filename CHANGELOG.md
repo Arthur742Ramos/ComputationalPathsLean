@@ -103,9 +103,19 @@ it are in [`ERRATA.md`](ERRATA.md).
   (`Families.ExtRefl`) says that extensionality of the trivial family is the trivial path. With it in
   place of `fnExtBeta` the calculus also has no new paths between vertices, and the cells generate
   all paths between paths (`Families.Generating.withFunctions_extRefl`). With both rules and no law
-  between them this fails, so the condition is exactly one of the two
-  (`cells_generate_iff_one_value_rule`). `Families.Coherent.extBeta` now asks for one of the two
+  between them this fails (`bothRules_not_derivation`), so without such a law the condition is
+  exactly one of the two (`cells_generate_iff_one_value_rule`). `Families.Coherent.extBeta` now asks for one of the two
   rules, and `Families.Generating` and `Families.Cellular` have the field `oneValueRule`.
+- An optional law for the two value rules, `fnExtReflTriangle` (`Families.ExtReflTriangle`): for the
+  family of the trivial paths, the step `fnExtBeta` is connected with the path that the simple value
+  rule gives (`Tm.valueRuleRefl`). A calculus with functions and both rules has this law exactly when
+  the cells generate all paths between paths, given the other rules
+  (`cells_generate_iff_extReflTriangle`, `Families.Generating.withBothValueRules`). So the field
+  `oneValueRule` of `Families.Generating` now asks for the law if both rules are there, and
+  `cells_generate_iff_one_value_rule` is for calculi without it. `derivations_apart_iff` and the
+  other results of the model with spaces have the assumption `Families.PlainExt`. The conditions in
+  `expansionLoop_not_derivation` are fewer. All results hold as before for calculi without the law,
+  which is the default.
 - An optional expansion path for extensionality, `fnExtEta` (`Families.ExtEta`): every path between
   functions is connected with the one that extensionality makes from its values. Next to the value
   rule `fnExtBeta` it gives a closed path that no derivation gives (`expansionLoop_not_derivation`),

@@ -174,6 +174,13 @@ def Exp.unprojAux : {k : Kind} → Exp S k → (Nat → Ty S) → Exp S k × Ty 
             (Tm.valueAt B' g g' (fnExt A' B' g g' (Tm.values A' B' g g' p')) a')
             (Tm.valueAt B' g g' p' a'))
           (Tm.extEta A' B' g g' p' a') (Tm.extEtaBeta A' B' g g' p' a'))
+  | _, fnExtReflTriangle A B f a, E =>
+      let A' := (A.unprojAux E).1
+      let B' := (B.unprojAux (extTys A' E)).1
+      let g := (f.unprojAux E).1
+      let a' := (a.unprojAux E).1
+      (fnExtReflTriangle A' B' g a', id (Ty.valueRule A' B' g g (Tm.reflFam A' B' g) a')
+        (fnExtBeta A' B' g g (Tm.reflFam A' B' g) a') (Tm.valueRuleRefl A' B' g a'))
   | _, univ, _ => (univ, base)
   | _, el a, E => (el (a.unprojAux E).1, base)
   | _, code A, E => (code (A.unprojAux E).1, univ)
@@ -392,6 +399,10 @@ theorem Exp.unprojAux_ren (t : Exp S k) (h : ∀ i, E' (ρ i) = (E i).ren ρ) :
   | fnExtBeta _ _ _ _ _ _ i₁ i₂ i₃ i₄ i₅ i₆ | fnExtTriangle _ _ _ _ _ _ i₁ i₂ i₃ i₄ i₅ i₆ =>
       simp only [ren, unproj, unprojAux, i₁ h, i₂ (extTys_ren h _), i₃ h, i₄ h, i₅ h, i₆ h,
         Derivable.inst_ren, Tm.valueAt_ren, Tm.values_ren, Tm.extEta_ren, Tm.extEtaBeta_ren]
+  | fnExtReflTriangle _ _ _ _ i₁ i₂ i₃ i₄ =>
+      simp only [ren, unproj, unprojAux, i₁ h, i₂ (extTys_ren h _), i₃ h, i₄ h, Ty.pathsAt,
+        Derivable.inst_ren, Tm.valueAt_ren, Tm.valueRuleRefl_ren, Tm.reflFam_ren]
+      rfl
   | ua _ _ _ _ _ _ i₁ i₂ i₃ i₄ i₅ i₆ =>
       simp only [ren, unproj, unprojAux, i₁ h, i₂ h, i₃ h, i₄ h, i₅ h, i₆ h]
   | uaBeta _ _ _ _ _ _ _ i₁ i₂ i₃ i₄ i₅ i₆ i₇ =>
@@ -491,6 +502,10 @@ theorem Exp.unprojAux_subst (t : Exp S k) (h : Sends E E' σ τ) :
       simp only [subst, unproj, unprojAux, i₁ h, i₂ (h.lift _), i₃ h, i₄ h, i₅ h, i₆ h,
         Derivable.inst_subst, Tm.valueAt_subst, Tm.values_subst, Tm.extEta_subst,
         Tm.extEtaBeta_subst]
+  | fnExtReflTriangle _ _ _ _ i₁ i₂ i₃ i₄ =>
+      simp only [subst, unproj, unprojAux, i₁ h, i₂ (h.lift _), i₃ h, i₄ h, Ty.pathsAt,
+        Derivable.inst_subst, Tm.valueAt_subst, Tm.valueRuleRefl_subst, Tm.reflFam_subst]
+      rfl
   | ua _ _ _ _ _ _ i₁ i₂ i₃ i₄ i₅ i₆ =>
       simp only [subst, unproj, unprojAux, i₁ h, i₂ h, i₃ h, i₄ h, i₅ h, i₆ h]
   | uaBeta _ _ _ _ _ _ _ i₁ i₂ i₃ i₄ i₅ i₆ i₇ =>
@@ -660,6 +675,26 @@ theorem Tm.unproj_extEtaBeta (A B : Ty S) (hf : f.unprojTy E = .pi (A.unproj E) 
   rw [Tm.extEtaBeta, Tm.unproj_trans, h₄, h₅]
   simp only [unproj] at h₁ h₂ h₃
   simp only [Tm.extEtaBeta, unproj, unprojAux, h₁, h₂, h₃, show (a.unprojAux E).2 = _ from ha]
+
+theorem Tm.unproj_valueRuleRefl (A B : Ty S) (hf : f.unprojTy E = .pi (A.unproj E) A₂)
+    (ha : a.unprojTy E = A.unproj E) :
+    (Tm.valueRuleRefl A B f a).unproj E = Tm.valueRuleRefl (A.unproj E)
+      (B.unproj (extTys (A.unproj E) E)) (f.unproj E) (a.unproj E) := by
+  have h₁ := Tm.unproj_reflFam A B f E
+  have h₃ := Exp.unproj_inst B a E ha
+  have h₄ := Tm.unproj_valueAt (g := f) (p := .refl f) B hf ha
+  have h₅ := Tm.unproj_valueAt (g := f) (p := .fnExt A B f f (Tm.reflFam A B f)) B hf ha
+  have hv := fun (T T' : Ty S) => Tm.unproj_valueAt (E := extTys T (extTys T' E))
+    (f := f.wk.wk) (g := f.wk.wk) (p := .var 1) (a := a.wk.wk) (A := (A.unproj E).wk.wk)
+    (A₂ := A₂.wkUnder.wkUnder) B.wkUnder.wkUnder (by
+      rw [unprojTy, Exp.unprojAux_wk₂, show (f.unprojAux E).2 = _ from hf]; rfl) (by
+      rw [unprojTy, Exp.unprojAux_wk₂, show (a.unprojAux E).2 = _ from ha])
+  simp only [Exp.unproj_wkUnder, Exp.unproj_wk] at hv
+  rw [Tm.valueRuleRefl, Tm.valueCenter, Tm.unproj_trans, Tm.valueAlong, Tm.unproj_map _ _ rfl, hv,
+    Tm.valueRefl, Tm.unproj_trans, Tm.unproj_symm, h₄, h₅]
+  simp only [unproj] at h₁ h₃
+  simp only [Tm.valueRuleRefl, Tm.valueCenter, Tm.valueAlong, Tm.valueRefl, Ty.pathsAt, unproj,
+    unprojAux, h₁, h₃, Exp.unproj_wk]
 
 theorem Tm.unproj_unpackEta (A : Ty S) (x : Tm S) (E : Nat → Ty S) :
     (Tm.unpackEta A x).unproj E = Tm.unpackEta (A.unproj E) (x.unproj E) := by

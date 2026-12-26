@@ -122,6 +122,8 @@ def tr : {k : Kind} → Exp S k → Interp S S' → (Nat → Tm S') → Exp S' k
       fnExtEta (A.tr I σ) (B.tr I.wk (lift σ)) (f.tr I σ) (f'.tr I σ) (p.tr I σ)
   | _, fnExtTriangle A B f f' p a, I, σ =>
       fnExtTriangle (A.tr I σ) (B.tr I.wk (lift σ)) (f.tr I σ) (f'.tr I σ) (p.tr I σ) (a.tr I σ)
+  | _, fnExtReflTriangle A B f a, I, σ =>
+      fnExtReflTriangle (A.tr I σ) (B.tr I.wk (lift σ)) (f.tr I σ) (a.tr I σ)
   | _, univ, _, _ => univ
   | _, el a, I, σ => el (a.tr I σ)
   | _, code A, I, σ => code (A.tr I σ)
@@ -382,6 +384,17 @@ theorem extEtaBeta_tr (A B : Ty S) (f f' p a : Tm S) : (extEtaBeta A B f f' p a)
   simp only [extEtaBeta, trans_tr, tr_inst, Exp.tr, valueAt_tr, values_tr, Exp.wk_tr_lift,
     wkUnder_tr]
   rfl
+
+theorem valueRuleRefl_tr (A B : Ty S) (f a : Tm S) : (valueRuleRefl A B f a).tr I σ =
+    valueRuleRefl (A.tr I σ) (B.tr I.wk (lift σ)) (f.tr I σ) (a.tr I σ) := by
+  simp only [valueCenter, valueAlong, valueRefl, Ty.pathsAt, trans_tr, symm_tr, map_tr, tr_inst,
+    Exp.tr, valueAt_tr, reflFam_tr, Exp.wk_tr_lift, wkUnder_tr]
+  rfl
+
+theorem _root_.ComputationalPaths.DependentPath.Ty.valueRule_tr (A B : Ty S) (f g k a : Tm S) :
+    (Ty.valueRule A B f g k a).tr I σ = Ty.valueRule (A.tr I σ) (B.tr I.wk (lift σ)) (f.tr I σ)
+      (g.tr I σ) (k.tr I σ) (a.tr I σ) := by
+  simp only [Ty.valueRule, Ty.pathsAt, tr_inst, Exp.tr, valueAt_tr]
 
 theorem unpackEta_tr (A : Ty S) (x : Tm S) :
     (unpackEta A x).tr I σ = unpackEta (A.tr I σ) (x.tr I σ) := by

@@ -175,6 +175,11 @@ theorem Ev.sub {k : Kind} {ρ : Env.{v + 1} K} {t : Exp S k} {v : Val K k} (h : 
         (η := η.sub f) (a' := a'.sub f) (i f) (j f))
     exact tri_at (((I.bt I.tE K).twists φ ψ).at_sec a' f)
       (sapp_sub η a' f)
+  | @fnExtReflTriangle K ρ A B g a W c _ i =>
+    intro L f
+    refine (congrArg (Ev (k := .tm) I (ρ.sub f) (.fnExtReflTriangle A B g a)) ?_).mpr
+      (Ev.fnExtReflTriangle (W := W.sub f) (c := c.sub f) (i f))
+    exact units_un_kon_sub c f
   | @code K ρ A X h _ i => intro L f; exact Ev.code (X := X.sub f) (h.sub f) (i f)
   | @pack K ρ A a X h a' _ i =>
     intro L f; exact Ev.pack (X := X.sub f) (h.sub f) (a' := a'.sub f) (i f)

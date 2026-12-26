@@ -95,6 +95,9 @@ theorem Derivable.respects (hS : S.Coherent) {j : Judgement S} (h : Derivable R 
   | fnExtTriangle hF hE hE' hT tA tB tf tf' tp ta t₁ t₂ _ _ _ _ _ _ i₁ i₂ =>
       exact .of_none rfl (.fnExtTriangle hF hE hE' hT tA tB tf tf' tp ta t₁ t₂) (fun _ _ _ => rfl)
         (fun e => Is.none.1 (i₁.is e)) fun e => Is.none.1 (i₂.is e)
+  | fnExtReflTriangle hF hE hR hT tA tB tf ta t₁ t₂ _ _ _ _ i₁ i₂ =>
+      exact .of_none rfl (.fnExtReflTriangle hF hE hR hT tA tB tf ta t₁ t₂) (fun _ _ _ => rfl)
+        (fun e => Is.none.1 (i₁.is e)) fun e => Is.none.1 (i₂.is e)
   | univ => exact TyOk.univ
   | el _ _ ia => exact TyOk.el ia
   | code hU hc tA iA => exact .code hU hc iA tA

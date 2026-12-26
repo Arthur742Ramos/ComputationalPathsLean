@@ -28,9 +28,6 @@ universe u
 
 variable {G : Graph.{u}} {S : Families.{u} G} {R : Relations G}
 
-/-- Weaken a type with one more variable, under that variable. -/
-abbrev Exp.wkUnder (B : Ty S) : Ty S := B.ren (liftRen Nat.succ)
-
 @[simp] theorem wkUnder_lift_inst (B : Ty S) (a : Tm S) :
     B.wkUnder.subst (lift (inst a)) = B := by
   rw [Exp.wkUnder, Exp.subst_ren]

@@ -67,6 +67,8 @@ noncomputable def eval (M : Model S) : {k : Kind} → Exp S k → At M k
   | _, .fnExtBeta _ _ _ _ h a => SemTm.step (SemTm.app (eval M h) (eval M a))
   | _, .fnExtEta _ _ _ _ p => SemTm.step (eval M p)
   | _, .fnExtTriangle _ _ _ _ p a => SemTm.step (SemTm.step (SemTm.valueAt (eval M p) (eval M a)))
+  | _, .fnExtReflTriangle _ _ f a =>
+      SemTm.step (SemTm.step (SemTm.step (SemTm.app (eval M f) (eval M a))))
   | _, .univ => SemTy.univ M
   | _, .el a => SemTy.mem (eval M a)
   | _, .code A => SemTm.code (eval M A)
@@ -264,6 +266,8 @@ private theorem eval_subst_aux {k : Kind} (t : Exp S k) (P : (Nat → Tm S) → 
   | fnExtEta A B f f' p _ _ _ _ ip => intro σ hσ; simp only [Exp.subst, eval, ip σ hσ]; rfl
   | fnExtTriangle A B f f' p a _ _ _ _ ip ia =>
       intro σ hσ; simp only [Exp.subst, eval, ip σ hσ, ia σ hσ]; rfl
+  | fnExtReflTriangle A B f a _ _ ih ia =>
+      intro σ hσ; simp only [Exp.subst, eval, ih σ hσ, ia σ hσ]; rfl
   | univ => intros; rfl
   | el a ih => intro σ hσ; simp only [Exp.subst, eval, ih σ hσ]; rfl
   | code A ih => intro σ hσ; simp only [Exp.subst, eval, ih σ hσ]; rfl
@@ -945,6 +949,17 @@ private theorem value_obj {C : SemCtx M} (ht : S.ExtBeta ∨ S.ExtRefl) (hC : Go
   refine congrArg Ar.toPt ((valueAt_arr (p := .fnExt A B f f' h) hC hA hB hf hE ha hγ).trans ?_)
   exact l.trans (Ar.bend_eq_self ht _)
 
+/-- The value of the family of the trivial paths. -/
+private theorem reflFam_app {C : SemCtx M} {A B : Ty S} {f : Tm S} (hA : GoodTy C (eval M A))
+    (hB : GoodTy (C.ext (eval M A)) (eval M B))
+    (hf : GoodTm C (.pi (eval M A) (eval M B)) (eval M f))
+    {γ : Env M} (hγ : C.Ob γ) {x : Pt M} (hx : (eval M A : SemTy M).Ob γ x) :
+    ((eval M (Tm.reflFam A B f) : SemTm M).obj γ).app x =
+      (((eval M f : SemTm M).obj γ).app x).one.toPt := by
+  have k := hB.ob_sk ⟨_, _, rfl, hγ, hx⟩ ((hf.ob hγ).ob hx)
+  simp only [Tm.reflFam, eval, eval_wk_tm]
+  exact SemTm.lam_app_obj (hA.ob_sk hγ hx) hx (congrArg Skel.id k)
+
 /-- Extensionality of the trivial family denotes the identity. -/
 private theorem trivial_obj {C : SemCtx M} (ht : S.ExtBeta ∨ S.ExtRefl) (hC : GoodCtx C)
     {A B : Ty S} {f : Tm S} (hA : GoodTy C (eval M A)) (hB : GoodTy (C.ext (eval M A)) (eval M B))
@@ -956,13 +971,7 @@ private theorem trivial_obj {C : SemCtx M} (ht : S.ExtBeta ∨ S.ExtRefl) (hC : 
     (eval M (.fnExt A B f f (Tm.reflFam A B f)) : SemTm M).obj γ =
       (eval M (.refl f) : SemTm M).obj γ := by
   refine fnExt_trivial hC hA hB hf hv hv' (fun {γ x} hγ hx => ?_) hγ
-  have o : (C.ext (eval M A)).Ob (.cons x γ) := ⟨_, _, rfl, hγ, hx⟩
-  have k := hB.ob_sk o ((hf.ob hγ).ob hx)
-  have e : ((eval M (Tm.reflFam A B f) : SemTm M).obj γ).app x =
-      (((eval M f : SemTm M).obj γ).app x).one.toPt := by
-    simp only [Tm.reflFam, eval, eval_wk_tm]
-    exact SemTm.lam_app_obj (hA.ob_sk hγ hx) hx (congrArg Skel.id k)
-  rw [SemTm.pathAt, e]
+  rw [SemTm.pathAt, reflFam_app hA hB hf hγ hx]
   exact Arrow.ext rfl rfl (Ar.bend_eq_self ht _)
 
 /-- The path that extensionality gives for the values of `p` denotes `p`. -/
@@ -1198,6 +1207,18 @@ theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
       have h₁ := congrArg (fun x : Pt M => x.one.toPt) (o (iA.1.src hg))
       have h₂ := congrArg (fun x : Pt M => x.one.toPt) (o (iA.1.tgt hg))
       exact Arrow.ext h₁.symm h₂.symm (congrArg Pt.one h₂.symm)
+  | @fnExtReflTriangle Γ A B f a _ _ _ _ _ _ _ _ _ _ iA iB ih ia iv iv' =>
+      have o : ∀ {γ}, (evalCtx M Γ).Ob γ →
+          (eval M (.fnExtReflTriangle A B f a) : SemTm M).obj γ =
+            ((eval M (.fnExtBeta A B f f (Tm.reflFam A B f) a) : SemTm M).obj γ).one.toPt :=
+        fun {γ} hγ => (congrArg (fun x : Pt M => x.one.toPt.one.toPt)
+          (reflFam_app iA.2.1 iB.2.1 ih.2.2 hγ (ia.2.2.ob hγ))).symm
+      refine ⟨iA.1, .id iA.1 iv.2.1 iv.2.2 iv'.2.2, .congr iA.1 (.step iA.1 iv.2.1 iv'.2.2
+        (path₂_hom iA.1 iv.2.2 iv'.2.2) fun _ => rfl) fun {g} hg => ?_⟩
+      have k := path₂_hom iA.1 iv.2.2 iv'.2.2 hg
+      have h₁ := (o (iA.1.src hg)).trans (congrArg (fun x => x.src.one.toPt) k)
+      have h₂ := (o (iA.1.tgt hg)).trans (congrArg (fun x => x.tgt.one.toPt) k)
+      exact Arrow.ext h₁ h₂ (congrArg Pt.one h₂)
   | univ _ _ ih => exact ⟨ih.1, .univ, fun h => h.elim⟩
   | el _ _ ih => exact ⟨ih.1, .mem ih.1 ih.2.2, fun _ => .mem ih.2.2⟩
   | code _ s _ iA =>

@@ -69,7 +69,7 @@ theorem apD_good (num : {a b : X.graph.Vertex} → BasePath X.graph a b → Base
     X.Chain X.Cell v) : ((apD X v).J num S).Good S X.rel :=
   Dat.good _ _ (fun {a b p q} r => by
     rw [apD_hl, apD_hl]; exact congrArg loopOf (arr_eq_iff.2 (.rel r)))
-    (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
+    (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
 
 /-- **The areas of the term of a derivation** in the two interpretations differ by the number of
 uses of the cells. -/

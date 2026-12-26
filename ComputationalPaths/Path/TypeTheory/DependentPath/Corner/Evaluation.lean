@@ -3,7 +3,7 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.ExtEta
+import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.ValueRulesCell
 
 /-!
 # The interpretation, as a relation between terms and values
@@ -273,6 +273,9 @@ inductive Ev : {K : St} → {k : Kind} → Env.{v + 1} K → Exp S k → Val.{v 
       Ev (k := .tm) ρ (.fnExtTriangle A .base f f' p a)
         ⟨_, tri (W := I.base K) (((I.bt I.tE K).twists φ ψ).at' id (a'.val id))
           (atp η id (a'.val id))⟩
+  | fnExtReflTriangle {K : St} {ρ : Env K} {A B f a} {W : T K} {c : Sec W.fm.toPre} :
+      Ev (k := .tm) ρ (.app f a) ⟨W, c⟩ →
+      Ev (k := .tm) ρ (.fnExtReflTriangle A B f a) ⟨_, units (un (kon c))⟩
   | code {K : St} {ρ : Env K} {A} {X : T K} (h : X.fm.toPre.IsSmall) : Ev (k := .ty) ρ A X →
       Ev (k := .tm) ρ (.code A) ⟨T.univ K, scode (X.fm.shrink h)⟩
   | pack {K : St} {ρ : Env K} {A a} {X : T K} (h : X.fm.toPre.IsSmall) {a' : Sec X.fm.toPre} :

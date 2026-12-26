@@ -28,94 +28,6 @@ universe u
 variable {G : Graph.{u}} {S : Families.{u} G} {R : Relations G}
 variable {Δ Δ' : World S R} {A B : Ty S} {a f g k q s t t' : Tm S}
 
-/-! ## The terms -/
-
-/-- The paths from `f a` to `g a`. -/
-def Ty.pathsAt (B : Ty S) (f g a : Tm S) : Ty S := .id (B.subst (inst a)) (.app f a) (.app g a)
-
-/-- The type of the value rule for `k` at `a`. -/
-abbrev Ty.valueRule (A B : Ty S) (f g k a : Tm S) : Ty S :=
-  .id (Ty.pathsAt B f g a) (Tm.valueAt B f g (.fnExt A B f g k) a) (.app k a)
-
-/-- The type of the value rule for a variable function and a variable family of paths. -/
-abbrev Ty.valueRuleVar (A B : Ty S) (f a : Tm S) : Ty S :=
-  Ty.valueRule A.wk.wk B.wkUnder.wkUnder f.wk.wk (.var 1) (.var 0) a.wk.wk
-
-/-- The path from the value of `refl f` at `a` to the value of the family of trivial paths. -/
-def Tm.valueRefl (A B : Ty S) (f a : Tm S) : Tm S :=
-  Tm.trans (Ty.pathsAt B f f a) (Tm.valueAt B f f (.refl f) a) (.refl (.app f a))
-    (.app (Tm.reflFam A B f) a)
-    (.jBeta (.id (B.subst (inst a)).wk.wk (Exp.app f a).wk.wk (.app (.var 1) a.wk.wk)) f
-      (.refl (.app f a)))
-    (Tm.symm (Ty.pathsAt B f f a) (.app (Tm.reflFam A B f) a) (.refl (.app f a))
-      (.lamBeta (.refl (.app f.wk (.var 0))) a))
-
-/-- The value at `a` of a path `q` from `f` to `f`, along a path `s` from `q` to `refl f`. -/
-def Tm.valueAlong (B : Ty S) (f a q s : Tm S) : Tm S :=
-  Tm.map (Ty.pathsAt B f f a) (Tm.valueAt B.wkUnder.wkUnder f.wk.wk f.wk.wk (.var 1) a.wk.wk) q
-    (.refl f) s
-
-/-- The path from the value at `a` of a path `q` to the value of the family of trivial paths that
-comes from a path `s` from `q` to `refl f`. -/
-def Tm.valueCenter (A B : Ty S) (f a q s : Tm S) : Tm S :=
-  Tm.trans (Ty.pathsAt B f f a) (Tm.valueAt B f f q a) (Tm.valueAt B f f (.refl f) a)
-    (.app (Tm.reflFam A B f) a) (Tm.valueAlong B f a q s) (Tm.valueRefl A B f a)
-
-theorem Ty.pathsAt_subst (B : Ty S) (f g a : Tm S) (σ : Nat → Tm S) :
-    (Ty.pathsAt B f g a).subst σ =
-      Ty.pathsAt (B.subst (lift σ)) (f.subst σ) (g.subst σ) (a.subst σ) := by
-  rw [Ty.pathsAt, Exp.subst, inst_subst₁]; rfl
-
-theorem Ty.valueRule_subst (A B : Ty S) (f g k a : Tm S) (σ : Nat → Tm S) :
-    (Ty.valueRule A B f g k a).subst σ = Ty.valueRule (A.subst σ) (B.subst (lift σ)) (f.subst σ)
-      (g.subst σ) (k.subst σ) (a.subst σ) := by
-  rw [Exp.subst, Ty.pathsAt_subst, Tm.valueAt_subst]; rfl
-
-theorem Tm.valueRefl_subst (A B : Ty S) (f a : Tm S) (σ : Nat → Tm S) :
-    (Tm.valueRefl A B f a).subst σ =
-      Tm.valueRefl (A.subst σ) (B.subst (lift σ)) (f.subst σ) (a.subst σ) := by
-  simp only [Tm.valueRefl, Tm.trans_subst, Tm.symm_subst, Ty.pathsAt_subst, Tm.valueAt_subst,
-    Tm.reflFam_subst, Exp.subst, wk_subst_lift, inst_subst₁]
-  rfl
-
-theorem wkUnder₂_subst (B : Ty S) (σ : Nat → Tm S) :
-    B.wkUnder.wkUnder.subst (lift (lift (lift σ))) = (B.subst (lift σ)).wkUnder.wkUnder := by
-  rw [Exp.wkUnder, Exp.wkUnder, Exp.wkUnder, Exp.wkUnder, Exp.ren_ren, Exp.ren_ren,
-    Exp.subst_ren, Exp.ren_subst]
-  refine Exp.subst_congr _ ?_
-  rintro (_ | i)
-  · rfl
-  · change (σ i).wk.wk.wk = ((σ i).wk).ren _
-    rw [Exp.wk, Exp.wk, Exp.wk, Exp.ren_ren, Exp.ren_ren, Exp.ren_ren]; rfl
-
-theorem wkUnder₂_inst₂ (B : Ty S) (b p : Tm S) :
-    B.wkUnder.wkUnder.subst (lift (inst₂ b p)) = B := by
-  rw [Exp.wkUnder, Exp.wkUnder, Exp.ren_ren, Exp.subst_ren]
-  refine (Exp.subst_congr _ ?_).trans B.subst_var
-  rintro (_ | i) <;> rfl
-
-theorem Tm.valueAlong_subst (B : Ty S) (f a q s : Tm S) (σ : Nat → Tm S) :
-    (Tm.valueAlong B f a q s).subst σ =
-      Tm.valueAlong (B.subst (lift σ)) (f.subst σ) (a.subst σ) (q.subst σ) (s.subst σ) := by
-  simp only [Tm.valueAlong, Tm.map_subst, Ty.pathsAt_subst, Tm.valueAt_subst, wkUnder₂_subst,
-    wk_subst_lift, Exp.subst]
-  rfl
-
-theorem Tm.valueCenter_subst (A B : Ty S) (f a q s : Tm S) (σ : Nat → Tm S) :
-    (Tm.valueCenter A B f a q s).subst σ = Tm.valueCenter (A.subst σ) (B.subst (lift σ))
-      (f.subst σ) (a.subst σ) (q.subst σ) (s.subst σ) := by
-  simp only [Tm.valueCenter, Tm.trans_subst, Ty.pathsAt_subst, Tm.valueAt_subst,
-    Tm.valueAlong_subst, Tm.valueRefl_subst, Tm.reflFam_subst, Exp.subst]
-
-theorem Ty.valueRuleVar_subst (A B : Ty S) (f a : Tm S) (σ : Nat → Tm S) :
-    (Ty.valueRuleVar A B f a).subst (lift (lift σ)) =
-      Ty.valueRuleVar (A.subst σ) (B.subst (lift σ)) (f.subst σ) (a.subst σ) := by
-  simp only [Ty.valueRuleVar, Ty.valueRule_subst, wkUnder₂_subst, wk_subst_lift]; rfl
-
-theorem Ty.valueRuleVar_inst₂ (A B : Ty S) (f a g k : Tm S) :
-    (Ty.valueRuleVar A B f a).subst (inst₂ g k) = Ty.valueRule A B f g k a := by
-  simp only [Ty.valueRuleVar, Ty.valueRule_subst, wkUnder₂_inst₂, Exp.wk_wk_inst₂]; rfl
-
 /-! ## Typing -/
 
 theorem World.Has.pathsAt (hf : Δ.Has f (.pi A B)) (hg : Δ.Has g (.pi A B)) (ha : Δ.Has a A) :
@@ -201,10 +113,6 @@ theorem World.Has.valueCenter (hs : Δ.Has s (.id (.id (.pi A B) f f) q (.refl f
     (ha : Δ.Has a A) : Δ.Has (Tm.valueCenter A B f a q s) (.id (Ty.pathsAt B f f a)
       (Tm.valueAt B f f q a) (.app (Tm.reflFam A B f) a)) :=
   (hs.valueAlong ha).trans₂ (World.Has.valueRefl hs.regular.2.id_inv.1.id_inv.2.1 ha)
-
-/-- The path for the family of trivial paths that comes from the simple value rule. -/
-abbrev Tm.valueRuleRefl (A B : Ty S) (f a : Tm S) : Tm S :=
-  Tm.valueCenter A B f a (.fnExt A B f f (Tm.reflFam A B f)) (.fnExtRefl A B f)
 
 theorem World.Has.valueRuleRefl (hE : S.ExtRefl) (hf : Δ.Has f (.pi A B)) (ha : Δ.Has a A) :
     Δ.Has (Tm.valueRuleRefl A B f a) (Ty.valueRule A B f f (Tm.reflFam A B f) a) := by
@@ -371,11 +279,17 @@ theorem World.ValueRule.sub (H : Δ.ValueRule A B f g k a t) (hf : Δ.Has f (.pi
     rwa [Ty.valueRule_subst, Tm.valueCenter_subst, Tm.reflFam_subst, Tm.subst_inst₂,
       Tm.reflFam_subst, Exp.subst, Exp.subst, Tm.reflFam_subst] at this
 
-/-- With only the simple value rule, the path for the trivial family comes from this rule. -/
-theorem World.ValueRule.refl (H : Δ.ValueRule A B f f (Tm.reflFam A B f) a t) (h : ¬ S.ExtBeta) :
+/-- With the simple value rule, the path for the trivial family comes from this rule.  If the full
+value rule is there too, this needs the law for the two. -/
+theorem World.ValueRule.refl (H : Δ.ValueRule A B f f (Tm.reflFam A B f) a t) (hR : S.ExtRefl)
+    (h : S.ExtBeta → S.ExtReflTriangle) (hf : Δ.Has f (.pi A B)) (ha : Δ.Has a A) :
     Connected R Δ.ctx (Ty.valueRule A B f f (Tm.reflFam A B f) a) t (Tm.valueRuleRefl A B f a) := by
-  obtain ⟨h', -⟩ | ⟨-, t₀, ⟨-, e₀⟩, rfl⟩ := H
-  · exact absurd h' h
+  obtain ⟨h', rfl⟩ | ⟨-, t₀, ⟨-, e₀⟩, rfl⟩ := H
+  · obtain ⟨hF, hA, hB⟩ := hf.regular.2.pi_inv
+    have hN := hf.valueRuleRefl hR ha
+    exact ⟨_, .fnExtReflTriangle hF h' hR (h h') hA hB hf ha
+      (.fnExtBeta hF h' hA hB hf hf hf.reflFam ha hN.regular.2.id_inv.2.1
+        hN.regular.2.id_inv.2.2) hN⟩
   · exact e₀
 
 end ComputationalPaths.DependentPath

@@ -14,7 +14,8 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.PlotRules
   twist of extensionality must be trivial.
 * `Plot.sound`: then every derivable judgement holds in the interpretation.  This is for calculi
   without a universe, without the rule for sets, without a triangle for every term, and without the
-  expansion path of extensionality next to its value rule.
+  expansion path of extensionality next to its value rule, and without the law for both value rules
+  (`Families.PlainExt`).
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -22,6 +23,11 @@ namespace ComputationalPaths.DependentPath
 open unitInterval TypedPath Judgement
 
 universe u w
+
+/-- With functions and the value rule `fnExtBeta`, the calculus has no further rule about this step:
+neither the expansion path `fnExtEta` nor the simple value rule with the law for both. -/
+def Families.PlainExt {G : Graph.{u}} (S : Families.{u} G) : Prop :=
+  S.Functions → S.ExtBeta → ¬ S.ExtEta ∧ ¬ (S.ExtRefl ∧ S.ExtReflTriangle)
 
 namespace Plot
 
@@ -533,9 +539,9 @@ theorem quote_ok (hM : M.Good S R) (K : SCtx X) {v w : G.Vertex} (p : BasePath G
 
 open DependentPath (cons inst inst₂) in
 /-- **All rules hold in the interpretation**, for calculi without a universe, the rule for sets and
-the general triangle rule, and without the rule `fnExtEta`. -/
+the general triangle rule, and without further rules about the step `fnExtBeta`. -/
 theorem sound (hM : M.Good S R) (hU : ¬ S.Universe) (hs : ¬ S.Sets) (hTA : ¬ S.TriangleAll)
-    (hN : ¬ S.Numbers) (hη : S.Functions → S.ExtBeta → ¬ S.ExtEta) {j : Judgement S}
+    (hN : ¬ S.Numbers) (hη : S.PlainExt) {j : Judgement S}
     (h : Derivable R j) : Sound M j := by
   induction h with
   | nil => exact fun i A l => nomatch l
@@ -677,8 +683,9 @@ theorem sound (hM : M.Good S R) (hU : ¬ S.Universe) (hs : ¬ S.Sets) (hTA : ¬ 
         rw [wk_tm, wk_tm]
       refine (congrFun ea _).trans ?_
       exact sFnExt_value A B (hM.twF_eq (.inl hE)) k (hρ₁ p) (ia.2.pl (hρ₁ p)) _
-  | fnExtEta hF hE h => exact absurd h (hη hF hE)
-  | fnExtTriangle hF hE h => exact absurd h (hη hF hE)
+  | fnExtEta hF hE h => exact absurd h (hη hF hE).1
+  | fnExtTriangle hF hE h => exact absurd h (hη hF hE).1
+  | fnExtReflTriangle hF hE h h' => exact absurd ⟨h, h'⟩ (hη hF hE).2
   | univ h => exact absurd h hU
   | el h => exact absurd h hU
   | code h => exact absurd h hU

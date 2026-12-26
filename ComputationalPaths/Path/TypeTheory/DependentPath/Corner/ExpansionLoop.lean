@@ -4,6 +4,7 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.BothRules
+import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.SoundValueRules
 import ComputationalPaths.Path.TypeTheory.DependentPath.ExpansionPath
 
 /-!
@@ -154,9 +155,16 @@ section
 variable (hF : (D.J num S).tF = Tw.one _) (hE : D.aE = D.aV) (v : G.Vertex)
 include hF hE
 
-/-- **The two paths have the same area**, if the twists of the two steps are the same. -/
+/-- **The two paths have the same area**, if the twists of the two steps are the same.  The second
+one is a composite of the paths `fnExtBeta` and `lamBeta`. -/
 theorem expansion_twist : ∃ e f : Sec (LT H A St.one).fm.toPre,
     EvM (D.J num S) ρ (Plot.extAt S v) ⟨_, e⟩ ∧ EvM (D.J num S) ρ (Plot.reflAt S v) ⟨_, f⟩ ∧
+    (∃ m, HasAr D num ρ (Plot.reflAtBeta S v) f (ka _) m) ∧
+    (∃ m, HasAr D num ρ (.fnExtBeta .base .base (Plot.constFn S v) (Plot.constFn S v)
+      (Tm.values .base .base (Plot.constFn S v) (Plot.constFn S v) (.refl (Plot.constFn S v)))
+        (.vertex v)) e f m) ∧
+    (∃ m, HasAr D num ρ (.lamBeta (Tm.valueVar .base (Plot.constFn S v) (Plot.constFn S v)
+      (.refl (Plot.constFn S v))) (.vertex v)) f f m) ∧
     ∃ n, HasAr D num ρ (Plot.sideOne S v) e f n ∧ HasAr D num ρ (Plot.sideTwo S v) e f n := by
   let X := BT H A St.one
   let Y : TFam X := X.const X
@@ -164,19 +172,38 @@ theorem expansion_twist : ∃ e f : Sec (LT H A St.one).fm.toPre,
   have hB : EvF (S := S) (D.J num S) ρ X .base Y := fun _ _ => .base
   have hf := ev_constFn (S := S) (D := D) (num := num) (ρ := ρ) v
   have ha : EvM (S := S) (D.J num S) ρ (.vertex v) ⟨X, oo H A St.one⟩ := .vertex
-  obtain ⟨η, e⟩ := exists_sext (X := X) (Y := Y) (kon (cφ (H := H) (A := A) St.one))
+  obtain ⟨η, eη⟩ : ∃ η, η = skon (cφ (H := H) (A := A) St.one) := ⟨_, rfl⟩
   have hp : EvM (S := S) (D.J num S) ρ (.refl (Plot.constFn S v)) ⟨_, sext η⟩ := by
-    rw [← e]; exact .refl hf
+    rw [eη, sext_skon]; exact .refl hf
+  have eo : atp η id ((oo H A St.one).val id) = kon (oo H A St.one) := by
+    rw [eη, atp_skon]
+    rfl
   obtain ⟨t⟩ := exists_etaTwists hB (cφ (H := H) (A := A) St.one) (cφ St.one)
   obtain ⟨η', J, h, h'⟩ := exists_isUn t.t η
   obtain ⟨q, hq, e⟩ := ev_fnExt (A := .base) hB hf hf (ev_values hA hB hf hp h')
   cases e hF
   have E := ev_extEta hB ha hf hf h hq (t.eta hp h)
+  have b := fun q => t.beta (twB_congr hE D.hE D.hV) (ρ := ρ) (A := .base) (f := Plot.constFn S v)
+    (f' := Plot.constFn S v) (h := Tm.values .base .base (Plot.constFn S v) (Plot.constFn S v)
+      (.refl (Plot.constFn S v))) (a := .vertex v) ((oo H A St.one).val id) q
   have T := ev_extEtaBeta hA hB ha hf hf hp h' hq
     fun q => t.beta (twB_congr hE D.hE D.hV) _ q
   have hv := EvM.cast (ev_valueAt' (t' := Plot.constFn S v) hB ha hf hq)
     (congrArg (fun w => Dv.mk _ (mv (W := X) w)) (h' id ((oo H A St.one).val id)))
-  exact ⟨_, _, hv, ev_valueAt' hB ha hf hp, _, ⟨_, E, rfl⟩, ⟨_, T, (ar_eq (tri _ _)).symm⟩⟩
+  have hw := EvM.cast (.app (ev_values (t' := Plot.constFn S v) hA hB hf hp h') ha)
+    (congrArg (Dv.mk _) (h' id ((oo H A St.one).val id)))
+  have hr : EvM (D.J num S) ρ (Plot.reflAtBeta S v)
+      ⟨_, un (W := X) (atp η id ((oo H A St.one).val id))⟩ :=
+    EvM.cast (.jBeta (.refl (ev_constVal v)))
+      ((un_kon (W := X) (oo H A St.one)).symm.trans (congrArg (fun p => Dv.mk _ (un (W := X)
+        (a := oo H A St.one) (b := oo H A St.one) p)) eo.symm))
+  refine ⟨_, _, hv, ev_valueAt' hB ha hf hp, ?_, ⟨_, _, b _ hw, rfl⟩,
+    ⟨_, _, .lamBeta ha (Ev.env (k := .tm) (ev_valueVar hB hf hp id ((oo H A St.one).val id))
+      (ext_id _ _ _)), rfl⟩, _, ⟨_, E, rfl⟩, ⟨_, T, (ar_eq (tri _ _)).symm⟩⟩
+  have := (⟨_, _, hr, rfl⟩ : ∃ m, HasAr D num ρ (Plot.reflAtBeta S v)
+    (mv (W := X) (atp η id ((oo H A St.one).val id))) (atp η id ((oo H A St.one).val id)) m)
+  rw [eo] at this ⊢
+  exact this
 end
 
 theorem noRuleOne_sideOne (v : G.Vertex) : (Plot.sideOne S v).noRuleOne true = true := by
@@ -184,9 +211,8 @@ theorem noRuleOne_sideOne (v : G.Vertex) : (Plot.sideOne S v).noRuleOne true = t
     Exp.ren, Exp.wk, inst, inst₂, cons, lift]
 
 section
-variable (hI : ((D.turnOne D.aE D.hE).J num S).Good S R) (hT : ¬ S.TriangleAll) (hS : ¬ S.Sets)
-variable (hF : S.Functions) (hB : S.ExtBeta) (v : G.Vertex) (a : A) (ha : ∀ h : H, h • a = a)
-include hI hT hS hF hB
+variable (hF : (D.J num S).tF = Tw.one _) (v : G.Vertex) (a : A) (ha : ∀ h : H, h • a = a)
+include hF
 
 /-- The areas of the two paths differ by the difference of the twists. -/
 theorem sides_ar : ∃ e f : Sec (LT H A St.one).fm.toPre,
@@ -196,35 +222,17 @@ theorem sides_ar : ∃ e f : Sec (LT H A St.one).fm.toPre,
     ∃ n, HasAr (D.turnOne a ha) num ρ (Plot.sideOne S v) e f n ∧
       HasAr (D.turnOne a ha) num ρ (Plot.sideTwo S v) e f (n - D.aE + a) := by
   let D₁ := D.turnOne D.aE D.hE
-  have hr := Plot.constRefl_ok (S := S) (R := R) hF v
-  have hv : (World.empty S R).Has (.vertex v) .base := .vertex v .nil
-  obtain ⟨e, f, he, hf, n, h₁, h₂⟩ := expansion_twist (D := D₁) (num := num) (S := S) (ρ := ρ)
-    (hI.tF (.inl hB)) rfl v
+  obtain ⟨e, f, he, hf, ⟨m, hm⟩, ⟨m₁, b₁⟩, ⟨m₂, b₂⟩, n, h₁, h₂⟩ :=
+    expansion_twist (D := D₁) (num := num) (S := S) (ρ := ρ) hF rfl v
   have t : ∀ {t : Exp S .tm} {e : Sec (LT H A St.one).fm.toPre}, EvM (D₁.J num S) ρ t ⟨_, e⟩ →
       t.noRuleOne true = true → EvM ((D.turnOne a ha).J num S) ρ t ⟨_, e⟩ := fun h k =>
     Ev.turn (I := D₁.J num S) (twB a ha) _ (fun _ => rfl) h k
-  obtain ⟨Z, z, hZ, hz⟩ := sound hI hT hS (hr.valuesBeta₁ hB hv) ρ (fun i A l => nomatch l)
-  obtain ⟨W, w, hW, hw⟩ := sound hI hT hS (hr.valuesBeta₂ hv) ρ (fun i A l => nomatch l)
-  cases hZ with | id k k₁ k₂ =>
-  cases Ev.uniq (k := .ty) k (ev_constLoops v)
-  cases Dv.inj (Ev.uniq (k := .tm) k₁ he)
-  cases hW with | id k k₃ k₄ =>
-  cases Ev.uniq (k := .ty) k (ev_constLoops v)
-  cases Dv.inj (Ev.uniq (k := .tm) k₃ k₂)
-  cases Dv.inj (Ev.uniq (k := .tm) k₄ hf)
-  obtain ⟨U, u, hU, hu⟩ := sound hI hT hS (Plot.reflAtBeta_ok hF v) ρ (fun i A l => nomatch l)
-  cases hU with | id k k₅ k₆ =>
-  cases Ev.uniq (k := .ty) k (ev_constLoops v)
-  cases Dv.inj (Ev.uniq (k := .tm) k₅ hf)
-  cases Dv.inj (Ev.uniq (k := .tm) k₆ (.refl (ev_constVal v)))
-  have b₁ : HasAr D₁ num ρ _ _ _ _ := ⟨z, hz, rfl⟩
-  have b₂ : HasAr D₁ num ρ _ _ _ _ := ⟨w, hw, rfl⟩
   have hn := h₂.unique (HasAr.trans_ty (t := Plot.valuesAt S v)
     (w := Plot.reflAt S v) (ev_constLoops v) he b₁ b₂)
   have he' := t he (by
     simp [Tm.valueAt, Tm.map, Tm.values, Tm.valueVar, Exp.noRuleOne, Exp.subst, Exp.ren,
       Exp.wk, inst, inst₂, cons])
-  refine ⟨e, _, he', t hf ?_, ⟨_, HasAr.turnOne a ha (D := D₁) ⟨u, hu, rfl⟩ rfl⟩, n,
+  refine ⟨e, _, he', t hf ?_, ⟨_, hm.turnOne a ha (D := D₁) rfl⟩, n,
     h₁.turnOne a ha (noRuleOne_sideOne v), ?_⟩
   · simp [Tm.valueAt, Tm.map, Exp.noRuleOne, Exp.subst, Exp.wk, Exp.ren, inst₂, cons]
   · have := HasAr.trans_ty (t := Plot.valuesAt S v) (w := Plot.reflAt S v)
@@ -241,7 +249,7 @@ theorem sides_ar : ∃ e f : Sec (LT H A St.one).fm.toPre,
 steps `fnExtEta` and `fnExtBeta`. -/
 theorem expansionLoop_ar :
     HasAr (D.turnOne a ha) num ρ (Plot.expansionLoop S v) (ka _) (ka _) (D.aE - a) := by
-  obtain ⟨e, f, he, hf, ⟨m, hm⟩, n, h₁, h₂⟩ := sides_ar (ρ := ρ) (num := num) hI hT hS hF hB v a ha
+  obtain ⟨e, f, he, hf, ⟨m, hm⟩, n, h₁, h₂⟩ := sides_ar (ρ := ρ) (num := num) hF v a ha
   refine HasAr.transport (.lamBeta .vertex .vertex) ?_
   have hl : ∀ {K : St} {ρ : Env.{v + 1} K},
     EvT ((D.turnOne a ha).J num S) ρ (Plot.constLoops S v) (LT H A K) := ev_constLoops v
