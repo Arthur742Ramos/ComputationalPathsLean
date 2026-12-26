@@ -19,6 +19,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.CoefficientSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.Conservative
 import ComputationalPaths.Path.TypeTheory.DependentPath.ConstantSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.ContractibleFibres
+import ComputationalPaths.Path.TypeTheory.DependentPath.Corner
 import ComputationalPaths.Path.TypeTheory.DependentPath.Depth
 import ComputationalPaths.Path.TypeTheory.DependentPath.DerivationsApart
 import ComputationalPaths.Path.TypeTheory.DependentPath.DerivationsCoherent

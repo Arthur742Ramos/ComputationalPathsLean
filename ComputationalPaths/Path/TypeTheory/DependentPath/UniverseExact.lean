@@ -19,7 +19,8 @@ One direction is `Families.Generating.exists_derivTerm`.  For the other one each
 a path that no derivation gives: the path of `UniverseLoops.lean` for codes, and the paths of
 `ShapeCrossing.lean` for pairs.  `cells_generate_iff_codeTriangle` is the part about the universe.
 
-With functions and a universe together only the first direction is proved.
+With functions and a universe together the condition is exact too; that needs a larger model and is
+proved in `Corner/Exact.lean` (`cells_generate_iff_generating`).
 -/
 
 namespace ComputationalPaths.DependentPath

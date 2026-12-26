@@ -234,8 +234,9 @@ With that rule the cells generate all paths between base paths again (`UniverseP
 is exactly what a universe needs (`UniverseExact.lean`). The triangle rule for pairs stays needed with
 a universe: the model of `ShapeModel.lean` also has weights for the eta step, and the exchange of two
 copies of the new loop has a weight there (`ShapeCrossing.lean`). So without functions the exact
-condition is known (`cells_generate_iff_of_not_functions`). Whether the rules are needed with
-functions and a universe together is open.
+condition is known (`cells_generate_iff_of_not_functions`). With functions and a universe together it
+is known too (`Corner/Exact.lean`: `cells_generate_iff_generating`), by the model described below.
+
 The proof extends the values above. A point of the universe has as value, at each corner, a set that
 depends on the later worlds and their paths, with bijections between the corners
 (`UniverseSets.lean`, `UniverseCorners.lean`), and an element has a value in each of these sets. Such
@@ -318,6 +319,21 @@ count of the cells it uses at each place, and two of them are connected exactly 
 equal (`CellCounts.lean`: `connected_iff_cellCount`). `TwoWays.lean` is the smallest example: the two
 ways to simplify `a · a · a` to `a` over the projective plane, with a count of one at the start and a
 count of one after `a`.
+
+With functions and a universe together neither model works: the types of the first are groups or sets,
+and the space of all types is not one of them. The folder `Corner/` has a model with both. A type is
+a family over cubes of corners in which every open box has a composite, as in cubical type theory
+(`Stages.lean`, `Fm.lean`). The universe is the type of all such small families, and its composites
+are types glued along equivalences (`Glue.lean`, `UnivComp.lean`). A map with an inverse gives a line
+in the universe (`Univalence.lean`). The value of a term is a relation (`Evaluation.lean`), a term has
+at most one value (`EvalUnique.lean`), and all rules hold (`Soundness.lean`: `Corner.sound`). The base
+is a space with any given first and second homotopy, so a loop has a holonomy and a path between
+loops has an area (`Base.lean`, `Areas.lean`). Areas add up along composites. In a calculus without
+one of the three triangle and value rules the step in question may add an area, and then one closed
+path from `refl v` to itself has an area that no derivation has (`ClosedPaths.lean`, `Exact.lean`:
+`cells_generate_iff_generating`). If each cell has its place as its area, the area of a derivation
+counts its cells, so different derivations stay apart, exactly if no two cells have the same sides
+(`Apart.lean`: `derivations_apart_iff_universe`, `hom₂EquivTwoPathGenerating`).
 
 The condition on the sides is no limit on the 2-complexes. `Path/Homotopy/TwoComplex/Named.lean` gives
 each cell a name, a further edge, and puts two cells in place of the old one: from its left side to
