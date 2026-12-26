@@ -3,19 +3,17 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-import ComputationalPaths.Path.TypeTheory.DependentPath.ConstantSound
-import ComputationalPaths.Path.TypeTheory.DependentPath.DerivationsCoherent
-import ComputationalPaths.Path.TypeTheory.DependentPath.ExtSound
+import ComputationalPaths.Path.TypeTheory.DependentPath.UniversePaths
 
 /-!
 # The cells generate all paths between paths
 
 Take the dependent calculus over a 2-complex with pairs and the triangle rule, without a universe or
-the rule for sets.  It may have dependent functions with extensionality, if it also has the value
-rule `fnExtBeta`; both rules are needed (`PlotExact.lean`).  Then every closed path between two base
-paths `p` and `q` is connected to the term of a derivation of `p = q` from the cells
-(`exists_connected_derivTerm`).  So functions add no paths between base paths, and no paths between
-those.
+the rule for sets (`UniversePaths.lean` allows a universe).  It may have dependent functions with
+extensionality, if it also has the value rule `fnExtBeta`; both rules are needed (`PlotExact.lean`).
+Then every closed path between two base paths `p` and `q` is connected to the term of a derivation
+of `p = q` from the cells (`exists_connected_derivTerm`).  So functions add no paths between base
+paths, and no paths between those.
 
 Without functions this describes the closed paths between paths completely.  Equal derivations have
 connected terms (`connected_of_derivEq`), and if no two cells have the same sides, then the terms of
@@ -25,7 +23,8 @@ closed paths from the trivial path at `v` to itself are the second homotopy grou
 (`loopLoopEquiv`, `loopLoopEquiv_trans`).  `PlotApart.lean` proves the same with functions
 (`hom₂EquivTwoPath`).
 
-The proof gives every term a value (`TermValue.lean`).  Every rule respects the values
+The proof is in `UniversePaths.lean`, for calculi that may also have a universe with a triangle
+rule for codes.  It gives every term a value (`TermValue.lean`).  Every rule respects the values
 (`Derivable.valued`).  The value of a base path is its arrow in the data over its start, and the
 value of a path between two base paths says that these arrows agree.  Arrows are taken up to
 derivations, so the path is that of a derivation.
@@ -63,88 +62,20 @@ theorem Families.Cellular.withFunctions {G : Graph.{u}} {S : Families.{u} G} (h 
     S.withFunctions.withExtBeta.Cellular :=
   ⟨⟨h.triangle, fun _ => trivial⟩, h.noTriangleAll, h.noUniverse, h.noSets⟩
 
-/-- What a judgement says about values. -/
-def Valued (E : EdgeVals S) : Judgement S → Prop
-  | .ctx _ => True
-  | .ty Γ A => Values.TySound E Γ A
-  | .tm Γ a A => Values.TmSound E Γ a A
+theorem Families.Cellular.generating {G : Graph.{u}} {S : Families.{u} G} (h : S.Cellular) :
+    S.Generating := ⟨h.toCoherent, fun hU => absurd hU h.noUniverse, h.noTriangleAll, h.noSets⟩
 
-open Values in
 /-- **All rules respect the values.** -/
 theorem Derivable.valued (hS : S.Cellular) {j : Judgement S}
-    (h : Derivable X.rel j) : Valued (edgeVals S) j := by
-  induction h with
-  | nil => trivial
-  | cons => trivial
-  | base hΓ => exact ⟨.base hΓ, .base⟩
-  | fam F _ ia => exact ⟨.fam F ia.1, .fam⟩
-  | sig _ _ iA iB => exact TySound.sig iA iB
-  | id _ _ _ _ ia ib => exact TySound.id ia ib
-  | var hΓ l => exact ⟨.var hΓ l, .var l⟩
-  | vertex v hΓ => exact TmSound.vertex _ hΓ v
-  | point x hΓ => exact TmSound.point hΓ x
-  | edge e hΓ => exact TmSound.edge hΓ e
-  | rel hΓ r => exact TmSound.rel hΓ r
-  | over hΓ o => exact TmSound.over hΓ o
-  | pair _ _ _ _ _ iB ia ib => exact TmSound.pair iB ia ib
-  | fst _ _ _ iA iB is => exact TmSound.fst iA iB is
-  | snd _ _ _ iA iB is => exact TmSound.snd iA iB is
-  | refl _ _ _ ia => exact TmSound.refl ia
-  | J _ _ _ _ _ _ _ ia ib ip iC id => exact TmSound.J ia ib ip iC id
-  | fstBeta _ _ _ _ _ iB ia ib => exact TmSound.fstBeta iB ia ib
-  | sndBeta _ _ _ _ _ iB ia ib => exact TmSound.sndBeta iB ia ib
-  | pairEta _ _ _ iA iB is => exact TmSound.pairEta iA iB is hS.triangle
-  | jBeta _ _ _ _ _ ia iC id => exact TmSound.jBeta ia iC id
-  | triangle hS' o _ _ _ _ _ _ _ iA iB is =>
-      obtain ⟨rfl, rfl⟩ := o.resolve_left hS.noTriangleAll
-      exact TmSound.triangle iA iB is hS'
-  | pi hF _ _ iA iB => exact TySound.pi hF iA iB
-  | lam hF _ _ _ iA iB ib => exact TmSound.lam hF iA iB ib
-  | app hF _ _ _ _ iA iB ih ia => exact TmSound.app hF iA iB ih ia
-  | lamBeta hF _ _ _ _ iA iB ib ia => exact TmSound.lamBeta hF iA iB ib ia
-  | fnExt hF _ _ _ _ _ iA iB i₁ i₂ ih =>
-      exact TmSound.fnExt ⟨hF, iA, iB, i₁, i₂, ih⟩ (hS.extBeta hF)
-  | fnExtBeta hF hE _ _ _ _ _ _ _ _ iA iB i₁ i₂ ih ia =>
-      exact TmSound.fnExtBeta ⟨hF, iA, iB, i₁, i₂, ih⟩ hE ia
-  | univ hU => exact absurd hU hS.noUniverse
-  | el hU => exact absurd hU hS.noUniverse
-  | code hU => exact absurd hU hS.noUniverse
-  | pack hU => exact absurd hU hS.noUniverse
-  | unpack hU => exact absurd hU hS.noUniverse
-  | unpackPack hU => exact absurd hU hS.noUniverse
-  | packUnpack hU => exact absurd hU hS.noUniverse
-  | codeTriangle hU => exact absurd hU hS.noUniverse
-  | ua hU => exact absurd hU hS.noUniverse
-  | uaBeta hU => exact absurd hU hS.noUniverse
-  | isSet hs => exact absurd hs hS.noSets
+    (h : Derivable X.rel j) : Valued (edgeVals S) j := hS.generating.valued h
 
-open Values in
 /-- **The cells generate all paths between paths**, in every calculus as above, with functions or
 without them.  Every closed path between two base paths is connected to the term of a derivation. -/
 theorem exists_connected_derivTerm (hS : S.Cellular)
     {p q : BasePath X.graph v w} {t : Tm S}
     (h : IsPath₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) t) : ∃ d : Deriv X p q,
-      Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d) t := by
-  let c := Stage.one S
-  let e : Asg c := ⟨.var, fun _ => .star, fun _ => .base⟩
-  have f : Fits (edgeVals S) [] e := trivial
-  have ht : TmSound (edgeVals S) [] t (.id (.id .base (.vertex v) (.vertex w)) (quote S p)
-    (quote S q)) := h.valued hS
-  have hv := fun v => TmSound.vertex (edgeVals S) (Γ := []) .nil v
-  have h₁ := read_cell (hv v) (hv w) (.quoted .nil p) (.quoted .nil q) ht f
-  have et : t.subst e.tm = t := t.subst_var
-  have ht' : c.world.Has (t.subst e.tm) (.id (Coef.pathTy S v w) (quote S p) (quote S q)) := by
-    rw [et]; exact h
-  have h₂ : (baseLink c p).comp ((vertexNet c w).cellLink (quotedCell _ ht')) = baseLink c q := by
-    refine Net.Link.value_injective ((Net.Link.value_comp _ _).symm.trans (Eq.trans ?_
-      (h₁.symm.trans (read_quote .nil f q))))
-    exact congrArg₂ (Value.compAt · _) (read_quote .nil f p).symm (cellRead_quote ht').symm
-  obtain ⟨d, hd⟩ := (baseLink_eq_iff (c := c) _).1 h₂
-  refine ⟨d, ?_⟩
-  rw [World.reading_der] at hd
-  have := Cell.mk_eq.1 hd
-  simp only [World.graphReading_path, et] at this
-  exact this
+      Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d) t :=
+  hS.generating.exists_derivTerm h
 
 /-! ## The closed paths between paths -/
 
@@ -162,14 +93,8 @@ theorem TwoPath.ofHom₂_surjective (hS : S.Cellular) :
 theorem connected_of_aspherical (hS : S.Cellular) (hX : X.Aspherical) {s t : Tm S}
     (hs : IsPath₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) s)
     (ht : IsPath₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) t) :
-    Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) s t := by
-  obtain ⟨d, hd⟩ := exists_connected_derivTerm hS hs
-  obtain ⟨e, he⟩ := exists_connected_derivTerm hS ht
-  have hY := hs.regular.2
-  have hd' := derivTerm_isPath (S := S) d
-  have he' := derivTerm_isPath (S := S) e
-  exact (hd.sym .nil hY hd' hs).tr .nil hY hs hd' ht
-    ((connected_of_derivEq (hX _ _ d e)).tr .nil hY hd' he' ht he)
+    Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) s t :=
+  hS.generating.connected_of_aspherical hX hs ht
 
 variable (hS : S.PairsOnly) (hT : ¬ S.TriangleAll)
 include hS hT

@@ -54,13 +54,15 @@ namespace Plot
 
 /-! ## Values -/
 
-/-- The values of a shape. -/
+/-- The values of a shape.  This model has no universe, so its two shapes have only one value. -/
 def Val (X : Type u) : ValShape → Type u
   | .star => PUnit
   | .dots => X
   | .pair s t => Val X s × Val X t
   | .path s => I → Val X s
   | .fn s t => Val X s → Val X t
+  | .uni => PUnit
+  | .elt => PUnit
 
 variable {X : Type u} [Inhabited X]
 
@@ -71,6 +73,8 @@ def Val.dflt : (s : ValShape) → Val X s
   | .pair s t => (dflt s, dflt t)
   | .path s => fun _ => dflt s
   | .fn _ t => fun _ => dflt t
+  | .uni => .unit
+  | .elt => .unit
 
 variable (X) in
 /-- Values with their shape. -/

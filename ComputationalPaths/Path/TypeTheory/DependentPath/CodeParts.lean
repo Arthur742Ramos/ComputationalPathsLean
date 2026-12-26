@@ -200,6 +200,8 @@ theorem Code.Good.shape {T : Code c} (hT : T.Good) : ∀ {c' : Stage S} {ρ : Ma
       exact congrArg₂ ValShape.pair (ih hT.1 hy) this
   | pi A B₀ B => intro c' ρ t x h; exact IsFn.shape h
   | id A a b x y ih => rintro c' ρ t _ ⟨-, z, rfl, hz, -⟩; exact congrArg ValShape.path (ih hT.1 hz)
+  | univ => rintro c' ρ t _ ⟨C, rfl, -⟩; rfl
+  | el C => rintro c' ρ t _ ⟨y, rfl, -⟩; rfl
 
 /-! ## The statements -/
 

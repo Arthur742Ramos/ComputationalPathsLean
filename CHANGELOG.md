@@ -80,6 +80,13 @@ it are in [`ERRATA.md`](ERRATA.md).
   (`coherent_iff` allows it). It holds for a type exactly when the two ways from
   `pack (unpack (pack a))` to `pack a` agree (`codeTriangle_iff_pack`), and the step `packUnpack`
   can be corrected so that it satisfies the rule (`Connected.packCorrected_triangle`).
+- With that rule the cells generate all paths between paths in a calculus with a univalent universe
+  too, with functions or without them (`Families.Generating.exists_derivTerm`). The calculus needs the
+  triangle rule for pairs, the value rule `fnExtBeta` if it has functions, and
+  `Derivable.codeTriangle` if it has a universe; it has neither the rule for sets nor
+  `TriangleAll`. Without functions `Derivable.codeTriangle` is also needed, so there the condition is
+  exact (`cells_generate_iff_codeTriangle`). Over an aspherical complex paths between paths are unique
+  (`Families.Generating.connected_of_aspherical`).
 - What the two rules say. The eta step of pairs can be corrected so that it satisfies the triangle
   rule, in every calculus (`Connected.etaCorrected_triangle`), and the rule says that the eta step of
   a pair is the path of its two beta steps (`triangle_iff_pairEta`). A path between functions is
