@@ -12,9 +12,9 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseExact
 # The exact condition, with functions and a universe
 
 `cells_generate_iff_generating`: take a 2-complex with a vertex, and a calculus without the rule
-for sets, without numbers and without a triangle for every term.  The cells generate all closed paths between base
-paths if and only if the calculus has the triangle rule for pairs, the value rule for
-extensionality if it has functions, and the triangle rule for codes if it has a universe.
+for sets, without numbers and without a triangle for every term.  The cells generate all closed
+paths between base paths if and only if the calculus has the triangle rule for pairs, the value
+rule for extensionality if it has functions, and the triangle rule for codes if it has a universe.
 
 One direction is `Families.Generating.exists_derivTerm`.  For the other one, a missing rule allows
 a twist, and then the area of one of the closed paths in `ClosedPaths.lean` is changed by it,
@@ -50,7 +50,8 @@ theorem exists_ar (hI : (D.J num S).Good S R) (hT : ¬ S.TriangleAll) (hS : ¬ S
 theorem ar_generated {X : TwoComplex.{u}} {S : Families.{u} X.graph} {D D' : Dat X.graph H A}
     {num : {a b : X.graph.Vertex} → BasePath X.graph a b → BasePath X.graph a b → A}
     (hD : @D'.ho = @D.ho) (hI : (D.J num S).Good S X.rel) (hI' : (D'.J num S).Good S X.rel)
-    (hT : ¬ S.TriangleAll) (hS : ¬ S.Sets) (hN : ¬ S.Numbers) {a b : X.graph.Vertex} {p q : BasePath X.graph a b}
+    (hT : ¬ S.TriangleAll) (hS : ¬ S.Sets) (hN : ¬ S.Numbers)
+    {a b : X.graph.Vertex} {p q : BasePath X.graph a b}
     {t : Exp S .tm} {d : Deriv X p q} (h : Same₂ X.rel (.vertex a) (.vertex b) (quote S p)
       (quote S q) (derivTerm S d) t) {e f e' f' : Sec (LT H A St.one).fm.toPre} {n n' : A}
     (hn : HasAr D num ρ t e f n) (hn' : HasAr D' num ρ t e' f' n') : n = n' := by
@@ -74,9 +75,9 @@ end Corner
 open TypedPath TwoComplex Plot Corner in
 /-- **When the cells generate all paths between paths, with functions and a universe.**  Take a
 2-complex with a vertex, and a calculus without the rule for sets, without numbers and without a
-triangle of its own for every term.  Every closed path between two base paths is connected to the term of a derivation
-if and only if the calculus has the triangle rule for pairs, the value rule for extensionality if it
-has functions, and the triangle rule for codes if it has a universe. -/
+triangle of its own for every term.  Every closed path between two base paths is connected to the
+term of a derivation if and only if the calculus has the triangle rule for pairs, the value rule for
+extensionality if it has functions, and the triangle rule for codes if it has a universe. -/
 theorem cells_generate_iff_generating {X : TwoComplex.{u}} {S : Families.{u} X.graph}
     (hS : ¬ S.Sets) (hA : ¬ S.TriangleAll) (hN : ¬ S.Numbers) (v₀ : X.graph.Vertex) :
     (∀ {v w : X.graph.Vertex} {p q : BasePath X.graph v w} {t : Tm S},
@@ -121,8 +122,8 @@ theorem cells_generate_iff_generating {X : TwoComplex.{u}} {S : Families.{u} X.g
 open TypedPath TwoComplex in
 /-- **The same with the rule for sets.**  With that rule the cells always generate all closed paths
 between base paths, because any two of them are connected.  So among the calculi without numbers and
-without a triangle of its own for every term, exactly those with the rule for sets, or with the three rules of
-`Families.Generating`, have this property. -/
+without a triangle of its own for every term, exactly those with the rule for sets, or with the three
+rules of `Families.Generating`, have this property. -/
 theorem cells_generate_iff_sets_or_generating {X : TwoComplex.{u}} {S : Families.{u} X.graph}
     (hA : ¬ S.TriangleAll) (hN : ¬ S.Numbers) (v₀ : X.graph.Vertex) :
     (∀ {v w : X.graph.Vertex} {p q : BasePath X.graph v w} {t : Tm S},
