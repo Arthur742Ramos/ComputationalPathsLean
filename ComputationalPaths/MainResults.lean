@@ -393,9 +393,9 @@ main_result PathCategories.isStrongExponential_iff uses [propext, Classical.choi
 main_result PathCategories.isStrongPi_iff uses [propext, Classical.choice, Quot.sound]
 
 -- With functions too, the terms of different derivations are not connected, exactly if no two cells
--- have the same sides. Then the closed paths between base paths are the derivations. The last two
--- results say it for calculi that may have a univalent universe as well, the first of them also
--- with numbers.
+-- have the same sides. Then the closed paths between base paths are the derivations. The last three
+-- results are for calculi that may have a univalent universe and numbers as well, and so are the
+-- results about names and the example below.
 main_result DependentPath.derivations_apart_iff uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.hom₂EquivTwoPath uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.piTwoEquivTwoPath uses [propext, Classical.choice, Quot.sound]
