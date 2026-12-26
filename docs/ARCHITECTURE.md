@@ -293,6 +293,10 @@ of constant families. The second and the third step need no other ones. `Exponen
 the first step: there the end point of a path may move along a loop, and a second loop removes the error
 that this makes. `isPi_of_fibrations` proves that a homotopy Pi-type may be tested on fibrations only.
 
+Two consequences of all ordinary homotopy Pi-types have their own files. `PiFaithful.lean` proves that
+homotopies with equal values are equal, so taking values is a bijection on homotopies.
+`PiComposites.lean` makes the Pi-type of a composite in two steps, and applies this to exponentials.
+
 Three files complete the picture. Small groupoids with isofibrations and equivalences are a path category
 with all these Pi-types: the groupoids of sections (`SmallGroupoids.lean`). The groupoids whose loops
 commute and have finite order lack one that can be named, the product of the constant family of the

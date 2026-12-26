@@ -348,6 +348,15 @@ main_result PathCategories.IsExponential.isStrongExponential_of_slices
 main_result PathCategories.not_hasSliceExponentials_torsionGroupoid
     uses [propext, Classical.choice, Quot.sound]
 
+-- With all ordinary homotopy Pi-types, homotopies between functions are the homotopies between their
+-- values, and the Pi-type of a composite family can be made in two steps.
+main_result PathCategories.IsPi.valueCell_bijective uses [propext, Classical.choice, Quot.sound]
+main_result PathCategories.IsExponential.actCell_bijective
+    uses [propext, Classical.choice, Quot.sound]
+main_result PathCategories.IsPi.comp uses [propext, Classical.choice, Quot.sound]
+main_result PathCategories.IsExponential.isStrongExponential_of_isPi
+    uses [propext, Classical.choice, Quot.sound]
+
 -- Homotopy Pi-types may be tested on fibrations only.
 main_result PathCategories.isPi_of_fibrations uses [propext, Classical.choice, Quot.sound]
 
