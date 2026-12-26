@@ -97,6 +97,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.RealisedFamilies
 import ComputationalPaths.Path.TypeTheory.DependentPath.Routes
 import ComputationalPaths.Path.TypeTheory.DependentPath.SetGroupoid
 import ComputationalPaths.Path.TypeTheory.DependentPath.SetRule
+import ComputationalPaths.Path.TypeTheory.DependentPath.ShapeCrossing
 import ComputationalPaths.Path.TypeTheory.DependentPath.ShapeModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.SoundRules
 import ComputationalPaths.Path.TypeTheory.DependentPath.Soundness

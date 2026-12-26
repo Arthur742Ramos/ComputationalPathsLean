@@ -21,12 +21,16 @@ shapes don't change along paths.
   a term is a shape with a value.
 * `Shaped.Fits`: the shapes that the points of a type have.  For a point of the universe the
   endomorphism is a differential, and points of a type with a code have the shape `0`.
-* The step `packUnpack` for paths between points of the base has the value `w`, which is any
-  element of the group.  All other steps have the value `0`.
-* `Derivable.shaped`: **soundness**, for each `w`, in calculi without functions, without the triangle
-  rule for the universe and without the rule for sets.
+* `Shaped.Weight`: the values of three steps, for terms with values in the base.  They are the steps
+  that a triangle rule is about: `packUnpack` for paths between points of the base, the eta step for
+  pairs of points of the base, and the triangle that a calculus may have for every term.  The first
+  two are `0` if the calculus has the triangle rule for them.  All other steps have the value `0`.
+* `Derivable.shaped`: **soundness**, for all such weights, in calculi without functions and without
+  the rule for sets.
+* `Shaped.weight`: the value of a closed term.
 
-`UniverseLoops.lean` draws the conclusion: a calculus with a universe has new paths between paths.
+`UniverseLoops.lean` and `ShapeCrossing.lean` draw the conclusions: a calculus with a universe that
+lacks one of the two triangle rules has new paths between paths.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -65,9 +69,24 @@ def const (w : K) : Env K →+ Val K where
   map_zero' := funext fun _ => zero_zsmul _
   map_add' := fun _ _ => funext fun _ => add_zsmul _ _ _
 
-/-- The denotation of a raw expression.  The step `packUnpack` for paths between points of the base
-has the value `w`. -/
-def eval (w : K) : {k : Kind} → Exp S k → Den K k
+/-- Weights: elements of `K` for the steps that a triangle rule is about. -/
+structure Weight (S : Families.{u} G) (K : Type u) [AddCommGroup K] where
+  /-- The weight of the step `packUnpack` for paths between points of the base. -/
+  code : K := 0
+  /-- The weight of the eta step for pairs of points of the base. -/
+  eta : K := 0
+  /-- How the weight of the eta step changes along a path. -/
+  slide : K →+ K := 0
+  /-- The weight of the triangle for a term with values in the base.  A calculus has these only if
+  the triangle rule has a path of its own for every term (`Families.TriangleAll`). -/
+  triangle : K := 0
+  /-- With the triangle rule for the universe the first weight is `0`. -/
+  code_eq : S.CodeTriangle → code = 0 := by exact fun _ => rfl
+  /-- With the triangle rule for pairs the other weights are `0`. -/
+  eta_eq : S.Triangle → eta = 0 ∧ slide = 0 := by exact fun _ => ⟨rfl, rfl⟩
+
+/-- The denotation of a raw expression, for given weights of the steps. -/
+def eval (w : Weight S K) : {k : Kind} → Exp S k → Den K k
   | _, .sig A B => fun σ s =>
       { toFun := fun x => pair (eval w A σ (fst s) (x.1, fst x.2))
           (eval w B (cons (fst s) σ) (snd s) (push (fst x.2) x.1, snd x.2))
@@ -108,11 +127,23 @@ def eval (w : K) : {k : Kind} → Exp S k → Den K k
       (eval w A σ 0).comp (AddMonoidHom.inl _ _))
   | _, .pack _ a => fun σ => (0, (eval w a σ).2)
   | _, .unpack _ x => fun σ => (0, (eval w x σ).2)
-  | _, .packUnpack (.id .base _ _) _ => fun _ => (0, const w)
+  | _, .packUnpack (.id .base _ _) _ => fun _ => (0, const w.code)
+  | _, .triangle _ .base _ _ _ => fun _ => (0, const w.triangle)
+  | _, .pairEta .base .base s => fun σ => (0,
+      { toFun := fun γ f => γ.1 • w.eta + w.slide ((eval w s σ).2 γ f)
+        map_zero' := by
+          funext f
+          rw [map_zero]
+          exact (congrArg₂ _ (zero_zsmul _) (map_zero w.slide)).trans (add_zero _)
+        map_add' := fun x y => by
+          funext f
+          rw [map_add]
+          exact (congrArg₂ _ (add_zsmul _ _ _) (map_add w.slide _ _)).trans
+            (add_add_add_comm _ _ _ _) })
   | .ty, _ => fun _ _ => 0
   | .tm, _ => fun _ => (0, 0)
 
-variable (w : K)
+variable (w : Weight S K)
 
 /-- The shape of a term. -/
 abbrev shape (t : Tm S) (σ : Shapes K) : Shape K := (eval w t σ).1
@@ -138,6 +169,29 @@ theorem val_J (C : Ty S) (a d b p : Tm S) (σ : Shapes K) (γ : Env K) :
     val w (.J C a d b p) σ γ = val w d σ γ + eval w C (cons 0 (cons (shape w b σ) σ))
       (shape w d σ) (push 0 (push (val w p σ γ) 0), 0) := rfl
 
+theorem val_eta (s : Tm S) (σ : Shapes K) (γ : Env K) (f : Nat → Bool) :
+    val w (.pairEta .base .base s) σ γ f = γ.1 • w.eta + w.slide (val w s σ γ f) := rfl
+
+theorem shape_pairEta (A B : Ty S) (s : Tm S) (σ : Shapes K) :
+    shape w (.pairEta A B s) σ = 0 := by
+  cases A <;> cases B <;> rfl
+
+/-- With the triangle rule the eta step has the value `0`. -/
+theorem val_pairEta (hT : S.Triangle) (A B : Ty S) (s : Tm S) (σ : Shapes K) (γ : Env K) :
+    val w (.pairEta A B s) σ γ = 0 := by
+  cases A <;> cases B <;> try rfl
+  funext f
+  rw [val_eta, (w.eta_eq hT).1, (w.eta_eq hT).2, zsmul_zero, zero_add]; rfl
+
+/-- With the triangle rule for the universe the step `packUnpack` has the value `0`. -/
+theorem val_packUnpack (hC : S.CodeTriangle) (A : Ty S) (x : Tm S) (σ : Shapes K) (γ : Env K) :
+    val w (.packUnpack A x) σ γ = 0 := by
+  cases A with
+  | id A =>
+      cases A <;> try rfl
+      exact funext fun _ => (congrArg (γ.1 • ·) (w.code_eq hC)).trans (zsmul_zero _)
+  | _ => rfl
+
 theorem val_code (A : Ty S) (σ : Shapes K) (γ : Env K) :
     val w (.code A) σ γ = eval w A σ 0 (γ, 0) := rfl
 
@@ -151,7 +205,7 @@ theorem cons_ren {X : Type u} (x : X) (σ : Nat → X) (ρ : Nat → Nat) :
     (fun i => cons x σ (liftRen ρ i)) = cons x fun i => σ (ρ i) :=
   funext fun i => by cases i <;> rfl
 
-private def RenOK (w : K) : {k : Kind} → Exp S k → Prop
+private def RenOK (w : Weight S K) : {k : Kind} → Exp S k → Prop
   | .ty, A => ∀ ρ σ s γ x, eval w (A.ren ρ) σ s (γ, x) =
       eval w A (fun i => σ (ρ i)) s ((γ.1, fun i => γ.2 (ρ i)), x)
   | .tm, t => ∀ ρ σ, shape w (t.ren ρ) σ = shape w t (fun i => σ (ρ i)) ∧
@@ -190,6 +244,12 @@ private theorem renOK {k : Kind} (t : Exp S k) : RenOK w t := by
         fun γ => iA ρ σ 0 γ 0⟩
   | pack A a _ ia => exact fun ρ σ => ⟨rfl, (ia ρ σ).2⟩
   | unpack A x _ ix => exact fun ρ σ => ⟨rfl, (ix ρ σ).2⟩
+  | pairEta A B s _ _ is =>
+      intro ρ σ
+      cases A <;> cases B <;> try exact ⟨rfl, fun _ => rfl⟩
+      exact ⟨rfl, fun γ => funext fun f =>
+        congrArg (fun x : Val K => γ.1 • w.eta + w.slide (x f)) ((is ρ σ).2 γ)⟩
+  | triangle A X => intro ρ σ; cases X <;> exact ⟨rfl, fun _ => rfl⟩
   | packUnpack A x =>
       intro ρ σ
       cases A with
@@ -236,7 +296,7 @@ theorem subEnv_lift (τ : Nat → Tm S) (s : Shape K) (σ : Shapes K) (x : Val K
   | zero => rfl
   | succ i => exact val_wk w (τ i) _ _
 
-private def SubOK (w : K) : {k : Kind} → Exp S k → Prop
+private def SubOK (w : Weight S K) : {k : Kind} → Exp S k → Prop
   | .ty, A => ∀ τ σ s γ x, eval w (A.subst τ) σ s (γ, x) =
       eval w A (subShapes w τ σ) s (subEnv w τ σ γ, x)
   | .tm, t => ∀ τ σ, shape w (t.subst τ) σ = shape w t (subShapes w τ σ) ∧
@@ -268,6 +328,12 @@ private theorem subOK {k : Kind} (t : Exp S k) : SubOK w t := by
       exact (iA τ σ 0 0 x).trans (by rw [subEnv_zero]; rfl)
   | pack A a _ ia => exact fun τ σ => ⟨rfl, (ia τ σ).2⟩
   | unpack A x _ ix => exact fun τ σ => ⟨rfl, (ix τ σ).2⟩
+  | pairEta A B s _ _ is =>
+      intro τ σ
+      cases A <;> cases B <;> try exact ⟨rfl, fun _ => rfl⟩
+      exact ⟨rfl, fun γ => funext fun f =>
+        congrArg (fun x : Val K => γ.1 • w.eta + w.slide (x f)) ((is τ σ).2 γ)⟩
+  | triangle A X => intro τ σ; cases X <;> exact ⟨rfl, fun _ => rfl⟩
   | packUnpack A x =>
       intro τ σ
       cases A with
@@ -305,7 +371,7 @@ theorem subEnv_inst₂ (b p : Tm S) (σ : Shapes K) (γ : Env K) :
 /-! ## The shapes of a type -/
 
 /-- The shapes that the points of a type have. -/
-def Fits (w : K) : {k : Kind} → Exp S k → Shapes K → Shape K → Prop
+def Fits (w : Weight S K) : {k : Kind} → Exp S k → Shapes K → Shape K → Prop
   | _, .sig A B, σ, s => Fits w A σ (fst s) ∧ Fits w B (cons (fst s) σ) (snd s)
   | _, .id _ a b, σ, s => s = 0 ∧ shape w b σ = shape w a σ
   | _, .univ, _, s => ∀ x, lin s (lin s x) = 0
@@ -336,12 +402,12 @@ theorem fits_wk (A : Ty S) (σ : Shapes K) (s : Shape K) :
   rw [Exp.wk, Exp.ren_eq_subst, fits_subst]; rfl
 
 /-- The shapes of the variables fit their types. -/
-def FitsCtx (w : K) : Ctx S → Shapes K → Prop
+def FitsCtx (w : Weight S K) : Ctx S → Shapes K → Prop
   | [], _ => True
   | A :: Γ, σ => FitsCtx w Γ (tail σ) ∧ Fits w A (tail σ) (σ 0)
 
 /-- The boundary of an environment. -/
-def boundary (w : K) : Ctx S → Shapes K → Env K → Env K
+def boundary (w : Weight S K) : Ctx S → Shapes K → Env K → Env K
   | [], _, _ => 0
   | A :: Γ, σ, γ => push (eval w A (tail σ) (σ 0) (pop γ, γ.2 0)) (boundary w Γ (tail σ) (pop γ))
 
@@ -393,19 +459,19 @@ theorem hasCode_wk (A : Ty S) : A.wk.HasCode ↔ A.HasCode := by
 
 /-- For all shapes that fit, the boundary of a boundary is zero.  Points of a type with a code have
 the shape `0`. -/
-structure GoodTy (w : K) (Γ : Ctx S) (A : Ty S) : Prop where
+structure GoodTy (w : Weight S K) (Γ : Ctx S) (A : Ty S) : Prop where
   square : ∀ {σ}, FitsCtx w Γ σ → ∀ {s}, Fits w A σ s → ∀ γ x,
     eval w A σ s (boundary w Γ σ γ, eval w A σ s (γ, x)) = 0
   code : A.HasCode → ∀ {σ}, FitsCtx w Γ σ → Fits w A σ 0
   small : A.IsSmall → ∀ {σ}, FitsCtx w Γ σ → ∀ {s}, Fits w A σ s → s = 0
 
 /-- The shape of a term fits its type, and the term commutes with the boundaries. -/
-def GoodTm (w : K) (Γ : Ctx S) (t : Tm S) (A : Ty S) : Prop :=
+def GoodTm (w : Weight S K) (Γ : Ctx S) (t : Tm S) (A : Ty S) : Prop :=
   ∀ ⦃σ⦄, FitsCtx w Γ σ → Fits w A σ (shape w t σ) ∧
     ∀ γ, eval w A σ (shape w t σ) (γ, val w t σ γ) = val w t σ (boundary w Γ σ γ)
 
 /-- What soundness says about each judgement. -/
-def Good (w : K) : Judgement S → Prop
+def Good (w : Weight S K) : Judgement S → Prop
   | ctx Γ => ∀ i A, Lookup Γ i A → GoodTy w Γ A ∧ GoodTm w Γ (.var i) A
   | ty Γ A => GoodTy w Γ A
   | tm Γ t A => GoodTy w Γ A ∧ GoodTm w Γ t A
@@ -590,22 +656,46 @@ theorem shape_quote {v v' : G.Vertex} (p : BasePath G v v') (σ : Shapes K) :
 theorem val_map {X : Ty S} {u : Tm S} {σ : Shapes K} {γ : Env K} (h : val w p σ γ = 0) :
     val w (Tm.map X u a b p) σ γ = 0 := val_J_zero h
 
-theorem val_obsEta (A X B : Ty S) (h s : Tm S) (σ : Shapes K) (γ : Env K) :
-    val w (Tm.obsEta A X B h s) σ γ = 0 := val_map rfl
+theorem val_obsEta (hT : S.Triangle) (A X B : Ty S) (h s : Tm S) (σ : Shapes K) (γ : Env K) :
+    val w (Tm.obsEta A X B h s) σ γ = 0 := val_map (val_pairEta w hT A B s σ γ)
 
 theorem val_obsBeta (X B : Ty S) (h s : Tm S) (σ : Shapes K) (γ : Env K) :
     val w (Tm.obsBeta X B h s) σ γ = 0 := by
   rw [Tm.obsBeta, Tm.map₂, val_trans, val_symm, val_trans, val_map rfl, val_map rfl, val_map rfl]
   simp
 
+variable (w)
+
+/-- The weight of a closed term. -/
+def weight (t : Tm S) : K := val w t 0 (1, 0) fun _ => false
+
+theorem val_map_eq (X : Ty S) (t a b p : Tm S) (σ : Shapes K) (γ : Env K) :
+    val w (Tm.map X t a b p) σ γ = val w t (cons 0 (cons (shape w b σ) σ))
+      (Chain.push 0 (Chain.push (val w p σ γ) 0)) := by
+  rw [Tm.map, val_J, eval_id, val_wk, val_wk]
+  change 0 + (_ - val w _ _ 0 - eval w X.wk.wk _ _ 0) = _
+  rw [map_zero, map_zero, sub_zero, sub_zero, zero_add]
+
+theorem weight_trans (A : Ty S) (a b c p q : Tm S) :
+    weight w (Tm.trans A a b c p q) = weight w p + weight w q :=
+  congrFun (val_trans A a b c p q _ _) _
+
+theorem weight_symm (A : Ty S) (a b p : Tm S) : weight w (Tm.symm A a b p) = - weight w p :=
+  congrFun (val_symm A a b p _ _) _
+
+/-- A term applied to a path with the value zero has the value zero. -/
+theorem val_map_zero {X : Ty S} {t a b p : Tm S} {σ : Shapes K} {γ : Env K}
+    (h : val w p σ γ = 0) : val w (Tm.map X t a b p) σ γ = 0 := by
+  rw [val_map_eq, h, Chain.push_zero, Chain.push_zero, map_zero]
+
 end Shaped
 
 open Shaped
 
-/-- **Soundness.**  In a calculus without functions, without `CodeTriangle` and without the rule for
-sets every derivable judgement holds in the model, for each weight `w` of the step `packUnpack`. -/
-theorem Derivable.shaped (hF : ¬ S.Functions) (hC : ¬ S.CodeTriangle) (hT : ¬ S.Sets)
-    {R : Relations G} {j : Judgement S} (w : K) (h : Derivable R j) : Shaped.Good w j := by
+/-- **Soundness.**  In a calculus without functions and without the rule for sets every derivable
+judgement holds in the model, for all weights. -/
+theorem Derivable.shaped (hF : ¬ S.Functions) (hT : ¬ S.Sets)
+    {R : Relations G} {j : Judgement S} (w : Weight S K) (h : Derivable R j) : Shaped.Good w j := by
   have base : ∀ {Γ : Ctx S}, GoodTy w Γ (.base : Ty S) :=
     .trivial (fun _ _ => rfl) fun _ _ => Iff.rfl
   have fam : ∀ {Γ : Ctx S} {F a}, GoodTy w Γ (.fam F a : Ty S) :=
@@ -689,16 +779,32 @@ theorem Derivable.shaped (hF : ¬ S.Functions) (hC : ¬ S.CodeTriangle) (hT : ¬
           shape w s σ = shape w (.pair B (.fst s) (.snd s)) σ ∧
             ∀ γ, val w s σ γ = val w (.pair B (.fst s) (.snd s)) σ γ :=
         fun _ => ⟨(Chain.pair_eta _).symm, fun γ => (Chain.pair_eta _).symm⟩
-      exact ⟨is.1.id (is.2.congr e) is.2, .step (fun _ => rfl) (fun _ _ => rfl) e⟩
+      refine ⟨is.1.id (is.2.congr e) is.2, ?_⟩
+      cases A <;> cases B <;> try exact .step (fun _ => rfl) (fun _ _ => rfl) e
+      refine fun σ hσ => ⟨⟨rfl, (e hσ).1⟩, fun γ => funext fun f => ?_⟩
+      have k : val w s σ (boundary w Γ σ γ) = 0 := ((is.2 hσ).2 γ).symm.trans Chain.pair_zero
+      rw [eval_id, (e hσ).2, sub_self, val_eta, k, boundary_fst, zero_zsmul, zero_add]
+      exact ((congrFun (congrArg (fun x => 0 - x) (Chain.pair_zero (K := K))) f).trans
+        (sub_zero _)).trans (map_zero w.slide).symm
   | @jBeta Γ A C a d _ _ _ _ _ _ _ id =>
       have e : ∀ {σ : Shapes K}, FitsCtx w Γ σ → shape w d σ = shape w (.J C a d a (.refl a)) σ ∧
           ∀ γ, val w d σ γ = val w (.J C a d a (.refl a)) σ γ :=
         fun _ => ⟨rfl, fun γ => (val_J_zero (γ := γ) rfl).symm⟩
       exact ⟨id.1.id (id.2.congr e) id.2, .step (fun _ => rfl) (fun _ _ => rfl) e⟩
-  | triangle _ _ _ _ _ _ _ _ _ _ _ _ _ _ iE iE' =>
-      refine ⟨iE.1.id iE.2 iE'.2, .step (fun _ => rfl) (fun _ _ => rfl) fun hσ => ⟨?_, fun γ => ?_⟩⟩
-      · rw [(iE.2 hσ).1.1, (iE'.2 hσ).1.1]
-      · rw [val_obsEta, val_obsBeta]
+  | @triangle Γ A B X h s hS _ _ _ _ _ _ _ _ _ _ _ _ _ iE iE' =>
+      have e : ∀ {σ : Shapes K}, FitsCtx w Γ σ →
+          shape w (Tm.obsBeta X B h s) σ = shape w (Tm.obsEta A X B h s) σ ∧
+            ∀ γ, val w (Tm.obsBeta X B h s) σ γ = val w (Tm.obsEta A X B h s) σ γ :=
+        fun hσ => ⟨by rw [(iE.2 hσ).1.1, (iE'.2 hσ).1.1], fun γ => by
+          rw [val_obsEta hS, val_obsBeta]⟩
+      refine ⟨iE.1.id iE.2 iE'.2, ?_⟩
+      cases X with
+      | base =>
+          refine fun σ hσ => ⟨⟨rfl, (e hσ).1⟩, fun γ => ?_⟩
+          rw [eval_id, (e hσ).2, sub_self, eval_id, map_zero, map_zero]
+          change (0 : Chain.Val K) - (0 - 0 - 0) = fun _ => (boundary w Γ σ γ).1 • w.triangle
+          rw [boundary_fst, zero_zsmul]; simp; rfl
+      | _ => exact .step (fun _ => rfl) (fun _ _ => rfl) e
   | pi h => exact absurd h hF
   | lam h => exact absurd h hF
   | app h => exact absurd h hF
@@ -732,11 +838,14 @@ theorem Derivable.shaped (hF : ¬ S.Functions) (hC : ¬ S.CodeTriangle) (hT : ¬
           | base =>
               refine fun σ hσ => ⟨⟨rfl, (e hσ).1⟩, fun γ => ?_⟩
               rw [eval_id, (e hσ).2, sub_self, eval_el_code, eval_id, map_zero, map_zero]
-              change (0 : Chain.Val K) - (0 - 0 - 0) = fun _ => (boundary w Γ σ γ).1 • w
+              change (0 : Chain.Val K) - (0 - 0 - 0) = fun _ => (boundary w Γ σ γ).1 • w.code
               rw [boundary_fst, zero_zsmul]; simp; rfl
           | _ => exact .step (fun _ => rfl) (fun _ _ => rfl) e
       | _ => exact .step (fun _ => rfl) (fun _ _ => rfl) e
-  | codeTriangle _ h => exact absurd h hC
+  | codeTriangle _ hC _ _ _ _ _ _ _ iv iv' =>
+      refine ⟨iv.1.id iv.2 iv'.2, .step (fun _ => rfl) (fun _ _ => rfl) fun hσ => ⟨?_, fun γ => ?_⟩⟩
+      · rw [(iv.2 hσ).1.1, (iv'.2 hσ).1.1]
+      · exact (val_map (val_packUnpack w hC _ _ _ _)).symm
   | ua _ h => exact absurd h hF
   | uaBeta _ h => exact absurd h hF
   | isSet h => exact absurd h hT

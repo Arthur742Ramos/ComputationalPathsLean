@@ -302,10 +302,12 @@ main_result DependentPath.codeTriangle_iff_pack uses [propext, Quot.sound]
 main_result DependentPath.Connected.packCorrected_triangle uses [propext, Quot.sound]
 
 -- With that triangle rule for the universe they do, with functions or without them.  Without
--- functions the rule is exactly what a universe needs.
+-- functions the condition is exact: both triangle rules are needed.
 main_result DependentPath.Families.Generating.exists_derivTerm
     uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.cells_generate_iff_codeTriangle
+    uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.cells_generate_iff_of_not_functions
     uses [propext, Classical.choice, Quot.sound]
 
 -- What the two rules say. The eta step of pairs can be corrected to satisfy the triangle rule, and

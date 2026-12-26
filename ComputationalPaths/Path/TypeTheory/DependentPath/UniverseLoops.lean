@@ -17,7 +17,7 @@ points of the base.
 
 * `Tm.packTurn A x`: the closed path from `unpack x` to itself that goes back by the first way and
   forth by the second.  `packLoop S v`: the same for the element `pack (refl v)`, moved to `refl v`.
-* `Shaped.weight`: the value of a closed term in the model of `ShapeModel.lean`.
+* `Shaped.weight_packLoop`: its weight in the model of `ShapeModel.lean`.
 * `infinite_twoPath_of_universe`: **such a calculus with a universe has infinitely many closed paths
   from `refl v` to itself**, for all relations.
 * `not_cells_generate_of_universe`: over a 2-complex no derivation from the cells gives the path
@@ -92,49 +92,27 @@ theorem packLoop_ok (hU : S.Universe) (v : G.Vertex) :
 
 namespace Shaped
 
-variable {K : Type u} [AddCommGroup K] (w : K)
+variable {K : Type u} [AddCommGroup K] (w : Weight S K)
 
-/-- The weight of a closed term, if the step `packUnpack` weighs `w`. -/
-def weight (t : Tm S) : K := val w t 0 (1, 0) fun _ => false
-
-theorem val_map_eq (X : Ty S) (t a b p : Tm S) (σ : Shapes K) (γ : Chain.Env K) :
-    val w (Tm.map X t a b p) σ γ = val w t (cons 0 (cons (shape w b σ) σ))
-      (Chain.push 0 (Chain.push (val w p σ γ) 0)) := by
-  rw [Tm.map, val_J, eval_id, val_wk, val_wk]
-  change 0 + (_ - val w _ _ 0 - eval w X.wk.wk _ _ 0) = _
-  rw [map_zero, map_zero, sub_zero, sub_zero, zero_add]
-
-/-- The new path has the weight `w`. -/
-theorem weight_packLoop (v : G.Vertex) : weight w (packLoop S v) = w := by
+/-- The new path has the weight of the step `packUnpack`. -/
+theorem weight_packLoop (v : G.Vertex) : weight w (packLoop S v) = w.code := by
   have h : val w (packLoop S v) 0 (1, 0) = val w (Tm.unpackEta (Coef.pathTy S v v)
       (.pack (Coef.pathTy S v v) (.refl (.vertex v)))) 0 (1, 0) := by
     rw [packLoop, Tm.packLoop, val_trans, val_symm, val_trans, Tm.packTurn, val_trans, val_symm]
     change -0 + (-0 + _ + 0) = _
     simp only [neg_zero, zero_add, add_zero]
   rw [weight, h, Tm.unpackEta, val_map_eq]
-  exact one_zsmul w
-
-theorem weight_trans (A : Ty S) (a b c p q : Tm S) :
-    weight w (Tm.trans A a b c p q) = weight w p + weight w q :=
-  congrFun (val_trans A a b c p q _ _) _
-
-theorem weight_symm (A : Ty S) (a b p : Tm S) : weight w (Tm.symm A a b p) = - weight w p :=
-  congrFun (val_symm A a b p _ _) _
+  exact one_zsmul w.code
 
 /-- **Connected paths between paths have the same weight.** -/
-theorem weight_eq (hF : ¬ S.Functions) (hC : ¬ S.CodeTriangle) (hT : ¬ S.Sets) {a b p q s t : Tm S}
+theorem weight_eq (hF : ¬ S.Functions) (hT : ¬ S.Sets) {a b p q s t : Tm S}
     (h : Same₂ R a b p q s t) : weight w s = weight w t := by
   obtain ⟨r, hr⟩ := h
-  have e := ((hr.shaped hF hC hT w).2 (σ := 0) trivial).2 (1, 0)
+  have e := ((hr.shaped hF hT w).2 (σ := 0) trivial).2 (1, 0)
   rw [eval_id, eval_id, eval_id] at e
   change _ - _ - (val w q 0 0 - val w p 0 0 - (val w b 0 0 - val w a 0 0 - 0)) = val w r 0 0 at e
   simp only [map_zero, sub_zero] at e
   exact (sub_eq_zero.1 (congrFun e fun _ => false)).symm
-
-/-- A term applied to a path with the value zero has the value zero. -/
-theorem val_map_zero {X : Ty S} {t a b p : Tm S} {σ : Shapes K} {γ : Chain.Env K}
-    (h : val w p σ γ = 0) : val w (Tm.map X t a b p) σ γ = 0 := by
-  rw [val_map_eq, h, Chain.push_zero, Chain.push_zero, map_zero]
 
 /-- The terms of the groupoid laws have the value zero. -/
 theorem val_lawTerm {a b : G.Vertex} {p q : BasePath G a b} (s : Law p q) (σ : Shapes K)
@@ -165,8 +143,9 @@ theorem val_lawTerm {a b : G.Vertex} {p q : BasePath G a b} (s : Law p q) (σ : 
       exact add_zero _
 
 /-- So do the terms of derivations. -/
-theorem val_derivTerm {X : TwoComplex.{u}} {S : Families.{u} X.graph} {a b : X.graph.Vertex}
-    {p q : BasePath X.graph a b} (d : Deriv X p q) (σ : Shapes K) (γ : Chain.Env K) :
+theorem val_derivTerm {X : TwoComplex.{u}} {S : Families.{u} X.graph} (w : Weight S K)
+    {a b : X.graph.Vertex} {p q : BasePath X.graph a b} (d : Deriv X p q) (σ : Shapes K)
+    (γ : Chain.Env K) :
     val w (derivTerm S d) σ γ = 0 := by
   induction d with
   | law s => exact val_lawTerm w _ _ _
@@ -184,7 +163,7 @@ end Shaped
 /-- For each integer `n` there is a closed path from `refl v` to itself with the weight `n • w`. -/
 theorem exists_packLoop (hU : S.Universe) (R : Relations G) (v : G.Vertex) (n : ℤ) : ∃ t : Tm S,
     IsPath₂ R (.vertex v) (.vertex v) (quote S (.refl v)) (quote S (.refl v)) t ∧
-      ∀ {K : Type u} [AddCommGroup K] (w : K), Shaped.weight w t = n • w := by
+      ∀ {K : Type u} [AddCommGroup K] (w : Shaped.Weight S K), Shaped.weight w t = n • w.code := by
   have hp := packLoop_ok (R := R) hU v
   have hr : Derivable R (tm [] (.refl (.vertex v)) (Coef.pathTy S v v)) := hp.regular.2.id_inv.2.1
   have hL := hr.regular.2
@@ -200,17 +179,22 @@ theorem exists_packLoop (hU : S.Universe) (R : Relations G) (v : G.Vertex) (n : 
         rw [Shaped.weight_trans, e, Shaped.weight_symm, Shaped.weight_packLoop, sub_zsmul,
           one_zsmul]⟩
 
+/-- One for the step `packUnpack`, and nothing for the other steps. -/
+def codeWeight (S : Families.{u} G) (hC : ¬ S.CodeTriangle) : Shaped.Weight S (ULift.{u} ℤ) :=
+  { code := ⟨1⟩, code_eq := fun h => absurd h hC }
+
 /-- **With a universe there are infinitely many closed paths from `refl v` to itself**, for all
 relations, also when there are none.  They are different up to connection. -/
 theorem infinite_twoPath_of_universe (hU : S.Universe) (hF : ¬ S.Functions)
     (hC : ¬ S.CodeTriangle) (hT : ¬ S.Sets) (R : Relations G) (v : G.Vertex) :
     Infinite (TwoPath S R (.refl v) (.refl v)) := by
   let f : TwoPath S R (.refl v) (.refl v) → ULift.{u} ℤ :=
-    Quotient.lift (fun t => Shaped.weight ⟨1⟩ t.1) fun _ _ h => Shaped.weight_eq _ hF hC hT h
+    Quotient.lift (fun t => Shaped.weight (codeWeight S hC) t.1) fun _ _ h =>
+      Shaped.weight_eq _ hF hT h
   refine Infinite.of_surjective (fun t => (f t).down) fun n => ?_
   obtain ⟨t, ht, e⟩ := exists_packLoop hU R v n
   refine ⟨.mk t ht, ?_⟩
-  change (Shaped.weight (⟨1⟩ : ULift.{u} ℤ) t).down = n
+  change (Shaped.weight (codeWeight S hC) t).down = n
   rw [e]
   change (n • (⟨1⟩ : ULift.{u} ℤ)).down = n
   simp
@@ -222,9 +206,9 @@ theorem not_cells_generate_of_universe {X : TwoComplex.{u}} {S : Families.{u} X.
     (d : Deriv X (.refl v) (.refl v)) :
     ¬ Same₂ X.rel (.vertex v) (.vertex v) (quote S (.refl v)) (quote S (.refl v))
       (derivTerm S d) (packLoop S v) := fun h => by
-  have e₁ := Shaped.weight_eq (⟨1⟩ : ULift.{u} ℤ) hF hC hT h
+  have e₁ := Shaped.weight_eq (codeWeight S hC) hF hT h
   rw [Shaped.weight_packLoop] at e₁
-  have e₀ : Shaped.weight (⟨1⟩ : ULift.{u} ℤ) (derivTerm S d) = 0 :=
+  have e₀ : Shaped.weight (codeWeight S hC) (derivTerm S d) = 0 :=
     congrFun (Shaped.val_derivTerm _ d _ _) _
   exact one_ne_zero (congrArg ULift.down (e₁.symm.trans e₀))
 
