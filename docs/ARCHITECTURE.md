@@ -236,6 +236,8 @@ a universe: the model of `ShapeModel.lean` also has weights for the eta step, an
 copies of the new loop has a weight there (`ShapeCrossing.lean`). So without functions the exact
 condition is known (`cells_generate_iff_of_not_functions`). With functions and a universe together it
 is known too (`Corner/Exact.lean`: `cells_generate_iff_generating`), by the model described below.
+With the rule for sets the cells always generate these paths
+(`cells_generate_iff_sets_or_generating`).
 
 The proof extends the values above. A point of the universe has as value, at each corner, a set that
 depends on the later worlds and their paths, with bijections between the corners

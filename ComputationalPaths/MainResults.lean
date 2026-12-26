@@ -311,8 +311,11 @@ main_result DependentPath.cells_generate_iff_of_not_functions
     uses [propext, Classical.choice, Quot.sound]
 
 -- With functions and a universe together the condition is exact too, for calculi without a triangle
--- of its own for every term and without the rule for sets.
+-- of its own for every term and without the rule for sets. With that rule the cells always
+-- generate all these paths.
 main_result DependentPath.cells_generate_iff_generating
+    uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.cells_generate_iff_sets_or_generating
     uses [propext, Classical.choice, Quot.sound]
 
 -- What the two rules say. The eta step of pairs can be corrected to satisfy the triangle rule, and

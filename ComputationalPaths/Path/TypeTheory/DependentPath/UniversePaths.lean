@@ -19,9 +19,9 @@ paths between base paths and no paths between those, once `pack` and `unpack` ha
 rule.
 
 Each of the rules is needed: `UniverseExact.lean` shows it without functions, and
-`Corner/Exact.lean` with functions and a universe together.  The general triangle rule for every term (`Families.TriangleAll`) has to be off, because it adds paths
-between paths (`TriangleLoops.lean`).  The rule that types with a code are sets (`Families.Sets`) is
-off as well.
+`Corner/Exact.lean` with functions and a universe together.  The general triangle rule for every
+term (`Families.TriangleAll`) has to be off, because it adds paths between paths
+(`TriangleLoops.lean`).  The rule that types with a code are sets (`Families.Sets`) is off as well.
 
 The proof gives every term a value (`TermValue.lean`), and every rule respects the values
 (`Families.Generating.valued`).  The value of a point of the universe is a set over each later stage

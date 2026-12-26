@@ -5,6 +5,7 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.ClosedPaths
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.CoreTerms
+import ComputationalPaths.Path.TypeTheory.DependentPath.SetRule
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseExact
 
 /-!
@@ -18,6 +19,9 @@ extensionality if it has functions, and the triangle rule for codes if it has a 
 One direction is `Families.Generating.exists_derivTerm`.  For the other one, a missing rule allows
 a twist, and then the area of one of the closed paths in `ClosedPaths.lean` is changed by it,
 while the area of the term of a derivation is not (`ar_generated`).
+
+With the rule for sets the cells always generate these paths, so
+`cells_generate_iff_sets_or_generating` has no assumption on that rule.
 
 `cells_generate_iff_of_not_functions` has the case without functions, and
 `cells_generate_iff_coherent` the case without a universe.
@@ -112,5 +116,22 @@ theorem cells_generate_iff_generating {X : TwoComplex.{u}} {S : Families.{u} X.g
     obtain ⟨d, hd⟩ := h (packLoop_ok (R := X.rel) hU v₀)
     exact (show (1 : ZMod 2) ≠ 0 by decide) (ar_generated (D := D₃ X.graph 0 0 1)
       (D' := D₃ X.graph 0 0 0) (ρ := ρ) rfl h₁ h₀ hA hS hd (packLoop_ar v₀) (packLoop_ar v₀))
+
+open TypedPath TwoComplex in
+/-- **The same with the rule for sets.**  With that rule the cells always generate all closed paths
+between base paths, because any two of them are connected.  So among the calculi without a triangle
+of its own for every term, exactly those with the rule for sets, or with the three rules of
+`Families.Generating`, have this property. -/
+theorem cells_generate_iff_sets_or_generating {X : TwoComplex.{u}} {S : Families.{u} X.graph}
+    (hA : ¬ S.TriangleAll) (v₀ : X.graph.Vertex) :
+    (∀ {v w : X.graph.Vertex} {p q : BasePath X.graph v w} {t : Tm S},
+      IsPath₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) t → ∃ d : Deriv X p q,
+        Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d) t) ↔
+      S.Sets ∨ S.Generating := by
+  by_cases hS : S.Sets
+  · refine ⟨fun _ => .inl hS, fun _ v w p q t h => ?_⟩
+    obtain ⟨d⟩ := nonempty_deriv_iff.2 (TwoPath.nonempty_iff.1 ⟨.mk t h⟩)
+    exact ⟨d, .two_path hS trivial (derivTerm_isPath d) h⟩
+  · exact (cells_generate_iff_generating hS hA v₀).trans ⟨.inr, fun h => h.resolve_left hS⟩
 
 end ComputationalPaths.DependentPath
