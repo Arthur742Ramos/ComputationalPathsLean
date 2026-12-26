@@ -4,6 +4,7 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.TermValue
+import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseSem
 
 /-!
 # Values and substitution
@@ -279,6 +280,43 @@ theorem sem_act {k : Kind} (t : Exp S k) : SubstEq E M t := by
   | point x => rw [Exp.subst, sem, sem]
   | edge p => rw [Exp.subst, sem, sem]
   | over p x y => rw [Exp.subst, sem, sem]
+  | univ => exact (sem_univ _ _).trans (sem_univ _ _).symm
+  | el a =>
+      have ia := ih a (by smaller) h
+      simp only [Exp.subst, sem_el, val, ia]
+  | code A =>
+      have iA := ih A (by smaller) h
+      simp only [Exp.subst, sem_code, code, iA]
+  | pack A a =>
+      have iA := ih A (by smaller) h
+      have ia := ih a (by smaller) h
+      simp only [Exp.subst, sem_pack, code, val, iA, ia, hM.subst h]
+  | unpack A a =>
+      have iA := ih A (by smaller) h
+      have ia := ih a (by smaller) h
+      simp only [Exp.subst, sem_unpack, code, val, iA, ia, hM.subst h]
+  | unpackPack A a =>
+      have iA := ih A (by smaller) h
+      have ia := ih a (by smaller) h
+      simp only [Exp.subst, sem_unpackPack, code, val, iA, ia, hM.subst h]
+  | packUnpack A a =>
+      have iA := ih A (by smaller) h
+      have ia := ih a (by smaller) h
+      simp only [Exp.subst, sem_packUnpack, code, val, iA, ia, hM.subst h]
+  | codeTriangle A a =>
+      have iA := ih A (by smaller) h
+      have ia := ih a (by smaller) h
+      simp only [Exp.subst, sem_codeTriangle, semRound, code, val, iA, ia, hM.subst h]
+  | ua a b f g h₁ h₂ =>
+      have ia := ih a (by smaller) h
+      have ib := ih b (by smaller) h
+      have i₁ := ih f (by smaller) h
+      simp only [Exp.subst, sem_ua, val, ia, ib, i₁, hM.subst h]
+  | uaBeta a b f g h₁ h₂ x =>
+      have ib := ih b (by smaller) h
+      have i₁ := ih f (by smaller) h
+      have ix := ih x (by smaller) h
+      simp only [Exp.subst, sem_uaBeta, semUa, val, ib, i₁, ix, hM.subst h]
   | _ => rw [Exp.subst, sem, sem]
 
 end Act

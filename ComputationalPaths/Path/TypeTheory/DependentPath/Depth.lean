@@ -60,6 +60,14 @@ def depth : {k : Kind} → Exp S k → (Nat → Nat) → Nat
   | _, fnExtBeta A B f f' h a, ν =>
       max (max (max (A.depth ν) (B.depth (cons 0 ν))) (max (f.depth ν) (max (f'.depth ν)
         (h.depth ν)))) (max (a.depth ν) (B.depth (cons (a.depth ν) ν))) + 2
+  | _, el a, ν => a.depth ν
+  | _, code A, ν => A.depth ν
+  | _, pack A a, ν | _, unpack A a, ν | _, unpackPack A a, ν | _, packUnpack A a, ν
+  | _, codeTriangle A a, ν => max (A.depth ν) (a.depth ν)
+  | _, ua a b f g h h', ν => max (max (a.depth ν) (max (b.depth ν) (f.depth ν)))
+      (max (g.depth ν) (max (h.depth ν) (h'.depth ν)))
+  | _, uaBeta a b f g h h' x, ν => max (max (max (a.depth ν) (max (b.depth ν) (f.depth ν)))
+      (max (g.depth ν) (max (h.depth ν) (h'.depth ν)))) (x.depth ν)
   | _, _, _ => 0
 
 theorem depth_mono {k : Kind} (t : Exp S k) : ∀ {ν ν' : Nat → Nat}, (∀ i, ν i ≤ ν' i) →
@@ -102,6 +110,15 @@ theorem depth_mono {k : Kind} (t : Exp S k) : ∀ {ν ν' : Nat → Nat}, (∀ i
         (max_le_max (max_le_max (i₁ h) (i₂ (l le_rfl h)))
           (max_le_max (i₃ h) (max_le_max (i₄ h) (i₅ h))))
         (max_le_max (i₆ h) (i₂ (l (i₆ h) h)))))
+  | el _ ih | code _ ih => exact ih
+  | pack _ _ ih ih' | unpack _ _ ih ih' | unpackPack _ _ ih ih' | packUnpack _ _ ih ih'
+  | codeTriangle _ _ ih ih' => exact fun h => max_le_max (ih h) (ih' h)
+  | ua _ _ _ _ _ _ i₁ i₂ i₃ i₄ i₅ i₆ =>
+      exact fun h => max_le_max (max_le_max (i₁ h) (max_le_max (i₂ h) (i₃ h)))
+        (max_le_max (i₄ h) (max_le_max (i₅ h) (i₆ h)))
+  | uaBeta _ _ _ _ _ _ _ i₁ i₂ i₃ i₄ i₅ i₆ i₇ =>
+      exact fun h => max_le_max (max_le_max (max_le_max (i₁ h) (max_le_max (i₂ h) (i₃ h)))
+        (max_le_max (i₄ h) (max_le_max (i₅ h) (i₆ h)))) (i₇ h)
   | _ => exact fun _ => Nat.le_refl _
 
 theorem depth_ren {k : Kind} (t : Exp S k) : ∀ (ρ : Nat → Nat) (ν : Nat → Nat),

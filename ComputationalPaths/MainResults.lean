@@ -301,6 +301,13 @@ main_result DependentPath.not_cells_generate_of_universe
 main_result DependentPath.codeTriangle_iff_pack uses [propext, Quot.sound]
 main_result DependentPath.Connected.packCorrected_triangle uses [propext, Quot.sound]
 
+-- With that triangle rule for the universe they do, with functions or without them.  Without
+-- functions the rule is exactly what a universe needs.
+main_result DependentPath.Families.Generating.exists_derivTerm
+    uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.cells_generate_iff_codeTriangle
+    uses [propext, Classical.choice, Quot.sound]
+
 -- What the two rules say. The eta step of pairs can be corrected to satisfy the triangle rule, and
 -- the rule says that the eta step of a pair is the path of its two beta steps. The value rule says
 -- that extensionality of the trivial family is trivial, and that every family of paths between

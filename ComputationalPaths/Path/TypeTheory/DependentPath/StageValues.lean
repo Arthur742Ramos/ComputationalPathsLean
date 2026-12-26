@@ -4,6 +4,7 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.Stages
+import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseValues
 
 /-!
 # Values
@@ -12,6 +13,8 @@ Every term has values at every stage.
 
 * A value of a point of the base is data of it at all corners (`Dots`).
 * A value of a pair is a pair of values, and a point of a family has no data.
+* A value of a point of the universe is a set for each corner, with bijections between them, and
+  an element of such a point has an element at each corner.
 * A value of a path is a value with twice as many corners.
 * A value of a function is a relation between arguments and results, at all later stages.  So it
   takes values as arguments, and an inductive type can't contain it.  Therefore values have a
@@ -46,14 +49,25 @@ inductive ValShape where
   | path (s : ValShape)
   /-- A function. -/
   | fn (s t : ValShape)
+  /-- A point of the universe. -/
+  | uni
+  /-- An element of a point of the universe. -/
+  | elt
+
+/-- Sets at all corners of a stage, with bijections between them: the data of a point of the
+universe. -/
+abbrev SetsAt (c : Stage S) : Type (max (u + 1) 2) :=
+  Corners (meanings.{u, max u 1} S X.rel) c.world c.corners
 
 /-- The values of the shape `s` at a stage. -/
-def ValOf : ValShape → Stage S → Type (max u 1)
+def ValOf : ValShape → Stage S → Type (max (u + 1) 2)
   | .star, _ => PUnit
-  | .dots, c => ULift (Dots c.world c.corners)
+  | .dots, c => ULift.{max (u + 1) 2} (Dots c.world c.corners)
   | .pair s t, c => ValOf s c × ValOf t c
   | .path s, c => ValOf s c.sq
   | .fn s t, c => ∀ c' : Stage S, Map c' c → Tm S → ValOf s c' → ValOf t c' → Prop
+  | .uni, c => SetsAt c
+  | .elt, c => EltVal.{u, max u 1} c.world c.corners
 
 namespace ValOf
 
@@ -64,6 +78,8 @@ noncomputable def res : (s : ValShape) → {c c' : Stage S} → ValOf s c → Ma
   | .pair s t, _, _, x, ρ => (res s x.1 ρ, res t x.2 ρ)
   | .path s, _, _, z, ρ => res s (c := Stage.sq _) z ρ.sq
   | .fn _ _, _, _, φ, ρ => fun c'' τ t v w => φ c'' (ρ.comp τ) t v w
+  | .uni, _, _, C, ρ => Corners.along ρ.fn (Corners.res ρ.map C)
+  | .elt, _, _, x, ρ => EltVal.res x ρ.map ρ.fn
 
 theorem res_id : ∀ (s : ValShape) {c : Stage S} (x : ValOf s c), x.res s (.id c) = x
   | .star, _, _ => rfl
@@ -71,6 +87,8 @@ theorem res_id : ∀ (s : ValShape) {c : Stage S} (x : ValOf s c), x.res s (.id 
   | .pair s t, _, x => Prod.ext (res_id s x.1) (res_id t x.2)
   | .path s, _, z => res_id s (c := Stage.sq _) z
   | .fn _ _, _, _ => rfl
+  | .uni, _, C => Corners.res_id C
+  | .elt, _, _ => rfl
 
 theorem res_res : ∀ (s : ValShape) {c c' c'' : Stage S} (x : ValOf s c) (ρ : Map c' c)
     (τ : Map c'' c'),
@@ -82,9 +100,14 @@ theorem res_res : ∀ (s : ValShape) {c c' c'' : Stage S} (x : ValOf s c) (ρ : 
   | .path s, _, _, _, z, ρ, τ => res_res s (c := Stage.sq _) z ρ.sq τ.sq
   | .fn _ _, _, _, _, φ, ρ, τ => by
       funext c₃ υ t v w; exact congrArg (φ c₃ · t v w) (Map.assoc ρ τ υ).symm
+  | .uni, _, _, _, C, ρ, τ =>
+      congrArg (Corners.along (ρ.fn ∘ τ.fn)) (Corners.res_res ρ.map τ.map C)
+  | .elt, _, _, _, x, ρ, τ => by
+      funext Δ θ k; exact congrArg (x Δ · (ρ.fn (τ.fn k))) (World.Hom.assoc ρ.map τ.map θ).symm
 
 /-- The data of a value over two copies of the corners do not depend on the copy.  For a function
-this says that it sends such arguments to such results.  Values of paths have no condition. -/
+this says that it sends such arguments to such results.  Values of paths and of elements have no
+condition. -/
 def Flat : (s : ValShape) → {c : Stage S} → ValOf s c.sq → Prop
   | .star, _, _ => True
   | .dots, c, D => D.down.along (fun k : c.corners × Bool => (k.1, false)) = D.down
@@ -93,6 +116,8 @@ def Flat : (s : ValShape) → {c : Stage S} → ValOf s c.sq → Prop
   | .fn s t, c, φ => ∀ (c' : Stage S) (f : Map c'.sq c.sq) (σ : Map c' c),
       c.pr.comp f = σ.comp c'.pr → ∀ (a : Tm S) (v : ValOf s c'.sq) (w : ValOf t c'.sq),
         Flat s v → φ c'.sq f a v w → Flat t w
+  | .uni, c, C => Corners.along (fun k : c.corners × Bool => (k.1, false)) C = C
+  | .elt, _, _ => True
 
 theorem Flat.res : ∀ (s : ValShape) {c c' : Stage S} {x : ValOf s c.sq}, x.Flat s →
     ∀ (f : Map c'.sq c.sq) (σ : Map c' c), c.pr.comp f = σ.comp c'.pr → (x.res s f).Flat s
@@ -111,6 +136,18 @@ theorem Flat.res : ∀ (s : ValShape) {c c' : Stage S} {x : ValOf s c.sq}, x.Fla
   | .fn _ _, _, _, φ, H, f, σ, e => fun c'' g τ h a v w hv hw =>
       H c'' (f.comp g) (σ.comp τ) (by
         rw [← Map.assoc, e, Map.assoc, h, Map.assoc]) a v w hv hw
+  | .uni, c, c', C, H, f, σ, e => by
+      have ef : ∀ k, (f.fn k).1 = σ.fn k.1 := fun k => congrFun (congrArg Map.fn e) k
+      change Corners.along _ (Corners.along f.fn (Corners.res f.map C)) =
+        Corners.along f.fn (Corners.res f.map C)
+      have H' : Corners.along (fun k : c.corners × Bool => (k.1, false)) C = C := H
+      have h₂ := congrArg (fun C : SetsAt c.sq => Corners.along f.fn (Corners.res f.map C)) H'
+      refine Eq.trans (Eq.trans (congrArg (fun C : SetsAt c.sq => Corners.along
+        (fun k : c'.corners × Bool => (k.1, false)) (Corners.along f.fn (Corners.res f.map C)))
+          H'.symm) ?_) h₂
+      refine congrArg (Corners.along · (Corners.res f.map C)) (funext fun k => ?_)
+      exact Prod.ext ((ef _).trans (ef k).symm) rfl
+  | .elt, _, _, _, _, _, _, _ => trivial
 
 end ValOf
 
@@ -139,6 +176,17 @@ def path (z : Value c.sq) : Value c := ⟨.path z.shape, z.val⟩
 def fn (s t : ValShape) (R : ∀ c' : Stage S, Map c' c → Tm S → Value c' → Value c' → Prop) :
     Value c :=
   ⟨.fn s t, fun c' ρ a v w => R c' ρ a ⟨s, v⟩ ⟨t, w⟩⟩
+
+/-- A value of a point of the universe. -/
+def uni (C : SetsAt c) : Value c := ⟨.uni, C⟩
+
+/-- A value of an element of a point of the universe. -/
+def elt (x : EltVal.{u, max u 1} c.world c.corners) : Value c := ⟨.elt, x⟩
+
+theorem uni.inj {C C' : SetsAt c} (h : uni C = uni C') : C = C' := by cases h; rfl
+
+theorem elt.inj {x x' : EltVal.{u, max u 1} c.world c.corners} (h : elt x = elt x') :
+    x = x' := by cases h; rfl
 
 theorem dots.inj {D D' : Dots c.world c.corners} (h : dots D = dots D') : D = D' := by
   cases h; rfl
@@ -213,6 +261,21 @@ theorem res_dots_side (e : Bool) (D : Dots c.world (c.corners × Bool)) :
     (dots D : Value c.sq).res (c.side e) = (dots (D.along fun k => (k, e)) : Value c) :=
   congrArg (fun D : Dots c.world (c.corners × Bool) =>
     (dots (D.along fun k => (k, e)) : Value c)) D.res_id
+
+theorem res_uni (C : SetsAt c) (ρ : Map c' c) :
+    (uni C).res ρ = uni ((C.res ρ.map).along ρ.fn) := rfl
+
+theorem res_elt (x : EltVal.{u, max u 1} c.world c.corners) (ρ : Map c' c) :
+    (elt x).res ρ = elt (x.res ρ.map ρ.fn) := rfl
+
+theorem res_uni_part {K : Type} [Nonempty K] (i : K → c.corners) (C : SetsAt c) :
+    (uni C).res (c.part i) = (uni (Corners.along i C) : Value (c.on K)) :=
+  congrArg (fun C : SetsAt c => (uni (Corners.along i C) : Value (c.on K))) (Corners.res_id C)
+
+theorem res_uni_side (e : Bool) (C : SetsAt c.sq) :
+    (uni C : Value c.sq).res (c.side e) = (uni (Corners.along (fun k => (k, e)) C) : Value c) :=
+  congrArg (fun C : SetsAt c.sq => (uni (Corners.along (fun k => (k, e)) C) : Value c))
+    (Corners.res_id C)
 
 /-- The first component. -/
 def fst : Value c → Value c
@@ -291,6 +354,12 @@ theorem Flat.path (z : Value c.sq.sq) : (path z : Value c.sq).Flat := trivial
 
 theorem flat_dots {D : Dots c.world (c.corners × Bool)} : (dots D : Value c.sq).Flat ↔
     D.along (fun k => (k.1, false)) = D := Iff.rfl
+
+theorem flat_uni {C : SetsAt c.sq} : (uni C : Value c.sq).Flat ↔
+    Corners.along (fun k : c.corners × Bool => (k.1, false)) C = C := Iff.rfl
+
+theorem Flat.elt (x : EltVal.{u, max u 1} c.sq.world c.sq.corners) :
+    (elt x : Value c.sq).Flat := trivial
 
 theorem flat_pair {x y : Value c.sq} : (pair x y).Flat ↔ x.Flat ∧ y.Flat := Iff.rfl
 

@@ -5,6 +5,7 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.CodeSteps
 import ComputationalPaths.Path.TypeTheory.DependentPath.FunctionFill
+import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseSteps
 
 /-!
 # Every good code is nice
@@ -16,8 +17,8 @@ in `Below`, and here they are proved for all good codes.
 The codes of the second component of a pair and of the values of a function are not parts of the
 code, and they depend on values.  So the proof is by induction on the number of type formers
 (`Exp.rank`), for all statements at once.  The steps are in `CodeSteps.lean` for points, families,
-pairs and paths, and in the files on functions (`FunctionCovers.lean`, `FunctionLift.lean`,
-`FunctionFill.lean`).
+pairs and paths, in `UniverseSteps.lean` for the universe, and in the files on functions
+(`FunctionCovers.lean`, `FunctionLift.lean`, `FunctionFill.lean`).
 
 * `below`: the statements hold for all good codes of rank below `n`.
 * `Code.Good.nice`: every good code is nice.
@@ -75,6 +76,8 @@ theorem below (S : Families.{u} X.graph) : ∀ n, Below S n
         | sig A B₀ B => obtain ⟨hA, hB⟩ := N.nice_sig hT hn; exact Code.combExt_sig hA hB
         | pi A B₀ B => obtain ⟨hA, hB⟩ := N.nice_pi hT hn; exact Code.combExt_pi hA hB
         | id A a b v w => exact Code.combExt_id hT (N.nice_id hT hn)
+        | univ => exact Code.combExt_univ
+        | el C => exact Code.combExt_el
       · intro c T hT hn
         cases T with
         | base => exact Code.comb_base
@@ -82,6 +85,8 @@ theorem below (S : Families.{u} X.graph) : ∀ n, Below S n
         | sig A B₀ B => obtain ⟨hA, hB⟩ := N.nice_sig hT hn; exact Code.comb_sig hT hA hB
         | pi A B₀ B => obtain ⟨hA, hB⟩ := N.nice_pi hT hn; exact Code.comb_pi hT hA hB
         | id A a b v w => exact Code.comb_id hT (N.nice_id hT hn)
+        | univ => exact Code.comb_univ
+        | el C => exact Code.comb_el
       · intro c T hT hn
         cases T with
         | base => exact Code.ext_base
@@ -89,6 +94,8 @@ theorem below (S : Families.{u} X.graph) : ∀ n, Below S n
         | sig A B₀ B => obtain ⟨hA, hB⟩ := N.nice_sig hT hn; exact Code.ext_sig hT hA hB
         | pi A B₀ B => obtain ⟨hA, hB⟩ := N.nice_pi hT hn; exact Code.ext_pi hT hA hB
         | id A a b v w => exact Code.ext_id hT (N.nice_id hT hn)
+        | univ => exact Code.ext_univ
+        | el C => exact Code.ext_el
       · intro c T hT hn
         cases T with
         | base => exact Code.extUnique_base
@@ -96,6 +103,8 @@ theorem below (S : Families.{u} X.graph) : ∀ n, Below S n
         | sig A B₀ B => obtain ⟨hA, hB⟩ := N.nice_sig hT hn; exact Code.extUnique_sig hA hB
         | pi A B₀ B => obtain ⟨hA, hB⟩ := N.nice_pi hT hn; exact Code.extUnique_pi hA hB
         | id A a b v w => exact Code.extUnique_id hT (N.nice_id hT hn)
+        | univ => exact Code.extUnique_univ
+        | el C => exact Code.extUnique_el
       · intro c _ _ _ _ h hp T hT hn
         cases T with
         | base => exact Code.pathExt_base
@@ -103,6 +112,8 @@ theorem below (S : Families.{u} X.graph) : ∀ n, Below S n
         | sig A B₀ B => obtain ⟨hA, hB⟩ := N.nice_sig hT hn; exact Code.pathExt_sig hA hB
         | pi A B₀ B => obtain ⟨hA, hB⟩ := N.nice_pi hT hn; exact Code.pathExt_pi hT hA hB
         | id A a b v w => exact Code.pathExt_id (N.nice_id hT hn)
+        | univ => exact Code.pathExt_univ
+        | el C => exact Code.pathExt_el
       · intro c _ _ _ _ h hp T hT hn
         cases T with
         | base => exact Code.full_base
@@ -110,6 +121,8 @@ theorem below (S : Families.{u} X.graph) : ∀ n, Below S n
         | sig A B₀ B => obtain ⟨hA, hB⟩ := N.nice_sig hT hn; exact Code.full_sig hT hA hB
         | pi A B₀ B => obtain ⟨hA, hB⟩ := N.nice_pi hT hn; exact Code.full_pi hT hA hB
         | id A a b v w => exact Code.full_id hT (N.nice_id hT hn)
+        | univ => exact Code.full_univ
+        | el C => exact Code.full_el
       · intro c _ _ _ _ h hp T hT hn
         cases T with
         | base => exact Code.lift_base
@@ -117,6 +130,8 @@ theorem below (S : Families.{u} X.graph) : ∀ n, Below S n
         | sig A B₀ B => obtain ⟨hA, hB⟩ := N.nice_sig hT hn; exact Code.lift_sig hT hA hB
         | pi A B₀ B => obtain ⟨hA, hB⟩ := N.nice_pi hT hn; exact Code.liftStep_pi hT hA hB
         | id A a b v w => exact Code.lift_id hT (N.nice_id hT hn)
+        | univ => exact Code.lift_univ
+        | el C => exact Code.lift_el
       · intro c _ _ _ _ h hp T hT hn
         cases T with
         | base => exact Code.unique_base
@@ -124,6 +139,8 @@ theorem below (S : Families.{u} X.graph) : ∀ n, Below S n
         | sig A B₀ B => obtain ⟨hA, hB⟩ := N.nice_sig hT hn; exact Code.unique_sig hA hB
         | pi A B₀ B => exact Code.unique_pi
         | id A a b v w => exact Code.unique_id hT (N.nice_id hT hn)
+        | univ => exact Code.unique_univ
+        | el C => exact Code.unique_el
 
 namespace Code.Good
 

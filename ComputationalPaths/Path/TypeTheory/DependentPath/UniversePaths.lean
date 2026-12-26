@@ -1,0 +1,168 @@
+/-
+Copyright (c) 2025 Computational Paths contributors.
+Released under the MIT license as described in the file LICENSE.
+Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
+-/
+import ComputationalPaths.Path.TypeTheory.DependentPath.DerivationsCoherent
+import ComputationalPaths.Path.TypeTheory.DependentPath.ExtSound
+import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseUaSound
+
+/-!
+# The cells generate all paths between paths, with a universe
+
+Take the dependent calculus over a 2-complex.  It may have dependent functions with extensionality
+and a univalent universe of codes.  It needs three rules (`Families.Generating`): the triangle rule
+for pairs, the value rule `fnExtBeta` if it has functions, and the triangle rule `codeTriangle` for
+codes if it has a universe.  Then every closed path between two base paths is connected to the term
+of a derivation from the cells (`Families.Generating.exists_derivTerm`).  So a universe adds no
+paths between base paths and no paths between those, once `pack` and `unpack` have their triangle
+rule.
+
+Without that rule the statement is false for calculi without functions
+(`not_cells_generate_of_universe` in `UniverseLoops.lean`), so the rule can't be left out.  The
+general triangle rule for every term (`Families.TriangleAll`) has to be off, because it adds paths
+between paths (`TriangleLoops.lean`).  The rule that types with a code are sets (`Families.Sets`) is
+off as well.
+
+The proof gives every term a value (`TermValue.lean`), and every rule respects the values
+(`Families.Generating.valued`).  The value of a point of the universe is a set over each later stage
+with bijections between the corners; the two rules for univalence are in `UniverseUaSound.lean`.
+-/
+
+namespace ComputationalPaths.DependentPath
+
+open TypedPath Judgement World TwoComplex CategoryTheory
+open DependentPath (cons inst inst₂)
+open Stage (Map)
+
+universe u
+
+variable {X : TwoComplex.{u}} {S : Families.{u} X.graph} {v w : X.graph.Vertex}
+
+/-- The same families, for the calculus with the triangle rule for codes. -/
+def Families.withCodeTriangle {G : Graph.{u}} (S : Families.{u} G) : Families.{u} G :=
+  { S with CodeTriangle := True }
+
+/-- The calculi where the cells generate all paths between paths.  They have the triangle rule for
+pairs, the value rule for extensionality if they have dependent functions, and the triangle rule for
+codes if they have a universe.  They have neither a triangle for every term `h` nor the rule for
+sets. -/
+structure Families.Generating {G : Graph.{u}} (S : Families.{u} G) : Prop
+    extends S.Coherent where
+  /-- If there is a universe, `pack` and `unpack` satisfy the triangle rule. -/
+  codeTriangle : S.Universe → S.CodeTriangle
+  /-- The rule `triangle` is there only for the pairs themselves. -/
+  noTriangleAll : ¬ S.TriangleAll
+  /-- There is no rule that types with a code are sets. -/
+  noSets : ¬ S.Sets
+
+/-- A universe with its triangle rule can be added to every such calculus. -/
+theorem Families.Generating.withUniverse {G : Graph.{u}} {S : Families.{u} G} (h : S.Generating) :
+    S.withUniverse.withCodeTriangle.Generating :=
+  ⟨⟨h.triangle, h.extBeta⟩, fun _ => trivial, h.noTriangleAll, h.noSets⟩
+
+/-- Functions with extensionality and its value rule can be added to every such calculus. -/
+theorem Families.Generating.withFunctions {G : Graph.{u}} {S : Families.{u} G}
+    (h : S.Generating) : S.withFunctions.withExtBeta.Generating :=
+  ⟨⟨h.triangle, fun _ => trivial⟩, h.codeTriangle, h.noTriangleAll, h.noSets⟩
+
+/-- What a judgement says about values. -/
+def Valued (E : EdgeVals S) : Judgement S → Prop
+  | .ctx _ => True
+  | .ty Γ A => Values.TySound E Γ A
+  | .tm Γ a A => Values.TmSound E Γ a A
+
+open Values in
+/-- **All rules respect the values.** -/
+theorem Families.Generating.valued (hS : S.Generating) {j : Judgement S}
+    (h : Derivable X.rel j) : Valued (edgeVals S) j := by
+  induction h with
+  | nil => trivial
+  | cons => trivial
+  | base hΓ => exact ⟨.base hΓ, .base⟩
+  | fam F _ ia => exact ⟨.fam F ia.1, .fam⟩
+  | sig _ _ iA iB => exact TySound.sig iA iB
+  | id _ _ _ _ ia ib => exact TySound.id ia ib
+  | var hΓ l => exact ⟨.var hΓ l, .var l⟩
+  | vertex v hΓ => exact TmSound.vertex _ hΓ v
+  | point x hΓ => exact TmSound.point hΓ x
+  | edge e hΓ => exact TmSound.edge hΓ e
+  | rel hΓ r => exact TmSound.rel hΓ r
+  | over hΓ o => exact TmSound.over hΓ o
+  | pair _ _ _ _ _ iB ia ib => exact TmSound.pair iB ia ib
+  | fst _ _ _ iA iB is => exact TmSound.fst iA iB is
+  | snd _ _ _ iA iB is => exact TmSound.snd iA iB is
+  | refl _ _ _ ia => exact TmSound.refl ia
+  | J _ _ _ _ _ _ _ ia ib ip iC id => exact TmSound.J ia ib ip iC id
+  | fstBeta _ _ _ _ _ iB ia ib => exact TmSound.fstBeta iB ia ib
+  | sndBeta _ _ _ _ _ iB ia ib => exact TmSound.sndBeta iB ia ib
+  | pairEta _ _ _ iA iB is => exact TmSound.pairEta iA iB is hS.triangle
+  | jBeta _ _ _ _ _ ia iC id => exact TmSound.jBeta ia iC id
+  | triangle hS' o _ _ _ _ _ _ _ iA iB is =>
+      obtain ⟨rfl, rfl⟩ := o.resolve_left hS.noTriangleAll
+      exact TmSound.triangle iA iB is hS'
+  | pi hF _ _ iA iB => exact TySound.pi hF iA iB
+  | lam hF _ _ _ iA iB ib => exact TmSound.lam hF iA iB ib
+  | app hF _ _ _ _ iA iB ih ia => exact TmSound.app hF iA iB ih ia
+  | lamBeta hF _ _ _ _ iA iB ib ia => exact TmSound.lamBeta hF iA iB ib ia
+  | fnExt hF _ _ _ _ _ iA iB i₁ i₂ ih =>
+      exact TmSound.fnExt ⟨hF, iA, iB, i₁, i₂, ih⟩ (hS.extBeta hF)
+  | fnExtBeta hF hE _ _ _ _ _ _ _ _ iA iB i₁ i₂ ih ia =>
+      exact TmSound.fnExtBeta ⟨hF, iA, iB, i₁, i₂, ih⟩ hE ia
+  | univ hU hΓ => exact TySound.univ hU hΓ
+  | el hU _ ia => exact TySound.el hU ia
+  | code hU hc _ iA => exact TmSound.code hU hc iA
+  | pack hU hc _ _ iA ia => exact TmSound.pack hU hc iA ia
+  | unpack hU hc _ _ iA ix => exact TmSound.unpack hU hc iA ix
+  | unpackPack hU hc _ _ iA ia => exact TmSound.unpackPack hU hc iA ia
+  | packUnpack hU hc _ _ iA ix => exact TmSound.packUnpack hU hc iA (hS.codeTriangle hU) ix
+  | codeTriangle hU hC hc _ _ _ _ iA ix iη iβ => exact TmSound.codeTriangle hU hc iA hC ix iη iβ
+  | ua hU hF _ _ _ _ _ _ ia ib i₁ i₂ i₃ i₄ => exact UaSound.ua ⟨hU, hF, ia, ib, i₁, i₂, i₃, i₄⟩
+  | uaBeta hU hF _ _ _ _ _ _ _ ia ib i₁ i₂ i₃ i₄ ix =>
+      exact UaSound.uaBeta ⟨hU, hF, ia, ib, i₁, i₂, i₃, i₄⟩ ix
+  | isSet hs => exact absurd hs hS.noSets
+
+open Values in
+/-- **The cells generate all paths between paths**, in every calculus as above, with functions and a
+universe or without them.  Every closed path between two base paths is connected to the term of a
+derivation. -/
+theorem Families.Generating.exists_derivTerm (hS : S.Generating)
+    {p q : BasePath X.graph v w} {t : Tm S}
+    (h : IsPath₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) t) : ∃ d : Deriv X p q,
+      Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d) t := by
+  let c := Stage.one S
+  let e : Asg c := ⟨.var, fun _ => .star, fun _ => .base⟩
+  have f : Fits (edgeVals S) [] e := trivial
+  have ht : TmSound (edgeVals S) [] t (.id (.id .base (.vertex v) (.vertex w)) (quote S p)
+    (quote S q)) := hS.valued h
+  have hv := fun v => TmSound.vertex (edgeVals S) (Γ := []) .nil v
+  have h₁ := read_cell (hv v) (hv w) (.quoted .nil p) (.quoted .nil q) ht f
+  have et : t.subst e.tm = t := t.subst_var
+  have ht' : c.world.Has (t.subst e.tm) (.id (Coef.pathTy S v w) (quote S p) (quote S q)) := by
+    rw [et]; exact h
+  have h₂ : (baseLink c p).comp ((vertexNet c w).cellLink (quotedCell _ ht')) = baseLink c q := by
+    refine Net.Link.value_injective ((Net.Link.value_comp _ _).symm.trans (Eq.trans ?_
+      (h₁.symm.trans (read_quote .nil f q))))
+    exact congrArg₂ (Value.compAt · _) (read_quote .nil f p).symm (cellRead_quote ht').symm
+  obtain ⟨d, hd⟩ := (baseLink_eq_iff (c := c) _).1 h₂
+  refine ⟨d, ?_⟩
+  rw [World.reading_der] at hd
+  have := Cell.mk_eq.1 hd
+  simp only [World.graphReading_path, et] at this
+  exact this
+
+/-- **Paths between paths are unique if the complex is aspherical**, also with a universe. -/
+theorem Families.Generating.connected_of_aspherical (hS : S.Generating) (hX : X.Aspherical)
+    {p q : BasePath X.graph v w} {s t : Tm S}
+    (hs : IsPath₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) s)
+    (ht : IsPath₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) t) :
+    Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) s t := by
+  obtain ⟨d, hd⟩ := hS.exists_derivTerm hs
+  obtain ⟨e, he⟩ := hS.exists_derivTerm ht
+  have hY := hs.regular.2
+  have hd' := derivTerm_isPath (S := S) d
+  have he' := derivTerm_isPath (S := S) e
+  exact (hd.sym .nil hY hd' hs).tr .nil hY hs hd' ht
+    ((connected_of_derivEq (hX _ _ d e)).tr .nil hY hd' he' ht he)
+
+end ComputationalPaths.DependentPath

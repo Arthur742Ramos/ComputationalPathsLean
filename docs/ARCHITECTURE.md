@@ -161,8 +161,8 @@ paths comes from a derivation (`World.Data.ofPath_eq_iff`). Path induction holds
 restriction to the start of a path is an equivalence of groupoids
 (`World.Data.res_base_isEquivalence`).
 
-The second step gives values to the terms of every type without a universe
-(`Codes.lean`). The value of a point of the base is a family of data of it, one for each of
+The second step gives values to the terms of every type (`Codes.lean`); the universe is described
+below. The value of a point of the base is a family of data of it, one for each of
 several corners, with compatible arrows between them (`Dots.lean`). The value of a pair is a pair
 of values. The value of a path is a value of its end with twice as many corners. Types have codes,
 which remember the values of the terms in them. For every code, values that agree on a common part
@@ -228,6 +228,20 @@ calculus has the rule if its families have `CodeTriangle`. The groupoid model an
 witnesses below satisfy it, so it merges no paths of the base and adds no loops (`coherent_iff`). Like the triangle rule for pairs it is about the chosen step
 (`UniverseTriangle.lean`): `packUnpack` can be corrected so that it satisfies the rule, in every
 calculus with a universe (`Connected.packCorrected_triangle`).
+
+With that rule the cells generate all paths between base paths again (`UniversePaths.lean`:
+`Families.Generating.exists_derivTerm`), with functions or without them, and without functions the rule
+is exactly what a universe needs (`UniverseExact.lean`). Whether it is needed with functions is open.
+The proof extends the values above. A point of the universe has as value, at each corner, a set that
+depends on the later worlds and their paths, with bijections between the corners
+(`UniverseSets.lean`, `UniverseCorners.lean`), and an element has a value in each of these sets. Such
+values lift along paths like the others (`UniverseSteps.lean`). In a type with a code every link is
+constant (`UniverseRigid.lean`), so its values form such a set, which is the value of the code
+(`UniverseMeaning.lean`, `UniverseCoded.lean`). The triangle rule is used for the step `packUnpack`
+(`UniverseRound.lean`). The value of the path that univalence makes from a function `f` is the only
+link in the universe along which transport is given by the values of `f`; it exists because
+restriction along `f` is an equivalence (`UniverseArrows.lean`, `UniverseUaValue.lean`). All rules
+for the universe respect the values (`UniverseSound.lean`, `UniverseUaSound.lean`).
 
 Both rules are about the chosen steps of the calculus (`EtaCorrected.lean`, `ExtCorrected.lean`). For
 pairs, the eta step of the pair of the projections reversed, then the beta steps, then the eta step

@@ -6,6 +6,8 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 import ComputationalPaths.Path.TypeTheory.DependentPath.Depth
 import ComputationalPaths.Path.TypeTheory.DependentPath.IdentityFamily
 import ComputationalPaths.Path.TypeTheory.DependentPath.PairValue
+import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseTerms
+import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseUaMap
 
 /-!
 # The values of all terms
@@ -97,14 +99,6 @@ end Asg
 
 /-! ## Values given by their properties -/
 
-instance : Nonempty (Value c) := ⟨.star⟩
-
-/-- The value with the property `P`, if there is one. -/
-noncomputable def Value.the (P : Value c → Prop) : Value c := Classical.epsilon P
-
-theorem Value.the_eq {P : Value c → Prop} {x : Value c} (h : P x) (u : ∀ y, P y → y = x) :
-    Value.the P = x := u _ (Classical.epsilon_spec ⟨x, h⟩)
-
 /-- The link that a value of a path consists of. -/
 noncomputable def Value.link : Value c → Value c.sq
   | ⟨.path s, z⟩ => ⟨s, z⟩
@@ -165,6 +159,29 @@ noncomputable def reflVal (T : Code c) (a : Tm S) (x : Value c) : Value c :=
 /-- The value of `J C a d b q`. -/
 noncomputable def jVal (D : Family c) (d : Tm S) (x : Value c) (b q : Tm S) (z : Value c.sq) :
     Value c := Value.the (IsInduction D d x b q z)
+
+/-- The family of the elements of the end of a path in the universe that starts at `a`. -/
+def elFamily (a : Tm S) (x : Value c) : Family c :=
+  ⟨.univ, .univ, a, x, .el (.var 1), fun _ _ _ _ vy _ => .ofVal vy⟩
+
+/-- `z` is the link of the value of `ua a b f g h h'`: it is right, and the transport of every right
+value `v` of an element `t` is the value of `f` at `t`, moved back along `uaBeta`.  The points `a`
+and `b` and the function `f` have the values `x`, `y` and `w`. -/
+def IsUa (a b f g h h' : Tm S) (x y w : Value c) (z : Value c.sq) : Prop :=
+  (Code.id .univ a b x y).Rt c (.id c) (.ua a b f g h h') (.path z) ∧
+    ∀ (c' : Stage S) (ρ : Map c' c) (t : Tm S) (v : Value c'), (Code.ofVal x).Rt c' ρ t v →
+      ∃ l, IsBack (.ofVal (y.res ρ)) ((Tm.uaMove a.wk b.wk f.wk g.wk h.wk h'.wk (.var 0)).subst
+          (cons t ρ.sub)) (.app (f.subst ρ.sub) t)
+        ((Exp.uaBeta a.wk b.wk f.wk g.wk h.wk h'.wk (.var 0)).subst (cons t ρ.sub))
+        ((w.res ρ).ap t v)
+        (jVal ((elFamily a x).res ρ) t v (b.subst ρ.sub) ((Exp.ua a b f g h h').subst ρ.sub)
+          (z.res ρ.sq)) l
+
+/-- The value of the transport of `t` along `ua a b f g h h'` and the link of the computation rule,
+if `b` has the value `y` and `f t` has the value `w`. -/
+noncomputable def uaVals (a b f g h h' t : Tm S) (y w : Value c) : Value c × Value c.sq :=
+  Value.theLink fun v l => IsBack (.ofVal y) (Tm.uaMove a b f g h h' t) (.app f t)
+    (.uaBeta a b f g h h' t) w v l
 
 /-- The value of `jBeta C a d`. -/
 noncomputable def jBetaVal (D : Family c) (d : Tm S) (x : Value c) : Value c :=
@@ -287,8 +304,7 @@ namespace Values
 
 /-- **The values of all terms and the codes of all types.**  A term has a value and the code of its
 type.  A type has a code, and the first component means nothing.  The numbers of the recursion are
-the depth and the size of the term.  Terms of the universe and of the rule for sets get no meaning
-here. -/
+the depth and the size of the term.  Terms of the rule for sets get no meaning here. -/
 noncomputable def sem (E : EdgeVals S) :
     {k : Kind} → Exp S k → {c : Stage S} → Asg c → Value c × Code c
   | _, .base, _, _ => (.star, .base)
@@ -421,10 +437,50 @@ noncomputable def sem (E : EdgeVals S) :
       let β := sem E (.app h a) e
       let t := Tm.valueAt B f f' (.fnExt A B f f' h) a
       (.path (β.1.res c.pr), .id β.2 (t.subst e.tm) ((Exp.app h a).subst e.tm) (sem E t e).1 β.1)
-  | _, .univ, _, _ | _, .el _, _, _
-  | _, .code _, _, _ | _, .pack _ _, _, _ | _, .unpack _ _, _, _ | _, .unpackPack _ _, _, _
-  | _, .packUnpack _ _, _, _ | _, .codeTriangle _ _, _, _ | _, .ua _ _ _ _ _ _, _, _
-  | _, .uaBeta _ _ _ _ _ _ _, _, _
+  | _, .univ, _, _ => (.star, .univ)
+  | _, .el a, _, e => (.star, .ofVal (sem E a e).1)
+  | _, .code A, _, e => ((sem E A e).2.pointVal, .univ)
+  | _, .pack A a, _, e =>
+      let T := (sem E A e).2
+      (T.packVal (a.subst e.tm) (sem E a e).1, .ofVal T.pointVal)
+  | _, .unpack A x, _, e =>
+      let T := (sem E A e).2
+      (T.unpackVal (x.subst e.tm) (sem E x e).1, T)
+  | _, .unpackPack A a, _, e =>
+      let T := (sem E A e).2
+      let a' := a.subst e.tm
+      let v := (sem E a e).1
+      let p := T.packVals a' v
+      (.path p.2, .id T (.unpack T.ty (.pack T.ty a')) a' p.1 v)
+  | _, .packUnpack A x, c, e =>
+      let T := (sem E A e).2
+      let x' := x.subst e.tm
+      let v := (sem E x e).1
+      let y := Exp.unpack T.ty x'
+      (.path (v.res c.pr), .id (.ofVal T.pointVal) (.pack T.ty y) x'
+        (T.packVal y (T.unpackVal x' v)) v)
+  | _, .codeTriangle A x, c, e =>
+      let T := (sem E A e).2
+      let x' := x.subst e.tm
+      let v := T.unpackVal x' (sem E x e).1
+      let y := Exp.unpack T.ty x'
+      let p := T.packVals y v
+      (.path ((Value.path p.2).res c.pr), .id (.id T (.unpack T.ty (.pack T.ty y)) y p.1 v)
+        (Tm.unpackEta T.ty x') (.unpackPack T.ty y) (.path p.2) (.path p.2))
+  | _, .ua a b f g h h', _, e =>
+      let x := (sem E a e).1
+      let y := (sem E b e).1
+      (.the fun v => ∃ z, v = .path z ∧ IsUa (a.subst e.tm) (b.subst e.tm) (f.subst e.tm)
+          (g.subst e.tm) (h.subst e.tm) (h'.subst e.tm) x y (sem E f e).1 z,
+        .id .univ (a.subst e.tm) (b.subst e.tm) x y)
+  | _, .uaBeta a b f g h h' x, c, e =>
+      let y := (sem E b e).1
+      let t := x.subst e.tm
+      let w := (sem E f e).1.ap t (sem E x e).1
+      let p := uaVals (a.subst e.tm) (b.subst e.tm) (f.subst e.tm) (g.subst e.tm) (h.subst e.tm)
+        (h'.subst e.tm) t y w
+      (.path (w.res c.pr), .id (.ofVal y) (Tm.uaMove (a.subst e.tm) (b.subst e.tm) (f.subst e.tm)
+        (g.subst e.tm) (h.subst e.tm) (h'.subst e.tm) t) (.app (f.subst e.tm) t) p.1 w)
   | _, .isSet _ _, _, _ => (.star, .base)
 termination_by _ t => (t.depth fun _ => 0, sizeOf t)
 decreasing_by all_goals smaller
