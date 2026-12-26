@@ -329,6 +329,11 @@ main_result DependentPath.hom₂EquivTwoPath uses [propext, Classical.choice, Qu
 main_result DependentPath.piTwoEquivTwoPath uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.connected_iff_cellCount uses [propext, Classical.choice, Quot.sound]
 
+-- For every 2-complex, also if cells have the same sides: give each cell a name, a further edge.
+main_result TwoComplex.named_apart uses []
+main_result TwoComplex.namedEquiv uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.hom₂EquivNamed uses [propext, Classical.choice, Quot.sound]
+
 -- An example: over the projective plane the path `a · a · a` becomes `a` in two ways, and the terms
 -- of the two are not connected.
 main_result DependentPath.TwoWays.cancel_not_connected

@@ -274,6 +274,13 @@ equal (`CellCounts.lean`: `connected_iff_cellCount`). `TwoWays.lean` is the smal
 ways to simplify `a · a · a` to `a` over the projective plane, with a count of one at the start and a
 count of one after `a`.
 
+The condition on the sides is no limit on the 2-complexes. `Path/Homotopy/TwoComplex/Named.lean` gives
+each cell a name, a further edge, and puts two cells in place of the old one: from its left side to
+the name, and from the name to its right side. No two cells have the same sides then (`named_apart`).
+In the boundary of a derivation between old paths each name has to cancel, so the two halves are used
+equally often at each place, and the derivations are the same as before (`namedEquiv`). So
+`hom₂EquivNamed` in `NamedCells.lean` holds for every 2-complex, without a change of the calculus.
+
 The points of a family can have loops as well (`FamilyLoops.lean`). If a relation identifies a
 loop with the trivial one and the loop carries a point to itself, the two reasons why transport
 gives the point back form a loop at it. This loop is not connected to `refl`

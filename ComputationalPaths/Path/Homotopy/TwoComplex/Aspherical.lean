@@ -199,9 +199,6 @@ theorem along_boundary {a b i j : X.graph.Vertex} {c : X.Cell a b} {e : X.graph.
     cases k
     exact ⟨f, rfl⟩
 
-theorem arrow_trans_refl (f : X.Arrow v w) : f.trans (arr (.refl w)) = f := by
-  induction f using Quotient.ind; exact arr_law (.trans_refl _)
-
 theorem arrow_trans_symm (f : X.Arrow v w) : f.trans f.symm = arr (.refl v) := by
   induction f using Quotient.ind; exact arr_law (.trans_symm _)
 

@@ -105,6 +105,13 @@ it are in [`ERRATA.md`](ERRATA.md).
   (`hom₂EquivTwoPath`), and those from a trivial path to itself are the second homotopy group
   (`piTwoEquivTwoPath`). The proof counts how often a square covers a projective line at each place,
   in a space whose loops are those of the 2-complex (`Plot.count_derivTerm`).
+- Cells with the same sides are no limit. In `TwoComplex.named` each cell has a name, a further edge
+  that cuts it in two, and no two cells have the same sides (`named_apart`). The equalities between
+  the old paths are the same (`toNamed_eq_iff`), and so are the derivations (`namedEquiv`). So for
+  every 2-complex the closed paths between two base paths, in the calculus with names, are exactly
+  the derivations (`hom₂EquivNamed`), and those from a trivial path to itself are the second homotopy
+  group (`piTwoEquivNamed`). For a set `K` of cells with trivial sides this is the free abelian group
+  on `K` (`spheresTwoPath`).
 - Counts decide equality of paths between paths with functions too: in those calculi two closed paths
   between base paths are connected exactly when they use each cell equally often at each place
   (`connected_iff_cellCount`). An example over the projective plane, where `a · a` is trivial: the two
