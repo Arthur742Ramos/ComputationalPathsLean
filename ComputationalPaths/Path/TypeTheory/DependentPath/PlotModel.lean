@@ -207,6 +207,7 @@ noncomputable def eval (M : Interp G X) : {k : Kind} → Exp S k → Sem X
       .unmap (eval M B).1 (cons ((eval M a).2 ρ) ρ) (((eval M h).2 ρ).app ((eval M a).2 ρ)).at
   | _, .fnExtEta _ _ _ _ _ => .tm fun _ => .star
   | _, .fnExtTriangle _ _ _ _ _ _ => .tm fun _ => .star
+  | _, .fnExtReflTriangle _ _ _ _ => .tm fun _ => .star
   | _, .code _ => .tm fun _ => .star
   | _, .pack _ _ => .tm fun _ => .star
   | _, .unpack _ _ => .tm fun _ => .star

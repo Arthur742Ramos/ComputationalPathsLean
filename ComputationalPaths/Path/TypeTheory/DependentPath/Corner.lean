@@ -38,6 +38,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.SoundPairs
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.SoundPaths
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.SoundRules
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.SoundTerms
+import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.SoundValueRules
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.SoundValues
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.Soundness
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.Squares
@@ -46,6 +47,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.Stokes
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.TermAreas
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.UnivComp
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.Univalence
+import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.ValueRulesCell
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.Values
 
 /-!
@@ -65,8 +67,9 @@ follows from it.
    holonomy, and a path between loops has an area (`Areas`, `TermAreas`).
 4. **Results.**  With functions and a universe together, the cells generate all closed paths between
    base paths exactly if the calculus has its three rules (`Exact`:
-   `cells_generate_iff_generating`).  There is one value rule for extensionality and not two
-   (`BothRules`), and an expansion path next to it needs a triangle rule (`ExpansionLoop`).
+   `cells_generate_iff_generating`).  Two value rules for extensionality need a law that relates
+   them (`BothRules`, `SoundValueRules`), and an expansion path next to the value rule needs a
+   triangle rule (`ExpansionLoop`).
    Different derivations stay apart exactly if no two cells have the same sides (`Apart`:
    `derivations_apart_iff_universe`).
 

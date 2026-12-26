@@ -716,6 +716,7 @@ theorem _root_.ComputationalPaths.DependentPath.Derivable.coef (hS : S.Basic) (h
   | fnExtRefl hF => exact absurd hF hS.noFunctions
   | fnExtEta hF => exact absurd hF hS.noFunctions
   | fnExtTriangle hF => exact absurd hF hS.noFunctions
+  | fnExtReflTriangle hF => exact absurd hF hS.noFunctions
   | univ hU => exact absurd hU hS.noUniverse
   | el hU => exact absurd hU hS.noUniverse
   | code hU => exact absurd hU hS.noUniverse

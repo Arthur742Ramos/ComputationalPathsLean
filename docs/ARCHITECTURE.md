@@ -248,8 +248,12 @@ between vertices and for the paths between paths. For the simple rule the proof 
 family, so the value of extensionality can be defined with it (`IdentityMoves.lean`, `ExtLink.lean`,
 `ExtReflSound.lean`). A calculus with both rules and no law between them has two paths from
 extensionality of the trivial family to the trivial path. They make a closed path that no derivation
-gives (`Corner/BothRules.lean`), so the exact condition is one value rule and not two
-(`cells_generate_iff_one_value_rule`).
+gives (`Corner/BothRules.lean`, `bothRules_not_derivation`), so without a law the exact condition is
+one value rule and not two (`cells_generate_iff_one_value_rule`). The law
+`Derivable.fnExtReflTriangle` says that the two paths are connected (option `ExtReflTriangle`). It is
+needed and enough for a calculus with both rules (`cells_generate_iff_extReflTriangle`). In the model
+with functions and a universe both paths are the same path up to compositions with trivial ones, and
+`Corner/ValueRulesCell.lean` has the path between them (`Corner/SoundValueRules.lean`).
 
 Some calculi also have an expansion path for extensionality: every path `p` between functions is
 connected with the path that extensionality makes from the values of `p` (`Derivable.fnExtEta`, if the

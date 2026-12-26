@@ -162,14 +162,6 @@ theorem back_back_inst₂ {i : Kind} (t : Exp S i) (h : Δ.Has a A) (b p : Tm S)
   refine Exp.subst_congr _ ?_
   rintro (_ | i) <;> rfl
 
-theorem inst_subst₁ {i : Kind} (t : Exp S i) (a : Tm S) (σ : Nat → Tm S) :
-    (t.subst (inst a)).subst σ = (t.subst (lift σ)).subst (inst (a.subst σ)) := by
-  rw [Exp.subst_subst, Exp.subst_subst]
-  refine Exp.subst_congr _ ?_
-  rintro (_ | i)
-  · rfl
-  · exact (Exp.wk_inst (σ i) _).symm
-
 /-- A map of worlds, with one more point. -/
 def World.Hom.under (θ : Hom Δ' Δ) (hY : Derivable R (ty Δ.ctx Y))
     (hY' : Derivable R (ty Δ'.ctx (Y.subst θ.sub))) : Hom (Δ'.more hY') (Δ.more hY) :=

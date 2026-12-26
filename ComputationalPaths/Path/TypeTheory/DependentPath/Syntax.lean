@@ -104,7 +104,7 @@ structure Families (G : Graph.{u}) where
   `Derivable.fnExtRefl`.  This simple value rule can take the place of `ExtBeta`: with it too,
   dependent functions add no closed loops (`Families.Coherent.exists_connected_quote`) and no paths
   between paths (`cells_generate_iff_one_value_rule`).  A calculus with both rules has more paths
-  between paths. -/
+  between paths, unless they satisfy the law `ExtReflTriangle`. -/
   ExtRefl : Prop := False
   /-- Whether every path between functions has a path to it from the one that extensionality makes
   from its values, `Derivable.fnExtEta`.  The rule applies only together with `ExtBeta`. -/
@@ -113,6 +113,10 @@ structure Families (G : Graph.{u}) where
   `Derivable.fnExtTriangle`.  Without this rule a calculus with `ExtEta` has new paths between
   paths. -/
   ExtTriangle : Prop := False
+  /-- Whether the two value rules give the same path for the trivial family,
+  `Derivable.fnExtReflTriangle`.  Without this rule a calculus with both of them has new paths
+  between paths. -/
+  ExtReflTriangle : Prop := False
   /-- Whether the calculus has an elimination rule for pairs, `Derivable.split`, with one
   computation step, `Derivable.splitBeta`.  The projections stay. -/
   Split : Prop := False
@@ -228,6 +232,9 @@ inductive Exp (S : Families.{u} G) : Kind → Type u where
   /-- The value at `a` of the step `fnExtEta` is the step `fnExtBeta` for the values of `p`,
   followed by the computation of these values. -/
   | fnExtTriangle (A B : Exp S .ty) (f f' p a : Exp S .tm) : Exp S .tm
+  /-- For the trivial paths from `f x` to `f x`, the step `fnExtBeta` at `a` is the path that the
+  step `fnExtRefl` gives. -/
+  | fnExtReflTriangle (A B : Exp S .ty) (f a : Exp S .tm) : Exp S .tm
   /-- The point of the universe for the type `A`. -/
   | code (A : Exp S .ty) : Exp S .tm
   /-- The element of `code A` for a point of `A`. -/
@@ -332,6 +339,8 @@ def ren : {k : Kind} → Exp S k → (Nat → Nat) → Exp S k
       fnExtEta (A.ren ρ) (B.ren (liftRen ρ)) (f.ren ρ) (f'.ren ρ) (p.ren ρ)
   | _, fnExtTriangle A B f f' p a, ρ =>
       fnExtTriangle (A.ren ρ) (B.ren (liftRen ρ)) (f.ren ρ) (f'.ren ρ) (p.ren ρ) (a.ren ρ)
+  | _, fnExtReflTriangle A B f a, ρ =>
+      fnExtReflTriangle (A.ren ρ) (B.ren (liftRen ρ)) (f.ren ρ) (a.ren ρ)
   | _, univ, _ => univ
   | _, el a, ρ => el (a.ren ρ)
   | _, code A, ρ => code (A.ren ρ)
@@ -416,6 +425,8 @@ def subst : {k : Kind} → Exp S k → (Nat → Tm S) → Exp S k
       fnExtEta (A.subst σ) (B.subst (lift σ)) (f.subst σ) (f'.subst σ) (p.subst σ)
   | _, fnExtTriangle A B f f' p a, σ => fnExtTriangle (A.subst σ) (B.subst (lift σ))
       (f.subst σ) (f'.subst σ) (p.subst σ) (a.subst σ)
+  | _, fnExtReflTriangle A B f a, σ =>
+      fnExtReflTriangle (A.subst σ) (B.subst (lift σ)) (f.subst σ) (a.subst σ)
   | _, univ, _ => univ
   | _, el a, σ => el (a.subst σ)
   | _, code A, σ => code (A.subst σ)

@@ -298,7 +298,7 @@ section Values
 variable {tP tF : I → I → Proj → Proj} (hP : IsTwist tP) (hT : IsTwist tF)
 variable (hM : (lineInterp G tP tF).Good S R) (hU : ¬ S.Universe) (hs : ¬ S.Sets)
   (hA : ¬ S.TriangleAll) (hN : ¬ S.Numbers)
-    (hη : S.Functions → S.ExtBeta → ¬ S.ExtEta) (v : G.Vertex)
+    (hη : S.PlainExt) (v : G.Vertex)
 
 theorem twist_still (tw : I → I → Proj → Proj) (r : I) :
     V.twist tw true r still = (square tw).at r := by
@@ -416,7 +416,7 @@ interpretation and the constant one in the other does not come from the cells. -
 theorem not_generated {tP tF : I → I → Proj → Proj}
     (hM : (lineInterp Z.graph tP tF).Good S Z.rel) (hU : ¬ S.Universe) (hs : ¬ S.Sets)
     (hA : ¬ S.TriangleAll) (hN : ¬ S.Numbers)
-    (hη : S.Functions → S.ExtBeta → ¬ S.ExtEta) {v : Z.graph.Vertex} {t : Tm S}
+    (hη : S.PlainExt) {v : Z.graph.Vertex} {t : Tm S}
     (ht : IsPath₂ Z.rel (.vertex v) (.vertex v) (quote S (.refl v)) (quote S (.refl v)) t)
     (h₁ : Joined squareTy (eval (lineInterp Z.graph tP tF) t).2 fun _ => square turnAt)
     (h₀ : Joined squareTy (eval (lineInterp Z.graph (fun _ _ x => x) fun _ _ x => x) t).2
@@ -459,6 +459,7 @@ theorem cells_generate_iff_coherent {Z : TwoComplex.{u}} {S : Families.{u} Z.gra
       IsPath₂ Z.rel (.vertex v) (.vertex w) (quote S p) (quote S q) t → ∃ d : Deriv Z p q,
         Same₂ Z.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d) t) ↔
       S.Coherent := by
+  have hX : S.PlainExt := fun hF hB => ⟨hη hF hB, fun h => hE hF ⟨hB, h.1⟩⟩
   refine ⟨fun h => ⟨?_, fun hF => ?_⟩, fun h t => exists_connected_derivTerm ⟨h, hA, hU, hs, hN,
       hE, hη⟩⟩
   · by_contra hT
@@ -467,17 +468,17 @@ theorem cells_generate_iff_coherent {Z : TwoComplex.{u}} {S : Families.{u} Z.gra
     have hM₀ : (lineInterp Z.graph (fun _ _ x => x) fun _ _ x => x).Good S Z.rel :=
       lineInterp_good isTwist_id isTwist_id (fun _ _ _ _ => rfl) fun _ _ _ _ => rfl
     obtain ⟨d, hd⟩ := h (etaSquare_ok v₀)
-    exact not_generated hM hU hs hA hN hη (etaSquare_ok v₀)
-      (etaSquare_joined isTwist_turnAt hM hU hs hA hN hη v₀)
-      (etaSquare_joined isTwist_id hM₀ hU hs hA hN hη v₀) d hd
+    exact not_generated hM hU hs hA hN hX (etaSquare_ok v₀)
+      (etaSquare_joined isTwist_turnAt hM hU hs hA hN hX v₀)
+      (etaSquare_joined isTwist_id hM₀ hU hs hA hN hX v₀) d hd
   · by_contra hE'
     have hM : (lineInterp Z.graph (fun _ _ x => x) turnAt).Good S Z.rel :=
       lineInterp_good isTwist_id isTwist_turnAt (fun _ _ _ _ => rfl) fun h => absurd h hE'
     have hM₀ : (lineInterp Z.graph (fun _ _ x => x) fun _ _ x => x).Good S Z.rel :=
       lineInterp_good isTwist_id isTwist_id (fun _ _ _ _ => rfl) fun _ _ _ _ => rfl
     obtain ⟨d, hd⟩ := h (extSquare_ok hF v₀)
-    exact not_generated hM hU hs hA hN hη (extSquare_ok hF v₀)
-      (extSquare_joined isTwist_turnAt hM hU hs hA hN hη v₀ hF)
-      (extSquare_joined isTwist_id hM₀ hU hs hA hN hη v₀ hF) d hd
+    exact not_generated hM hU hs hA hN hX (extSquare_ok hF v₀)
+      (extSquare_joined isTwist_turnAt hM hU hs hA hN hX v₀ hF)
+      (extSquare_joined isTwist_id hM₀ hU hs hA hN hX v₀ hF) d hd
 
 end ComputationalPaths.DependentPath

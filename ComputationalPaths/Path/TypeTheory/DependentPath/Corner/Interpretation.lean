@@ -292,7 +292,8 @@ theorem Dat.good {R : Relations G}
     (hR : ∀ {a b : G.Vertex} {p q : BasePath G a b}, R a b p q →
       (lp (D.qv S p)).hl = (lp (D.qv S q)).hl)
     (hP : S.Triangle → D.aP = 0) (hF : S.ExtBeta ∨ S.ExtRefl → D.aF = 0)
-    (hC : S.CodeTriangle → D.aC = 0) (hE : S.ExtTriangle → D.aE = D.aV) :
+    (hC : S.CodeTriangle → D.aC = 0) (hE : S.ExtTriangle → D.aE = D.aV)
+    (hV : S.ExtReflTriangle → D.aV = 0) :
     (D.J num S).Good S R where
   rel := by
     intro a b p q r K ρ p' q' hp hq
@@ -308,6 +309,7 @@ theorem Dat.good {R : Relations G}
   tF := fun h => twB_zero _ _ (hF h)
   tC := fun h => twB_zero _ _ (hC h)
   tE := fun h => twB_congr (hE h) _ _
+  tV := fun h => twB_zero _ _ (hV h)
 
 /-- The value of a relation has the given area. -/
 theorem Dat.ar_rel {a b : G.Vertex} {p q : BasePath G a b}

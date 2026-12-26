@@ -129,16 +129,17 @@ theorem isPath₂_iff {t : Tm S} (ht : t.NoProj) :
 with one computation path.  Every closed path between two base paths is connected to the term of a
 derivation if and only if the calculus has the rule for sets, or it has
 
-* exactly one of the two value rules for extensionality if it has functions, and the triangle rule
-  for the expansion path if it has that path next to the value rule `fnExtBeta`,
+* a value rule for extensionality if it has functions, their law if it has both, and the triangle
+  rule for the expansion path if it has that path next to the value rule `fnExtBeta`,
 * the triangle rule for codes if it has a universe.
 
 No rule for pairs is needed: compare `cells_generate_iff_sets_or_generating`. -/
 theorem cells_generate_iff (v₀ : X.graph.Vertex) :
     (∀ {v w : X.graph.Vertex} {p q : BasePath X.graph v w} {t : Tm S}, IsPath₂ S p q t →
       ∃ d : Deriv X p q, Same₂ S p q (derivTerm S d) t) ↔
-      S.Sets ∨ (S.Functions → (S.ExtBeta ∨ S.ExtRefl) ∧ ¬ (S.ExtBeta ∧ S.ExtRefl) ∧
-        (S.ExtBeta → S.ExtEta → S.ExtTriangle)) ∧ (S.Universe → S.CodeTriangle) := by
+      S.Sets ∨ (S.Functions → (S.ExtBeta ∨ S.ExtRefl) ∧
+        (S.ExtBeta → S.ExtRefl → S.ExtReflTriangle) ∧ (S.ExtBeta → S.ExtEta → S.ExtTriangle)) ∧
+          (S.Universe → S.CodeTriangle) := by
   constructor
   · intro h
     by_cases hS : S.Sets

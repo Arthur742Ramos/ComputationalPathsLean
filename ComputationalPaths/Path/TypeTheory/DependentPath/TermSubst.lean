@@ -350,6 +350,16 @@ theorem sem_act {k : Kind} (t : Exp S k) : SubstEq E M t := by
       rw [Exp.subst, sem_fnExtTriangle, sem_fnExtTriangle, ← Tm.extEta_subst,
         ← Tm.extEtaBeta_subst, hM.subst h, hM.subst h]
       simp only [code, val, i₁, i₂]
+  | fnExtReflTriangle A B f a =>
+      have i₁ := ih (.fnExtBeta A B f f (Tm.reflFam A B f) a) (by smaller) h
+      have i₂ := ih (Tm.valueRuleRefl A B f a) (by smaller) h
+      have e₁ : Exp.fnExtBeta (A.subst τ) (B.subst (lift τ)) (f.subst τ) (f.subst τ)
+          (Tm.reflFam (A.subst τ) (B.subst (lift τ)) (f.subst τ)) (a.subst τ) =
+            (Exp.fnExtBeta A B f f (Tm.reflFam A B f) a).subst τ := by
+        rw [Exp.subst, Tm.reflFam_subst]
+      rw [Exp.subst, sem_fnExtReflTriangle, sem_fnExtReflTriangle, e₁, ← Tm.valueRuleRefl_subst,
+        hM.subst h, hM.subst h]
+      simp only [code, val, i₁, i₂]
   | point x => rw [Exp.subst, sem, sem]
   | edge p => rw [Exp.subst, sem, sem]
   | over p x y => rw [Exp.subst, sem, sem]

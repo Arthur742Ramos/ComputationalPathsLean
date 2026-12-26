@@ -330,9 +330,13 @@ main_result DependentPath.cells_generate_iff_sets_or_generating
     uses [propext, Classical.choice, Quot.sound]
 
 -- For functions one of the two value rules for extensionality is enough, also the simple one, which
--- says that extensionality of the trivial family is trivial. A calculus with both has paths between
--- paths that no derivation gives.
+-- says that extensionality of the trivial family is trivial. A calculus with both and no law for
+-- them has a closed path that no derivation gives. With both, their law is needed and enough.
 main_result DependentPath.cells_generate_iff_one_value_rule
+    uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.bothRules_not_derivation
+    uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.cells_generate_iff_extReflTriangle
     uses [propext, Classical.choice, Quot.sound]
 
 -- With the value rule and an expansion path for extensionality there is a closed path that no

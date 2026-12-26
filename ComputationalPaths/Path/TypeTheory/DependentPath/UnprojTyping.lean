@@ -247,6 +247,19 @@ theorem unprojs (hP : S.Split) (hT : ¬ S.TriangleAll) {j : Judgement S} (h : De
       simp only [h₁] at h₅
       simp only [e₂, h₂, h₃, h₄, h₅] at dv dv' ⊢
       exact ⟨trivial, .fnExtTriangle t t' u u' iA iB df ih'.2 dp da dv dv'⟩
+  | @fnExtReflTriangle Γ A B f a t t' u u' _ _ _ _ _ _ iA iB ih ia iv iv' =>
+      obtain ⟨e, df⟩ := ih
+      obtain ⟨ea, da⟩ := ia
+      obtain ⟨-, dv⟩ := iv
+      obtain ⟨-, dv'⟩ := iv'
+      have e₂ := unproj_inst B _ _ ea
+      have h₁ := Tm.unproj_reflFam A B f Γ.tys
+      have h₂ := Tm.unproj_valueRuleRefl A B e ea
+      have h₃ := Tm.unproj_valueAt (g := f) (p := .fnExt A B f f (Tm.reflFam A B f)) B e ea
+      simp only [Unprojs, Ty.pathsAt, unprojTy, unproj, unprojAux] at e₂ h₁ h₂ h₃ dv dv' ⊢
+      simp only [h₁] at h₃
+      simp only [e₂, h₁, h₂, h₃] at dv dv' ⊢
+      exact ⟨rfl, .fnExtReflTriangle t t' u u' iA iB df da dv dv'⟩
   | univ t _ i => exact .univ t i
   | el t _ i => exact .el t i.2
   | code t c _ i => exact ⟨rfl, .code t (c.unproj _) i⟩

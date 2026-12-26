@@ -888,6 +888,7 @@ theorem Derivable.shaped (hF : ¬ S.Functions) (hT : ¬ S.Sets) (hN : ¬ S.Numbe
   | fnExtRefl h => exact absurd h hF
   | fnExtEta h => exact absurd h hF
   | fnExtTriangle h => exact absurd h hF
+  | fnExtReflTriangle h => exact absurd h hF
   | univ => exact .univ
   | el _ _ ia => exact .el ia.2
   | code _ hc _ iA => exact ⟨.univ, .code hc iA⟩

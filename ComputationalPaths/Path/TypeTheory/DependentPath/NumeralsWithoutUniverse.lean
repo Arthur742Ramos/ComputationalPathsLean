@@ -303,8 +303,9 @@ private theorem sound (hU : ¬ S.Universe) {j : Judgement S} (h : Derivable R j)
   | nil | cons | base | fam | sig | id | pi | univ | el | nat => trivial
   | var _ l => exact fun σ _ g => g _ _ l
   | vertex | point | edge | rel | over | refl | fstBeta | sndBeta | pairEta | jBeta | triangle
-  | lamBeta | fnExt | fnExtBeta | fnExtRefl | fnExtEta | fnExtTriangle | unpackPack | packUnpack
-  | codeTriangle | uaBeta | isSet | zeroBeta | succBeta | splitBeta => exact fun _ _ _ => trivial
+  | lamBeta | fnExt | fnExtBeta | fnExtRefl | fnExtEta | fnExtTriangle | fnExtReflTriangle
+  | unpackPack | packUnpack | codeTriangle | uaBeta | isSet | zeroBeta | succBeta | splitBeta =>
+      exact fun _ _ _ => trivial
   | code t | pack t | unpack t | ua t => exact absurd t hU
   | @pair Γ A B a b hA hB ha hb _ _ ia ib =>
       intro σ h g

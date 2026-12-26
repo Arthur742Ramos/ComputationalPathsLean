@@ -204,6 +204,8 @@ theorem Ev.uniq {k : Kind} {ρ : Env.{v + 1} K} {t : Exp S k} {v : Val K k} (h :
       cases a₁; cases a₂
       obtain rfl := sext_inj (Dv.inj (i h))
       cases Dv.inj (j h'); rfl
+  | fnExtReflTriangle _ i =>
+    intro w h; cases h with | fnExtReflTriangle h => cases i h; rfl
   | code _ _ i => intro w h; cases h with | code h h' => cases i h'; rfl
   | pack _ _ i => intro w h; cases h with | pack h h' => cases i h'; rfl
   | unpack _ _ _ i j =>

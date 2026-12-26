@@ -3,6 +3,7 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
+import ComputationalPaths.Path.TypeTheory.DependentPath.ConstantLinks
 import ComputationalPaths.Path.TypeTheory.DependentPath.ExtSound
 
 /-!
@@ -13,7 +14,9 @@ The simple value rule `fnExtRefl` is a path from the extensionality of the trivi
 defines the value of extensionality (`ExtSpec`), because the path of the value rule for the trivial
 family is made from `fnExtRefl` (`World.ValueRule.refl`).  So the result is the value of
 extensionality, and the simple value rule respects the values (`TmSound.fnExtRefl`).  This holds in
-a calculus without `fnExtBeta`: with both constants the path of the value rule is another one.
+a calculus without `fnExtBeta`: with both constants and no law between them, the path of the value
+rule is another one.  The law `fnExtReflTriangle` says that the two are connected
+(`TmSound.fnExtReflTriangle`).
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -129,8 +132,8 @@ variable {z : Value c.sq} {w : Value c}
 
 /-- If the simple value rule has a right value over `z`, then `z` satisfies the rule for the values
 of extensionality at every argument. -/
-theorem ext_refl_at (hE : ¬ S.ExtBeta) (hR : S.ExtRefl) (hF : S.Functions) (hA : TySound E Γ A)
-    (hB : TySound E (A :: Γ) B) (hf : TmSound E Γ f (.pi A B)) {g : Asg c}
+theorem ext_refl_at (hE : S.ExtBeta → S.ExtReflTriangle) (hR : S.ExtRefl) (hF : S.Functions)
+    (hA : TySound E Γ A) (hB : TySound E (A :: Γ) B) (hf : TmSound E Γ f (.pi A B)) {g : Asg c}
     (F : Fits E (A :: Γ) g)
     (hz : ExtRight E A B f f (Tm.reflFam A B f) (g.ren Nat.succ) z)
     (hw : ReflRight E A B f (g.ren Nat.succ) z w) :
@@ -261,7 +264,8 @@ theorem ext_refl_at (hE : ¬ S.ExtBeta) (hR : S.ExtRefl) (hF : S.Functions) (hA 
     World.ValueRule.exists (.inr hR) (H.tri_parts F).1 (H.tri_parts F).2.2.2 _ _
   have et : Connected X.rel c.world.ctx _ t _ := World.ValueRule.refl (A := A.wk.subst g.tm)
     (B := B.wkUnder.subst (lift g.tm)) (f := f.wk.subst g.tm) (a := g.tm 0) (t := t) (by
-      rw [← eρ]; exact ht) hE
+      rw [← eρ]; exact ht) hR hE (hf₁.1.subStable _ _ c.world.ok F.subOk)
+        ((H.tri_parts F).2.2.2)
   rw [← ec] at hU' kV hn n₀
   have hm := Code.Mv.eq hT.nice n₀
   have hb := (H.path.2 F).right
@@ -282,8 +286,9 @@ theorem ext_refl_at (hE : ¬ S.ExtBeta) (hR : S.ExtRefl) (hF : S.Functions) (hA 
 
 /-- **The value of extensionality of the trivial family** is the value of `refl f`, moved back along
 the simple value rule. -/
-theorem ext_refl_spec (hE : ¬ S.ExtBeta) (hR : S.ExtRefl) (hF : S.Functions) (hA : TySound E Γ A)
-    (hB : TySound E (A :: Γ) B) (hf : TmSound E Γ f (.pi A B)) (F : Fits E Γ e) :
+theorem ext_refl_spec (hE : S.ExtBeta → S.ExtReflTriangle) (hR : S.ExtRefl) (hF : S.Functions)
+    (hA : TySound E Γ A) (hB : TySound E (A :: Γ) B) (hf : TmSound E Γ f (.pi A B))
+    (F : Fits E Γ e) :
     ∃ z l, ExtSpec E A B f f (Tm.reflFam A B f) e z ∧ ReflRight E A B f e z (.path l) := by
   have H := ext_refl_data hF hA hB hf
   have hP := (H.pi.2 F)
@@ -316,8 +321,9 @@ theorem ext_refl_spec (hE : ¬ S.ExtBeta) (hR : S.ExtRefl) (hF : S.Functions) (h
     rw [ReflRight, show code E _ (e.res ρ) = _ from hI.res ρ, hr.val_res ρ, Value.res_path]
     exact this
 
-/-- **The simple value rule respects the values**, in a calculus without `fnExtBeta`. -/
-theorem TmSound.fnExtRefl (hE : ¬ S.ExtBeta) (hR : S.ExtRefl) (hF : S.Functions)
+/-- **The simple value rule respects the values**, in a calculus without `fnExtBeta` or with the law
+for the two value rules. -/
+theorem TmSound.fnExtRefl (hE : S.ExtBeta → S.ExtReflTriangle) (hR : S.ExtRefl) (hF : S.Functions)
     (hA : TySound E Γ A) (hB : TySound E (A :: Γ) B) (hf : TmSound E Γ f (.pi A B)) :
     TmSound E Γ (.fnExtRefl A B f) (.id (.id (.pi A B) f f)
       (.fnExt A B f f (Tm.reflFam A B f)) (.refl f)) := by
@@ -350,6 +356,58 @@ theorem TmSound.fnExtRefl (hE : ¬ S.ExtBeta) (hR : S.ExtRefl) (hF : S.Functions
   · rw [ev, val, sem_fnExtRefl, hr.val_res ρ]
     refine Eq.trans (congrArg Value.path ?_)
       (Value.res_path ((val E (.refl f) e).res c.pr) ρ).symm
+    rw [Value.res_res, Value.res_res, Stage.pr_comp]
+
+/-- **The law for the two value rules respects the values**, because identity types are sets at the
+level of values. -/
+theorem TmSound.fnExtReflTriangle {a : Tm S}
+    (h : TmSound E Γ (.fnExtBeta A B f f (Tm.reflFam A B f) a)
+      (Ty.valueRule A B f f (Tm.reflFam A B f) a))
+    (h' : TmSound E Γ (Tm.valueRuleRefl A B f a) (Ty.valueRule A B f f (Tm.reflFam A B f) a))
+    (ht : Derivable X.rel (.tm Γ (.fnExtReflTriangle A B f a)
+      (.id (Ty.valueRule A B f f (Tm.reflFam A B f) a)
+        (.fnExtBeta A B f f (Tm.reflFam A B f) a) (Tm.valueRuleRefl A B f a)))) :
+    TmSound E Γ (.fnExtReflTriangle A B f a)
+      (.id (Ty.valueRule A B f f (Tm.reflFam A B f) a)
+        (.fnExtBeta A B f f (Tm.reflFam A B f) a) (Tm.valueRuleRefl A B f a)) := by
+  refine ⟨ht, .mk (.id h.2 h'.2) fun c e F => ?_⟩
+  have k := h.2 F
+  have k' := h'.2 F
+  have g := k.ty.good
+  have r := k.right
+  have r' := k'.right
+  have hq := ht.subStable _ _ c.world.ok F.subOk
+  have es := sem_fnExtReflTriangle E e A B f a
+  refine ⟨?_, ?_, fun c' ρ => ?_⟩
+  · rw [show code E (.id _ _ _) e = _ from congrArg Prod.snd (sem_id E _ _ _ _),
+      show val E (.fnExtReflTriangle A B f a) e = _ from congrArg Prod.fst es]
+    have hq' : c.world.Has ((Exp.fnExtReflTriangle A B f a).subst e.tm)
+        (.id (code E (Ty.valueRule A B f f (Tm.reflFam A B f) a) e).ty
+          ((Exp.fnExtBeta A B f f (Tm.reflFam A B f) a).subst e.tm)
+          ((Tm.valueRuleRefl A B f a).subst e.tm)) := by rw [k.ty.ty]; exact hq
+    refine g.move_path hq' r ?_
+    have m := g.nice.move_right hq' r
+    -- two values of a path between two paths
+    have u : ∀ {t : Tm S} {x y : Value c},
+        (code E (Ty.valueRule A B f f (Tm.reflFam A B f) a) e).Rt c (.id c) t x →
+        (code E (Ty.valueRule A B f f (Tm.reflFam A B f) a) e).Rt c (.id c) t y → x = y :=
+      fun {t x y} hx hy => by
+        have g := g
+        rw [show code E (Ty.valueRule _ _ _ _ _ _) e = _ from
+          congrArg Prod.snd (sem_id E _ _ _ _)] at hx hy g
+        have g₁ := g.1
+        have g₂ := g.2.1
+        rw [show code E (Ty.pathsAt _ _ _ _) e = _ from congrArg Prod.snd (sem_id E _ _ _ _)]
+          at hx hy g₁ g₂
+        exact (g₁.id_path hx g₂).1.trans (g₁.id_path hy g₂).1.symm
+    exact u m r'
+  · refine (congrArg Prod.snd es).trans
+      (Eq.trans ?_ (congrArg Prod.snd (sem_id E _ _ _ _)).symm)
+    exact Code.id_congr k'.code_eq rfl rfl rfl rfl
+  · rw [show val E (.fnExtReflTriangle A B f a) e = _ from congrArg Prod.fst es, val,
+      sem_fnExtReflTriangle, k'.val_res ρ]
+    refine Eq.trans (congrArg Value.path ?_)
+      (Value.res_path ((val E (Tm.valueRuleRefl A B f a) e).res c.pr) ρ).symm
     rw [Value.res_res, Value.res_res, Stage.pr_comp]
 
 end Values

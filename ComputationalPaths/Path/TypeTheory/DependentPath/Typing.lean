@@ -3,7 +3,7 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
-import ComputationalPaths.Path.TypeTheory.DependentPath.Syntax
+import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRuleTerms
 
 /-!
 # Dependent types over a presented groupoid: typing
@@ -205,6 +205,18 @@ inductive Derivable (R : Relations G) : Judgement S → Prop where
         (.id (.id (.id (B.subst (inst a)) (.app f a) (.app f' a))
           (Tm.valueAt B f f' (.fnExt A B f f' (Tm.values A B f f' p)) a)
           (Tm.valueAt B f f' p a)) (Tm.extEta A B f f' p a) (Tm.extEtaBeta A B f f' p a)))
+  /-- **The law for the two value rules**, for calculi that have it.  For the family of the trivial
+  paths, the step `fnExtBeta` is the path that the simple value rule `fnExtRefl` gives. -/
+  | fnExtReflTriangle {Γ : Ctx S} {A B : Ty S} {f a : Tm S} : S.Functions → S.ExtBeta →
+      S.ExtRefl → S.ExtReflTriangle →
+      Derivable R (ty Γ A) → Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ f (.pi A B)) →
+      Derivable R (tm Γ a A) →
+      Derivable R (tm Γ (.fnExtBeta A B f f (Tm.reflFam A B f) a)
+        (Ty.valueRule A B f f (Tm.reflFam A B f) a)) →
+      Derivable R (tm Γ (Tm.valueRuleRefl A B f a) (Ty.valueRule A B f f (Tm.reflFam A B f) a)) →
+      Derivable R (tm Γ (.fnExtReflTriangle A B f a)
+        (.id (Ty.valueRule A B f f (Tm.reflFam A B f) a)
+          (.fnExtBeta A B f f (Tm.reflFam A B f) a) (Tm.valueRuleRefl A B f a)))
   -- a universe of sets, for calculi that have it
   | univ {Γ : Ctx S} : S.Universe → Derivable R (ctx Γ) → Derivable R (ty Γ .univ)
   | el {Γ : Ctx S} {a : Tm S} : S.Universe → Derivable R (tm Γ a .univ) →
@@ -475,6 +487,16 @@ theorem renStable {j : Judgement S} (h : Derivable R j) : RenStable R j := by
       exact .fnExtTriangle t t' u u' (iA Δ ρ hΔ hρ)
         (iB _ _ (hΔ.cons (iA Δ ρ hΔ hρ)) (hρ.lift _)) (ih Δ ρ hΔ hρ) (ih' Δ ρ hΔ hρ)
         (ip Δ ρ hΔ hρ) (ia Δ ρ hΔ hρ) hv hv'
+  | fnExtReflTriangle t t' u u' _ _ _ _ _ _ iA iB ih ia iv iv' =>
+      intro Δ ρ hΔ hρ
+      have hv := iv Δ ρ hΔ hρ
+      have hv' := iv' Δ ρ hΔ hρ
+      rw [Ty.valueRule_ren] at hv hv'
+      rw [Tm.valueRuleRefl_ren] at hv'
+      rw [Exp.ren, Ty.valueRule_ren, Tm.valueRuleRefl_ren]
+      simp only [Exp.ren, Tm.reflFam_ren] at hv hv' ⊢
+      exact .fnExtReflTriangle t t' u u' (iA Δ ρ hΔ hρ)
+        (iB _ _ (hΔ.cons (iA Δ ρ hΔ hρ)) (hρ.lift _)) (ih Δ ρ hΔ hρ) (ia Δ ρ hΔ hρ) hv hv'
   | univ t _ => exact fun Δ ρ hΔ _ => .univ t hΔ
   | el t _ ih => exact fun Δ ρ hΔ hρ => .el t (ih Δ ρ hΔ hρ)
   | code t s _ ih => exact fun Δ ρ hΔ hρ => .code t (s.ren ρ) (ih Δ ρ hΔ hρ)
@@ -772,6 +794,17 @@ theorem subStable {j : Judgement S} (h : Derivable R j) : SubStable R j := by
         Tm.extEtaBeta_subst, inst_subst] at hv hv' ⊢
       exact .fnExtTriangle t t' u u' (iA Δ σ hΔ hσ) (iB _ _ hc (hσ.lift hc)) (ih Δ σ hΔ hσ)
         (ih' Δ σ hΔ hσ) (ip Δ σ hΔ hσ) (ia Δ σ hΔ hσ) hv hv'
+  | fnExtReflTriangle t t' u u' _ _ _ _ _ _ iA iB ih ia iv iv' =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (iA Δ σ hΔ hσ)
+      have hv := iv Δ σ hΔ hσ
+      have hv' := iv' Δ σ hΔ hσ
+      rw [Ty.valueRule_subst] at hv hv'
+      rw [Tm.valueRuleRefl_subst] at hv'
+      rw [Exp.subst, Ty.valueRule_subst, Tm.valueRuleRefl_subst]
+      simp only [Exp.subst, Tm.reflFam_subst] at hv hv' ⊢
+      exact .fnExtReflTriangle t t' u u' (iA Δ σ hΔ hσ) (iB _ _ hc (hσ.lift hc)) (ih Δ σ hΔ hσ)
+        (ia Δ σ hΔ hσ) hv hv'
   | univ t _ => exact fun Δ σ hΔ _ => .univ t hΔ
   | el t _ ih => exact fun Δ σ hΔ hσ => .el t (ih Δ σ hΔ hσ)
   | code t s _ ih => exact fun Δ σ hΔ hσ => .code t (s.subst σ) (ih Δ σ hΔ hσ)

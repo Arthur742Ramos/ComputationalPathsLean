@@ -12,7 +12,7 @@ import Mathlib.Order.MinMax
 The value of `pairEta A B s` is defined by the value of the two beta steps, `Tm.obsBeta`, which is
 not a part of `pairEta A B s`.  So the recursion that gives terms their values needs another
 measure.  The *depth* counts how many steps `pairEta`, `triangle`, `rel`, `fnExt`,
-`fnExtBeta`, `fnExtRefl`, `fnExtEta` and `fnExtTriangle` are nested.
+`fnExtBeta`, `fnExtRefl`, `fnExtEta`, `fnExtTriangle` and `fnExtReflTriangle` are nested.
 
 * `Exp.depth t ν`: the depth of `t`, if the variable `i` has the depth `ν i`.
 * `Exp.depth_subst`: the depth of `t.subst σ` is the depth of `t` at the depths of `σ`.
@@ -31,7 +31,7 @@ variable {G : Graph.{u}} {S : Families.{u} G}
 namespace Exp
 
 /-- The nesting depth of the steps `pairEta`, `triangle`, `rel`, `fnExt`, `fnExtBeta`, `fnExtRefl`,
-`fnExtEta`, `fnExtTriangle`, `split` and `splitBeta`. -/
+`fnExtEta`, `fnExtTriangle`, `fnExtReflTriangle`, `split` and `splitBeta`. -/
 def depth : {k : Kind} → Exp S k → (Nat → Nat) → Nat
   | _, fam _ a, ν => a.depth ν
   | _, sig A B, ν => max (A.depth ν) (B.depth (cons 0 ν))
@@ -68,6 +68,9 @@ def depth : {k : Kind} → Exp S k → (Nat → Nat) → Nat
   | _, fnExtTriangle A B f f' p a, ν =>
       max (max (max (A.depth ν) (B.depth (cons 0 ν))) (max (f.depth ν) (max (f'.depth ν)
         (p.depth ν)))) (max (a.depth ν) (B.depth (cons (a.depth ν) ν))) + 3
+  | _, fnExtReflTriangle A B f a, ν =>
+      max (max (max (A.depth ν) (B.depth (cons 0 ν))) (f.depth ν))
+        (max (a.depth ν) (B.depth (cons (a.depth ν) ν))) + 4
   | _, el a, ν => a.depth ν
   | _, code A, ν => A.depth ν
   | _, pack A a, ν | _, unpack A a, ν | _, unpackPack A a, ν | _, packUnpack A a, ν
@@ -140,6 +143,10 @@ theorem depth_mono {k : Kind} (t : Exp S k) : ∀ {ν ν' : Nat → Nat}, (∀ i
         (max_le_max (max_le_max (i₁ h) (i₂ (l le_rfl h)))
           (max_le_max (i₃ h) (max_le_max (i₄ h) (i₅ h))))
         (max_le_max (i₆ h) (i₂ (l (i₆ h) h))))))
+  | fnExtReflTriangle _ _ _ _ i₁ i₂ i₃ i₄ =>
+      exact fun h => Nat.add_le_add_right (max_le_max
+        (max_le_max (max_le_max (i₁ h) (i₂ (l le_rfl h))) (i₃ h))
+        (max_le_max (i₄ h) (i₂ (l (i₄ h) h)))) 4
   | el _ ih | code _ ih => exact ih
   | pack _ _ ih ih' | unpack _ _ ih ih' | unpackPack _ _ ih ih' | packUnpack _ _ ih ih'
   | codeTriangle _ _ ih ih' => exact fun h => max_le_max (ih h) (ih' h)
@@ -462,6 +469,60 @@ theorem depth_extEtaBeta_lt (A B : Ty S) (f f' p a : Tm S) (ν : Nat → Nat) :
   simp only [Exp.depth] at hq ⊢
   refine Nat.lt_succ_of_le (depth_trans ?_ ?_ ?_ ?_ ?_ ?_) <;>
     (try simp only [Exp.depth, hB]) <;> omega
+
+/-- The step `fnExtBeta` for the family of the trivial paths. -/
+theorem depth_ruleOne_lt (A B : Ty S) (f a : Tm S) (ν : Nat → Nat) :
+    (Exp.fnExtBeta A B f f (reflFam A B f) a).depth ν <
+      (Exp.fnExtReflTriangle A B f a).depth ν := by
+  simp only [Exp.depth, reflFam, Exp.depth_wk, cons_zero]; omega
+
+/-- The path that the simple value rule gives for this family. -/
+theorem depth_valueRuleRefl_lt (A B : Ty S) (f a : Tm S) (ν : Nat → Nat) :
+    (valueRuleRefl A B f a).depth ν < (Exp.fnExtReflTriangle A B f a).depth ν := by
+  have hB : (B.subst (inst a)).depth ν = B.depth (cons (a.depth ν) ν) := by
+    rw [Exp.depth_subst]; congr 1; funext i; cases i <;> rfl
+  have hB' : ∀ m : Nat, (((B.ren (liftRen Nat.succ)).ren (liftRen Nat.succ)).subst
+      (inst a.wk.wk)).depth (cons m (cons m ν)) = B.depth (cons (a.depth ν) ν) := fun m => by
+    rw [Exp.depth_subst, Exp.depth_ren, Exp.depth_ren]
+    congr 1; funext i
+    cases i with
+    | zero => simp only [liftRen_zero, cons_zero, Exp.depth_wk]
+    | succ i => rfl
+  have hr : (reflFam A B f).depth ν ≤ max (max (A.depth ν) (B.depth (cons 0 ν))) (f.depth ν) := by
+    simp only [reflFam, Exp.depth, Exp.depth_wk, cons_zero]; omega
+  have hv : ∀ {q : Tm S} {n : Nat}, q.depth ν ≤ n → max (max (max (A.depth ν)
+      (B.depth (cons 0 ν))) (f.depth ν)) (max (a.depth ν) (B.depth (cons (a.depth ν) ν))) ≤ n →
+      (valueAt B f f q a).depth ν ≤ n := fun {q n} hq hn => by
+    refine depth_map (m := f.depth ν) (by rw [hB]; omega) ?_ le_rfl (by omega) (by omega) hq
+    simp only [Exp.depth, Exp.depth_wk, cons_succ, cons_zero]; omega
+  have hP : ∀ {n : Nat}, max (max (max (A.depth ν)
+      (B.depth (cons 0 ν))) (f.depth ν)) (max (a.depth ν) (B.depth (cons (a.depth ν) ν))) ≤ n →
+      (Ty.pathsAt B f f a).depth ν ≤ n := fun hn => by
+    simp only [Ty.pathsAt, Exp.depth, hB]; omega
+  have hR : (Exp.refl f).depth ν = f.depth ν := rfl
+  have hE : (Exp.fnExt A B f f (reflFam A B f)).depth ν ≤ max (max (max (A.depth ν)
+      (B.depth (cons 0 ν))) (f.depth ν)) (max (a.depth ν) (B.depth (cons (a.depth ν) ν))) + 2 := by
+    simp only [Exp.depth]; omega
+  have hS : (Exp.fnExtRefl A B f).depth ν ≤ max (max (max (A.depth ν)
+      (B.depth (cons 0 ν))) (f.depth ν)) (max (a.depth ν) (B.depth (cons (a.depth ν) ν))) + 2 := by
+    simp only [Exp.depth]; omega
+  refine Nat.lt_of_le_of_lt (m := max (max (max (A.depth ν)
+      (B.depth (cons 0 ν))) (f.depth ν)) (max (a.depth ν) (B.depth (cons (a.depth ν) ν))) + 2) ?_
+        (by simp only [Exp.depth]; omega)
+  generalize hN : max (max (max (A.depth ν) (B.depth (cons 0 ν))) (f.depth ν))
+    (max (a.depth ν) (B.depth (cons (a.depth ν) ν))) = N at *
+  have hρ : (Exp.app (reflFam A B f) a).depth ν ≤ N + 2 := by simp only [Exp.depth]; omega
+  refine depth_trans (hP (by omega)) (hv hE (by omega)) (hv (by omega) (by omega)) hρ ?_ ?_
+  · refine depth_map (m := N + 2) (hP (by omega)) ?_ hE le_rfl (by omega) hS
+    refine depth_map (m := N + 2) (by rw [hB']; omega) ?_ (by simp only [Exp.depth_wk]; omega)
+      le_rfl (by simp only [Exp.depth_wk]; omega) ?_
+    · simp only [Exp.depth, Exp.depth_wk, cons_succ, cons_zero]; omega
+    · simp only [Exp.depth, cons_succ, cons_zero]; omega
+  · refine depth_trans (hP (by omega)) (hv (by omega) (by omega))
+      (by simp only [Exp.depth]; omega) hρ ?_ ?_
+    · simp only [Exp.depth, Exp.depth_wk, hB, cons_succ, cons_zero]; omega
+    · refine depth_symm (hP (by omega)) hρ (by simp only [Exp.depth]; omega) ?_
+      simp only [Exp.depth, Exp.depth_wk, cons_zero]; omega
 
 /-- The point `y x`, for an end `y` of a path of functions and an argument `x`. -/
 abbrev argApp : Tm S := .app (.var 1) (.var 2)

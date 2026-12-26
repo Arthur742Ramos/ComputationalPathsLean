@@ -18,7 +18,7 @@ are equal.  It is for calculi without functions.  Here is the same with function
 * `derivEq_of_same₂`: so if the terms of two derivations are connected, the derivations are equal.
 * `derivations_apart_iff`: **the exact condition** is that no two cells have the same sides.  This
   is for calculi without a universe, the rule for sets and the general triangle rule, and without
-  the expansion path of extensionality next to its value rule.
+  the expansion path of extensionality next to its value rule and the law for both value rules.
 * `hom₂EquivTwoPath`: if the cells generate all paths between base paths (`Families.Cellular`), then
   the closed paths between two base paths are the derivations, up to the laws of a 2-groupoid.
 * `piTwoEquivTwoPath`, `piTwoEquivTwoPath_symm_trans`: the closed paths from the trivial path to
@@ -52,7 +52,7 @@ def noTurns : Turns X v := fun _ _ => ∅
 /-- **The count of the term of a derivation**, compared with the count in the interpretation without
 the cells: it is the number of uses of the cells. -/
 theorem count_derivTerm (hU : ¬ S.Universe) (hs : ¬ S.Sets) (hA : ¬ S.TriangleAll)
-    (hN : ¬ S.Numbers) (hη : S.Functions → S.ExtBeta → ¬ S.ExtEta)
+    (hN : ¬ S.Numbers) (hη : S.PlainExt)
     (hX : ∀ ⦃a b⦄ (c c' : X.Cell a b), X.left c = X.left c' → X.right c = X.right c' → c = c')
     {p q : BasePath X.graph a b} (d : Deriv X p q) (h : Nonempty (X.Arrow v a)) :
     ∃ n n', HasCount (cellTurns X v) p q (derivTerm S d) n ∧
@@ -120,10 +120,10 @@ variable {v w : X.graph.Vertex} {p q : BasePath X.graph v w}
 
 /-- **The calculus keeps derivations apart, with functions too.**  If the terms of two derivations
 are connected, then the derivations are equal.  The calculus has no universe, no rule for sets and
-not the general triangle rule, nor the expansion path of extensionality next to its value rule, and
-no two cells have the same sides. -/
+not the general triangle rule, nor further rules about the step `fnExtBeta`, and no two cells have
+the same sides. -/
 theorem derivEq_of_same₂ (hU : ¬ S.Universe) (hs : ¬ S.Sets) (hA : ¬ S.TriangleAll)
-    (hN : ¬ S.Numbers) (hη : S.Functions → S.ExtBeta → ¬ S.ExtEta)
+    (hN : ¬ S.Numbers) (hη : S.PlainExt)
     (hX : ∀ ⦃a b⦄ (c c' : X.Cell a b), X.left c = X.left c' → X.right c = X.right c' → c = c')
     {d e : Deriv X p q}
     (h : Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d)
@@ -140,10 +140,10 @@ theorem derivEq_of_same₂ (hU : ¬ S.Universe) (hs : ¬ S.Sets) (hA : ¬ S.Tria
   exact (Finsupp.mapDomain_injective (MulAction.injective (conn hv))) this
 
 /-- **The exact condition**: the calculus keeps all derivations apart if and only if no two cells
-have the same sides.  This is for calculi without the expansion path next to its value rule;
-`Corner/Apart.lean` has the case with it. -/
+have the same sides.  This is for calculi without further rules about the step `fnExtBeta`;
+`Corner/Apart.lean` has the case with them. -/
 theorem derivations_apart_iff (hU : ¬ S.Universe) (hs : ¬ S.Sets) (hA : ¬ S.TriangleAll)
-    (hN : ¬ S.Numbers) (hη : S.Functions → S.ExtBeta → ¬ S.ExtEta) :
+    (hN : ¬ S.Numbers) (hη : S.PlainExt) :
     (∀ {v w} {p q : BasePath X.graph v w} {d e : Deriv X p q}, Same₂ X.rel (.vertex v) (.vertex w)
       (quote S p) (quote S q) (derivTerm S d) (derivTerm S e) → DerivEq d e) ↔
     ∀ ⦃a b⦄ (c c' : X.Cell a b), X.left c = X.left c' → X.right c = X.right c' → c = c' := by
@@ -162,7 +162,7 @@ theorem derivations_apart_iff (hU : ¬ S.Universe) (hs : ¬ S.Sets) (hA : ¬ S.T
   rfl
 
 theorem TwoPath.ofHom₂_injective (hU : ¬ S.Universe) (hs : ¬ S.Sets) (hA : ¬ S.TriangleAll)
-    (hN : ¬ S.Numbers) (hη : S.Functions → S.ExtBeta → ¬ S.ExtEta)
+    (hN : ¬ S.Numbers) (hη : S.PlainExt)
     (hX : ∀ ⦃a b⦄ (c c' : X.Cell a b), X.left c = X.left c' → X.right c = X.right c' → c = c') :
     Function.Injective (TwoPath.ofHom₂ : Hom₂ X p q → TwoPath S X.rel p q) := fun d e h => by
   induction d using Hom₂.ind with | _ d =>
@@ -179,7 +179,8 @@ of a 2-groupoid, in every calculus for which the cells generate them, with funct
 two cells may have the same sides. -/
 noncomputable def hom₂EquivTwoPath : Hom₂ X p q ≃ TwoPath S X.rel p q :=
   .ofBijective TwoPath.ofHom₂ ⟨TwoPath.ofHom₂_injective hS.noUniverse hS.noSets hS.noTriangleAll
-    hS.noNumbers hS.noExtEta hX, TwoPath.ofHom₂_surjective hS⟩
+    hS.noNumbers (fun hF hE => ⟨hS.noExtEta hF hE, fun h => hS.oneValueRule hF ⟨hE, h.1⟩⟩) hX,
+      TwoPath.ofHom₂_surjective hS⟩
 
 /-- The closed paths from the trivial path to itself are the second homotopy group, with functions
 too. -/

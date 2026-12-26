@@ -285,7 +285,7 @@ theorem sheet_injective {Y : Type u} [Inhabited Y] :
 section Closed
 
 variable (hU : ¬ S.Universe) (hs : ¬ S.Sets) (hA : ¬ S.TriangleAll) (hN : ¬ S.Numbers)
-  (hη : S.Functions → S.ExtBeta → ¬ S.ExtEta)
+  (hη : S.PlainExt)
 include hU hs hA hN hη
 
 /-- Every closed path between base paths has a count, and connected ones have the same. -/

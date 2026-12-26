@@ -35,6 +35,7 @@ structure Families.HasRulesOf (S' : Families.{u} G') (S : Families.{u} G) : Prop
   extRefl : S.ExtRefl → S'.ExtRefl
   extEta : S.ExtEta → S'.ExtEta
   extTriangle : S.ExtTriangle → S'.ExtTriangle
+  extReflTriangle : S.ExtReflTriangle → S'.ExtReflTriangle
   split : S.Split → S'.Split
 
 theorem Families.Observes.tr {A B X : Ty S} {h : Tm S} (o : S.Observes A B X h)
@@ -259,6 +260,18 @@ theorem trStable {j : Judgement S} (h : Derivable R j) : TrStable S' R R' j := b
       exact .fnExtTriangle (hI.rules.functions t) (hI.rules.extBeta t') (hI.rules.extEta u)
         (hI.rules.extTriangle u') (iA Δ I σ hΔ hI hσ) (iB _ _ _ hc (hI.wk hc) (hσ.lift hc))
         (ih Δ I σ hΔ hI hσ) (ih' Δ I σ hΔ hI hσ) (ip Δ I σ hΔ hI hσ) (ia Δ I σ hΔ hI hσ) hv hv'
+  | fnExtReflTriangle t t' u u' _ _ _ _ _ _ iA iB ih ia iv iv' =>
+      intro Δ I σ hΔ hI hσ
+      have hc := hΔ.cons (iA Δ I σ hΔ hI hσ)
+      have hv := iv Δ I σ hΔ hI hσ
+      have hv' := iv' Δ I σ hΔ hI hσ
+      rw [Ty.valueRule_tr] at hv hv'
+      rw [Tm.valueRuleRefl_tr] at hv'
+      rw [Exp.tr, Ty.valueRule_tr, Tm.valueRuleRefl_tr]
+      simp only [Exp.tr, Tm.reflFam_tr] at hv hv' ⊢
+      exact .fnExtReflTriangle (hI.rules.functions t) (hI.rules.extBeta t') (hI.rules.extRefl u)
+        (hI.rules.extReflTriangle u') (iA Δ I σ hΔ hI hσ) (iB _ _ _ hc (hI.wk hc) (hσ.lift hc))
+        (ih Δ I σ hΔ hI hσ) (ia Δ I σ hΔ hI hσ) hv hv'
   | univ t _ => exact fun Δ I σ hΔ hI _ => .univ (hI.rules.univ t) hΔ
   | el t _ ih => exact fun Δ I σ hΔ hI hσ => .el (hI.rules.univ t) (ih Δ I σ hΔ hI hσ)
   | code t s _ ih =>
