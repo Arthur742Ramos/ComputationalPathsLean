@@ -372,6 +372,17 @@ main_result DependentPath.SplitOnly.cells_generate_iff_open
 main_result DependentPath.SplitOnly.ctxDeriv_connected_iff
     uses [propext, Classical.choice, Quot.sound]
 
+-- When an added constant creates nothing. A constant adds nothing, in any type of the old calculus,
+-- exactly when the choices for it are unique up to paths, and the same for a constant with a path
+-- that comes with it. A new path between two vertices always adds something. A new point of a family
+-- can add something although it creates no path between vertices.
+main_result DependentPath.addsNothing_iff uses [propext, Quot.sound]
+main_result DependentPath.addsNothing₂_iff uses [propext, Quot.sound]
+main_result DependentPath.Contractible.pi_addsNothing uses [propext, Quot.sound]
+main_result DependentPath.path_adds uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.point_adds_no_basePath uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.point_adds uses [propext, Classical.choice, Quot.sound]
+
 -- What the two rules say. The eta step of pairs can be corrected to satisfy the triangle rule, and
 -- the rule says that the eta step of a pair is the path of its two beta steps. The value rule says
 -- that extensionality of the trivial family is trivial, and that every family of paths between
