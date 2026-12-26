@@ -346,6 +346,18 @@ In the boundary of a derivation between old paths each name has to cancel, so th
 equally often at each place, and the derivations are the same as before (`namedEquiv`). So
 `hom₂EquivNamed` in `NamedCells.lean` holds for every 2-complex, without a change of the calculus.
 
+These theorems are about closed terms. `OpenTerms.lean` extends them to contexts whose variables are
+points of the base, paths between vertices or variables, and points of families (`Generated`). Such a
+context is itself a presentation, with a vertex, an edge or a point for each variable (`genGraph`,
+`genFamilies`, `genRel`), and its terms are the closed terms over that presentation
+(`connected_toGen_iff`, `connected_fromGen_iff`). The proof replaces constants by terms
+(`Exp.tr` in `Interpretation.lean`), which keeps every judgement (`Derivable.trStable`), so the
+theorems for closed terms carry over (`OpenPaths.lean`: `coherent_iff_open`, `generating_iff_open`,
+`ctxDeriv_connected_iff`). Assumptions of this kind make no two base paths equal, also when the
+context has no closed instance (`connected_quote_iff_of_generated` in `OpenOldPaths.lean`). Variables
+for numbers and functions are different (`OpenLimits.lean`), and variables for paths between paths
+are not covered.
+
 The points of a family can have loops as well (`FamilyLoops.lean`). If a relation identifies a
 loop with the trivial one and the loop carries a point to itself, the two reasons why transport
 gives the point back form a loop at it. This loop is not connected to `refl`
