@@ -106,6 +106,17 @@ it are in [`ERRATA.md`](ERRATA.md).
   does not (`Code.Good.glues`, in `Descent.lean` to `DescentCodes.lean`). For this the value of a
   point of the base has data in all later worlds (`BaseData.lean`); `Dots.net`, `Dots.net_dots` and
   `Net.assocArr` are deprecated in favour of `Corners.net`, `Corners.net_dots` and `Spot.assoc`.
+- The theorems on closed terms hold in every context that assumes points of the base, paths between
+  them and points of families: the variables behave like further generators
+  (`connected_ctxPath_iff`, `coherent_iff_open`, `generating_iff_open`, `ctxDeriv_connected_iff`).
+  Such assumptions make no two base paths equal (`connected_quote_iff_of_generated`). So composition
+  of two variable paths is unique, loops at a variable point are trivial, and without relations every
+  diagram of composites commutes (`Families.Coherent.composition_unique`,
+  `Families.Coherent.loop_connected_refl`, `Families.Generating.connected_of_no_cells`). It fails
+  with a variable for a number, a function, or a path from `0` to `1`
+  (`numberPath_not_connected`, `functionPoint_not_connected`, `connected_quote_of_zero_one`). The
+  proof translates one calculus into another by replacing constants (`Exp.tr`,
+  `Derivable.trStable`).
 - What the two rules say. The eta step of pairs can be corrected so that it satisfies the triangle
   rule, in every calculus (`Connected.etaCorrected_triangle`), and the rule says that the eta step of
   a pair is the path of its two beta steps (`triangle_iff_pairEta`). A path between functions is
