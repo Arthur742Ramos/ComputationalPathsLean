@@ -19,6 +19,8 @@ import ComputationalPaths.Path.TypeTheory.RawJudgments
 import ComputationalPaths.Path.TypeTheory.RawReduction
 import ComputationalPaths.Path.TypeTheory.RawSemantics
 import ComputationalPaths.Path.TypeTheory.RawSyntax
+import ComputationalPaths.Path.TypeTheory.PiComposites
+import ComputationalPaths.Path.TypeTheory.PiFaithful
 import ComputationalPaths.Path.TypeTheory.SliceExponentialsStrong
 import ComputationalPaths.Path.TypeTheory.SmallGroupoids
 import ComputationalPaths.Path.TypeTheory.StrongChoices

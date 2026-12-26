@@ -124,6 +124,10 @@ it are in [`ERRATA.md`](ERRATA.md).
   the path category of the small torsion groupoids lacks one of them
   (`not_hasSliceExponentials_torsionGroupoid`, `not_isSliceExponential_pathsFrom`). Homotopy Pi-types
   may be tested on fibrations only (`isPi_of_fibrations`).
+- Two consequences of all ordinary homotopy Pi-types. Taking values is a bijection from the homotopies
+  between two functions to those between their values (`IsPi.valueCell_bijective`,
+  `IsExponential.actCell_bijective`). And the Pi-type of a composite of fibrations can be made in two
+  steps, also for exponentials (`IsPi.comp`, `IsExponential.isStrongExponential_of_isPi`).
 - Functions keep derivations apart. Among the calculi without universe, rule for sets and
   `TriangleAll`, connected terms of derivations come from equal derivations exactly when no two cells
   have the same sides (`derivations_apart_iff`). So in the calculi where the cells generate all paths
