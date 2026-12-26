@@ -176,6 +176,35 @@ inductive Derivable (R : Relations G) : Judgement S → Prop where
       Derivable R (tm Γ (.fnExtBeta A B f f' h a)
         (.id (.id (B.subst (inst a)) (.app f a) (.app f' a))
           (Tm.valueAt B f f' (.fnExt A B f f' h) a) (.app h a)))
+  /-- **Extensionality and the values of a path**, for calculi that have this rule and the value
+  rule.  The path that extensionality gives for the values of `p` is connected to `p`. -/
+  | fnExtEta {Γ : Ctx S} {A B : Ty S} {f f' p : Tm S} : S.Functions → S.ExtBeta → S.ExtEta →
+      Derivable R (ty Γ A) → Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ f (.pi A B)) →
+      Derivable R (tm Γ f' (.pi A B)) → Derivable R (tm Γ p (.id (.pi A B) f f')) →
+      Derivable R (tm (A :: Γ) (Tm.valueVar B f f' p)
+        (.id B (.app f.wk (.var 0)) (.app f'.wk (.var 0)))) →
+      Derivable R (tm Γ (.fnExtEta A B f f' p)
+        (.id (.id (.pi A B) f f') (.fnExt A B f f' (Tm.values A B f f' p)) p))
+  /-- **The triangle rule for extensionality**, for calculi that have it.  The value at `a` of the
+  step `fnExtEta` is the step `fnExtBeta` for the values of `p`, followed by the computation of
+  these values at `a`. -/
+  | fnExtTriangle {Γ : Ctx S} {A B : Ty S} {f f' p a : Tm S} : S.Functions → S.ExtBeta →
+      S.ExtEta → S.ExtTriangle →
+      Derivable R (ty Γ A) → Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ f (.pi A B)) →
+      Derivable R (tm Γ f' (.pi A B)) → Derivable R (tm Γ p (.id (.pi A B) f f')) →
+      Derivable R (tm Γ a A) →
+      Derivable R (tm Γ (Tm.extEta A B f f' p a)
+        (.id (.id (B.subst (inst a)) (.app f a) (.app f' a))
+          (Tm.valueAt B f f' (.fnExt A B f f' (Tm.values A B f f' p)) a)
+          (Tm.valueAt B f f' p a))) →
+      Derivable R (tm Γ (Tm.extEtaBeta A B f f' p a)
+        (.id (.id (B.subst (inst a)) (.app f a) (.app f' a))
+          (Tm.valueAt B f f' (.fnExt A B f f' (Tm.values A B f f' p)) a)
+          (Tm.valueAt B f f' p a))) →
+      Derivable R (tm Γ (.fnExtTriangle A B f f' p a)
+        (.id (.id (.id (B.subst (inst a)) (.app f a) (.app f' a))
+          (Tm.valueAt B f f' (.fnExt A B f f' (Tm.values A B f f' p)) a)
+          (Tm.valueAt B f f' p a)) (Tm.extEta A B f f' p a) (Tm.extEtaBeta A B f f' p a)))
   -- a universe of sets, for calculi that have it
   | univ {Γ : Ctx S} : S.Universe → Derivable R (ctx Γ) → Derivable R (ty Γ .univ)
   | el {Γ : Ctx S} {a : Tm S} : S.Universe → Derivable R (tm Γ a .univ) →
@@ -417,6 +446,23 @@ theorem renStable {j : Judgement S} (h : Derivable R j) : RenStable R j := by
       simp only [Exp.ren, wk_ren, liftRen_zero, Tm.valueAt_ren, inst_ren] at hp hv hv' ⊢
       exact .fnExtBeta t t' (iA Δ ρ hΔ hρ) (iB _ _ (hΔ.cons (iA Δ ρ hΔ hρ)) (hρ.lift _))
         (ih Δ ρ hΔ hρ) (ih' Δ ρ hΔ hρ) hp (ia Δ ρ hΔ hρ) hv hv'
+  | fnExtEta t t' u _ _ _ _ _ _ iA iB ih ih' ip iv =>
+      intro Δ ρ hΔ hρ
+      have hc := hΔ.cons (iA Δ ρ hΔ hρ)
+      have hv := iv _ _ hc (hρ.lift _)
+      simp only [Exp.ren, Tm.valueVar_ren, wk_ren, liftRen_zero] at hv
+      simp only [Exp.ren, Tm.values_ren]
+      exact .fnExtEta t t' u (iA Δ ρ hΔ hρ) (iB _ _ hc (hρ.lift _))
+        (ih Δ ρ hΔ hρ) (ih' Δ ρ hΔ hρ) (ip Δ ρ hΔ hρ) hv
+  | fnExtTriangle t t' u u' _ _ _ _ _ _ _ _ iA iB ih ih' ip ia iv iv' =>
+      intro Δ ρ hΔ hρ
+      have hv := iv Δ ρ hΔ hρ
+      have hv' := iv' Δ ρ hΔ hρ
+      simp only [Exp.ren, Tm.values_ren, Tm.valueAt_ren, Tm.extEta_ren, Tm.extEtaBeta_ren,
+        inst_ren] at hv hv' ⊢
+      exact .fnExtTriangle t t' u u' (iA Δ ρ hΔ hρ)
+        (iB _ _ (hΔ.cons (iA Δ ρ hΔ hρ)) (hρ.lift _)) (ih Δ ρ hΔ hρ) (ih' Δ ρ hΔ hρ)
+        (ip Δ ρ hΔ hρ) (ia Δ ρ hΔ hρ) hv hv'
   | univ t _ => exact fun Δ ρ hΔ _ => .univ t hΔ
   | el t _ ih => exact fun Δ ρ hΔ hρ => .el t (ih Δ ρ hΔ hρ)
   | code t s _ ih => exact fun Δ ρ hΔ hρ => .code t (s.ren ρ) (ih Δ ρ hΔ hρ)
@@ -678,6 +724,23 @@ theorem subStable {j : Judgement S} (h : Derivable R j) : SubStable R j := by
       simp only [Exp.subst, wk_subst_lift, lift_zero, Tm.valueAt_subst, inst_subst] at hp hv hv' ⊢
       exact .fnExtBeta t t' (iA Δ σ hΔ hσ) (iB _ _ hc (hσ.lift hc)) (ih Δ σ hΔ hσ)
         (ih' Δ σ hΔ hσ) hp (ia Δ σ hΔ hσ) hv hv'
+  | fnExtEta t t' u _ _ _ _ _ _ iA iB ih ih' ip iv =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (iA Δ σ hΔ hσ)
+      have hv := iv _ _ hc (hσ.lift hc)
+      simp only [Exp.subst, Tm.valueVar_subst, wk_subst_lift, lift_zero] at hv
+      simp only [Exp.subst, Tm.values_subst]
+      exact .fnExtEta t t' u (iA Δ σ hΔ hσ) (iB _ _ hc (hσ.lift hc)) (ih Δ σ hΔ hσ)
+        (ih' Δ σ hΔ hσ) (ip Δ σ hΔ hσ) hv
+  | fnExtTriangle t t' u u' _ _ _ _ _ _ _ _ iA iB ih ih' ip ia iv iv' =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (iA Δ σ hΔ hσ)
+      have hv := iv Δ σ hΔ hσ
+      have hv' := iv' Δ σ hΔ hσ
+      simp only [Exp.subst, Tm.values_subst, Tm.valueAt_subst, Tm.extEta_subst,
+        Tm.extEtaBeta_subst, inst_subst] at hv hv' ⊢
+      exact .fnExtTriangle t t' u u' (iA Δ σ hΔ hσ) (iB _ _ hc (hσ.lift hc)) (ih Δ σ hΔ hσ)
+        (ih' Δ σ hΔ hσ) (ip Δ σ hΔ hσ) (ia Δ σ hΔ hσ) hv hv'
   | univ t _ => exact fun Δ σ hΔ _ => .univ t hΔ
   | el t _ ih => exact fun Δ σ hΔ hσ => .el t (ih Δ σ hΔ hσ)
   | code t s _ ih => exact fun Δ σ hΔ hσ => .code t (s.subst σ) (ih Δ σ hΔ hσ)

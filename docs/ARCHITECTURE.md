@@ -251,6 +251,16 @@ extensionality of the trivial family to the trivial path. They make a closed pat
 gives (`Corner/BothRules.lean`), so the exact condition is one value rule and not two
 (`cells_generate_iff_one_value_rule`).
 
+Some calculi also have an expansion path for extensionality: every path `p` between functions is
+connected with the path that extensionality makes from the values of `p` (`Derivable.fnExtEta`, if the
+families have `ExtEta`). This step has a value at each argument, and the value rule gives another path
+between the same sides. If no law relates the two, they make a closed path from `refl v` to itself
+(`Plot.expansionLoop` in `Corner/ExpansionLoop.lean`) that no derivation gives
+(`expansionLoop_not_derivation`). The law `Derivable.fnExtTriangle` says that the two agree. With it the
+cells generate all these paths again, so it is needed and enough (`cells_generate_iff_extTriangle`).
+The proof that the values fit the expansion path is in `ExtEtaSound.lean`, and in the model with
+functions and a universe in `Corner/ExtEta.lean` and `Corner/SoundExtEta.lean`.
+
 With the rule for sets the cells always generate these paths
 (`cells_generate_iff_sets_or_generating`).
 
@@ -349,7 +359,7 @@ in the universe (`Univalence.lean`). The value of a term is a relation (`Evaluat
 at most one value (`EvalUnique.lean`), and all rules hold (`Soundness.lean`: `Corner.sound`). The base
 is a space with any given first and second homotopy, so a loop has a holonomy and a path between
 loops has an area (`Base.lean`, `Areas.lean`). Areas add up along composites. In a calculus without
-one of the three triangle and value rules the step in question may add an area, and then one closed
+one of the triangle and value rules the step in question may add an area, and then one closed
 path from `refl v` to itself has an area that no derivation has (`ClosedPaths.lean`, `Exact.lean`:
 `cells_generate_iff_generating`). If each cell has its place as its area, the area of a derivation
 counts its cells, so different derivations stay apart, exactly if no two cells have the same sides
@@ -400,9 +410,8 @@ between two functions are the paths between their values at a variable. The rule
 at `a` of the path that extensionality makes from `h` with `h a`. Without it
 `extLoop_not_connected` gives a new loop at every vertex. With it functions add no loops:
 `coherent_iff` says that all closed paths between vertices are base paths exactly when the
-calculus has the triangle rule and, if it has functions, one of its two
-value rules. Whether it has a
-universe or natural numbers makes no difference.
+calculus has the triangle rule and, if it has functions, one of its two value rules. Whether it has
+a universe, natural numbers or an expansion path for extensionality makes no difference.
 The closed points of families are the transports of given points here too
 (`Families.Coherent.exists_connected_transport`).
 
@@ -443,7 +452,8 @@ Numbers change nothing for paths between paths either. The three rules are enoug
 generate all paths between base paths (`Families.Generating.exists_derivTerm`), each of them is
 needed (`Families.rules_of_cells_generate`), and different derivations stay apart
 (`derivations_apart_iff_universe`). The models in groups and in spaces with plots do not cover
-numbers, so the theorems that use only these still assume that there are none.
+numbers, so the theorems that use only these still assume that there are none. The one in spaces
+does not cover the expansion path of extensionality next to its value rule either.
 
 In the values described above, the value of a number is the natural number of its numeral
 (`NumberSteps.lean`). A recursion gets its value at the numerals by recursion on `k`: the value of

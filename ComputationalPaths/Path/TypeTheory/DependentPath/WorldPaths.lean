@@ -182,6 +182,14 @@ theorem World.Has.at₁ {hY : Derivable R (ty Δ.ctx Y)} (hk : (Δ.more hY).Has 
 
 /-! ## A term applied to a path -/
 
+/-- The path `p` between `u` and `u'`, moved along paths from `u` and `u'` to `w` and `w'`. -/
+def Tm.moved (A : Ty S) (w u u' w' c c' p : Tm S) : Tm S :=
+  Tm.trans A w u w' (Tm.symm A u w c) (Tm.trans A u u' w' p c')
+
+theorem World.Has.moved {Δ : World S R} {A : Ty S} {w u u' w' c c' p : Tm S}
+    (hc : Δ.Has c (.id A u w)) (hc' : Δ.Has c' (.id A u' w')) (hp : Δ.Has p (.id A u u')) :
+    Δ.Has (Tm.moved A w u u' w' c c' p) (.id A w w') := hc.symm₂.trans₂ (hp.trans₂ hc')
+
 /-- Apply a term `k` with one variable to a path `q` from `u` to `v`. -/
 def Tm.ap (X : Ty S) (k u v q : Tm S) : Tm S := Tm.map X k.wk u v q
 

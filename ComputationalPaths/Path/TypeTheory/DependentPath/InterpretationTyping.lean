@@ -33,6 +33,8 @@ structure Families.HasRulesOf (S' : Families.{u} G') (S : Families.{u} G) : Prop
   sets : S.Sets → S'.Sets
   numbers : S.Numbers → S'.Numbers
   extRefl : S.ExtRefl → S'.ExtRefl
+  extEta : S.ExtEta → S'.ExtEta
+  extTriangle : S.ExtTriangle → S'.ExtTriangle
 
 theorem Families.Observes.tr {A B X : Ty S} {h : Tm S} (o : S.Observes A B X h)
     (hS : S'.HasRulesOf S) (I : Interp S S') (σ : Nat → Tm S') :
@@ -237,6 +239,25 @@ theorem trStable {j : Judgement S} (h : Derivable R j) : TrStable S' R R' j := b
       exact .fnExtBeta (hI.rules.functions t) (hI.rules.extBeta t') (iA Δ I σ hΔ hI hσ)
         (iB _ _ _ hc (hI.wk hc) (hσ.lift hc)) (ih Δ I σ hΔ hI hσ)
         (ih' Δ I σ hΔ hI hσ) hp (ia Δ I σ hΔ hI hσ) hv hv'
+  | fnExtEta t t' u _ _ _ _ _ _ iA iB ih ih' ip iv =>
+      intro Δ I σ hΔ hI hσ
+      have hc := hΔ.cons (iA Δ I σ hΔ hI hσ)
+      have hv := iv _ _ _ hc (hI.wk hc) (hσ.lift hc)
+      simp only [Exp.tr, Tm.valueVar_tr, Exp.wk_tr_lift, lift_zero] at hv
+      simp only [Exp.tr, Tm.values_tr]
+      exact .fnExtEta (hI.rules.functions t) (hI.rules.extBeta t') (hI.rules.extEta u)
+        (iA Δ I σ hΔ hI hσ) (iB _ _ _ hc (hI.wk hc) (hσ.lift hc)) (ih Δ I σ hΔ hI hσ)
+        (ih' Δ I σ hΔ hI hσ) (ip Δ I σ hΔ hI hσ) hv
+  | fnExtTriangle t t' u u' _ _ _ _ _ _ _ _ iA iB ih ih' ip ia iv iv' =>
+      intro Δ I σ hΔ hI hσ
+      have hc := hΔ.cons (iA Δ I σ hΔ hI hσ)
+      have hv := iv Δ I σ hΔ hI hσ
+      have hv' := iv' Δ I σ hΔ hI hσ
+      simp only [Exp.tr, Tm.valueAt_tr, Tm.values_tr, Tm.extEta_tr, Tm.extEtaBeta_tr,
+        Tm.tr_inst] at hv hv' ⊢
+      exact .fnExtTriangle (hI.rules.functions t) (hI.rules.extBeta t') (hI.rules.extEta u)
+        (hI.rules.extTriangle u') (iA Δ I σ hΔ hI hσ) (iB _ _ _ hc (hI.wk hc) (hσ.lift hc))
+        (ih Δ I σ hΔ hI hσ) (ih' Δ I σ hΔ hI hσ) (ip Δ I σ hΔ hI hσ) (ia Δ I σ hΔ hI hσ) hv hv'
   | univ t _ => exact fun Δ I σ hΔ hI _ => .univ (hI.rules.univ t) hΔ
   | el t _ ih => exact fun Δ I σ hΔ hI hσ => .el (hI.rules.univ t) (ih Δ I σ hΔ hI hσ)
   | code t s _ ih =>

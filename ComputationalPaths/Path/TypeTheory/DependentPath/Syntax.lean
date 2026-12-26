@@ -106,6 +106,13 @@ structure Families (G : Graph.{u}) where
   between paths (`cells_generate_iff_one_value_rule`).  A calculus with both rules has more paths
   between paths. -/
   ExtRefl : Prop := False
+  /-- Whether every path between functions has a path to it from the one that extensionality makes
+  from its values, `Derivable.fnExtEta`.  The rule applies only together with `ExtBeta`. -/
+  ExtEta : Prop := False
+  /-- Whether the value of the path `Derivable.fnExtEta` is the one that the value rule gives,
+  `Derivable.fnExtTriangle`.  Without this rule a calculus with `ExtEta` has new paths between
+  paths. -/
+  ExtTriangle : Prop := False
 
 /-- The calculus has no dependent functions, no universe, no numbers, and no rule that types with
 a code are sets. -/
@@ -210,6 +217,12 @@ inductive Exp (S : Families.{u} G) : Kind → Type u where
   | fnExt (A B : Exp S .ty) (f f' h : Exp S .tm) : Exp S .tm
   /-- The value at `a` of the path that extensionality gives computes to `h a`. -/
   | fnExtBeta (A B : Exp S .ty) (f f' h a : Exp S .tm) : Exp S .tm
+  /-- The path that extensionality gives for the values of a path `p` from `f` to `f'` computes
+  to `p`. -/
+  | fnExtEta (A B : Exp S .ty) (f f' p : Exp S .tm) : Exp S .tm
+  /-- The value at `a` of the step `fnExtEta` is the step `fnExtBeta` for the values of `p`,
+  followed by the computation of these values. -/
+  | fnExtTriangle (A B : Exp S .ty) (f f' p a : Exp S .tm) : Exp S .tm
   /-- The point of the universe for the type `A`. -/
   | code (A : Exp S .ty) : Exp S .tm
   /-- The element of `code A` for a point of `A`. -/
@@ -305,6 +318,10 @@ def ren : {k : Kind} → Exp S k → (Nat → Nat) → Exp S k
       fnExt (A.ren ρ) (B.ren (liftRen ρ)) (f.ren ρ) (f'.ren ρ) (h.ren ρ)
   | _, fnExtBeta A B f f' h a, ρ =>
       fnExtBeta (A.ren ρ) (B.ren (liftRen ρ)) (f.ren ρ) (f'.ren ρ) (h.ren ρ) (a.ren ρ)
+  | _, fnExtEta A B f f' p, ρ =>
+      fnExtEta (A.ren ρ) (B.ren (liftRen ρ)) (f.ren ρ) (f'.ren ρ) (p.ren ρ)
+  | _, fnExtTriangle A B f f' p a, ρ =>
+      fnExtTriangle (A.ren ρ) (B.ren (liftRen ρ)) (f.ren ρ) (f'.ren ρ) (p.ren ρ) (a.ren ρ)
   | _, univ, _ => univ
   | _, el a, ρ => el (a.ren ρ)
   | _, code A, ρ => code (A.ren ρ)
@@ -381,6 +398,10 @@ def subst : {k : Kind} → Exp S k → (Nat → Tm S) → Exp S k
       fnExt (A.subst σ) (B.subst (lift σ)) (f.subst σ) (f'.subst σ) (h.subst σ)
   | _, fnExtBeta A B f f' h a, σ =>
       fnExtBeta (A.subst σ) (B.subst (lift σ)) (f.subst σ) (f'.subst σ) (h.subst σ) (a.subst σ)
+  | _, fnExtEta A B f f' p, σ =>
+      fnExtEta (A.subst σ) (B.subst (lift σ)) (f.subst σ) (f'.subst σ) (p.subst σ)
+  | _, fnExtTriangle A B f f' p a, σ => fnExtTriangle (A.subst σ) (B.subst (lift σ))
+      (f.subst σ) (f'.subst σ) (p.subst σ) (a.subst σ)
   | _, univ, _ => univ
   | _, el a, σ => el (a.subst σ)
   | _, code A, σ => code (A.subst σ)
@@ -586,6 +607,27 @@ def obsBeta (X B : Ty S) (h s : Tm S) : Tm S :=
 def valueAt (B : Ty S) (f f' p a : Tm S) : Tm S :=
   map (B.subst (inst a)) (.app (.var 1) a.wk.wk) f f' p
 
+/-- The value at the newest variable of a path from `f` to `g`. -/
+abbrev valueVar (B : Ty S) (f g p : Tm S) : Tm S :=
+  valueAt (B.ren (liftRen Nat.succ)) f.wk g.wk p.wk (.var 0)
+
+/-- The family of the values of a path from `f` to `g`. -/
+def values (A B : Ty S) (f g p : Tm S) : Tm S :=
+  .lam A (.id B (.app f.wk (.var 0)) (.app g.wk (.var 0))) (valueVar B f g p)
+
+/-- The value at `a` of the step `fnExtEta` for `p`. -/
+def extEta (A B : Ty S) (f f' p a : Tm S) : Tm S :=
+  map (.id (B.subst (inst a)) (.app f a) (.app f' a))
+    (valueAt ((B.ren (liftRen Nat.succ)).ren (liftRen Nat.succ)) f.wk.wk f'.wk.wk (.var 1) a.wk.wk)
+    (.fnExt A B f f' (values A B f f' p)) p (.fnExtEta A B f f' p)
+
+/-- The path with the same ends that the value rule and the computation of a function give. -/
+def extEtaBeta (A B : Ty S) (f f' p a : Tm S) : Tm S :=
+  trans (.id (B.subst (inst a)) (.app f a) (.app f' a))
+    (valueAt B f f' (.fnExt A B f f' (values A B f f' p)) a) (.app (values A B f f' p) a)
+    (valueAt B f f' p a) (.fnExtBeta A B f f' (values A B f f' p) a)
+    (.lamBeta (valueVar B f f' p) a)
+
 /-- The step `packUnpack` of `x`, below `unpack`: a path from `unpack A (pack A (unpack A x))` to
 `unpack A x`. -/
 def unpackEta (A : Ty S) (x : Tm S) : Tm S :=
@@ -768,6 +810,67 @@ theorem valueAt_ren (B : Ty S) (f f' p a : Tm S) (ρ : Nat → Nat) :
       valueAt (B.ren (liftRen ρ)) (f.ren ρ) (f'.ren ρ) (p.ren ρ) (a.ren ρ) := by
   simp only [Exp.ren_eq_subst _ ρ, Exp.ren_eq_subst _ (liftRen _), ← Exp.lift_var_comp,
     valueAt_subst]
+
+theorem valueVar_subst (B : Ty S) (f g p : Tm S) (σ : Nat → Tm S) :
+    (valueVar B f g p).subst (lift σ) =
+      valueVar (B.subst (lift σ)) (f.subst σ) (g.subst σ) (p.subst σ) := by
+  simp only [valueAt_subst, wk_subst_lift, wkUnder_subst]
+  rfl
+
+theorem values_subst (A B : Ty S) (f g p : Tm S) (σ : Nat → Tm S) :
+    (values A B f g p).subst σ =
+      values (A.subst σ) (B.subst (lift σ)) (f.subst σ) (g.subst σ) (p.subst σ) := by
+  rw [values, Exp.subst, valueVar_subst]
+  simp only [Exp.subst, wk_subst_lift, lift_zero]; rfl
+
+theorem valueVar_ren (B : Ty S) (f g p : Tm S) (ρ : Nat → Nat) :
+    (valueVar B f g p).ren (liftRen ρ) =
+      valueVar (B.ren (liftRen ρ)) (f.ren ρ) (g.ren ρ) (p.ren ρ) := by
+  simp only [Exp.ren_eq_subst _ ρ, Exp.ren_eq_subst _ (liftRen _), ← Exp.lift_var_comp,
+    valueVar_subst]
+
+theorem values_ren (A B : Ty S) (f g p : Tm S) (ρ : Nat → Nat) :
+    (values A B f g p).ren ρ =
+      values (A.ren ρ) (B.ren (liftRen ρ)) (f.ren ρ) (g.ren ρ) (p.ren ρ) := by
+  simp only [Exp.ren_eq_subst _ ρ, Exp.ren_eq_subst _ (liftRen _), ← Exp.lift_var_comp,
+    values_subst]
+
+theorem extEta_subst (A B : Ty S) (f f' p a : Tm S) (σ : Nat → Tm S) :
+    (extEta A B f f' p a).subst σ = extEta (A.subst σ) (B.subst (lift σ)) (f.subst σ)
+      (f'.subst σ) (p.subst σ) (a.subst σ) := by
+  have e : (B.subst (inst a)).subst σ = (B.subst (lift σ)).subst (inst (a.subst σ)) := by
+    rw [Exp.subst_subst, Exp.subst_subst]
+    refine Exp.subst_congr _ ?_
+    rintro (_ | i)
+    · rfl
+    · exact (Exp.wk_inst (σ i) _).symm
+  simp only [extEta, map_subst, e, Exp.subst, valueAt_subst, values_subst, wk_subst_lift,
+    wkUnder_subst]; rfl
+
+theorem extEta_ren (A B : Ty S) (f f' p a : Tm S) (ρ : Nat → Nat) :
+    (extEta A B f f' p a).ren ρ = extEta (A.ren ρ) (B.ren (liftRen ρ)) (f.ren ρ) (f'.ren ρ)
+      (p.ren ρ) (a.ren ρ) := by
+  simp only [Exp.ren_eq_subst _ ρ, Exp.ren_eq_subst _ (liftRen _), ← Exp.lift_var_comp,
+    extEta_subst]
+
+theorem extEtaBeta_subst (A B : Ty S) (f f' p a : Tm S) (σ : Nat → Tm S) :
+    (extEtaBeta A B f f' p a).subst σ = extEtaBeta (A.subst σ) (B.subst (lift σ)) (f.subst σ)
+      (f'.subst σ) (p.subst σ) (a.subst σ) := by
+  have e : (B.subst (inst a)).subst σ = (B.subst (lift σ)).subst (inst (a.subst σ)) := by
+    rw [Exp.subst_subst, Exp.subst_subst]
+    refine Exp.subst_congr _ ?_
+    rintro (_ | i)
+    · rfl
+    · exact (Exp.wk_inst (σ i) _).symm
+  simp only [extEtaBeta, trans_subst, e, Exp.subst, valueAt_subst, values_subst, wk_subst_lift,
+    wkUnder_subst]
+  rfl
+
+theorem extEtaBeta_ren (A B : Ty S) (f f' p a : Tm S) (ρ : Nat → Nat) :
+    (extEtaBeta A B f f' p a).ren ρ = extEtaBeta (A.ren ρ) (B.ren (liftRen ρ)) (f.ren ρ)
+      (f'.ren ρ) (p.ren ρ) (a.ren ρ) := by
+  simp only [Exp.ren_eq_subst _ ρ, Exp.ren_eq_subst _ (liftRen _), ← Exp.lift_var_comp,
+    extEtaBeta_subst]
 
 theorem unpackEta_subst (A : Ty S) (x : Tm S) (σ : Nat → Tm S) :
     (unpackEta A x).subst σ = unpackEta (A.subst σ) (x.subst σ) := by

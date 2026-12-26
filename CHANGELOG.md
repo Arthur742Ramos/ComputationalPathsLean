@@ -106,6 +106,16 @@ it are in [`ERRATA.md`](ERRATA.md).
   between them this fails, so the condition is exactly one of the two
   (`cells_generate_iff_one_value_rule`). `Families.Coherent.extBeta` now asks for one of the two
   rules, and `Families.Generating` and `Families.Cellular` have the field `oneValueRule`.
+- An optional expansion path for extensionality, `fnExtEta` (`Families.ExtEta`): every path between
+  functions is connected with the one that extensionality makes from its values. Next to the value
+  rule `fnExtBeta` it gives a closed path that no derivation gives (`expansionLoop_not_derivation`),
+  unless the calculus has the triangle rule `fnExtTriangle` (`Families.ExtTriangle`), which says that
+  the value of the expansion path is the path that the value rule gives. That rule is needed and
+  enough (`cells_generate_iff_extTriangle`). So `Families.Generating` has the field `extTriangle`,
+  and `Families.Cellular` has the field `noExtEta`. The results of the model with spaces
+  (`cells_generate_iff_coherent`, `derivations_apart_iff`) and `cells_generate_iff_one_value_rule`
+  have an assumption on the expansion path. All of them hold as before for calculi without it, which
+  is the default.
 - Natural numbers need no rule of their own for this: `Families.Generating` does not ask for a
   calculus without numbers, and numbers can be added to every such calculus
   (`Families.Generating.withNumbers`). The value of a recursion at a number is moved from its

@@ -153,6 +153,28 @@ theorem Ev.sub {k : Kind} {ρ : Env.{v + 1} K} {t : Exp S k} {v : Val K k} (h : 
       (w := w.sub f) (i f) (congrArg (Dv.sub · f) e)
   | @fnExtRefl K ρ A B g W φ _ i =>
     intro L f; exact Ev.fnExtRefl (W := W.sub f) (φ := φ.sub f) (i f)
+  | @fnExtEta K ρ A B g g' p X Y φ ψ η' η H e _ h i =>
+    intro L f
+    exact Ev.fnExtEta (X := X.sub f) (Y := Y.sub f) (φ := φ.sub f) (ψ := ψ.sub f)
+      (η' := η'.sub f) (η := η.sub f) (H := H.sub f) e (i f) (h.sub f)
+  | @fnExtEtaT K ρ A g g' p X φ ψ η' η H _ h i =>
+    intro L f
+    exact Ev.fnExtEtaT (X := X.sub f) (φ := φ.sub f) (ψ := ψ.sub f)
+      (η' := η'.sub f) (η := η.sub f) (H := H.sub f) (i f) (h.sub f)
+  | @fnExtTriangle K ρ A B g g' p a X Y φ ψ η a' e _ _ i j =>
+    intro L f
+    refine (congrArg (Ev (k := .tm) I (ρ.sub f) (.fnExtTriangle A B g g' p a)) ?_).mpr
+      (Ev.fnExtTriangle (X := X.sub f) (Y := Y.sub f) (φ := φ.sub f) (ψ := ψ.sub f)
+        (η := η.sub f) (a' := a'.sub f) e (i f) (j f))
+    exact tri_at ((Twists.one (pathFam Y φ ψ)).at_sec a' f)
+      (sapp_sub η a' f)
+  | @fnExtTriangleT K ρ A g g' p a X φ ψ η a' _ _ i j =>
+    intro L f
+    refine (congrArg (Ev (k := .tm) I (ρ.sub f) (.fnExtTriangle A .base g g' p a)) ?_).mpr
+      (Ev.fnExtTriangleT (X := X.sub f) (φ := φ.sub f) (ψ := ψ.sub f)
+        (η := η.sub f) (a' := a'.sub f) (i f) (j f))
+    exact tri_at (((I.bt I.tE K).twists φ ψ).at_sec a' f)
+      (sapp_sub η a' f)
   | @code K ρ A X h _ i => intro L f; exact Ev.code (X := X.sub f) (h.sub f) (i f)
   | @pack K ρ A a X h a' _ i =>
     intro L f; exact Ev.pack (X := X.sub f) (h.sub f) (a' := a'.sub f) (i f)

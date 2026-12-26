@@ -55,7 +55,7 @@ theorem Families.withFunctions_functions (S : Families.{u} G) : S.withFunctions.
 /-- The same families, for the calculus where the values of all extensionality paths compute.  This
 is the only rule for these values.  -/
 def Families.withExtBeta (S : Families.{u} G) : Families.{u} G :=
-  { S with ExtBeta := True, ExtRefl := False }
+  { S with ExtBeta := True, ExtRefl := False, ExtEta := False }
 
 /-- The same families, for the calculus where extensionality of the trivial family is trivial.  This
 is the only rule for the values of extensionality.  -/
@@ -68,23 +68,11 @@ theorem Families.coherent_withFunctions (S : Families.{u} G) :
 
 /-! ## Laws of functions -/
 
-theorem wkUnder_inst_zero {k : Kind} (t : Exp S k) :
-    (t.ren (liftRen Nat.succ)).subst (inst (.var 0)) = t := by
-  rw [Exp.subst_ren]
-  exact (Exp.subst_congr _ (by rintro (_ | i) <;> rfl)).trans (Exp.subst_var t)
-
 section Laws
 
 variable (hF : S.Functions) (hΓ : Derivable R (ctx Γ)) (hA : Derivable R (ty Γ A))
   (hB : Derivable R (ty (A :: Γ) B))
 include hF hΓ hA hB
-
-/-- The value of a function at a new variable. -/
-theorem Derivable.app_var (hf : Derivable R (tm Γ f (.pi A B))) :
-    Derivable R (tm (A :: Γ) (.app f.wk (.var 0)) B) := by
-  have hc := hΓ.cons hA
-  have := Derivable.app hF (hA.wk_ty hc) (.wkUnder hc hA hB) (hf.wk_tm hc) (.var hc .zero)
-  rwa [wkUnder_inst_zero] at this
 
 /-- Connected functions have connected values. -/
 theorem Connected.app_congr (hf : Derivable R (tm Γ f (.pi A B)))

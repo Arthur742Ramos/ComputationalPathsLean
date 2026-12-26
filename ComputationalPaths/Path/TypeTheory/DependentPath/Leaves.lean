@@ -85,6 +85,12 @@ private theorem regular_aux {j : Judgement S} (h : Derivable R j) : Regular R j 
       exact ⟨ih, .id (.inst_ty ih hB ha) (.app hF hA hB (.lam hF hA hB hb) ha) (.inst_tm ih hb ha)⟩
   | fnExt hF hA hB hf hf' _ ih _ _ _ _ => exact ⟨ih, .id (.pi hF hA hB) hf hf'⟩
   | fnExtBeta _ _ _ _ _ _ _ _ hv hv' _ _ _ _ _ _ iv _ => exact ⟨iv.1, .id iv.2 hv hv'⟩
+  | fnExtEta hF hE _ hA hB hf hf' hp hv ih _ _ _ _ _ =>
+      exact ⟨ih, .id (.id (.pi hF hA hB) hf hf')
+        (.fnExt hF hA hB hf hf' (.lam hF hA (.id hB (.app_var hF ih hA hB hf)
+          (.app_var hF ih hA hB hf')) hv)) hp⟩
+  | fnExtTriangle _ _ _ _ _ _ _ _ _ _ hv hv' _ _ _ _ _ _ iv _ =>
+      exact ⟨iv.1, .id iv.2 hv hv'⟩
   | univ _ h _ => exact h
   | el _ _ ih => exact ih.1
   | code hU _ _ ih => exact ⟨ih, .univ hU ih⟩

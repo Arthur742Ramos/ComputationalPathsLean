@@ -205,6 +205,8 @@ noncomputable def eval (M : Interp G X) : {k : Kind} → Exp S k → Sem X
   | _, .fnExt A B _ _ h => .tm (sFnExt M.twF (isLoop B) (eval M A).1 (eval M B).1 (eval M h).2)
   | _, .fnExtBeta _ B _ _ h a => .tm fun ρ =>
       .unmap (eval M B).1 (cons ((eval M a).2 ρ) ρ) (((eval M h).2 ρ).app ((eval M a).2 ρ)).at
+  | _, .fnExtEta _ _ _ _ _ => .tm fun _ => .star
+  | _, .fnExtTriangle _ _ _ _ _ _ => .tm fun _ => .star
   | _, .code _ => .tm fun _ => .star
   | _, .pack _ _ => .tm fun _ => .star
   | _, .unpack _ _ => .tm fun _ => .star

@@ -56,6 +56,11 @@ theorem Dv.path_ind {X X' : T.{u} K} {a b : Sec X.fm.toPre} {a' b' : Sec X'.fm.t
   obtain ⟨rfl, e, e'⟩ := T.path_inj (congrArg Dv.ty h)
   cases e; cases e'; cases Dv.inj h; exact k
 
+theorem pathT_congr {X : T.{u} K} (t : Act X.fm) {a b a' b' : Sec X.fm.toPre}
+    {p : Sec (X.path a b).fm.toPre} {q : Sec (X.path a' b').fm.toPre} (h : Dv.mk _ p = ⟨_, q⟩) :
+    Dv.mk _ (t.pathT p) = ⟨_, t.pathT q⟩ := by
+  obtain ⟨-, h₁, h₂, h₃⟩ := path_dv_inj h; cases h₁; cases h₂; cases h₃; rfl
+
 set_option maxHeartbeats 1000000 in
 /-- **A term has at most one value.** -/
 theorem Ev.uniq {k : Kind} {ρ : Env.{v + 1} K} {t : Exp S k} {v : Val K k} (h : Ev I ρ t v) :
@@ -163,6 +168,42 @@ theorem Ev.uniq {k : Kind} {ρ : Env.{v + 1} K} {t : Exp S k} {v : Val K k} (h :
       obtain ⟨-, b, b'⟩ := T.path_inj (congrArg Dv.ty (e.symm.trans e'))
       cases b; cases b'; cases Dv.inj (e.symm.trans e'); rfl
   | fnExtRefl _ i => intro w h; cases h with | fnExtRefl h => cases i h; rfl
+  | @fnExtEta K ρ A B f f' p X Y φ ψ η' η H e _ k i =>
+    intro w h; cases h with
+    | fnExtEtaT _ _ => exact Bool.noConfusion e
+    | fnExtEta _ h k' =>
+      obtain ⟨a, a₁, a₂⟩ := T.path_inj (congrArg Dv.ty (i h))
+      obtain ⟨rfl, b⟩ := T.pi_inj a
+      cases b; cases a₁; cases a₂
+      obtain rfl := sext_inj (Dv.inj (i h))
+      exact k.uniq k'
+  | @fnExtEtaT K ρ A f f' p X φ ψ η' η H _ k i =>
+    intro w h; cases h with
+    | fnExtEta e _ _ => exact Bool.noConfusion e
+    | @fnExtEtaT _ _ _ _ _ _ X' φ' ψ' κ' κ J h k' =>
+      obtain ⟨a, a₁, a₂⟩ := T.path_inj (congrArg Dv.ty (i h))
+      obtain ⟨rfl, -⟩ := T.pi_inj a
+      cases a₁; cases a₂
+      obtain rfl := sext_inj (Dv.inj (i h))
+      exact k.uniq k'
+  | @fnExtTriangle K ρ A B f f' p a X Y φ ψ η a' e _ _ i j =>
+    intro w h; cases h with
+    | fnExtTriangleT _ _ => exact Bool.noConfusion e
+    | fnExtTriangle _ h h' =>
+      obtain ⟨a, a₁, a₂⟩ := T.path_inj (congrArg Dv.ty (i h))
+      obtain ⟨rfl, b⟩ := T.pi_inj a
+      cases b; cases a₁; cases a₂
+      obtain rfl := sext_inj (Dv.inj (i h))
+      cases Dv.inj (j h'); rfl
+  | @fnExtTriangleT K ρ A f f' p a X φ ψ η a' _ _ i j =>
+    intro w h; cases h with
+    | fnExtTriangle e _ _ => exact Bool.noConfusion e
+    | fnExtTriangleT h h' =>
+      obtain ⟨a, a₁, a₂⟩ := T.path_inj (congrArg Dv.ty (i h))
+      obtain ⟨rfl, -⟩ := T.pi_inj a
+      cases a₁; cases a₂
+      obtain rfl := sext_inj (Dv.inj (i h))
+      cases Dv.inj (j h'); rfl
   | code _ _ i => intro w h; cases h with | code h h' => cases i h'; rfl
   | pack _ _ i => intro w h; cases h with | pack h h' => cases i h'; rfl
   | unpack _ _ _ i j =>

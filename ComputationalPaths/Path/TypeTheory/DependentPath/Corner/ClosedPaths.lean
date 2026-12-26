@@ -28,11 +28,11 @@ variable {ρ : Env.{v + 1} St.one}
 
 theorem ev_core {D' : Dat G H A} (hD : @D'.ho = @D.ho) {t : Exp S .tm} (ht : t.Core True)
     {x : Dv St.one} (hx : EvM (D.J num S) ρ t x) : EvM (D'.J num S) ρ t x := by
-  rcases D with ⟨ho, a₁, a₂, a₃, a₄, h₁, h₂, h₃, h₄⟩; rcases D' with ⟨ho', b₁, b₂, b₃, b₄, k₁, k₂,
-      k₃, k₄⟩
+  rcases D with ⟨ho, a₁, a₂, a₃, a₄, a₅, h₁, h₂, h₃, h₄, h₅⟩
+  rcases D' with ⟨ho', b₁, b₂, b₃, b₄, b₅, k₁, k₂, k₃, k₄, k₅⟩
   cases hD
-  exact Ev.changed (k := .tm) (I := Dat.J ⟨ho, a₁, a₂, a₃, a₄, h₁, h₂, h₃, h₄⟩ num S) (c₀ := True)
-    (fun _ _ _ _ _ => rfl) hx ht
+  exact Ev.changed (k := .tm) (I := Dat.J ⟨ho, a₁, a₂, a₃, a₄, a₅, h₁, h₂, h₃, h₄, h₅⟩ num S)
+    (c₀ := True) (fun _ _ _ _ _ => rfl) hx ht
 
 theorem HasAr.kon {t : Exp S .tm} {e : Sec (LT H A St.one).fm.toPre}
     (h : EvM (D.J num S) ρ t ⟨_, Corner.kon e⟩) : HasAr D num ρ t e e 0 := ⟨_, h, ar_kon e⟩

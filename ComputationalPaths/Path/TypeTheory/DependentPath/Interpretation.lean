@@ -118,6 +118,10 @@ def tr : {k : Kind} → Exp S k → Interp S S' → (Nat → Tm S') → Exp S' k
       fnExt (A.tr I σ) (B.tr I.wk (lift σ)) (f.tr I σ) (f'.tr I σ) (h.tr I σ)
   | _, fnExtBeta A B f f' h a, I, σ =>
       fnExtBeta (A.tr I σ) (B.tr I.wk (lift σ)) (f.tr I σ) (f'.tr I σ) (h.tr I σ) (a.tr I σ)
+  | _, fnExtEta A B f f' p, I, σ =>
+      fnExtEta (A.tr I σ) (B.tr I.wk (lift σ)) (f.tr I σ) (f'.tr I σ) (p.tr I σ)
+  | _, fnExtTriangle A B f f' p a, I, σ =>
+      fnExtTriangle (A.tr I σ) (B.tr I.wk (lift σ)) (f.tr I σ) (f'.tr I σ) (p.tr I σ) (a.tr I σ)
   | _, univ, _, _ => univ
   | _, el a, I, σ => el (a.tr I σ)
   | _, code A, I, σ => code (A.tr I σ)
@@ -354,6 +358,26 @@ theorem valueAt_tr (B : Ty S) (f f' p a : Tm S) : (valueAt B f f' p a).tr I σ =
 theorem reflFam_tr (A B : Ty S) (f : Tm S) :
     (reflFam A B f).tr I σ = reflFam (A.tr I σ) (B.tr I.wk (lift σ)) (f.tr I σ) := by
   simp only [reflFam, Exp.tr, Exp.wk_tr_lift]; rfl
+
+theorem valueVar_tr (B : Ty S) (f g p : Tm S) : (valueVar B f g p).tr I.wk (lift σ) =
+    valueVar (B.tr I.wk (lift σ)) (f.tr I σ) (g.tr I σ) (p.tr I σ) := by
+  simp only [valueAt_tr, Exp.wk_tr_lift, wkUnder_tr]; rfl
+
+theorem values_tr (A B : Ty S) (f g p : Tm S) : (values A B f g p).tr I σ =
+    values (A.tr I σ) (B.tr I.wk (lift σ)) (f.tr I σ) (g.tr I σ) (p.tr I σ) := by
+  rw [values, Exp.tr, valueVar_tr]
+  simp only [Exp.tr, Exp.wk_tr_lift, lift_zero]; rfl
+
+theorem extEta_tr (A B : Ty S) (f f' p a : Tm S) : (extEta A B f f' p a).tr I σ =
+    extEta (A.tr I σ) (B.tr I.wk (lift σ)) (f.tr I σ) (f'.tr I σ) (p.tr I σ) (a.tr I σ) := by
+  simp only [extEta, map_tr, tr_inst, Exp.tr, valueAt_tr, values_tr, Exp.wk_tr_lift, wkUnder_tr]
+  rfl
+
+theorem extEtaBeta_tr (A B : Ty S) (f f' p a : Tm S) : (extEtaBeta A B f f' p a).tr I σ =
+    extEtaBeta (A.tr I σ) (B.tr I.wk (lift σ)) (f.tr I σ) (f'.tr I σ) (p.tr I σ) (a.tr I σ) := by
+  simp only [extEtaBeta, trans_tr, tr_inst, Exp.tr, valueAt_tr, values_tr, Exp.wk_tr_lift,
+    wkUnder_tr]
+  rfl
 
 theorem unpackEta_tr (A : Ty S) (x : Tm S) :
     (unpackEta A x).tr I σ = unpackEta (A.tr I σ) (x.tr I σ) := by

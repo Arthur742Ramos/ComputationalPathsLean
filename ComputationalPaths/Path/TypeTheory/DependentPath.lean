@@ -21,6 +21,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Codes
 import ComputationalPaths.Path.TypeTheory.DependentPath.CoefficientModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.CoefficientSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.Conservative
+import ComputationalPaths.Path.TypeTheory.DependentPath.ConstantLinks
 import ComputationalPaths.Path.TypeTheory.DependentPath.ConstantSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.ContractibleFibres
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner
@@ -40,7 +41,9 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.EtaCorrected
 import ComputationalPaths.Path.TypeTheory.DependentPath.EtaSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.EtaValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.Examples
+import ComputationalPaths.Path.TypeTheory.DependentPath.ExpansionPath
 import ComputationalPaths.Path.TypeTheory.DependentPath.ExtCorrected
+import ComputationalPaths.Path.TypeTheory.DependentPath.ExtEtaSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.ExtLink
 import ComputationalPaths.Path.TypeTheory.DependentPath.ExtReflSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.ExtSound

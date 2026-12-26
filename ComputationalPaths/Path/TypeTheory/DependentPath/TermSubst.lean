@@ -299,6 +299,21 @@ theorem sem_act {k : Kind} (t : Exp S k) : SubstEq E M t := by
         (Tm.valueAt_subst B f f' (.fnExt A B f f' b) a τ).symm
       rw [Exp.subst, sem_fnExtBeta, sem_fnExtBeta, e₁, e₂, hM.subst h, hM.subst h]
       simp only [code, val, i₁, i₂]
+  | fnExtEta A B f f' p =>
+      have i₁ := ih p (by smaller) h
+      have i₂ := ih (.fnExt A B f f' (Tm.values A B f f' p)) (by smaller) h
+      have e₁ : Exp.fnExt (A.subst τ) (B.subst (lift τ)) (f.subst τ) (f'.subst τ)
+          (Tm.values (A.subst τ) (B.subst (lift τ)) (f.subst τ) (f'.subst τ) (p.subst τ)) =
+            (Exp.fnExt A B f f' (Tm.values A B f f' p)).subst τ := by
+        rw [Exp.subst, Tm.values_subst]
+      rw [Exp.subst, sem_fnExtEta, sem_fnExtEta, e₁, hM.subst h, hM.subst h]
+      simp only [code, val, i₁, i₂]
+  | fnExtTriangle A B f f' p a =>
+      have i₁ := ih (Tm.extEta A B f f' p a) (by smaller) h
+      have i₂ := ih (Tm.extEtaBeta A B f f' p a) (by smaller) h
+      rw [Exp.subst, sem_fnExtTriangle, sem_fnExtTriangle, ← Tm.extEta_subst,
+        ← Tm.extEtaBeta_subst, hM.subst h, hM.subst h]
+      simp only [code, val, i₁, i₂]
   | point x => rw [Exp.subst, sem, sem]
   | edge p => rw [Exp.subst, sem, sem]
   | over p x y => rw [Exp.subst, sem, sem]

@@ -25,7 +25,8 @@ rule are needed.
 * `cells_generate_iff_coherent`: **the exact condition.**  In a calculus without universe, rule for
   sets and `TriangleAll`, over a 2-complex with a vertex, the cells generate all paths between base
   paths if and only if the calculus is `Coherent`.  Here a calculus with functions has at most one
-  of the two value rules; `Corner/Exact.lean` has the case with both.
+  of the two value rules, and no expansion path next to `fnExtBeta`; `Corner/Exact.lean` has the
+  other cases.
 
 `cells_generate_iff` in `NoTriangle.lean` is the case without functions.  It also covers
 `TriangleAll`, which the model with spaces does not.
@@ -296,14 +297,15 @@ section Values
 
 variable {tP tF : I → I → Proj → Proj} (hP : IsTwist tP) (hT : IsTwist tF)
 variable (hM : (lineInterp G tP tF).Good S R) (hU : ¬ S.Universe) (hs : ¬ S.Sets)
-  (hA : ¬ S.TriangleAll) (hN : ¬ S.Numbers) (v : G.Vertex)
+  (hA : ¬ S.TriangleAll) (hN : ¬ S.Numbers)
+    (hη : S.Functions → S.ExtBeta → ¬ S.ExtEta) (v : G.Vertex)
 
 theorem twist_still (tw : I → I → Proj → Proj) (r : I) :
     V.twist tw true r still = (square tw).at r := by
   rw [square_at]
   exact congrArg (V.path _) (funext fun s => congrArg V.dot (congrArg (tw r s) (V.pt_dot _)))
 
-include hP hM hU hs hA hN
+include hP hM hU hs hA hN hη
 
 theorem etaSquare_joined : Joined squareTy (eval (lineInterp G tP tF) (etaSquare S v)).2
     fun _ => square tP := by
@@ -311,21 +313,21 @@ theorem etaSquare_joined : Joined squareTy (eval (lineInterp G tP tF) (etaSquare
   have hL := loops_ok' (R := R) (S := S) v .nil
   have hB := baseOver_ok (R := R) (S := S) v
   have hS := reflPair_ok (R := R) (S := S) v
-  have k₁ := (sound hM hU hs hA hN (etaSquareAt_ok (R := R) (S := S) v)).2
-  have k₂ := (sound hM hU hs hA hN (etaSquareFst_ok (R := R) (S := S) v)).2
-  have k₃ := (sound hM hU hs hA hN (etaSquare_ok (R := R) (S := S) v)).2
+  have k₁ := (sound hM hU hs hA hN hη (etaSquareAt_ok (R := R) (S := S) v)).2
+  have k₂ := (sound hM hU hs hA hN hη (etaSquareFst_ok (R := R) (S := S) v)).2
+  have k₃ := (sound hM hU hs hA hN hη (etaSquare_ok (R := R) (S := S) v)).2
   have j₁ : Joined squareTy (eval M (etaSquare S v)).2 (eval M (etaSquareFst S v)).2 :=
-    joined_moved hM hU hs hA hN (refl_ok v) (refl_ok v)
+    joined_moved hM hU hs hA hN hη (refl_ok v) (refl_ok v)
     (u := .fst (reflPair S v)) (u' := .fst (reflPair S v))
     (c := .fstBeta .base (.refl (.vertex v)) (.vertex v))
     (c' := .fstBeta .base (.refl (.vertex v)) (.vertex v)) rfl rfl rfl k₂
   have j₂ : Joined squareTy (eval M (etaSquareFst S v)).2 (eval M (etaSquareAt S v)).2 :=
-    joined_moved hM hU hs hA hN (fstPair_ok v) (fstPair_ok v)
+    joined_moved hM hU hs hA hN hη (fstPair_ok v) (fstPair_ok v)
     (u := .fst (Tm.eta .base (reflPair S v))) (u' := .fst (reflPair S v))
     (c := .fstBeta .base (.fst (reflPair S v)) (.snd (reflPair S v)))
     (c' := .refl (.fst (reflPair S v))) rfl rfl rfl k₁
   refine j₁.trans fib_squareTy k₃ (j₂.trans fib_squareTy k₂ (joined_square hP fun ρ => ?_))
-  have hη := (sound hM hU hs hA hN (.pairEta hL hB hS)).2
+  have hη := (sound hM hU hs hA hN hη (.pairEta hL hB hS)).2
   have e : (eval M (etaSquareAt S v)).2 = sMap loopTy (fun ρ => (ρ 1).fst)
       (fun _ => still.pair (.dot default))
       (eval M (.pairEta (loops S v) .base (reflPair S v))).2 :=
@@ -354,9 +356,9 @@ include hT in
 theorem extSquare_joined (hF : S.Functions) :
     Joined squareTy (eval (lineInterp G tP tF) (extSquare S v)).2 fun _ => square tF := by
   let M := lineInterp G tP tF
-  have k₂ := (sound hM hU hs hA hN (extSquareAt_ok (R := R) hF v)).2
-  have k₃ := (sound hM hU hs hA hN (extSquare_ok (R := R) hF v)).2
-  have hβ := (sound hM hU hs hA hN (lamBeta_ok (R := R) hF v)).2
+  have k₂ := (sound hM hU hs hA hN hη (extSquareAt_ok (R := R) hF v)).2
+  have k₃ := (sound hM hU hs hA hN hη (extSquare_ok (R := R) hF v)).2
+  have hβ := (sound hM hU hs hA hN hη (lamBeta_ok (R := R) hF v)).2
   have r : (eval M (.lamBeta (.refl (.vertex v)) (.vertex v) : Tm S)).2 = fun _ => still.refl := rfl
   have hu : (eval M (.app (reflFn S v) (.vertex v))).2 = (eval M (.refl (.vertex v) : Tm S)).2 := by
     funext ρ
@@ -366,7 +368,7 @@ theorem extSquare_joined (hF : S.Functions) :
       (eval M (.refl (.vertex v) : Tm S)).2 (eval M (.refl (.vertex v) : Tm S)).2) := by
     rw [← hu]; exact k₂
   have j : Joined squareTy (eval M (extSquare S v)).2 (eval M (extSquareAt S v)).2 :=
-    joined_moved hM hU hs hA hN (refl_ok v) (refl_ok v) hu rfl rfl k
+    joined_moved hM hU hs hA hN hη (refl_ok v) (refl_ok v) hu rfl rfl k
   refine j.trans fib_squareTy k₃ (joined_square hT fun ρ => ?_)
   -- the path that extensionality gives
   have hb := Derivable.base (R := R) (S := S) .nil
@@ -378,20 +380,20 @@ theorem extSquare_joined (hF : S.Functions) :
     (.vertex v (hc.cons (.base hc))) (.vertex v (hc.cons (.base hc))))
     (reflFn_ok (R := R) hF v hc) (.var hc .zero)
   have hh : Derivable R (tm [] (reflPaths S v) _) := .lam hF hb (.id hL hx hx) (.refl hL hx)
-  have hE := (sound hM hU hs hA hN (.fnExt hF hb hL hf hf hh)).2
-  have hp := (sound hM hU hs hA hN (.pi hF hb hL))
+  have hE := (sound hM hU hs hA hN hη (.fnExt hF hb hL hf hf hh)).2
+  have hp := (sound hM hU hs hA hN hη (.pi hF hb hL))
   have e : (eval M (extSquareAt S v)).2 = sMap loopTy (fun ρ => (ρ 1).app (.dot default))
       (eval M (reflFn S v)).2
       (eval M (.fnExt .base (loops S v) (reflFn S v) (reflFn S v) (reflPaths S v))).2 :=
     eval_map M (loops S v) (.app (.var 1) (.vertex v)) (reflFn S v) (reflFn S v) _
   refine (congrFun e ρ).trans ((sMap_eq (K := .nil) hp.toOk hE trivial).trans ?_)
   refine congrArg (V.path _) (funext fun τ => congrArg _ ?_)
-  have hh' := (sound hM hU hs hA hN hh).2
+  have hh' := (sound hM hU hs hA hN hη hh).2
   have hd : ((STy.base projSpace).Mem ρ (.dot default)) := dot_ok.pl trivial
   refine (sFnExt_app (M := M) (K := .nil) hT.pl hT.side .base (loops S v)
     (f := (eval M (reflFn S v)).2) (f' := (eval M (reflFn S v)).2) (h := (eval M (reflPaths S v)).2)
     hh' trivial hd _).trans ?_
-  have hx' := (sound hM hU hs hA hN (Derivable.refl hL hx)).2
+  have hx' := (sound hM hU hs hA hN hη (Derivable.refl hL hx)).2
   have k₁ : ((eval M (reflPaths S v)).2 ρ).app (.dot default) =
       ((eval M (.app (reflFn S v) (.var 0))).2 (cons (.dot default) ρ)).refl :=
     sLam_app_mem (K := .nil) (A := .base projSpace) (B := loopTy.id
@@ -399,7 +401,7 @@ theorem extSquare_joined (hF : S.Functions) :
       .base (.id (.id .base _ _) _ _) hx' trivial hd
   have k₂ : (eval M (.app (reflFn S v) (.var 0))).2 (cons (.dot default) ρ) = still :=
     sLam_app_mem (K := .nil) (A := .base projSpace) (B := loopTy) .base (.id .base _ _)
-      ((sound hM hU hs hA hN (Derivable.refl (.base hc) hv)).2) trivial hd
+      ((sound hM hU hs hA hN hη (Derivable.refl (.base hc) hv)).2) trivial hd
   rw [k₁, k₂]
   exact twist_still tF _
 
@@ -413,7 +415,8 @@ variable {Z : TwoComplex.{u}} {S : Families.{u} Z.graph}
 interpretation and the constant one in the other does not come from the cells. -/
 theorem not_generated {tP tF : I → I → Proj → Proj}
     (hM : (lineInterp Z.graph tP tF).Good S Z.rel) (hU : ¬ S.Universe) (hs : ¬ S.Sets)
-    (hA : ¬ S.TriangleAll) (hN : ¬ S.Numbers) {v : Z.graph.Vertex} {t : Tm S}
+    (hA : ¬ S.TriangleAll) (hN : ¬ S.Numbers)
+    (hη : S.Functions → S.ExtBeta → ¬ S.ExtEta) {v : Z.graph.Vertex} {t : Tm S}
     (ht : IsPath₂ Z.rel (.vertex v) (.vertex v) (quote S (.refl v)) (quote S (.refl v)) t)
     (h₁ : Joined squareTy (eval (lineInterp Z.graph tP tF) t).2 fun _ => square turnAt)
     (h₀ : Joined squareTy (eval (lineInterp Z.graph (fun _ _ x => x) fun _ _ x => x) t).2
@@ -427,12 +430,12 @@ theorem not_generated {tP tF : I → I → Proj → Proj}
     eval_changed (lineInterp Z.graph (fun _ _ x => x) fun _ _ x => x) tP tF (fun _ _ _ _ _ => rfl)
       (plain_derivTerm d)
   have hd := derivTerm_isPath (S := S) d
-  have kd := (sound hM hU hs hA hN hd).2
-  have kt := (sound hM hU hs hA hN ht).2
-  have j : Joined squareTy _ _ := joined_of_connected hM hU hs hA hN h
-  have j₀ : Joined squareTy _ _ := joined_of_connected hM₀ hU hs hA hN h
-  have kt₀ := (sound hM₀ hU hs hA hN ht).2
-  have kd₀ := (sound hM₀ hU hs hA hN hd).2
+  have kd := (sound hM hU hs hA hN hη hd).2
+  have kt := (sound hM hU hs hA hN hη ht).2
+  have j : Joined squareTy _ _ := joined_of_connected hM hU hs hA hN hη h
+  have j₀ : Joined squareTy _ _ := joined_of_connected hM₀ hU hs hA hN hη h
+  have kt₀ := (sound hM₀ hU hs hA hN hη ht).2
+  have kd₀ := (sound hM₀ hU hs hA hN hη hd).2
   have a := j.trans fib_squareTy kd h₁
   have a₀ := j₀.trans fib_squareTy kd₀ h₀
   rw [e] at a
@@ -444,35 +447,37 @@ end Plot
 open Plot in
 /-- **When the cells generate all paths between paths, with functions.**  Take a 2-complex with a
 vertex, and a calculus without a universe, without the rule for sets and without a triangle of its
-own for every term.  If it has functions, it does not have both value rules for extensionality.
+own for every term.  If it has functions, it does not have both value rules for extensionality, nor
+the expansion path next to the rule `fnExtBeta`.
 Every closed path between two base paths is connected to the term of a derivation if and only if the
 calculus has the triangle rule for pairs and, if it has functions, one of the two value rules. -/
 theorem cells_generate_iff_coherent {Z : TwoComplex.{u}} {S : Families.{u} Z.graph}
     (hU : ¬ S.Universe) (hs : ¬ S.Sets) (hA : ¬ S.TriangleAll) (hN : ¬ S.Numbers)
+    (hη : S.Functions → S.ExtBeta → ¬ S.ExtEta)
     (hE : S.Functions → ¬ (S.ExtBeta ∧ S.ExtRefl)) (v₀ : Z.graph.Vertex) :
     (∀ {v w : Z.graph.Vertex} {p q : BasePath Z.graph v w} {t : Tm S},
       IsPath₂ Z.rel (.vertex v) (.vertex w) (quote S p) (quote S q) t → ∃ d : Deriv Z p q,
         Same₂ Z.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d) t) ↔
       S.Coherent := by
   refine ⟨fun h => ⟨?_, fun hF => ?_⟩, fun h t => exists_connected_derivTerm ⟨h, hA, hU, hs, hN,
-      hE⟩⟩
+      hE, hη⟩⟩
   · by_contra hT
     have hM : (lineInterp Z.graph turnAt fun _ _ x => x).Good S Z.rel :=
       lineInterp_good isTwist_turnAt isTwist_id (fun h => absurd h hT) fun _ _ _ _ => rfl
     have hM₀ : (lineInterp Z.graph (fun _ _ x => x) fun _ _ x => x).Good S Z.rel :=
       lineInterp_good isTwist_id isTwist_id (fun _ _ _ _ => rfl) fun _ _ _ _ => rfl
     obtain ⟨d, hd⟩ := h (etaSquare_ok v₀)
-    exact not_generated hM hU hs hA hN (etaSquare_ok v₀)
-      (etaSquare_joined isTwist_turnAt hM hU hs hA hN v₀)
-      (etaSquare_joined isTwist_id hM₀ hU hs hA hN v₀) d hd
+    exact not_generated hM hU hs hA hN hη (etaSquare_ok v₀)
+      (etaSquare_joined isTwist_turnAt hM hU hs hA hN hη v₀)
+      (etaSquare_joined isTwist_id hM₀ hU hs hA hN hη v₀) d hd
   · by_contra hE'
     have hM : (lineInterp Z.graph (fun _ _ x => x) turnAt).Good S Z.rel :=
       lineInterp_good isTwist_id isTwist_turnAt (fun _ _ _ _ => rfl) fun h => absurd h hE'
     have hM₀ : (lineInterp Z.graph (fun _ _ x => x) fun _ _ x => x).Good S Z.rel :=
       lineInterp_good isTwist_id isTwist_id (fun _ _ _ _ => rfl) fun _ _ _ _ => rfl
     obtain ⟨d, hd⟩ := h (extSquare_ok hF v₀)
-    exact not_generated hM hU hs hA hN (extSquare_ok hF v₀)
-      (extSquare_joined isTwist_turnAt hM hU hs hA hN v₀ hF)
-      (extSquare_joined isTwist_id hM₀ hU hs hA hN v₀ hF) d hd
+    exact not_generated hM hU hs hA hN hη (extSquare_ok hF v₀)
+      (extSquare_joined isTwist_turnAt hM hU hs hA hN hη v₀ hF)
+      (extSquare_joined isTwist_id hM₀ hU hs hA hN hη v₀ hF) d hd
 
 end ComputationalPaths.DependentPath
