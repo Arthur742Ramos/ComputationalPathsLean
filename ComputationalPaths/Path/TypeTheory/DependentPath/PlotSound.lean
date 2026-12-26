@@ -136,6 +136,12 @@ theorem eval_obsBeta (Y B : Ty S) (h s : Tm S) : (eval M (Tm.obsBeta Y B h s)).2
 theorem eval_pairVars (B : Ty S) :
     (eval M (Tm.pairVars B)).2 = fun ρ => (ρ 1).pair (ρ 0) := rfl
 
+theorem eval_atPair (C B : Ty S) : (eval M (C.atPair B)).1 =
+    (eval M C).1.pull fun ρ => cons ((ρ 1).pair (ρ 0)) (tl (tl ρ)) := by
+  rw [Exp.atPair, eval_subst]
+  refine congrArg (STy.pull _) (funext fun ρ => funext fun i => ?_)
+  cases i <;> rfl
+
 /-! ## Soundness -/
 
 /-- The conditions on an interpretation. -/
@@ -191,6 +197,26 @@ theorem snd_ok (hs : TmOk K s (A.sig B)) :
 
 theorem eta_eq (hs : TmOk K s (A.sig B)) {ρ : Env X} (hρ : K.Pl fun _ : Unit => ρ) :
     (s ρ).fst.pair (s ρ).snd = s ρ := ((hs.pl hρ).1 ()).symm
+
+/-- The case of a pair, at the projections of `s`. -/
+theorem split_ok {C : STy X} {c : STm X} (hA : A.Ok) (hB : B.Ok)
+    (hc : TmOk ((K.ext A hA).ext B hB) c (C.pull fun ρ => cons ((ρ 1).pair (ρ 0)) (tl (tl ρ))))
+    (hs : TmOk K s (A.sig B)) :
+    TmOk K (fun ρ => c (cons (s ρ).snd (cons (s ρ).fst ρ))) (C.pull fun ρ => cons (s ρ) ρ) := by
+  refine ⟨fun {P _ ρ} hρ => ?_⟩
+  have k := (hc.pull ((Sends.id.cons hA (fst_ok hs)).cons hB (snd_ok hs))).pl hρ
+  have e : ∀ p, cons ((s (ρ p)).fst.pair (s (ρ p)).snd) (ρ p) = cons (s (ρ p)) (ρ p) := fun p => by
+    rw [eta_eq hs (K.comp hρ (g := fun _ : Unit => p) (by fun_prop))]
+  change C.Pl (fun p => cons (s (ρ p)) (ρ p)) _
+  rw [← funext e]
+  exact k
+
+/-- The case of a pair, at two terms. -/
+theorem split_pair_ok {C : STy X} {c a b : STm X} (hA : A.Ok) (hB : B.Ok)
+    (hc : TmOk ((K.ext A hA).ext B hB) c (C.pull fun ρ => cons ((ρ 1).pair (ρ 0)) (tl (tl ρ))))
+    (ha : TmOk K a A) (hb : TmOk K b (B.pull fun ρ => cons (a ρ) ρ)) :
+    TmOk K (fun ρ => c (cons (b ρ) (cons (a ρ) ρ))) (C.pull fun ρ => cons ((a ρ).pair (b ρ)) ρ) :=
+  hc.pull ((Sends.id.cons hA ha).cons hB hb)
 
 theorem app_ok (hf : TmOk K f (A.pi B)) (ha : TmOk K a A) :
     TmOk K (fun ρ => (f ρ).app (a ρ)) (B.pull fun ρ => cons (a ρ) ρ) :=
@@ -670,6 +696,21 @@ theorem sound (hM : M.Good S R) (hU : ¬ S.Universe) (hs : ¬ S.Sets) (hTA : ¬ 
   | natRec h => exact absurd h hN
   | zeroBeta h => exact absurd h hN
   | succBeta h => exact absurd h hN
+  | @split Γ A B C c s _ _ _ _ _ _ iA iB iC ic is =>
+      have hc := ic.2
+      rw [eval_atPair] at hc
+      rw [Sound, inst_ty]
+      exact ⟨iC.pull (.cons .id (iA.sig iB).toOk is.2), split_ok iA.toOk iB.toOk hc is.2⟩
+  | @splitBeta Γ A B C c a b _ _ _ _ _ _ _ iA iB iC ic ia ib =>
+      have hc := ic.2
+      have hb := ib.2
+      rw [eval_atPair] at hc
+      rw [inst_ty] at hb
+      have hCp := iC.pull (.cons .id (iA.sig iB).toOk (pair_ok ia.2 hb))
+      have ht := split_pair_ok iA.toOk iB.toOk hc ia.2 hb
+      change Fib _ ((eval M _).1.id _ (eval M _).2) ∧ TmOk _ _ ((eval M _).1.id _ (eval M _).2)
+      rw [inst_ty, inst₂_tm]
+      exact ⟨hCp.id ht ht, sRefl_ok hCp.toOk ht⟩
 
 end Plot
 

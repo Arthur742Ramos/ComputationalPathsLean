@@ -111,6 +111,17 @@ theorem ev_recSucc {ρ : Env.{v + 1} K} {C : Exp S .ty} {z s t : Exp S .tm} {n :
   cases num_inj (Ev.uniq (k := .tm) h (.succ ht))
   exact Ev.inst₂ (k := .tm) ht (.natRec r ht hz fun i h => hs i (by omega)) (hs n (by omega))
 
+/-- The case of a pair has a value at the components of a pair. -/
+theorem exists_case {ρ : Env.{v + 1} K} {Γ : Ctx S} {A B C : Exp S .ty} {c : Exp S .tm} {X : T K}
+    {Y : TFam X} {Z : T K} (g : OkE I Γ ρ) (hA : EvT I ρ A X) (hB : EvF I ρ X B Y)
+    (hc : Sound I (.tm (B :: A :: Γ) c (C.atPair B))) (a : Sec X.fm.toPre)
+    (b : Sec (Y.at' id (a.val id)).fm.toPre) (hC : EvT I (cons ⟨_, spair Y a b⟩ ρ) C Z) :
+    ∃ c' : Sec Z.fm.toPre, EvM I (cons ⟨_, b⟩ (cons ⟨X, a⟩ ρ)) c ⟨Z, c'⟩ := by
+  refine (hc _ ((g.push hA a).push (hB.at a) b)).at (Ev.subst (k := .ty) (fun i => ?_) hC)
+  cases i with
+  | zero => exact ev_pairVars hB a b
+  | succ i => exact .var
+
 variable {R : Relations G}
 
 set_option maxHeartbeats 1000000 in
@@ -375,5 +386,22 @@ theorem sound (hI : I.Good S R) (hT : ¬ S.TriangleAll) (hS : ¬ S.Sets) {j : Ju
     obtain ⟨x, hx⟩ := exists_rec g hC (iz ρ g) (fun g' => is _ g') (.succ hn)
     exact ⟨_, _, .id (Ev.inst (k := .ty) (.succ hn) (hC.at (num (n + 1)))) hx (ev_recSucc hn hx),
       .succBeta hx⟩
+  | split _ _ _ _ _ _ iA iB iC ic is =>
+    intro K ρ g; obtain ⟨X, hA⟩ := iA ρ g; obtain ⟨Y, hB⟩ := sound_fam g hA iB
+    obtain ⟨s', hs⟩ := (is ρ g).at (.sig hA hB)
+    obtain ⟨Z, hC⟩ := iC _ (g.push (.sig hA hB) s')
+    obtain ⟨b, hb, e⟩ := spair_eta s'
+    obtain ⟨c', hc⟩ := exists_case g hA hB ic (sfst s') b (by rw [e]; exact hC)
+    exact ⟨_, _, Ev.inst (k := .ty) hs hC, .split hs (by rw [hb]; exact hc)⟩
+  | splitBeta _ _ _ _ _ _ _ iA iB iC ic ia ib =>
+    intro K ρ g; obtain ⟨X, hA⟩ := iA ρ g; obtain ⟨Y, hB⟩ := sound_fam g hA iB
+    obtain ⟨a', ha⟩ := (ia ρ g).at hA
+    obtain ⟨b', hb⟩ := (ib ρ g).at (Ev.inst (k := .ty) ha (hB.at a'))
+    obtain ⟨Z, hC⟩ := iC _ (g.push (.sig hA hB) (spair Y a' b'))
+    obtain ⟨c', hc⟩ := exists_case g hA hB ic a' b' hC
+    have hx : ∀ A B C, EvM I ρ (.split A B C _ (.pair _ _ _)) ⟨Z, c'⟩ := fun _ _ _ =>
+      .split (.pair ha hB hb) (by rw [ssnd_spair, sfst_spair]; exact hc)
+    exact ⟨_, _, .id (Ev.inst (k := .ty) (.pair ha hB hb) hC) (hx _ _ _)
+      (Ev.inst₂ (k := .tm) ha hb hc), .splitBeta (hx _ _ _)⟩
 
 end ComputationalPaths.DependentPath.Corner

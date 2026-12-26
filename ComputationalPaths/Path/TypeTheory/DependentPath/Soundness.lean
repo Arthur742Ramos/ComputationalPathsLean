@@ -3,6 +3,7 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
+import ComputationalPaths.Path.TypeTheory.DependentPath.SplitModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.Typing
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseModel
 
@@ -84,6 +85,9 @@ noncomputable def eval (M : Model S) : {k : Kind} → Exp S k → At M k
   | _, .zeroBeta _ z _ => SemTm.step (eval M z)
   | _, .succBeta _ z s n => SemTm.step (SemTm.pull (eval M s)
       (cons (SemTm.natRec (eval M z) (eval M s) (eval M n)) (cons (eval M n) (SemTm.var M))))
+  | _, .split _ _ _ c s => SemTm.split (eval M c) (eval M s)
+  | _, .splitBeta _ _ _ c a b => SemTm.step (SemTm.pull (eval M c)
+      (cons (eval M b) (cons (eval M a) (SemTm.var M))))
 
 /-! ## Change of environment -/
 
@@ -285,6 +289,15 @@ private theorem eval_subst_aux {k : Kind} (t : Exp S k) (P : (Nat → Tm S) → 
       intro σ hσ
       simp only [Exp.subst, eval, iz σ hσ, ih σ hσ, is _ (hP _ (hP σ hσ)), up _ (hP σ hσ), up σ hσ]
       exact congrArg SemTm.step (SemTm.succ_pull _)
+  | split A B C c s _ _ _ ic is =>
+      intro σ hσ
+      simp only [Exp.subst, eval, is σ hσ, ic _ (hP _ (hP σ hσ)), up _ (hP σ hσ), up σ hσ]
+      exact SemTm.split_pull _
+  | splitBeta A B C c a b _ _ _ ic ia ib =>
+      intro σ hσ
+      simp only [Exp.subst, eval, ia σ hσ, ib σ hσ, ic _ (hP _ (hP σ hσ)), up _ (hP σ hσ),
+        up σ hσ]
+      exact congrArg SemTm.step (SemTm.pull_cons₂ _)
 
 /-- Renaming is a change of environment. -/
 theorem eval_ren {k : Kind} (t : Exp S k) (ρ : Nat → Nat) :
@@ -329,6 +342,11 @@ theorem eval_inst₂_tm (t b p : Tm S) : eval M (t.subst (inst₂ b p)) =
 
 theorem eval_atSucc (T : Ty S) : eval M T.atSucc = (eval M T : SemTy M).atSucc := by
   rw [Ty.atSucc, eval_subst]
+  refine congrArg (SemTy.pull _) (funext fun i => ?_)
+  cases i <;> rfl
+
+theorem eval_atPair (T : Ty S) (B : Ty S) : eval M (T.atPair B) = (eval M T : SemTy M).atPair := by
+  rw [Exp.atPair, eval_subst]
   refine congrArg (SemTy.pull _) (funext fun i => ?_)
   cases i <;> rfl
 
@@ -1252,6 +1270,23 @@ theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
       refine ⟨ih.1, ?_⟩
       simp only [eval, eval_inst, eval_inst₂_tm]
       exact ⟨.id ih.1 hT (.congr ih.1 ht e) ht, .step ih.1 hT ht e fun _ => rfl⟩
+  | split _ _ _ _ _ _ iA iB iC ic is =>
+      have hc := ic.2.2
+      rw [eval_atPair] at hc
+      refine ⟨iA.1, ?_⟩
+      rw [eval_inst]
+      exact ⟨iC.2.1.pull (.inst iA.1 is.2.2), .split iA.1 iA.2.1 iB.2.1 hc is.2.2⟩
+  | splitBeta _ _ _ _ _ _ _ iA iB iC ic ia ib =>
+      have hc := ic.2.2
+      have hb := ib.2.2
+      rw [eval_atPair] at hc
+      rw [eval_inst] at hb
+      have ht := GoodTm.split_pair iA.1 hc ia.2.2 hb
+      have hT := iC.2.1.pull (.inst iA.1 (.pair iA.1 iA.2.1 iB.2.1 ia.2.2 hb))
+      refine ⟨iA.1, ?_⟩
+      simp only [eval, eval_inst, eval_inst₂_tm]
+      exact ⟨.id iA.1 hT (.congr iA.1 ht fun _ => rfl) ht,
+        .step iA.1 hT ht (fun _ => rfl) fun _ => rfl⟩
 
 end Sound
 

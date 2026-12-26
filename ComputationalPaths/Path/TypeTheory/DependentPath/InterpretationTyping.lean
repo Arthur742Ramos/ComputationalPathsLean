@@ -35,6 +35,7 @@ structure Families.HasRulesOf (S' : Families.{u} G') (S : Families.{u} G) : Prop
   extRefl : S.ExtRefl → S'.ExtRefl
   extEta : S.ExtEta → S'.ExtEta
   extTriangle : S.ExtTriangle → S'.ExtTriangle
+  split : S.Split → S'.Split
 
 theorem Families.Observes.tr {A B X : Ty S} {h : Tm S} (o : S.Observes A B X h)
     (hS : S'.HasRulesOf S) (I : Interp S S') (σ : Nat → Tm S') :
@@ -335,6 +336,29 @@ theorem trStable {j : Judgement S} (h : Derivable R j) : TrStable S' R R' j := b
       simp only [Exp.tr, Tm.tr_inst, Tm.tr_inst₂] at hz ⊢
       rw [Ty.atSucc_tr] at hs
       exact .succBeta (hI.rules.numbers t) hC hz hs (i Δ I σ hΔ hI hσ)
+  | split t _ _ _ _ _ iA iB iC ih is =>
+      intro Δ I σ hΔ hI hσ
+      have hA := iA Δ I σ hΔ hI hσ
+      have hc := hΔ.cons hA
+      have hB := iB _ _ _ hc (hI.wk hc) (hσ.lift hc)
+      have hP := hΔ.cons (.sig hA hB)
+      have hC := iC _ _ _ hP (hI.wk hP) (hσ.lift (A := .sig _ _) hP)
+      have hh := ih _ _ _ (hc.cons hB) ((hI.wk hc).wk (hc.cons hB)) ((hσ.lift hc).lift (hc.cons hB))
+      rw [Exp.atPair_tr] at hh
+      rw [Tm.tr_inst]
+      exact .split (hI.rules.split t) hA hB hC hh (is Δ I σ hΔ hI hσ)
+  | splitBeta t _ _ _ _ _ _ iA iB iC ih ia ib =>
+      intro Δ I σ hΔ hI hσ
+      have hA := iA Δ I σ hΔ hI hσ
+      have hc := hΔ.cons hA
+      have hB := iB _ _ _ hc (hI.wk hc) (hσ.lift hc)
+      have hP := hΔ.cons (.sig hA hB)
+      have hC := iC _ _ _ hP (hI.wk hP) (hσ.lift (A := .sig _ _) hP)
+      have hh := ih _ _ _ (hc.cons hB) ((hI.wk hc).wk (hc.cons hB)) ((hσ.lift hc).lift (hc.cons hB))
+      have hb := ib Δ I σ hΔ hI hσ
+      rw [Exp.atPair_tr] at hh
+      simp only [Exp.tr, Tm.tr_inst, Tm.tr_inst₂] at hb ⊢
+      exact .splitBeta (hI.rules.split t) hA hB hC hh (ia Δ I σ hΔ hI hσ) hb
 
 end Derivable
 

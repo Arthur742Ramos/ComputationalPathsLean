@@ -299,15 +299,16 @@ theorem extLoop_not_connected (hE : ¬ (S.ExtBeta ∨ S.ExtRefl)) (v : G.Vertex)
 /-- **When there are no new loops, without the value rule.**  Over a graph with a vertex, every
 closed path between vertices is connected to a base path if and only if the calculus has the
 triangle rule for pairs and no dependent functions.  This is for calculi without the universe,
-without the value rules for extensionality, without the rule for sets and without natural numbers.
-`coherent_iff` allows these. -/
+without the value rules for extensionality, without the rule for sets, without natural numbers and
+without the elimination rule for pairs.  `coherent_iff` allows these. -/
 theorem pairsOnly_iff (hU : ¬ S.Universe) (hE : ¬ (S.ExtBeta ∨ S.ExtRefl)) (hT : ¬ S.Sets)
-    (hN : ¬ S.Numbers) (v₀ : G.Vertex) :
+    (hN : ¬ S.Numbers) (hP : ¬ S.Split) (v₀ : G.Vertex) :
     S.PairsOnly ↔ ∀ (v w : G.Vertex) (t : Tm S),
       Derivable R (tm [] t (.id .base (.vertex v) (.vertex w))) →
       ∃ p : BasePath G v w,
         Connected R [] (.id .base (.vertex v) (.vertex w)) t (quote S p) := by
-  refine ⟨fun hS v w t h => exists_connected_quote hS h, fun h => ⟨⟨fun hF => ?_, hU, hT, hN⟩, ?_⟩⟩
+  refine ⟨fun hS v w t h => exists_connected_quote hS h,
+    fun h => ⟨⟨fun hF => ?_, hU, hT, hN, hP⟩, ?_⟩⟩
   · obtain ⟨p, hp⟩ := h _ _ _ (.extLoop hF .nil v₀)
     exact extLoop_not_connected hE v₀ p hp
   · refine Classical.byContradiction fun hS => ?_

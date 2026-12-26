@@ -5,6 +5,7 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.CanonicalNumbers
 import ComputationalPaths.Path.TypeTheory.DependentPath.Functions
+import ComputationalPaths.Path.TypeTheory.DependentPath.SplitTyping
 
 /-!
 # Numbers without a universe
@@ -303,7 +304,7 @@ private theorem sound (hU : ¬ S.Universe) {j : Judgement S} (h : Derivable R j)
   | var _ l => exact fun σ _ g => g _ _ l
   | vertex | point | edge | rel | over | refl | fstBeta | sndBeta | pairEta | jBeta | triangle
   | lamBeta | fnExt | fnExtBeta | fnExtRefl | fnExtEta | fnExtTriangle | unpackPack | packUnpack
-  | codeTriangle | uaBeta | isSet | zeroBeta | succBeta => exact fun _ _ _ => trivial
+  | codeTriangle | uaBeta | isSet | zeroBeta | succBeta | splitBeta => exact fun _ _ _ => trivial
   | code t | pack t | unpack t | ua t => exact absurd t hU
   | @pair Γ A B a b hA hB ha hb _ _ ia ib =>
       intro σ h g
@@ -402,6 +403,50 @@ private theorem sound (hU : ¬ S.Universe) {j : Judgement S} (h : Derivable R j)
           simp only [Exp.subst, numeral_subst] at this
           rw [recFn_inst]; exact this)
       rw [recFn_inst] at this
+      exact Canon.inst_iff.2 this
+  | @split Γ A B C c s hP hA hB hC hc hs _ _ _ ic is =>
+      intro σ h g
+      have hΓ := hs.regular.1
+      have hZ := Derivable.sig hA hB
+      have hf := Derivable.fst hA hB hs
+      have hn := Derivable.snd hA hB hs
+      -- the result at the pair of the projections is good
+      have k := is σ h g
+      have hf' := hf.subStable _ _ .nil h
+      have hn' := hn.subStable _ _ .nil h
+      rw [Derivable.inst_subst, lift_subst_inst] at hn'
+      have k₀ := ic _ ((h.cons hf').cons hn') (env_cons (env_cons g k.1) k.2)
+      have k₁ : Canon R (C.subst (inst (Tm.eta B s))) σ ((Tm.at₂ c (.fst s) (.snd s)).subst σ) := by
+        rw [Canon.inst_iff, Tm.at₂, Exp.subst_subst]
+        rw [Exp.atPair, Canon.subst_iff] at k₀
+        have e₁ : (fun i => (cons (Tm.pairVars B) (fun i => .var (i + 2)) i).subst
+            (cons ((Exp.snd s).subst σ) (cons ((Exp.fst s).subst σ) σ))) =
+              cons ((Tm.eta B s).subst σ) σ := by
+          funext i
+          cases i with
+          | zero =>
+              refine congrArg (fun t => Exp.pair t _ _) ?_
+              rw [Exp.ren_ren, Exp.subst_ren]
+              refine Exp.subst_congr _ ?_
+              rintro (_ | i) <;> rfl
+          | succ i => rfl
+        rw [e₁] at k₀
+        refine Eq.mp (congrArg _ (Exp.subst_congr _ ?_)) k₀
+        rintro (_ | _ | i) <;> rfl
+      have hβ := Derivable.splitBeta hP hA hB hC hc hf hn
+      have k₂ := Canon.inst_iff.1 (canon_connected hβ.regular.2.id_inv.1 h
+        (Connected.flip (Δ := .closed S R) (conn_sub ⟨_, hβ⟩ h)) k₁)
+      -- and it moves along the eta step
+      have e := conn_sub ⟨_, .pairEta hA hB hs⟩ h
+      have hv := Derivable.splitAtVar hP hA hB hC hc
+      have hcZ := Derivable.nil.cons (hZ.subStable _ _ .nil h)
+      have hv' := hv.subStable _ _ hcZ (h.lift hcZ)
+      have e₂ : ∀ t : Tm S, ((Tm.splitAtVar A B C c).subst (lift σ)).subst (inst (t.subst σ)) =
+          (Exp.split A B C c t).subst σ := fun t => by
+        rw [← Derivable.inst_subst, Tm.splitAtVar_inst]
+      have := (canonMoves C).last (Γ := ⟨Γ, hΓ⟩) hZ hC (toHom hΓ h) hv' e
+        (by rw [e₂]; exact k₂)
+      rw [e₂] at this
       exact Canon.inst_iff.2 this
 
 /-! ## Canonicity -/

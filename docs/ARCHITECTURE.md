@@ -261,6 +261,28 @@ cells generate all these paths again, so it is needed and enough (`cells_generat
 The proof that the values fit the expansion path is in `ExtEtaSound.lean`, and in the model with
 functions and a universe in `Corner/ExtEta.lean` and `Corner/SoundExtEta.lean`.
 
+The triangle rule for pairs depends on the way pairs are given. The calculus above has two projections,
+two computation paths and a separate eta path, and the rule relates them. Pairs can also have an
+elimination rule with one computation path, `split` and `splitBeta`, and no projections. The judgement
+`SplitOnly.Derivable` (`SplitOnly.lean`) has these rules. It uses the same syntax, and all its
+judgements are about expressions without projections (`Exp.NoProj`). There no rule for pairs is needed
+(`PairElimination.lean`, `Corner/PairElimination.lean`): the conditions that stay are those for functions
+and a universe. The proof compares the two calculi.
+
+1. The calculus with projections may have `split` and `splitBeta` too (`Families.Split`). Their value in
+   each model is that of the elimination rule that the projections give (`SplitTerms.lean`,
+   `PairRules.lean`), so the results on this calculus hold with them.
+2. The elimination rule gives projections, their computations, the eta path and the path of the
+   triangle rule (`SplitProjections.lean`, `SplitProjectionsTyping.lean`). `Exp.unproj` replaces the
+   projections by these terms and keeps every judgement (`Unproj.lean`, `UnprojTyping.lean`,
+   `UnprojNoProj.lean`).
+3. A judgement about expressions without projections holds in one calculus if and only if it holds in
+   the other (`SplitOnly.Derivable.of_noProj`). So two closed terms without projections are connected
+   in both or in neither (`SplitOnly.connected_iff`), and the theorems carry over.
+
+The options `Triangle`, `TriangleAll` and `Split` say nothing about `SplitOnly.Derivable`, and
+`SplitOptions.lean` shows that they can be changed there.
+
 With the rule for sets the cells always generate these paths
 (`cells_generate_iff_sets_or_generating`).
 

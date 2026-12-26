@@ -123,6 +123,16 @@ def eval (w : Weight S K) : {k : Kind} → Exp S k → Den K k
             show (0 : Val K) = 0 + 0 from (add_zero 0).symm, ← Prod.mk_add_mk, map_add]
           simp only [add_zero]
           abel })
+  | _, .split _ _ _ c s => fun σ =>
+      let σ' := cons (snd (eval w s σ).1) (cons (fst (eval w s σ).1) σ)
+      ((eval w c σ').1,
+        { toFun := fun γ => (eval w c σ').2
+            (push (snd ((eval w s σ).2 γ)) (push (fst ((eval w s σ).2 γ)) γ))
+          map_zero' := by simp
+          map_add' := fun x y => by
+            rw [map_add (eval w s σ).2, Chain.snd_add, Chain.fst_add, Chain.push_add,
+              Chain.push_add,
+              map_add (eval w c σ').2] })
   | _, .code A => fun σ => (fun _ => (eval w A σ 0).comp (AddMonoidHom.inr _ _),
       (eval w A σ 0).comp (AddMonoidHom.inl _ _))
   | _, .pack _ a => fun σ => (0, (eval w a σ).2)
@@ -168,6 +178,15 @@ theorem eval_el (a : Tm S) (σ : Shapes K) (s : Shape K) (γ : Env K) (x : Val K
 theorem val_J (C : Ty S) (a d b p : Tm S) (σ : Shapes K) (γ : Env K) :
     val w (.J C a d b p) σ γ = val w d σ γ + eval w C (cons 0 (cons (shape w b σ) σ))
       (shape w d σ) (push 0 (push (val w p σ γ) 0), 0) := rfl
+
+theorem shape_split (A B C : Ty S) (c s : Tm S) (σ : Shapes K) :
+    shape w (.split A B C c s) σ =
+      shape w c (cons (snd (shape w s σ)) (cons (fst (shape w s σ)) σ)) :=
+  rfl
+
+theorem val_split (A B C : Ty S) (c s : Tm S) (σ : Shapes K) (γ : Env K) :
+    val w (.split A B C c s) σ γ = val w c (cons (snd (shape w s σ)) (cons (fst (shape w s σ)) σ))
+      (push (snd (val w s σ γ)) (push (fst (val w s σ γ)) γ)) := rfl
 
 theorem val_eta (s : Tm S) (σ : Shapes K) (γ : Env K) (f : Nat → Bool) :
     val w (.pairEta .base .base s) σ γ f = γ.1 • w.eta + w.slide (val w s σ γ f) := rfl
@@ -239,6 +258,11 @@ private theorem renOK {k : Kind} (t : Exp S k) : RenOK w t := by
       refine fun ρ σ => ⟨(id ρ σ).1, fun γ => ?_⟩
       rw [Exp.ren, val_J, val_J, (id ρ σ).2, (id ρ σ).1, (ib ρ σ).1, (ip ρ σ).2, iC, push_ren,
         push_ren, zero_ren, cons_ren, cons_ren]
+  | split A B C c s _ _ _ ic is =>
+      refine fun ρ σ => ⟨?_, fun γ => ?_⟩
+      · rw [Exp.ren, shape_split, shape_split, (is ρ σ).1, (ic _ _).1, cons_ren, cons_ren]
+      · rw [Exp.ren, val_split, val_split, (is ρ σ).1, (is ρ σ).2, (ic _ _).2, cons_ren, cons_ren,
+          push_ren, push_ren]
   | code A iA =>
       exact fun ρ σ => ⟨funext fun _ => AddMonoidHom.ext fun x => iA ρ σ 0 0 x,
         fun γ => iA ρ σ 0 γ 0⟩
@@ -324,6 +348,12 @@ private theorem subOK {k : Kind} (t : Exp S k) : SubOK w t := by
       refine fun τ σ => ⟨(id τ σ).1, fun γ => ?_⟩
       rw [Exp.subst, val_J, val_J, (id τ σ).2, (id τ σ).1, (ib τ σ).1, (ip τ σ).2, iC,
         subEnv_lift, subEnv_lift, subEnv_zero, subShapes_lift, subShapes_lift]
+  | split A B C c s _ _ _ ic is =>
+      refine fun τ σ => ⟨?_, fun γ => ?_⟩
+      · rw [Exp.subst, shape_split, shape_split, (is τ σ).1, (ic _ _).1, subShapes_lift,
+          subShapes_lift]
+      · rw [Exp.subst, val_split, val_split, (is τ σ).1, (is τ σ).2, (ic _ _).2, subShapes_lift,
+          subShapes_lift, subEnv_lift, subEnv_lift]
   | code A iA =>
       refine fun τ σ => ⟨funext fun _ => AddMonoidHom.ext fun x => ?_, fun γ => iA τ σ 0 γ 0⟩
       exact (iA τ σ 0 0 x).trans (by rw [subEnv_zero]; rfl)
@@ -354,6 +384,9 @@ theorem eval_subst (A : Ty S) (τ : Nat → Tm S) (σ : Shapes K) (s : Shape K) 
 
 theorem shape_subst (t : Tm S) (τ : Nat → Tm S) (σ : Shapes K) :
     shape w (t.subst τ) σ = shape w t (subShapes w τ σ) := (subOK w t τ σ).1
+
+theorem val_subst (t : Tm S) (τ : Nat → Tm S) (σ : Shapes K) (γ : Env K) :
+    val w (t.subst τ) σ γ = val w t (subShapes w τ σ) (subEnv w τ σ γ) := (subOK w t τ σ).2 γ
 
 theorem subShapes_inst (a : Tm S) (σ : Shapes K) :
     subShapes w (inst a) σ = cons (shape w a σ) σ := funext fun i => by cases i <;> rfl
@@ -622,6 +655,44 @@ theorem GoodTm.J (hC : GoodTy w (pathCtx Γ A a) C) (ha : GoodTm w Γ a A) (_hb 
     show shape w (.J C a d b p) σ = shape w d σ from rfl, Chain.split, hd',
     ← add_zero (eval w C _ _ (push 0 (push (val w p σ γ) 0), 0)), Chain.split, k, zero_add]
 
+/-! ## The elimination rule of pairs -/
+
+section Split
+
+variable {c s : Tm S} (hc : GoodTm w (B :: A :: Γ) c (C.atPair B))
+include hc
+
+/-- **Elimination of a pair.** -/
+theorem GoodTm.split (hs : GoodTm w Γ s (.sig A B)) :
+    GoodTm w Γ (.split A B C c s) (C.subst (DependentPath.inst s)) := fun σ hσ => by
+  obtain ⟨⟨h₁, h₂⟩, h⟩ := hs hσ
+  obtain ⟨k₁, k₂⟩ := hc (σ := cons (snd (shape w s σ)) (cons (fst (shape w s σ)) σ)) ⟨⟨hσ, h₁⟩, h₂⟩
+  have e : ∀ x y : Shape K, subShapes w (cons (Tm.pairVars B) fun i => .var (i + 2))
+      (cons y (cons x σ)) = cons (pair x y) σ := fun x y => funext fun i => by cases i <;> rfl
+  have e' : ∀ (x y : Shape K) (u v : Val K) (γ : Env K),
+      subEnv w (cons (Tm.pairVars B) fun i => .var (i + 2)) (cons y (cons x σ))
+        (push v (push u γ)) = push (pair u v) γ := fun x y u v γ =>
+    Prod.ext rfl (funext fun i => by cases i <;> rfl)
+  rw [Exp.atPair, fits_subst, e, pair_eta] at k₁
+  refine ⟨by rw [fits_subst, subShapes_inst]; exact k₁, fun γ => ?_⟩
+  have := k₂ (push (snd (val w s σ γ)) (push (fst (val w s σ γ)) γ))
+  rw [Exp.atPair, eval_subst, e, e', pair_eta, pair_eta, boundary_push, boundary_push] at this
+  rw [eval_subst, subShapes_inst, subEnv_inst, shape_split, val_split, val_split, this, ← h,
+    eval_sig, fst_pair, snd_pair]
+
+omit hc in
+/-- The elimination rule computes at a pair, without a change of values. -/
+theorem split_pair (c a b : Tm S) (σ : Shapes K) :
+    shape w (Tm.at₂ c a b) σ = shape w (.split A B C c (.pair B a b)) σ ∧
+      ∀ γ, val w (Tm.at₂ c a b) σ γ = val w (.split A B C c (.pair B a b)) σ γ := by
+  have e : shape w (.pair B a b) σ = pair (shape w a σ) (shape w b σ) := rfl
+  refine ⟨?_, fun γ => ?_⟩
+  · rw [Tm.at₂, shape_subst, subShapes_inst₂, shape_split, e, fst_pair, snd_pair]
+  · rw [Tm.at₂, val_subst, subShapes_inst₂, subEnv_inst₂, val_split, e, fst_pair, snd_pair,
+      show val w (.pair B a b) σ γ = pair (val w a σ γ) (val w b σ γ) from rfl, fst_pair, snd_pair]
+
+end Split
+
 /-! ## Path operations -/
 
 theorem val_J_zero {σ : Shapes K} {γ : Env K} (h : val w p σ γ = 0) :
@@ -861,5 +932,18 @@ theorem Derivable.shaped (hF : ¬ S.Functions) (hT : ¬ S.Sets) (hN : ¬ S.Numbe
   | natRec h => exact absurd h hN
   | zeroBeta h => exact absurd h hN
   | succBeta h => exact absurd h hN
+  | split _ _ _ _ _ _ iA iB iC ic is => exact ⟨iC.inst is.2, .split ic.2 is.2⟩
+  | @splitBeta Γ A B C c a b _ _ _ _ _ _ _ iA iB iC ic ia ib =>
+      have hp : GoodTm w Γ (.pair B a b) (.sig A B) := fun σ hσ => by
+        obtain ⟨h₁, h₂⟩ := ib.2 hσ
+        rw [fits_subst, subShapes_inst] at h₁
+        refine ⟨⟨(ia.2 hσ).1, h₁⟩, fun γ => ?_⟩
+        have := h₂ γ
+        rw [eval_subst, subShapes_inst, subEnv_inst] at this
+        exact congrArg₂ Chain.pair ((ia.2 hσ).2 γ) this
+      have hx : GoodTm w Γ (.split A B C c (.pair B a b)) _ := .split ic.2 hp
+      have e := fun σ => split_pair (w := w) (A := A) (B := B) (C := C) c a b σ
+      exact ⟨(iC.inst hp).id hx (hx.congr fun _ => ⟨(e _).1.symm, fun γ => ((e _).2 γ).symm⟩),
+        .step (fun _ => rfl) (fun _ _ => rfl) fun _ => e _⟩
 
 end ComputationalPaths.DependentPath

@@ -31,7 +31,7 @@ variable {G : Graph.{u}} {S : Families.{u} G}
 namespace Exp
 
 /-- The nesting depth of the steps `pairEta`, `triangle`, `rel`, `fnExt`, `fnExtBeta`, `fnExtRefl`,
-`fnExtEta` and `fnExtTriangle`. -/
+`fnExtEta`, `fnExtTriangle`, `split` and `splitBeta`. -/
 def depth : {k : Kind} → Exp S k → (Nat → Nat) → Nat
   | _, fam _ a, ν => a.depth ν
   | _, sig A B, ν => max (A.depth ν) (B.depth (cons 0 ν))
@@ -80,6 +80,12 @@ def depth : {k : Kind} → Exp S k → (Nat → Nat) → Nat
   | _, natRec C z s n, ν | _, succBeta C z s n, ν => max (max (C.depth (cons 0 ν)) (z.depth ν))
       (max (s.depth (cons 0 (cons 0 ν))) (n.depth ν))
   | _, zeroBeta C z s, ν => max (C.depth (cons 0 ν)) (max (z.depth ν) (s.depth (cons 0 (cons 0 ν))))
+  | _, split A B C c s, ν =>
+      let m := max (A.depth ν) (max (B.depth (cons 0 ν)) (s.depth ν))
+      max (max m (max (B.depth (cons m ν)) (C.depth (cons m ν)))) (c.depth (cons m (cons m ν))) + 2
+  | _, splitBeta A B C c a b, ν =>
+      let m := max (A.depth ν) (max (B.depth (cons 0 ν)) (max (a.depth ν) (b.depth ν)))
+      max (max m (max (B.depth (cons m ν)) (C.depth (cons m ν)))) (c.depth (cons m (cons m ν))) + 3
   | _, base, _ | _, vertex _, _ | _, point _, _ | _, edge _, _ | _, over _ _ _, _ | _, univ, _
   | _, isSet _ _, _ | _, nat, _ | _, zero, _ => 0
 
@@ -149,6 +155,19 @@ theorem depth_mono {k : Kind} (t : Exp S k) : ∀ {ν ν' : Nat → Nat}, (∀ i
         (max_le_max (i₃ (l le_rfl (l le_rfl h))) (i₄ h))
   | zeroBeta _ _ _ i₁ i₂ i₃ =>
       exact fun h => max_le_max (i₁ (l le_rfl h)) (max_le_max (i₂ h) (i₃ (l le_rfl (l le_rfl h))))
+  | split _ _ _ _ _ i₁ i₂ i₃ i₄ i₅ =>
+      intro ν ν' h
+      have hm := max_le_max (i₁ h) (max_le_max (i₂ (l (Nat.le_refl 0) h)) (i₅ h))
+      exact Nat.add_le_add_right (max_le_max
+        (max_le_max hm (max_le_max (i₂ (l hm h)) (i₃ (l hm h))))
+        (i₄ (l hm (l hm h)))) 2
+  | splitBeta _ _ _ _ _ _ i₁ i₂ i₃ i₄ i₅ i₆ =>
+      intro ν ν' h
+      have hm := max_le_max (i₁ h) (max_le_max (i₂ (l (Nat.le_refl 0) h))
+        (max_le_max (i₅ h) (i₆ h)))
+      exact Nat.add_le_add_right (max_le_max
+        (max_le_max hm (max_le_max (i₂ (l hm h)) (i₃ (l hm h))))
+        (i₄ (l hm (l hm h)))) 3
   | _ => exact fun _ => Nat.le_refl _
 
 theorem depth_ren {k : Kind} (t : Exp S k) : ∀ (ρ : Nat → Nat) (ν : Nat → Nat),

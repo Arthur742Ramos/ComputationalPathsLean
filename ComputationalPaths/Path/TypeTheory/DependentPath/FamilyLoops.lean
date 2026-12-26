@@ -209,7 +209,7 @@ abbrev OnePointCover : Families.{0} circle where
   Over _ _ _ := True
   Triangle := True
 
-theorem OnePointCover.pairsOnly : OnePointCover.PairsOnly := ⟨⟨id, id, id, id⟩, trivial⟩
+theorem OnePointCover.pairsOnly : OnePointCover.PairsOnly := ⟨⟨id, id, id, id, id⟩, trivial⟩
 
 /-- **A family over the disc with one given point has a loop for each integer.**  The base has
 only trivial closed loops (`disc_loops_trivial`). -/

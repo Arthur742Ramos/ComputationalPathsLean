@@ -326,5 +326,12 @@ inductive Ev : {K : St} → {k : Kind} → Env.{v + 1} K → Exp S k → Val.{v 
   | succBeta {K : St} {ρ : Env K} {C z s t} {X : T K} {x : Sec X.fm.toPre} :
       Ev (k := .tm) ρ (.natRec C z s (.succ t)) ⟨X, x⟩ →
       Ev (k := .tm) ρ (.succBeta C z s t) ⟨_, kon x⟩
+  | split {K : St} {ρ : Env K} {A B C c s v} {X : T K} {Y : TFam X}
+      {s' : Sec (X.sig Y).fm.toPre} : Ev (k := .tm) ρ s ⟨X.sig Y, s'⟩ →
+      Ev (k := .tm) (cons (ssnd s') (cons ⟨X, sfst s'⟩ ρ)) c v →
+      Ev (k := .tm) ρ (.split A B C c s) v
+  | splitBeta {K : St} {ρ : Env K} {A B C c a b} {X : T K} {x : Sec X.fm.toPre} :
+      Ev (k := .tm) ρ (.split A B C c (.pair B a b)) ⟨X, x⟩ →
+      Ev (k := .tm) ρ (.splitBeta A B C c a b) ⟨_, kon x⟩
 
 end ComputationalPaths.DependentPath.Corner

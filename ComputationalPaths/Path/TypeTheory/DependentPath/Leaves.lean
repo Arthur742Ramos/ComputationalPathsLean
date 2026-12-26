@@ -120,6 +120,13 @@ private theorem regular_aux {j : Judgement S} (h : Derivable R j) : Regular R j 
       have hr := Derivable.natRec hN hC hz hs hn
       have := hs.subStable _ (inst₂ _ _) iz.1 (((SubOk.id iz.1).cons (A := .nat) hn).cons hr)
       rwa [Ty.atSucc_inst₂] at this
+  | split _ _ _ hC _ hs _ _ _ _ is => exact ⟨is.1, .inst_ty is.1 hC hs⟩
+  | @splitBeta Γ A B C c a b hS hA hB hC hc ha hb ih _ _ _ _ _ =>
+      have hp := Derivable.pair hA hB ha hb
+      refine ⟨ih, .id (.inst_ty ih hC hp) (.split hS hA hB hC hc hp) ?_⟩
+      have := hc.subStable _ (inst₂ a b) ih (((SubOk.id ih).cons (A := A)
+        (by rwa [A.subst_var])).cons hb)
+      rwa [Exp.atPair_inst₂] at this
 
 /-- **Regularity.**  The type of a derivable term is derivable, and so is its
 context. -/

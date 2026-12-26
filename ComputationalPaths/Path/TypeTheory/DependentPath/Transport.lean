@@ -52,6 +52,16 @@ theorem wkUnder_end (B : Ty S) : B.wkUnder.wkUnder.subst (inst (.var 1)) = B.wk 
   refine Exp.subst_congr _ ?_
   rintro (_ | i) <;> rfl
 
+/-- A term at a pair of variables, with values for the variables. -/
+theorem Exp.atPair_inst₂ {k : Kind} (t : Exp S k) (B : Ty S) (a b : Tm S) :
+    (t.atPair B).subst (inst₂ a b) = t.subst (inst (.pair B a b)) := by
+  rw [Exp.atPair, Exp.subst_subst]
+  refine Exp.subst_congr _ ?_
+  rintro (_ | i)
+  · change (Tm.pairVars B).subst (inst₂ a b) = _
+    simp only [Tm.pairVars, Exp.subst, wkUnder_lift_inst₂]; rfl
+  · rfl
+
 theorem wkUnder_inst_zero {k : Kind} (t : Exp S k) :
     (t.ren (liftRen Nat.succ)).subst (inst (.var 0)) = t := by
   rw [Exp.subst_ren]

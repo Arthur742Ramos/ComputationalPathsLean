@@ -222,6 +222,10 @@ noncomputable def eval (M : Interp G X) : {k : Kind} → Exp S k → Sem X
   | _, .natRec _ _ _ _ => .tm fun _ => .star
   | _, .zeroBeta _ _ _ => .tm fun _ => .star
   | _, .succBeta _ _ _ _ => .tm fun _ => .star
+  | _, .split _ _ _ c s => .tm fun ρ =>
+      (eval M c).2 (cons ((eval M s).2 ρ).snd (cons ((eval M s).2 ρ).fst ρ))
+  | _, .splitBeta _ _ _ c a b => .tm (sRefl fun ρ =>
+      (eval M c).2 (cons ((eval M b).2 ρ) (cons ((eval M a).2 ρ) ρ)))
 
 variable (M : Interp G X)
 

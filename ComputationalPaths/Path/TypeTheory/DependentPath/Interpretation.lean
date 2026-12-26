@@ -144,6 +144,10 @@ def tr : {k : Kind} → Exp S k → Interp S S' → (Nat → Tm S') → Exp S' k
       (lift σ)))
   | _, succBeta C z s n, I, σ =>
       succBeta (C.tr I.wk (lift σ)) (z.tr I σ) (s.tr I.wk.wk (lift (lift σ))) (n.tr I σ)
+  | _, split A B C c s, I, σ => split (A.tr I σ) (B.tr I.wk (lift σ)) (C.tr I.wk (lift σ))
+      (c.tr I.wk.wk (lift (lift σ))) (s.tr I σ)
+  | _, splitBeta A B C c a b, I, σ => splitBeta (A.tr I σ) (B.tr I.wk (lift σ))
+      (C.tr I.wk (lift σ)) (c.tr I.wk.wk (lift (lift σ))) (a.tr I σ) (b.tr I σ)
 
 theorem tr_ren (t : Exp S k) : ∀ (ρ : Nat → Nat) (I : Interp S S') (σ : Nat → Tm S'),
     (t.ren ρ).tr I σ = t.tr I fun i => σ (ρ i) := by
@@ -395,6 +399,21 @@ theorem Ty.atSucc_tr (C : Ty S) (I : Interp S S') (σ : Nat → Tm S') :
   refine congrArg (C.tr I.wk.wk) (funext ?_)
   rintro (_ | i)
   · rfl
+  · simp only [cons_succ, lift_succ, Exp.wk, Exp.ren_ren, Exp.subst_ren, Exp.tr]
+    exact Exp.ren_eq_subst _ _
+
+theorem Exp.atPair_tr (C : Ty S) (B : Ty S) (I : Interp S S') (σ : Nat → Tm S') :
+    (C.atPair B).tr I.wk.wk (lift (lift σ)) =
+      (C.tr I.wk (lift σ)).atPair (B.tr I.wk (lift σ)) := by
+  have e : I.wk.mapTm (Exp.subst · (cons (Tm.pairVars (B.tr I.wk (lift σ)))
+      fun i => .var (i + 2))) = I.wk.wk :=
+    I.mapTm_congr (f := fun s => s.wk.subst _) (g := fun s => s.wk.wk) fun s => by
+      simp only [Exp.wk, Exp.subst_ren, Exp.ren_ren]; exact (Exp.ren_eq_subst _ _).symm
+  simp only [Exp.atPair]
+  rw [Exp.tr_subst, Exp.subst_tr, e]
+  refine congrArg (C.tr I.wk.wk) (funext ?_)
+  rintro (_ | i)
+  · exact Tm.pairVars_tr _ _ _
   · simp only [cons_succ, lift_succ, Exp.wk, Exp.ren_ren, Exp.subst_ren, Exp.tr]
     exact Exp.ren_eq_subst _ _
 

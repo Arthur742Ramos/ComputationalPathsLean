@@ -343,6 +343,22 @@ main_result DependentPath.expansionLoop_not_derivation
 main_result DependentPath.cells_generate_iff_extTriangle
     uses [propext, Classical.choice, Quot.sound]
 
+-- The triangle rule for pairs is about pairs with projections and a separate eta path.  If pairs
+-- have an elimination rule with one computation path instead, no rule for pairs is needed.
+main_result DependentPath.Derivable.splitTriangle uses [propext, Quot.sound]
+main_result DependentPath.Derivable.unproj uses [propext, Quot.sound]
+main_result DependentPath.SplitOnly.connected_iff uses [propext, Quot.sound]
+main_result DependentPath.SplitOnly.coherent_iff
+    uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.SplitOnly.exists_numeral_iff
+    uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.SplitOnly.cells_generate_iff
+    uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.SplitOnly.cells_generate_of_not_functions
+    uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.SplitOnly.derivations_apart_iff
+    uses [propext, Classical.choice, Quot.sound]
+
 -- What the two rules say. The eta step of pairs can be corrected to satisfy the triangle rule, and
 -- the rule says that the eta step of a pair is the path of its two beta steps. The value rule says
 -- that extensionality of the trivial family is trivial, and that every family of paths between

@@ -515,6 +515,23 @@ end Loops
 
 /-! ## Canonicity needs the rules -/
 
+/-- The number `extNumber` has a path to a numeral only if the calculus has one of the two value
+rules for extensionality. -/
+theorem valueRule_of_extNumber (hN : S.Numbers) (hU : S.Universe) (hF : S.Functions) {n : Nat}
+    (hn : Connected R [] .nat (extNumber S) (numeral S n)) : S.ExtBeta ∨ S.ExtRefl := by
+  have hM : (presentedModel S R).Validates R := presentedModel_validates
+  by_contra hT
+  have e := hn.numeral_value hM
+  rw [extNumber_value hN hU hF hM] at e
+  have e₀ := dec_refl.symm.trans e
+  obtain rfl := Pt.num_inj e₀
+  let M := (presentedModel S R).permute (fun X => Equiv.refl X) (fun X => flip X)
+    (fun _ _ => rfl) other_natural (fun _ _ => rfl) (fun k => absurd k hT)
+  have hM' : M.Validates R := hM.permute
+  have e := hn.numeral_value hM'
+  rw [extNumber_value hN hU hF hM'] at e
+  exact dec_flip e
+
 /-- **With numbers and a universe, canonicity needs both rules**: if every closed number has a
 path to a numeral, then the calculus has the triangle rule for pairs and, if it has functions, one
 of the two value rules for extensionality. -/
@@ -535,17 +552,7 @@ theorem HasNumerals.coherent (hN : S.Numbers) (hU : S.Universe) (h : HasNumerals
     rw [etaNumber_value hN hU hM'] at e
     exact dec_flip e
   · intro hF
-    by_contra hT
-    obtain ⟨n, hn⟩ := h _ (.extNumber hN hU hF)
-    have e := hn.numeral_value hM
-    rw [extNumber_value hN hU hF hM] at e
-    have e₀ := dec_refl.symm.trans e
-    obtain rfl := Pt.num_inj e₀
-    let M := (presentedModel S R).permute (fun X => Equiv.refl X) (fun X => flip X)
-      (fun _ _ => rfl) other_natural (fun _ _ => rfl) (fun k => absurd k hT)
-    have hM' : M.Validates R := hM.permute
-    have e := hn.numeral_value hM'
-    rw [extNumber_value hN hU hF hM'] at e
-    exact dec_flip e
+    obtain ⟨_, hn⟩ := h _ (.extNumber hN hU hF)
+    exact valueRule_of_extNumber hN hU hF hn
 
 end ComputationalPaths.DependentPath

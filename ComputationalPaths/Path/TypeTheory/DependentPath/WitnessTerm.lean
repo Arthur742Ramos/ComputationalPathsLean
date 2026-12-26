@@ -3,6 +3,7 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
+import ComputationalPaths.Path.TypeTheory.DependentPath.SplitTerms
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessMove
 
 /-!
@@ -67,6 +68,12 @@ noncomputable def witSnd (Δ : LiveWorld S R) (B : Ty S) (a b : Tm S) (y : W Δ)
 /-- Witnesses of `(a, b)` from those of `a` and `b`. -/
 noncomputable def witPair (Δ : LiveWorld S R) (B : Ty S) (a b : Tm S) (x y : W Δ) : W Δ :=
   .pair (bwd Δ (.fst (.pair B a b)) a (.fstBeta B a b) x) (witSnd Δ B a b y)
+
+/-- Witnesses of `split A B C c s` from those of `c` at the projections of `s`: along the eta step,
+which gives those of the derived rule, and back along the path between the two rules. -/
+noncomputable def witSplit (Δ : LiveWorld S R) (A B C : Ty S) (c s : Tm S) (x : W Δ) : W Δ :=
+  bwd Δ (.split A B C c s) (Tm.splitVal A B C c s) (Tm.splitPath A B C c s)
+    (witJ Δ C.wk (Tm.eta B s) (Tm.at₂ c (.fst s) (.snd s)) s (.pairEta A B s) x)
 
 /-- The recursion with the data `C`, `z` and `s`, at the variable of a new number. -/
 def recFn (C : Ty S) (z s : Tm S) : Tm S :=
@@ -162,6 +169,10 @@ noncomputable def sem :
       witRec Δ C' z' s' (n.subst σ) (sem z Δ σ w)
         (fun k v => sem s Δ (cons (.natRec C' z' s' (numeral S k)) (cons (numeral S k) σ))
           (cons v (cons (.num k) w))) (sem n Δ σ w)
+  | _, .split A B C c s, Δ, σ, w =>
+      witSplit Δ (A.subst σ) (B.subst (lift σ)) (C.subst (lift σ)) (c.subst (lift (lift σ)))
+        (s.subst σ) (sem c Δ (cons (.snd (s.subst σ)) (cons (.fst (s.subst σ)) σ))
+          (cons (W.snd (sem s Δ σ w)) (cons (W.fst (sem s Δ σ w)) w)))
   | _, .point _, Δ, _, _ | _, .edge _, Δ, _, _ | _, .rel _ _, Δ, _, _
   | _, .over _ _ _, Δ, _, _ | _, .refl _, Δ, _, _ | _, .fstBeta _ _ _, Δ, _, _
   | _, .sndBeta _ _ _, Δ, _, _ | _, .pairEta _ _ _, Δ, _, _ | _, .jBeta _ _ _, Δ, _, _
@@ -173,7 +184,7 @@ noncomputable def sem :
   | _, .codeTriangle _ _, Δ, _, _
   | _, .ua _ _ _ _ _ _, Δ, _, _ | _, .uaBeta _ _ _ _ _ _ _, Δ, _, _
   | _, .zeroBeta _ _ _, Δ, _, _ | _, .succBeta _ _ _ _, Δ, _, _
-  | _, .isSet _ _, Δ, _, _ => (W.star : W Δ)
+  | _, .isSet _ _, Δ, _, _ | _, .splitBeta _ _ _ _ _ _, Δ, _, _ => (W.star : W Δ)
 
 /-- The witness of a term. -/
 noncomputable abbrev wit (t : Tm S) (Δ : LiveWorld S R) (σ : Nat → Tm S) (w : Nat → W Δ) : W Δ :=
@@ -304,6 +315,13 @@ theorem sem_subst {k : Kind} (t : Exp S k) : ∀ {τ : Nat → Tm S} {Δ : LiveW
       simp only [e₁, e₂] at is'
       have e₇ : ∀ (τ σ : Nat → Tm S), thenSub (lift τ) (lift σ) = lift (thenSub τ σ) := e₅
       simp only [Exp.subst, sem, iz h, i h, is', Exp.subst_subst, e₅, e₇]; rfl
+  | split A B C c s _ _ _ ic is =>
+      intro τ Δ σ w h
+      have ic' := fun (a a' : Tm S) (x x' : W Δ) =>
+        ic (Natural.lift (Natural.lift h a x) a' x')
+      simp only [e₁, e₂] at ic'
+      have e₇ : ∀ (τ σ : Nat → Tm S), thenSub (lift τ) (lift σ) = lift (thenSub τ σ) := e₅
+      simp only [Exp.subst, sem, is h, ic', Exp.subst_subst, e₅, e₇]; rfl
   | unpack A x iA _ =>
       intro τ Δ σ w h; simp only [Exp.subst, sem, iA h, form_subst, Exp.subst_subst]; rfl
   | _ => intros; rfl

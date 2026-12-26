@@ -8,6 +8,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.ClosedPaths
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.CoreTerms
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.ExpansionLoop
 import ComputationalPaths.Path.TypeTheory.DependentPath.SetRule
+import ComputationalPaths.Path.TypeTheory.DependentPath.SplitOnly
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseExact
 
 /-!
@@ -106,6 +107,100 @@ theorem expansionLoop_not_derivation {X : TwoComplex.{u}} {S : Families.{u} X.gr
   have e := ar_generated (D := D 1) (D' := D 0) (ρ := ρ) rfl (hg 1) (hg 0) hA hS hd (ha 1) (ha 0)
   exact (show (1 : ZMod 2) ≠ 0 by decide) (sub_left_injective e)
 
+section NoProj
+variable {G : TypedPath.Graph.{u}} {S : Families.{u} G}
+
+theorem Tm.noProj_moved {A : Ty S} {w u u' w' c c' p : Tm S} (hA : A.NoProj) (hw : w.NoProj)
+    (hu : u.NoProj) (hu' : u'.NoProj) (hw' : w'.NoProj) (hc : c.NoProj) (hc' : c'.NoProj)
+    (hp : p.NoProj) : (Tm.moved A w u u' w' c c' p).NoProj := by
+  unfold Tm.moved; no_proj []
+
+theorem Tm.noProj_valueCenter {A B : Ty S} {f a q s : Tm S} (hA : A.NoProj) (hB : B.NoProj)
+    (hf : f.NoProj) (ha : a.NoProj) (hq : q.NoProj) (hs : s.NoProj) :
+    (Tm.valueCenter A B f a q s).NoProj := by
+  unfold Tm.valueCenter Tm.valueAlong Tm.valueRefl
+  no_proj [Tm.noProj_valueAt ?_ ?_ ?_ ?_ ?_, Tm.noProj_reflFam ?_ ?_ ?_]
+
+open TypedPath Plot Corner in
+/-- The closed paths between paths that show which rules are needed for functions and a universe.
+They have no projections. -/
+theorem noProj_witnesses (v : G.Vertex) :
+    (extSquare S v).NoProj ∧ (packLoop S v).NoProj ∧
+      (bothRules S v).NoProj ∧ (expansionLoop S v).NoProj := by
+  have hb : (.base : Ty S).NoProj := trivial
+  have hv : (.vertex v : Tm S).NoProj := trivial
+  have hf : (constFn S v).NoProj := ⟨trivial, trivial, trivial⟩
+  have hc : (constVal S v).NoProj := ⟨hf, trivial⟩
+  have hL : (constLoops S v).NoProj := ⟨trivial, hc, hc⟩
+  have hr := Tm.noProj_reflFam hb hb hf
+  have hk : (toRefl S v).NoProj := ⟨⟨hf, trivial⟩, trivial⟩
+  have ho : (loops₂ S).NoProj := ⟨⟨trivial, trivial, trivial⟩, trivial, trivial⟩
+  have hE : (extVal S v).NoProj := Tm.noProj_valueAt hb hf hf ⟨trivial, trivial, hf, hf, hr⟩ hv
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · unfold extSquare
+    no_proj [Tm.noProj_moved ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_, Tm.noProj_valueAt ?_ ?_ ?_ ?_ ?_]
+  · unfold packLoop Tm.packLoop Tm.packTurn
+    no_proj [Tm.noProj_unpackEta ?_ ?_]
+  · exact Tm.noProj_transport ho hc hv ⟨trivial, trivial⟩ (Tm.noProj_moved hL hc ⟨hr, hv⟩ ⟨hr, hv⟩
+      hc hk hk (Tm.noProj_trans hL ⟨hr, hv⟩ hE ⟨hr, hv⟩ (Tm.noProj_symm hL hE ⟨hr, hv⟩
+        ⟨trivial, trivial, hf, hf, hr, hv⟩) (Tm.noProj_valueCenter hb hb hf hv
+          ⟨trivial, trivial, hf, hf, hr⟩ ⟨trivial, trivial, hf⟩)))
+  · have hR : (.refl (constFn S v) : Tm S).NoProj := hf
+    have hV := Tm.noProj_values hb hb hf hf hR
+    have h₁ := Tm.noProj_valueAt hb hf hf hR hv
+    have h₂ : (extAt S v).NoProj :=
+      Tm.noProj_valueAt hb hf hf ⟨trivial, trivial, hf, hf, hV⟩ hv
+    have hB : (reflAtBeta S v).NoProj := ⟨by no_proj [], hf, hc⟩
+    exact Tm.noProj_transport ho hc hv ⟨trivial, trivial⟩ (Tm.noProj_moved hL hc h₁ h₁ hc hB hB
+      (Tm.noProj_trans hL h₁ h₂ h₁ (Tm.noProj_symm hL h₂ h₁
+        (Tm.noProj_extEtaBeta hb hb hf hf hR hv)) (Tm.noProj_extEta hb hb hf hf hR hv)))
+
+end NoProj
+
+open TypedPath TwoComplex Plot Corner in
+/-- **Each of the rules for functions and a universe is needed**, already for the closed paths
+without projections.  Take a 2-complex with a vertex, and a calculus without the rule for sets and
+without a triangle of its own for every term.  If every closed path without projections between two
+base paths is connected to the term of a derivation, then the calculus has a value rule for
+extensionality if it has functions, and the triangle rule for codes if it has a universe.  And if it
+has functions, it does not have both value rules, and with the value rule and the expansion path it
+has the triangle rule between them. -/
+theorem Families.rules_of_cells_generate_noProj {X : TwoComplex.{u}} {S : Families.{u} X.graph}
+    (hS : ¬ S.Sets) (hA : ¬ S.TriangleAll) (v₀ : X.graph.Vertex)
+    (h : ∀ {v w : X.graph.Vertex} {p q : BasePath X.graph v w} {t : Tm S}, t.NoProj →
+      IsPath₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) t → ∃ d : Deriv X p q,
+        Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d) t) :
+    (S.Functions → S.ExtBeta ∨ S.ExtRefl) ∧ (S.Universe → S.CodeTriangle) ∧
+      (S.Functions → ¬ (S.ExtBeta ∧ S.ExtRefl)) ∧
+      (S.Functions → S.ExtBeta → S.ExtEta → S.ExtTriangle) := by
+  have ρ : Corner.Env.{1} St.one := ev₀ St.one
+  have h₀ : ((D₃ X.graph 0 0 0).J (fun _ _ => 0) S).Good S X.rel :=
+    D₃_good (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
+  obtain ⟨n₁, n₂, n₃, n₄⟩ := noProj_witnesses (S := S) v₀
+  refine ⟨fun hF => ?_, fun hU => ?_, fun hF ⟨hB, hR⟩ => ?_, fun hF hB hη => ?_⟩
+  · by_contra hE
+    have h₁ : ((D₃ X.graph 0 1 0).J (fun _ _ => 0) S).Good S X.rel :=
+      D₃_good (fun _ => rfl) (fun h => absurd h hE) (fun _ => rfl)
+    obtain ⟨d, hd⟩ := h n₁ (extSquare_ok hF v₀)
+    exact (show (1 : ZMod 2) ≠ 0 by decide) (ar_generated (D := D₃ X.graph 0 1 0)
+      (D' := D₃ X.graph 0 0 0) (ρ := ρ) rfl h₁ h₀ hA hS hd (extSquare_ar v₀) (extSquare_ar v₀))
+  · by_contra hC
+    have h₁ : ((D₃ X.graph 0 0 1).J (fun _ _ => 0) S).Good S X.rel :=
+      D₃_good (fun _ => rfl) (fun _ => rfl) (fun h => absurd h hC)
+    obtain ⟨d, hd⟩ := h n₂ (packLoop_ok (R := X.rel) hU v₀)
+    exact (show (1 : ZMod 2) ≠ 0 by decide) (ar_generated (D := D₃ X.graph 0 0 1)
+      (D' := D₃ X.graph 0 0 0) (ρ := ρ) rfl h₁ h₀ hA hS hd (packLoop_ar v₀) (packLoop_ar v₀))
+  · obtain ⟨d, hd⟩ := h n₃ (bothRules_ok (R := X.rel) hF v₀ hB hR)
+    obtain ⟨n, hn⟩ := bothRules_ar (ρ := ρ) h₀ hA hS hF v₀ hB hR
+    have h₁ : (((D₃ X.graph 0 0 0).turn 1 fun _ => rfl).J (fun _ _ => 0) S).Good S X.rel :=
+      Dat.good _ _ (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) fun _ => rfl
+    have e := ar_generated (D := (D₃ X.graph 0 0 0).turn 1 fun _ => rfl)
+      (D' := (D₃ X.graph 0 0 0).turn 0 fun _ => rfl) (ρ := ρ) rfl h₁ h₀ hA hS hd (hn 1 _) (hn 0 _)
+    exact (show (1 : ZMod 2) ≠ 0 by decide) (sub_right_injective e)
+  · by_contra hT
+    obtain ⟨d, hd⟩ := h n₄ (expansionLoop_ok (R := X.rel) hF v₀ hB hη)
+    exact expansionLoop_not_derivation hS hA hF hB hT d hd
+
 open TypedPath TwoComplex Plot Corner in
 /-- **Each of the rules is needed.**  Take a 2-complex with a vertex, and a calculus without
 the rule for sets and without a triangle of its own for every term.  It may have functions, a
@@ -125,46 +220,25 @@ theorem Families.rules_of_cells_generate {X : TwoComplex.{u}} {S : Families.{u} 
   have ρ : Corner.Env.{1} St.one := ev₀ St.one
   have h₀ : ((D₃ X.graph 0 0 0).J (fun _ _ => 0) S).Good S X.rel :=
     D₃_good (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
-  refine ⟨⟨?_, fun hF => ?_⟩, fun hU => ?_, fun hF ⟨hB, hR⟩ => ?_, fun hF hB hη => ?_⟩
-  · by_contra hT
-    have h₁ : ((D₃ X.graph 1 0 0).J (fun _ _ => 0) S).Good S X.rel :=
-      D₃_good (fun h => absurd h hT) (fun _ => rfl) (fun _ => rfl)
-    obtain ⟨d, hd⟩ := h (etaSquare_ok v₀)
-    have hB : EvF (S := S) ((D₃ X.graph 0 0 0).J (fun _ _ => 0) S) ρ (LT PUnit (ZMod 2) St.one)
-      .base ((LT PUnit (ZMod 2) St.one).const (BT PUnit (ZMod 2) St.one)) := fun _ _ => .base
-    obtain ⟨q, hq⟩ := ev_obsBeta (ev_LT v₀ v₀) hB
-      (s := Plot.reflPair S v₀) (.pair (ev_ka v₀) hB .vertex)
-    have k := (Tm.core_obsBeta (S := S) (c₀ := True)
-        (Y := .sig (Plot.loops S v₀) .base) (B := .base)
-      (s := Plot.reflPair S v₀) (h := Tm.pairVars .base)
-      ⟨⟨trivial, trivial, trivial⟩, trivial⟩ trivial (Tm.core_pairVars trivial)
-      ⟨trivial, trivial, trivial⟩)
-    have e := ar_generated (D := D₃ X.graph 1 0 0) (D' := D₃ X.graph 0 0 0) rfl h₁ h₀ hA hS hd
-      (etaSquare_ar v₀ (ev_core (D := D₃ X.graph 0 0 0) (D' := D₃ X.graph 1 0 0) rfl k hq))
-          (etaSquare_ar v₀ hq)
-    exact (show (1 : ZMod 2) ≠ 0 by decide) (add_left_cancel e)
-  · by_contra hE
-    have h₁ : ((D₃ X.graph 0 1 0).J (fun _ _ => 0) S).Good S X.rel :=
-      D₃_good (fun _ => rfl) (fun h => absurd h hE) (fun _ => rfl)
-    obtain ⟨d, hd⟩ := h (extSquare_ok hF v₀)
-    exact (show (1 : ZMod 2) ≠ 0 by decide) (ar_generated (D := D₃ X.graph 0 1 0)
-      (D' := D₃ X.graph 0 0 0) (ρ := ρ) rfl h₁ h₀ hA hS hd (extSquare_ar v₀) (extSquare_ar v₀))
-  · by_contra hC
-    have h₁ : ((D₃ X.graph 0 0 1).J (fun _ _ => 0) S).Good S X.rel :=
-      D₃_good (fun _ => rfl) (fun _ => rfl) (fun h => absurd h hC)
-    obtain ⟨d, hd⟩ := h (packLoop_ok (R := X.rel) hU v₀)
-    exact (show (1 : ZMod 2) ≠ 0 by decide) (ar_generated (D := D₃ X.graph 0 0 1)
-      (D' := D₃ X.graph 0 0 0) (ρ := ρ) rfl h₁ h₀ hA hS hd (packLoop_ar v₀) (packLoop_ar v₀))
-  · obtain ⟨d, hd⟩ := h (bothRules_ok (R := X.rel) hF v₀ hB hR)
-    obtain ⟨n, hn⟩ := bothRules_ar (ρ := ρ) h₀ hA hS hF v₀ hB hR
-    have h₁ : (((D₃ X.graph 0 0 0).turn 1 fun _ => rfl).J (fun _ _ => 0) S).Good S X.rel :=
-      Dat.good _ _ (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) fun _ => rfl
-    have e := ar_generated (D := (D₃ X.graph 0 0 0).turn 1 fun _ => rfl)
-      (D' := (D₃ X.graph 0 0 0).turn 0 fun _ => rfl) (ρ := ρ) rfl h₁ h₀ hA hS hd (hn 1 _) (hn 0 _)
-    exact (show (1 : ZMod 2) ≠ 0 by decide) (sub_right_injective e)
-  · by_contra hT
-    obtain ⟨d, hd⟩ := h (expansionLoop_ok (R := X.rel) hF v₀ hB hη)
-    exact expansionLoop_not_derivation hS hA hF hB hT d hd
+  obtain ⟨hE, hU⟩ := Families.rules_of_cells_generate_noProj hS hA v₀ fun _ => h
+  refine ⟨⟨?_, hE⟩, hU⟩
+  by_contra hT
+  have h₁ : ((D₃ X.graph 1 0 0).J (fun _ _ => 0) S).Good S X.rel :=
+    D₃_good (fun h => absurd h hT) (fun _ => rfl) (fun _ => rfl)
+  obtain ⟨d, hd⟩ := h (etaSquare_ok v₀)
+  have hB : EvF (S := S) ((D₃ X.graph 0 0 0).J (fun _ _ => 0) S) ρ (LT PUnit (ZMod 2) St.one)
+    .base ((LT PUnit (ZMod 2) St.one).const (BT PUnit (ZMod 2) St.one)) := fun _ _ => .base
+  obtain ⟨q, hq⟩ := ev_obsBeta (ev_LT v₀ v₀) hB
+    (s := Plot.reflPair S v₀) (.pair (ev_ka v₀) hB .vertex)
+  have k := (Tm.core_obsBeta (S := S) (c₀ := True)
+      (Y := .sig (Plot.loops S v₀) .base) (B := .base)
+    (s := Plot.reflPair S v₀) (h := Tm.pairVars .base)
+    ⟨⟨trivial, trivial, trivial⟩, trivial⟩ trivial (Tm.core_pairVars trivial)
+    ⟨trivial, trivial, trivial⟩)
+  have e := ar_generated (D := D₃ X.graph 1 0 0) (D' := D₃ X.graph 0 0 0) rfl h₁ h₀ hA hS hd
+    (etaSquare_ar v₀ (ev_core (D := D₃ X.graph 0 0 0) (D' := D₃ X.graph 1 0 0) rfl k hq))
+        (etaSquare_ar v₀ hq)
+  exact (show (1 : ZMod 2) ≠ 0 by decide) (add_left_cancel e)
 
 open TypedPath TwoComplex in
 /-- **When the cells generate all paths between paths, with functions and a universe.**  Take a
