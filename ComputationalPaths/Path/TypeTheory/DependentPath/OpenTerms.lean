@@ -80,6 +80,7 @@ def genFamilies (Γ : Ctx S) : Families.{u} (genGraph Γ) where
   CodeTriangle := S.CodeTriangle
   Sets := S.Sets
   Numbers := S.Numbers
+  ExtRefl := S.ExtRefl
 
 /-- A base path in the larger graph. -/
 def oldPath (Γ : Ctx S) : {v w : G.Vertex} → BasePath G v w →
@@ -206,7 +207,7 @@ theorem toGen_path (Γ : Ctx S) {v w : G.Vertex} (p : BasePath G v w) :
   | trans p q ih ih' => simp only [Interp.path, ih, ih']; rfl
 
 theorem toGen_ok (R : Relations G) (Γ : Ctx S) : (toGen Γ).Ok R (genRel R Γ) [] where
-  rules := ⟨id, id, id, id, id, id, id, id⟩
+  rules := ⟨id, id, id, id, id, id, id, id, id⟩
   vertex v := .vertex (G := genGraph Γ) (.old v) .nil
   point x := .point (S := genFamilies Γ) (GenPoint.old x) .nil
   edge e := .edge (G := genGraph Γ) (.old e) .nil
@@ -306,7 +307,7 @@ theorem fromGen_path_oldPath (Γ : Ctx S) {v w : G.Vertex} (p : BasePath G v w) 
 
 theorem fromGen_ok {Γ : Ctx S} (hΓ : Derivable R (ctx Γ)) :
     (fromGen Γ).Ok (genRel R Γ) R Γ where
-  rules := ⟨id, id, id, id, id, id, id, id⟩
+  rules := ⟨id, id, id, id, id, id, id, id, id⟩
   vertex
     | .old v => .vertex v hΓ
     | .var _ l => .var hΓ l

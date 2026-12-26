@@ -302,8 +302,8 @@ private theorem sound (hU : ¬ S.Universe) {j : Judgement S} (h : Derivable R j)
   | nil | cons | base | fam | sig | id | pi | univ | el | nat => trivial
   | var _ l => exact fun σ _ g => g _ _ l
   | vertex | point | edge | rel | over | refl | fstBeta | sndBeta | pairEta | jBeta | triangle
-  | lamBeta | fnExt | fnExtBeta | unpackPack | packUnpack | codeTriangle | uaBeta | isSet
-  | zeroBeta | succBeta => exact fun _ _ _ => trivial
+  | lamBeta | fnExt | fnExtBeta | fnExtRefl | unpackPack | packUnpack | codeTriangle | uaBeta
+  | isSet | zeroBeta | succBeta => exact fun _ _ _ => trivial
   | code t | pack t | unpack t | ua t => exact absurd t hU
   | @pair Γ A B a b hA hB ha hb _ _ ia ib =>
       intro σ h g
@@ -415,7 +415,7 @@ theorem hasNumerals_of_not_universe (hU : ¬ S.Universe) (R : Relations G) : Has
 
 /-- **When canonicity holds.**  In a calculus with numbers, every closed number has a path to a
 numeral if and only if the calculus has no universe, or has the triangle rule for pairs and, if it
-has functions, the value rule for extensionality. -/
+has functions, one of the two value rules for extensionality. -/
 theorem hasNumerals_iff_of_numbers (hN : S.Numbers) :
     HasNumerals R S ↔ (S.Universe → S.Coherent) := by
   refine ⟨fun h hU => (hasNumerals_iff hN hU).1 h, fun h => ?_⟩

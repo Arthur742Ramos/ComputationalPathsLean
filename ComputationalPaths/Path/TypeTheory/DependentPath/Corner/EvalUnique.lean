@@ -150,9 +150,19 @@ theorem Ev.uniq {k : Kind} {ρ : Env.{v + 1} K} {t : Exp S k} {v : Val K k} (h :
       obtain ⟨rfl, b⟩ := T.pi_inj (congrArg Dv.ty a)
       obtain ⟨rfl, rfl⟩ := Pts.fam_inj (eq_of_heq b)
       cases Dv.inj a; cases Dv.inj (i₂ h₂); cases Dv.inj (i₃ h₃); rfl
-  | fnExtBeta _ i =>
-    intro w h; cases h with | fnExtBeta h =>
-    exact Dv.path_ind (i h) (P := fun X a b p => _ = unm p) rfl
+  | fnExtBeta e _ i =>
+    intro w h; cases h with
+    | fnExtBetaT _ _ => exact Bool.noConfusion e
+    | fnExtBeta _ h => exact Dv.path_ind (i h) (P := fun X a b p => _ = unm p) rfl
+  | fnExtBetaT _ e i =>
+    intro w h; cases h with
+    | fnExtBeta e _ => exact Bool.noConfusion e
+    | fnExtBetaT h e' =>
+      obtain ⟨-, b, b'⟩ := T.path_inj (congrArg Dv.ty (i h))
+      cases b; cases b'; cases Dv.inj (i h)
+      obtain ⟨-, b, b'⟩ := T.path_inj (congrArg Dv.ty (e.symm.trans e'))
+      cases b; cases b'; cases Dv.inj (e.symm.trans e'); rfl
+  | fnExtRefl _ i => intro w h; cases h with | fnExtRefl h => cases i h; rfl
   | code _ _ i => intro w h; cases h with | code h h' => cases i h'; rfl
   | pack _ _ i => intro w h; cases h with | pack h h' => cases i h'; rfl
   | unpack _ _ _ i j =>

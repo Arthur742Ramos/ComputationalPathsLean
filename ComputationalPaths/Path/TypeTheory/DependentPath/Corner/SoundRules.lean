@@ -175,6 +175,25 @@ theorem ev_fnExt (hB : EvF I ρ X B Y) {t t' h : Tm S} {φ ψ : Sec (X.pi Y).fm.
     change ULift.up (I.tF.op _ _ _) = _
     rw [e]; rfl
 
+theorem kon_congr {Z Z' : T.{u} L} {c : Sec Z.fm.toPre} {c' : Sec Z'.fm.toPre}
+    (h : Dv.mk Z c = ⟨Z', c'⟩) : Dv.mk _ (kon c) = ⟨_, kon c'⟩ := by cases h; rfl
+
+/-- The trivial paths at the values of a function. -/
+noncomputable def skon (φ : Sec (X.pi Y).fm.toPre) : Sec (X.pi (pathFam Y φ φ)).fm.toPre where
+  val := fun x => ⟨fun {M} f u => (kon ((Y.at' (x ∘ f) u).fm.sec (f := id)
+      ((φ.val (x ∘ f)).1 id u))).val id, fun f g u u' h => rs_of h (by
+    subst h
+    exact kon_congr ((Y.dv_sub _ g rfl).trans (congrArg (T.dv _)
+      (((φ.val (x ∘ f)).2 id g u _ rfl).trans (sapp_at φ (x ∘ f) g _)))))⟩
+  res := fun _ _ => rfl
+
+/-- Extensionality for trivial paths gives the trivial path, if there is no twist. -/
+theorem sext_skon (φ : Sec (X.pi Y).fm.toPre) : sext (skon φ) = kon φ := by
+  refine Sec.ext (Subtype.ext (Subtype.ext ?_))
+  funext M f u
+  refine ((Y.at' (pr ∘ f) u).fm.res_res pr (gr₀ f) _).trans ?_
+  exact ((Y.at' (pr ∘ f) u).fm.res_id _).trans (sapp_at φ pr f u).symm
+
 /-! ## Codes -/
 
 theorem ev_packUnpack (hA : EvT I ρ A X) (h : X.fm.toPre.IsSmall) {x : Tm S}

@@ -100,6 +100,12 @@ structure Families (G : Graph.{u}) where
   /-- Whether the calculus has a type of natural numbers with its recursion.  The two computation
   rules of recursion are paths (`Derivable.zeroBeta`, `Derivable.succBeta`), like all others. -/
   Numbers : Prop := False
+  /-- Whether extensionality of the trivial family of paths is the trivial path,
+  `Derivable.fnExtRefl`.  This simple value rule can take the place of `ExtBeta`: with it too,
+  dependent functions add no closed loops (`Families.Coherent.exists_connected_quote`) and no paths
+  between paths (`cells_generate_iff_one_value_rule`).  A calculus with both rules has more paths
+  between paths. -/
+  ExtRefl : Prop := False
 
 /-- The calculus has no dependent functions, no universe, no numbers, and no rule that types with
 a code are sets. -/
@@ -120,14 +126,15 @@ structure Families.PairsOnly {G : Graph.{u}} (S : Families.{u} G) : Prop extends
   /-- The triangle rule for pairs is on. -/
   triangle : S.Triangle
 
-/-- The calculus has the triangle rule for pairs and, if it has dependent functions, the value
-rule for extensionality.  It may have a universe and numbers.  These are exactly the calculi where
-every closed path between vertices is a base path (`coherent_iff`). -/
+/-- The calculus has the triangle rule for pairs and, if it has dependent functions, one of the two
+value rules for extensionality.  It may have a universe and numbers.  These are exactly the
+calculi where every closed path between vertices is a base path (`coherent_iff`). -/
 structure Families.Coherent {G : Graph.{u}} (S : Families.{u} G) : Prop where
   /-- The triangle rule for pairs is on. -/
   triangle : S.Triangle
-  /-- The value rule for extensionality is on if there are functions. -/
-  extBeta : S.Functions → S.ExtBeta
+  /-- If there are functions, one of the two value rules for extensionality is on: the rule for all
+  families of paths, or the simple rule for the trivial family. -/
+  extBeta : S.Functions → S.ExtBeta ∨ S.ExtRefl
 
 theorem Families.PairsOnly.coherent {G : Graph.{u}} {S : Families.{u} G} (h : S.PairsOnly) :
     S.Coherent := ⟨h.triangle, fun hF => absurd hF h.noFunctions⟩
@@ -185,6 +192,9 @@ inductive Exp (S : Families.{u} G) : Kind → Type u where
   | pairEta (A B : Exp S .ty) (s : Exp S .tm) : Exp S .tm
   /-- Path induction at `refl a` computes to `d`. -/
   | jBeta (C : Exp S .ty) (a d : Exp S .tm) : Exp S .tm
+  /-- The path that extensionality gives for the trivial paths from `f x` to `f x` computes to
+  `refl f`.  `A` and `B` are the types of the arguments and of the values. -/
+  | fnExtRefl (A B : Exp S .ty) (f : Exp S .tm) : Exp S .tm
   /-- The two computations of a term `h` that depends on the two components of `s`
   agree: by the eta step of `s`, and by the two beta steps.  `h` has two more
   variables. -/
@@ -284,6 +294,7 @@ def ren : {k : Kind} → Exp S k → (Nat → Nat) → Exp S k
   | _, sndBeta B a b, ρ => sndBeta (B.ren (liftRen ρ)) (a.ren ρ) (b.ren ρ)
   | _, pairEta A B s, ρ => pairEta (A.ren ρ) (B.ren (liftRen ρ)) (s.ren ρ)
   | _, jBeta C a d, ρ => jBeta (C.ren (liftRen (liftRen ρ))) (a.ren ρ) (d.ren ρ)
+  | _, fnExtRefl A B f, ρ => fnExtRefl (A.ren ρ) (B.ren (liftRen ρ)) (f.ren ρ)
   | _, triangle A X B h s, ρ =>
       triangle (A.ren ρ) (X.ren ρ) (B.ren (liftRen ρ)) (h.ren (liftRen (liftRen ρ))) (s.ren ρ)
   | _, pi A B, ρ => pi (A.ren ρ) (B.ren (liftRen ρ))
@@ -359,6 +370,7 @@ def subst : {k : Kind} → Exp S k → (Nat → Tm S) → Exp S k
   | _, sndBeta B a b, σ => sndBeta (B.subst (lift σ)) (a.subst σ) (b.subst σ)
   | _, pairEta A B s, σ => pairEta (A.subst σ) (B.subst (lift σ)) (s.subst σ)
   | _, jBeta C a d, σ => jBeta (C.subst (lift (lift σ))) (a.subst σ) (d.subst σ)
+  | _, fnExtRefl A B f, σ => fnExtRefl (A.subst σ) (B.subst (lift σ)) (f.subst σ)
   | _, triangle A X B h s, σ =>
       triangle (A.subst σ) (X.subst σ) (B.subst (lift σ)) (h.subst (lift (lift σ))) (s.subst σ)
   | _, pi A B, σ => pi (A.subst σ) (B.subst (lift σ))
@@ -586,6 +598,14 @@ number after the last but one variable. -/
 def Ty.atSucc (C : Ty S) : Ty S :=
   C.subst (cons (.succ (.var 1)) fun i => .var (i + 2))
 
+/-- The type of the paths from `f x` to `g x`, for a new variable `x`. -/
+abbrev Ty.valuePath (B : Ty S) (f g : Tm S) : Ty S :=
+  .id B (.app f.wk (.var 0)) (.app g.wk (.var 0))
+
+/-- The family of the trivial paths at the values of `f`. -/
+def Tm.reflFam (A B : Ty S) (f : Tm S) : Tm S :=
+  .lam A (Ty.valuePath B f f) (.refl (.app f.wk (.var 0)))
+
 /-- Functions from the elements of `a` to the elements of `b`. -/
 abbrev Ty.maps (a b : Tm S) : Ty S := .pi (.el a) (.el b.wk)
 
@@ -599,7 +619,22 @@ theorem wk_subst_lift {k : Kind} (t : Exp S k) (σ : Nat → Tm S) :
 
 /-! ## Substitution in the defined path operations -/
 
+theorem Ty.valuePath_subst (B : Ty S) (f g : Tm S) (σ : Nat → Tm S) :
+    (Ty.valuePath B f g).subst (lift σ) =
+      Ty.valuePath (B.subst (lift σ)) (f.subst σ) (g.subst σ) := by
+  simp only [Exp.subst, wk_subst_lift]; rfl
+
 namespace Tm
+
+theorem reflFam_subst (A B : Ty S) (f : Tm S) (σ : Nat → Tm S) :
+    (reflFam A B f).subst σ = reflFam (A.subst σ) (B.subst (lift σ)) (f.subst σ) := by
+  rw [reflFam, Exp.subst, Ty.valuePath_subst]
+  simp only [Exp.subst, wk_subst_lift]; rfl
+
+theorem reflFam_ren (A B : Ty S) (f : Tm S) (ρ : Nat → Nat) :
+    (reflFam A B f).ren ρ = reflFam (A.ren ρ) (B.ren (liftRen ρ)) (f.ren ρ) := by
+  simp only [Exp.ren_eq_subst _ ρ, Exp.ren_eq_subst _ (liftRen _), ← Exp.lift_var_comp,
+    reflFam_subst]
 
 @[simp] theorem symm_subst (A : Ty S) (a b p : Tm S) (σ : Nat → Tm S) :
     (symm A a b p).subst σ = symm (A.subst σ) (a.subst σ) (b.subst σ) (p.subst σ) := by

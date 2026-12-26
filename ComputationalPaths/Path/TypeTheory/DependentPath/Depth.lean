@@ -11,8 +11,8 @@ import Mathlib.Order.MinMax
 
 The value of `pairEta A B s` is defined by the value of the two beta steps, `Tm.obsBeta`, which is
 not a part of `pairEta A B s`.  So the recursion that gives terms their values needs another
-measure.  The *depth* counts how many steps `pairEta`, `triangle`, `rel`, `fnExt` and
-`fnExtBeta` are nested.
+measure.  The *depth* counts how many steps `pairEta`, `triangle`, `rel`, `fnExt`,
+`fnExtBeta` and `fnExtRefl` are nested.
 
 * `Exp.depth t ν`: the depth of `t`, if the variable `i` has the depth `ν i`.
 * `Exp.depth_subst`: the depth of `t.subst σ` is the depth of `t` at the depths of `σ`.
@@ -30,7 +30,8 @@ variable {G : Graph.{u}} {S : Families.{u} G}
 
 namespace Exp
 
-/-- The nesting depth of the steps `pairEta`, `triangle`, `rel`, `fnExt` and `fnExtBeta`. -/
+/-- The nesting depth of the steps `pairEta`, `triangle`, `rel`, `fnExt`, `fnExtBeta` and
+`fnExtRefl`. -/
 def depth : {k : Kind} → Exp S k → (Nat → Nat) → Nat
   | _, fam _ a, ν => a.depth ν
   | _, sig A B, ν => max (A.depth ν) (B.depth (cons 0 ν))
@@ -47,6 +48,7 @@ def depth : {k : Kind} → Exp S k → (Nat → Nat) → Nat
   | _, sndBeta B a b, ν => max (B.depth (cons 0 ν)) (max (a.depth ν) (b.depth ν))
   | _, pairEta A B s, ν => max (A.depth ν) (max (B.depth (cons 0 ν)) (s.depth ν)) + 1
   | _, jBeta C a d, ν => max (C.depth (cons 0 (cons 0 ν))) (max (a.depth ν) (d.depth ν))
+  | _, fnExtRefl A B f, ν => max (A.depth ν) (max (B.depth (cons 0 ν)) (f.depth ν)) + 2
   | _, triangle A X B h s, ν =>
       let m := max (A.depth ν) (max (B.depth (cons 0 ν)) (s.depth ν))
       max (max m (X.depth ν)) (h.depth (cons m (cons m ν))) + 2
@@ -97,6 +99,9 @@ theorem depth_mono {k : Kind} (t : Exp S k) : ∀ {ν ν' : Nat → Nat}, (∀ i
   | pairEta _ _ _ ih i₁ i₂ =>
       exact fun h => Nat.succ_le_succ
         (max_le_max (ih h) (max_le_max (i₁ (l le_rfl h)) (i₂ h)))
+  | fnExtRefl _ _ _ ih i₁ i₂ =>
+      exact fun h => Nat.succ_le_succ (Nat.succ_le_succ
+        (max_le_max (ih h) (max_le_max (i₁ (l le_rfl h)) (i₂ h))))
   | triangle _ _ _ _ _ ih i₁ i₂ i₃ i₄ =>
       intro ν ν' h
       have hm := max_le_max (ih h) (max_le_max (i₂ (l (Nat.le_refl 0) h)) (i₄ h))
@@ -347,6 +352,12 @@ theorem depth_valueAt_lt (A B : Ty S) (f f' h a : Tm S) (ν : Nat → Nat) :
   · omega
   · omega
   · simp only [Exp.depth]; omega
+
+/-- The path that extensionality gives for the trivial family has a smaller depth than its
+computation rule. -/
+theorem depth_extRefl_lt (A B : Ty S) (f : Tm S) (ν : Nat → Nat) :
+    (Exp.fnExt A B f f (reflFam A B f)).depth ν < (Exp.fnExtRefl A B f).depth ν := by
+  simp only [Exp.depth, reflFam, Exp.depth_wk, cons_zero]; omega
 
 /-- The point `y x`, for an end `y` of a path of functions and an argument `x`. -/
 abbrev argApp : Tm S := .app (.var 1) (.var 2)

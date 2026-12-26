@@ -44,7 +44,7 @@ open DependentPath (cons inst inst₂)
 universe u
 
 variable {G : Graph.{u}} {S : Families.{u} G} {R : Relations G}
-variable {Δ Δ' : World S R} {A B : Ty S} {f g h k m p s t : Tm S}
+variable {Δ Δ' : World S R} {A B : Ty S} {a f g h k m p s t : Tm S}
 
 /-- Up to conjugation by a fixed family of loops, every family of loops lifts. -/
 theorem World.Lifts.exists_conj (hF : S.Functions) (hA : Derivable R (ty Δ.ctx A))
@@ -180,5 +180,27 @@ theorem extBeta_iff_refl :
       Connected R Δ.ctx (.id (.pi A B) f f) (.fnExt A B f f (Tm.reflFam A B f)) (.refl f) := by
   refine extBeta_iff.trans (and_iff_left_of_imp fun _ f g h hf hg hh => ?_)
   exact World.exists_hasValues hf hg hh
+
+/-- **Each of the two value rules gives the values of the paths of extensionality**, the rule for
+every family of paths and the simple rule for the trivial family. -/
+theorem World.HasValues.fnExt (hE : S.ExtBeta ∨ S.ExtRefl) (hf : Δ.Has f (.pi A B))
+    (hg : Δ.Has g (.pi A B)) (hh : Δ.Has h (Ty.pointwise A B f g)) :
+    Δ.HasValues A B f g (.fnExt A B f g h) h := by
+  rcases hE with hE | hE
+  · exact World.Has.fnExt_hasValues hE hf hg hh
+  refine extBeta_iff_refl.2 (fun f hf => ?_) f g h hf hg hh
+  obtain ⟨hF, hA, hB⟩ := hf.regular.2.pi_inv
+  exact ⟨_, .fnExtRefl hF hE hA hB hf (hf.fnExt₁ hf hf.reflFam) (.refl hf.regular.2 hf)⟩
+
+/-- The same at an argument. -/
+theorem World.Has.fnExt_app (hE : S.ExtBeta ∨ S.ExtRefl) (hf : Δ.Has f (.pi A B))
+    (hg : Δ.Has g (.pi A B)) (hh : Δ.Has h (Ty.pointwise A B f g)) (ha : Δ.Has a A) :
+    Connected R Δ.ctx (.id (B.subst (inst a)) (.app f a) (.app g a))
+      (Tm.valueAt B f g (.fnExt A B f g h) a) (.app h a) := by
+  have hA := hf.regular.2.pi_inv.2.1
+  have := Connected.sub (Δ := Δ.more hA) (World.HasValues.fnExt hE hf hg hh) (Hom.put ha)
+  change Connected R Δ.ctx (Exp.subst (.id _ _ _) (inst a)) (Exp.subst _ (inst a))
+    (Exp.subst (.app _ _) (inst a)) at this
+  simpa only [Exp.subst, Tm.valueAt_subst, wkUnder_lift_inst, Exp.wk_inst, inst_zero] using this
 
 end ComputationalPaths.DependentPath

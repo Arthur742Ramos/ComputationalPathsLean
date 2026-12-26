@@ -12,7 +12,8 @@ The value of `fnExt A B f f' h` is a link between the values of `f` and `f'`.  I
 values at the arguments: at each argument there is exactly one link that fits the value of `h`
 (`ExtLink.lean`), and these links commute with restriction, so they form a right function over two
 copies of the corners (`ExtData.spec_exists`).  This is the only such value
-(`ExtData.spec_unique`), so extensionality respects the values (`TmSound.fnExt`).
+(`ExtData.spec_unique`), so extensionality respects the values (`TmSound.fnExt`),
+with either of the two value rules.
 
 The value rule `fnExtBeta` is a path between two paths.  As for the triangle rule, its value is
 constant, because identity types are sets at the level of values (`TmSound.fnExtBeta`).
@@ -80,7 +81,7 @@ theorem right_ap {z : Value c.sq} (R : ExtRight E A B f f' h e z) {ρ : Map c' c
   rw [extPt, Stage.sub_pr, Exp.subst_var]
   exact this
 
-variable (hE : S.ExtBeta)
+variable (hE : S.ExtBeta ∨ S.ExtRefl)
 include hE
 
 /-- The value is a right function, over two copies of the corners. -/
@@ -175,7 +176,7 @@ theorem value_spec : ExtSpec E A B f f' h e (extValue E A B f f' h e) := by
   refine ⟨R, fun c' ρ a v hv => ?_⟩
   have G := F.arg H.dom.2 hv
   obtain ⟨p, L, -⟩ := H.link_exists G hE
-  refine H.extAt_of_link G hE (H.right_res F R ρ) L ?_
+  refine H.extAt_of_link G (H.right_res F R ρ) L ?_
   -- the value of the built function over two copies of the corners
   obtain ⟨-, _, ez, rz, -⟩ := Code.right_id.1 R
   obtain rfl := Value.path.inj ez
@@ -239,7 +240,7 @@ theorem val_fnExt {z : Value c.sq} (K : ExtSpec E A B f f' h e z) :
 end ExtData
 
 /-- **Extensionality respects the values.** -/
-theorem TmSound.fnExt (H : ExtData E Γ A B f f' h) (hE : S.ExtBeta) :
+theorem TmSound.fnExt (H : ExtData E Γ A B f f' h) (hE : S.ExtBeta ∨ S.ExtRefl) :
     TmSound E Γ (.fnExt A B f f' h) (.id (.pi A B) f f') := by
   refine ⟨H.fnExt, .mk (.id H.left.2 H.right.2) fun c e F => ?_⟩
   have K := H.value_spec F hE
@@ -260,11 +261,11 @@ theorem extTri_inst (A B : Ty S) (f f' h a : Tm S) : (extTri A B f f' h).subst (
 
 /-- The value of a path between functions at the newest variable, with its link to the value of
 `h`. -/
-theorem ExtData.val_extVal (H : ExtData E Γ A B f f' h) (hE : S.ExtBeta) {g : Asg c}
-    (G : Fits E (A :: Γ) g) : ∃ l, IsBack (code E (.app h.wk (.var 0)) g)
+theorem ExtData.val_extVal (H : ExtData E Γ A B f f' h) (hE : S.ExtBeta ∨ S.ExtRefl)
+    {g : Asg c} (G : Fits E (A :: Γ) g) : ∃ t l, IsTri A B f f' h g t ∧
+      IsBack (code E (.app h.wk (.var 0)) g)
       ((extVal A B f f' h).subst g.tm) ((Exp.app h.wk (.var 0)).subst g.tm)
-      ((extTri A B f f' h).subst g.tm) (val E (.app h.wk (.var 0)) g)
-      (val E (extVal A B f f' h) g) l := by
+      t (val E (.app h.wk (.var 0)) g) (val E (extVal A B f f' h) g) l := by
   have K := H.value_spec G.1 hE
   have hx := G.2.2.2
   rw [G.2.2.1] at hx
@@ -274,14 +275,14 @@ theorem ExtData.val_extVal (H : ExtData E Γ A B f f' h) (hE : S.ExtBeta) {g : A
     refine Asg.ext ?_ ?_ ?_ <;> · funext i; cases i <;> rfl
   change ExtAt E A B f f' h (argAsg E A (g.ren Nat.succ) c (.id c) (g.tm 0) (g.val 0)) _ at k
   rw [eg, show (Map.id c).sq = .id _ from rfl, Value.res_id] at k
-  obtain ⟨v, l, J, I⟩ := k
+  obtain ⟨t, ht, v, l, J, I⟩ := k
   have ez : val E (Exp.fnExt A B f f' h).wk g = .path (extValue E A B f f' h (g.ren Nat.succ)) :=
     (congrArg Prod.fst (sem_ren E _ _ _)).trans (H.val_fnExt G.1 K)
   have : val E (extVal A B f f' h) g = v := by
     refine (congrArg Prod.fst (sem_J E g _ _ _ _ _)).trans ?_
     rw [ez]
     exact jVal_eq (H.family_good G) (H.family_right G K.1) J
-  rw [this]; exact ⟨l, I⟩
+  rw [this]; exact ⟨t, l, ht, I⟩
 
 /-- **The value rule respects the values.** -/
 theorem TmSound.fnExtBeta (H : ExtData E Γ A B f f' h) (hE : S.ExtBeta) (ha : TmSound E Γ a A) :
@@ -289,7 +290,7 @@ theorem TmSound.fnExtBeta (H : ExtData E Γ A B f f' h) (hE : S.ExtBeta) (ha : T
       (Tm.valueAt B f f' (.fnExt A B f f' h) a) (.app h a)) := by
   have hv : TmSound E (A :: Γ) (extVal A B f f' h)
       (.id B (.app f.wk (.var 0)) (.app f'.wk (.var 0))) :=
-    .map H.left_wk (H.right.wk H.dom) ((TmSound.fnExt H hE).wk H.dom) H.argApp
+    .map H.left_wk (H.right.wk H.dom) ((TmSound.fnExt H (.inl hE)).wk H.dom) H.argApp
   have hs : SubSound E (A :: Γ) Γ (inst a) :=
     (SubSound.id ha.ctx).cons H.dom (by rwa [A.subst_var])
   have ht : TmSound E (A :: Γ) (extTri A B f f' h) (.id (.id B (.app f.wk (.var 0))
@@ -301,7 +302,8 @@ theorem TmSound.fnExtBeta (H : ExtData E Γ A B f f' h) (hE : S.ExtBeta) (ha : T
     have ty := k.ty.ty
     have ec := H.code_path G
     have hτ := (H.extTri_typed hE).subStable _ _ c.world.ok G.subOk
-    obtain ⟨l, b⟩ := H.val_extVal hE G
+    obtain ⟨t, l, ht, b⟩ := H.val_extVal (.inl hE) G
+    obtain ⟨-, rfl⟩ := ht.resolve_right fun k => k.1 hE
     rw [← k.code_eq] at hw ty
     have hτ' : c.world.Has ((extTri A B f f' h).subst g.tm)
         (.id (code E (.app h.wk (.var 0)) g).ty ((extVal A B f f' h).subst g.tm)

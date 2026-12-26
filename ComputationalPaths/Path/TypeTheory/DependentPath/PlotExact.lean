@@ -6,11 +6,12 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 import ComputationalPaths.Path.TypeTheory.DependentPath.PlotLoops
 
 /-!
-# With functions, the value rule for extensionality is needed
+# With functions, a value rule for extensionality is needed
 
 `exists_connected_derivTerm` says that the cells of a 2-complex generate all paths between base
-paths, for a calculus with the triangle rule for pairs and, if it has functions, the value rule
-`fnExtBeta` for extensionality.  This file shows that both rules are needed.
+paths, for a calculus with the triangle rule for pairs and, if it has functions, one of the
+two value rules for extensionality, `fnExtBeta` or `fnExtRefl`.  This file shows that both kinds of
+rule are needed.
 
 * `Plot.extSquare v`: extensionality for the constant path between the function `x ↦ refl v` and
   itself, evaluated at `v` and moved to `refl v`.
@@ -23,7 +24,8 @@ paths, for a calculus with the triangle rule for pairs and, if it has functions,
   see the twist.
 * `cells_generate_iff_coherent`: **the exact condition.**  In a calculus without universe, rule for
   sets and `TriangleAll`, over a 2-complex with a vertex, the cells generate all paths between base
-  paths if and only if the calculus is `Coherent`.
+  paths if and only if the calculus is `Coherent`.  Here a calculus with functions has at most one
+  of the two value rules; `Corner/Exact.lean` has the case with both.
 
 `cells_generate_iff` in `NoTriangle.lean` is the case without functions.  It also covers
 `TriangleAll`, which the model with spaces does not.
@@ -143,7 +145,8 @@ theorem joined_square {tw : I → I → Proj → Proj} (h : IsTwist tw) {q : STm
 variable {G : Graph.{u}} {S : Families.{u} G} {R : Relations G}
 
 theorem lineInterp_good {tP tF : I → I → Proj → Proj} (hP : IsTwist tP) (hF : IsTwist tF)
-    (eP : S.Triangle → ∀ r s x, tP r s x = x) (eF : S.ExtBeta → ∀ r s x, tF r s x = x) :
+    (eP : S.Triangle → ∀ r s x, tP r s x = x)
+    (eF : S.ExtBeta ∨ S.ExtRefl → ∀ r s x, tF r s x = x) :
     (lineInterp G tP tF).Good S R where
   edge_pl _ := projSpace.const _
   edge_zero _ := rfl
@@ -441,17 +444,18 @@ end Plot
 open Plot in
 /-- **When the cells generate all paths between paths, with functions.**  Take a 2-complex with a
 vertex, and a calculus without a universe, without the rule for sets and without a triangle of its
-own for every term.  Every closed path between two base paths is connected to the term of a
-derivation if and only if the calculus has the triangle rule for pairs and, if it has functions,
-the value rule for extensionality. -/
+own for every term.  If it has functions, it does not have both value rules for extensionality.
+Every closed path between two base paths is connected to the term of a derivation if and only if the
+calculus has the triangle rule for pairs and, if it has functions, one of the two value rules. -/
 theorem cells_generate_iff_coherent {Z : TwoComplex.{u}} {S : Families.{u} Z.graph}
     (hU : ¬ S.Universe) (hs : ¬ S.Sets) (hA : ¬ S.TriangleAll) (hN : ¬ S.Numbers)
-    (v₀ : Z.graph.Vertex) :
+    (hE : S.Functions → ¬ (S.ExtBeta ∧ S.ExtRefl)) (v₀ : Z.graph.Vertex) :
     (∀ {v w : Z.graph.Vertex} {p q : BasePath Z.graph v w} {t : Tm S},
       IsPath₂ Z.rel (.vertex v) (.vertex w) (quote S p) (quote S q) t → ∃ d : Deriv Z p q,
         Same₂ Z.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d) t) ↔
       S.Coherent := by
-  refine ⟨fun h => ⟨?_, fun hF => ?_⟩, fun h t => exists_connected_derivTerm ⟨h, hA, hU, hs, hN⟩⟩
+  refine ⟨fun h => ⟨?_, fun hF => ?_⟩, fun h t => exists_connected_derivTerm ⟨h, hA, hU, hs, hN,
+      hE⟩⟩
   · by_contra hT
     have hM : (lineInterp Z.graph turnAt fun _ _ x => x).Good S Z.rel :=
       lineInterp_good isTwist_turnAt isTwist_id (fun h => absurd h hT) fun _ _ _ _ => rfl
@@ -461,9 +465,9 @@ theorem cells_generate_iff_coherent {Z : TwoComplex.{u}} {S : Families.{u} Z.gra
     exact not_generated hM hU hs hA hN (etaSquare_ok v₀)
       (etaSquare_joined isTwist_turnAt hM hU hs hA hN v₀)
       (etaSquare_joined isTwist_id hM₀ hU hs hA hN v₀) d hd
-  · by_contra hE
+  · by_contra hE'
     have hM : (lineInterp Z.graph (fun _ _ x => x) turnAt).Good S Z.rel :=
-      lineInterp_good isTwist_id isTwist_turnAt (fun _ _ _ _ => rfl) fun h => absurd h hE
+      lineInterp_good isTwist_id isTwist_turnAt (fun _ _ _ _ => rfl) fun h => absurd h hE'
     have hM₀ : (lineInterp Z.graph (fun _ _ x => x) fun _ _ x => x).Good S Z.rel :=
       lineInterp_good isTwist_id isTwist_id (fun _ _ _ _ => rfl) fun _ _ _ _ => rfl
     obtain ⟨d, hd⟩ := h (extSquare_ok hF v₀)

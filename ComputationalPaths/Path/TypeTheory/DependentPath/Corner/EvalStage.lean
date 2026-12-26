@@ -144,9 +144,15 @@ theorem Ev.sub {k : Kind} {ρ : Env.{v + 1} K} {t : Exp S k} {v : Val K k} (h : 
     intro L f
     exact Ev.fnExtT (X := X.sub f) (c := c.sub f) (d := d.sub f) (φ := φ.sub f) (ψ := ψ.sub f)
       (η := η.sub f) (i f) (i' f) (ih f)
-  | @fnExtBeta K ρ A B g g' h a W c d q _ i =>
+  | @fnExtBeta K ρ A B g g' h a W c d q e _ i =>
     intro L f
-    exact Ev.fnExtBeta (W := W.sub f) (c := c.sub f) (d := d.sub f) (q := q.sub f) (i f)
+    exact Ev.fnExtBeta (W := W.sub f) (c := c.sub f) (d := d.sub f) (q := q.sub f) e (i f)
+  | @fnExtBetaT K ρ A g g' h a c d q r s w _ e i =>
+    intro L f
+    exact Ev.fnExtBetaT (c := c.sub f) (d := d.sub f) (q := q.sub f) (r := r.sub f) (s := s.sub f)
+      (w := w.sub f) (i f) (congrArg (Dv.sub · f) e)
+  | @fnExtRefl K ρ A B g W φ _ i =>
+    intro L f; exact Ev.fnExtRefl (W := W.sub f) (φ := φ.sub f) (i f)
   | @code K ρ A X h _ i => intro L f; exact Ev.code (X := X.sub f) (h.sub f) (i f)
   | @pack K ρ A a X h a' _ i =>
     intro L f; exact Ev.pack (X := X.sub f) (h.sub f) (a' := a'.sub f) (i f)

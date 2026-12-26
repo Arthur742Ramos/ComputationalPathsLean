@@ -52,7 +52,7 @@ theorem Families.withSets_sets (S : Families.{u} G) : S.withSets.Sets := trivial
 /-- **All optional rules can be on together** without new loops. -/
 theorem Families.coherent_all (S : Families.{u} G) :
     S.withTriangle.withFunctions.withExtBeta.withUniverse.withSets.Coherent :=
-  ⟨trivial, fun _ => trivial⟩
+  ⟨trivial, fun _ => .inl trivial⟩
 
 /-! ## Types with a code -/
 

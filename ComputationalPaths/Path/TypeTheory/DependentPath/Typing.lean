@@ -121,6 +121,14 @@ inductive Derivable (R : Relations G) : Judgement S → Prop where
       Derivable R (tm Γ d (C.subst (inst₂ a (.refl a)))) →
       Derivable R (tm Γ (.jBeta C a d)
         (.id (C.subst (inst₂ a (.refl a))) (.J C a d a (.refl a)) d))
+  /-- **The simple value rule for extensionality**, for calculi that have it.  Extensionality of the
+  trivial family of paths is the trivial path. -/
+  | fnExtRefl {Γ : Ctx S} {A B : Ty S} {f : Tm S} : S.Functions → S.ExtRefl →
+      Derivable R (ty Γ A) → Derivable R (ty (A :: Γ) B) → Derivable R (tm Γ f (.pi A B)) →
+      Derivable R (tm Γ (.fnExt A B f f (Tm.reflFam A B f)) (.id (.pi A B) f f)) →
+      Derivable R (tm Γ (.refl f) (.id (.pi A B) f f)) →
+      Derivable R (tm Γ (.fnExtRefl A B f)
+        (.id (.id (.pi A B) f f) (.fnExt A B f f (Tm.reflFam A B f)) (.refl f)))
   /-- **The triangle rule for pairs**, for calculi that have it.  The pair of the two
   components of `s` computes in the same way by the eta step and by the beta steps.  The rule is
   stated for a term `h` of any type that depends on the two components, but by default it
@@ -361,6 +369,12 @@ theorem renStable {j : Judgement S} (h : Derivable R j) : RenStable R j := by
       simp only [Exp.ren]
       rw [inst₂_ren] at hd ⊢
       exact .jBeta (iA Δ ρ hΔ hρ) (ia Δ ρ hΔ hρ) (iC _ _ hc.1 hc.2) hd
+  | fnExtRefl t t' _ _ _ _ _ iA iB ih iv iv' =>
+      intro Δ ρ hΔ hρ
+      have hv := iv Δ ρ hΔ hρ
+      simp only [Exp.ren, Tm.reflFam_ren] at hv ⊢
+      exact .fnExtRefl t t' (iA Δ ρ hΔ hρ) (iB _ _ (hΔ.cons (iA Δ ρ hΔ hρ)) (hρ.lift _))
+        (ih Δ ρ hΔ hρ) hv (iv' Δ ρ hΔ hρ)
   | triangle t o _ _ _ _ _ _ _ iA iB is iX ih iE iE' =>
       intro Δ ρ hΔ hρ
       have hc := hΔ.cons (iA Δ ρ hΔ hρ)
@@ -612,6 +626,13 @@ theorem subStable {j : Judgement S} (h : Derivable R j) : SubStable R j := by
       simp only [Exp.subst]
       rw [inst₂_subst] at hd ⊢
       exact .jBeta (iA Δ σ hΔ hσ) (ia Δ σ hΔ hσ) (iC _ _ hc.1 hc.2) hd
+  | fnExtRefl t t' _ _ _ _ _ iA iB ih iv iv' =>
+      intro Δ σ hΔ hσ
+      have hc := hΔ.cons (iA Δ σ hΔ hσ)
+      have hv := iv Δ σ hΔ hσ
+      simp only [Exp.subst, Tm.reflFam_subst] at hv ⊢
+      exact .fnExtRefl t t' (iA Δ σ hΔ hσ) (iB _ _ hc (hσ.lift hc)) (ih Δ σ hΔ hσ) hv
+        (iv' Δ σ hΔ hσ)
   | triangle t o _ _ _ _ _ _ _ iA iB is iX ih iE iE' =>
       intro Δ σ hΔ hσ
       have hc := hΔ.cons (iA Δ σ hΔ hσ)

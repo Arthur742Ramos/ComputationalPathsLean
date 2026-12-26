@@ -49,10 +49,6 @@ variable {Δ : World S R} {A B : Ty S} {a f g h h' p q : Tm S}
 
 /-! ## Families of paths between the values of two functions -/
 
-/-- The type of the paths from `f x` to `g x`, for a new variable `x`. -/
-abbrev Ty.valuePath (B : Ty S) (f g : Tm S) : Ty S :=
-  .id B (.app f.wk (.var 0)) (.app g.wk (.var 0))
-
 /-- The type of the families of paths from `f x` to `g x`. -/
 abbrev Ty.pointwise (A B : Ty S) (f g : Tm S) : Ty S := .pi A (Ty.valuePath B f g)
 
@@ -64,20 +60,11 @@ abbrev Tm.valueVar (B : Ty S) (f g p : Tm S) : Tm S :=
 def Tm.values (A B : Ty S) (f g p : Tm S) : Tm S :=
   .lam A (Ty.valuePath B f g) (Tm.valueVar B f g p)
 
-/-- The family of the trivial paths at the values of `f`. -/
-def Tm.reflFam (A B : Ty S) (f : Tm S) : Tm S :=
-  .lam A (Ty.valuePath B f f) (.refl (.app f.wk (.var 0)))
-
 /-- The path that extensionality gives, corrected by the path that it gives for the trivial
 family. -/
 def Tm.extCorrected (A B : Ty S) (f g h : Tm S) : Tm S :=
   Tm.trans (.pi A B) f f g (Tm.symm (.pi A B) f f (.fnExt A B f f (Tm.reflFam A B f)))
     (.fnExt A B f g h)
-
-theorem Ty.valuePath_subst (B : Ty S) (f g : Tm S) (σ : Nat → Tm S) :
-    (Ty.valuePath B f g).subst (lift σ) =
-      Ty.valuePath (B.subst (lift σ)) (f.subst σ) (g.subst σ) := by
-  simp only [Exp.subst, wk_subst_lift]; rfl
 
 theorem Ty.valuePath_wkUnder (B : Ty S) (f g : Tm S) :
     (Ty.valuePath B f g).wkUnder = Ty.valuePath B.wkUnder f.wk g.wk := by
@@ -94,11 +81,6 @@ theorem Tm.values_subst (A B : Ty S) (f g p : Tm S) (σ : Nat → Tm S) :
     (Tm.values A B f g p).subst σ =
       Tm.values (A.subst σ) (B.subst (lift σ)) (f.subst σ) (g.subst σ) (p.subst σ) := by
   rw [Tm.values, Exp.subst, Ty.valuePath_subst, Tm.valueVar_subst]; rfl
-
-theorem Tm.reflFam_subst (A B : Ty S) (f : Tm S) (σ : Nat → Tm S) :
-    (Tm.reflFam A B f).subst σ = Tm.reflFam (A.subst σ) (B.subst (lift σ)) (f.subst σ) := by
-  rw [Tm.reflFam, Exp.subst, Ty.valuePath_subst]
-  simp only [Exp.subst, wk_subst_lift]; rfl
 
 theorem Tm.extCorrected_subst (A B : Ty S) (f g h : Tm S) (σ : Nat → Tm S) :
     (Tm.extCorrected A B f g h).subst σ = Tm.extCorrected (A.subst σ) (B.subst (lift σ))

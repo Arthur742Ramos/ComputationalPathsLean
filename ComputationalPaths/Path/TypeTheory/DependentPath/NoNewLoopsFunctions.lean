@@ -13,11 +13,12 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessSound
 `Functions.lean` shows that dependent functions with extensionality add a closed loop at each
 vertex that is not a base path.  The loop compares the value at `a` of the path that
 extensionality makes from `h` with `h a`.  The rule `Derivable.fnExtBeta` connects the two.
-This file shows that this one rule removes all new loops.
+This file shows that this one rule removes all new loops, and so does the simple value rule
+`Derivable.fnExtRefl`, which says only that extensionality of `refl` is `refl`.
 
-A calculus is `Coherent` if it has the triangle rule for pairs and, if it has functions, the
-value rule.  It may have natural numbers, and a universe, which is univalent if there are functions.
-For these calculi, over every graph, all relations and all families:
+A calculus is `Coherent` if it has the triangle rule for pairs and, if it has functions, one
+of the two value rules.  It may have natural numbers, and a universe, which is univalent if there
+are functions.  For these calculi, over every graph, all relations and all families:
 
 * `Families.Coherent.exists_connected_quote`: every closed path between two vertices is
   connected to the term of a base path.
@@ -53,8 +54,8 @@ private abbrev emptyWorld (S : Families.{u} G) (R : Relations G) : LiveWorld S R
 namespace Families.Coherent
 
 /-- **No new loops with functions and a universe.**  In a calculus with the triangle rule for
-pairs and, if it has functions, the value rule for extensionality, every closed path between
-two vertices is connected to a base path. -/
+pairs and, if it has functions, one of the two value rules for extensionality, every closed path
+between two vertices is connected to a base path. -/
 theorem exists_connected_quote (hS : S.Coherent) {v w : G.Vertex} {t : Tm S}
     (h : Derivable R (tm [] t (.id .base (.vertex v) (.vertex w)))) :
     ∃ p : BasePath G v w,
@@ -115,8 +116,8 @@ end Families.Coherent
 
 /-- **When there are no new loops.**  Over a graph with a vertex, every closed path between
 vertices is connected to a base path if and only if the calculus has the triangle rule for
-pairs and, if it has functions, the value rule for extensionality.  Whether it has a universe
-or numbers makes no difference. -/
+pairs and, if it has functions, one of the two value rules for extensionality.  Whether it has a
+universe or numbers makes no difference.  -/
 theorem coherent_iff (v₀ : G.Vertex) :
     S.Coherent ↔ ∀ (v w : G.Vertex) (t : Tm S),
       Derivable R (tm [] t (.id .base (.vertex v) (.vertex w))) →

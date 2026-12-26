@@ -166,7 +166,7 @@ eta step for pairs of base points turns `m` times, which has to be zero if the c
 has the triangle rule.  Extensionality adds `n` turns to each path in the base, which has
 to be zero if the values of its paths compute. -/
 def Model.twist (M : Model S) (m n : Int) (hm : S.Triangle → m = 0)
-    (hn : S.ExtBeta → n = 0) : Model S where
+    (hn : S.ExtBeta ∨ S.ExtRefl → n = 0) : Model S where
   B := twistGpd M.B
   vertex := M.vertex
   edge e := (M.edge e, 0)
@@ -196,7 +196,8 @@ def Model.twist (M : Model S) (m n : Int) (hm : S.Triangle → m = 0)
 
 section Twist
 
-variable (M : Model S) {m n : Int} (hm : S.Triangle → m = 0) (hn : S.ExtBeta → n = 0)
+variable (M : Model S) {m n : Int} (hm : S.Triangle → m = 0)
+  (hn : S.ExtBeta ∨ S.ExtRefl → n = 0)
 
 /-- Base paths have no new loops. -/
 theorem Model.twist_arrow {v w : G.Vertex} (p : BasePath G v w) :
@@ -264,7 +265,8 @@ end Twist
 
 section Value
 
-variable (M : Model S) (hS : S.Triangle → (1 : Int) = 0) (hE : S.ExtBeta → (0 : Int) = 0)
+variable (M : Model S) (hS : S.Triangle → (1 : Int) = 0)
+  (hE : S.ExtBeta ∨ S.ExtRefl → (0 : Int) = 0)
 
 /-- The step `fstBeta` denotes no turn, and the first projection of the eta step
 denotes one. -/

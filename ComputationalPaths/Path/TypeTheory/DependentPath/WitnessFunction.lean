@@ -4,6 +4,7 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessTriangle
+import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRuleEnough
 
 /-!
 # The rules for functions respect witnesses
@@ -237,7 +238,7 @@ structure ExtData (R : Relations G) (Γ : Ctx S) (A B : Ty S) (f f' h : Tm S) : 
   /-- The calculus has functions. -/
   hF : S.Functions
   /-- The values of extensionality paths compute. -/
-  hE : S.ExtBeta
+  hE : S.ExtBeta ∨ S.ExtRefl
   /-- The type of the argument. -/
   okA : TyOk R Γ A
   /-- It is typed. -/
@@ -341,8 +342,7 @@ theorem ExtData.value (H : ExtData R Γ A B f f' h) (e : WEnv Γ Δ σ w)
         (.app (f'.subst σ).wk (.var 0))) := by
     simp only [Exp.subst, wk_subst_lift]; rfl
   rw [eh] at th
-  have C : Connected R Δ.ctx _ _ _ := ⟨_, .fnExtBeta H.hF H.hE (e.ty H.tA) (e.under H.tA H.tB)
-    (e.tm H.tf) (e.tm H.tf') th Q.has tK tv⟩
+  have C := World.Has.fnExt_app (Δ := Δ.toWorld) H.hE (e.tm H.tf) (e.tm H.tf') th Q.has
   exact (K.congr C (by rw [form_subst, form_subst]; exact p₀.is)).right_unique fv
 
 theorem TmOk.fnExt (H : ExtData R Γ A B f f' h) :

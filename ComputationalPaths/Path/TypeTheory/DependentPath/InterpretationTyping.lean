@@ -32,6 +32,7 @@ structure Families.HasRulesOf (S' : Families.{u} G') (S : Families.{u} G) : Prop
   codeTriangle : S.CodeTriangle → S'.CodeTriangle
   sets : S.Sets → S'.Sets
   numbers : S.Numbers → S'.Numbers
+  extRefl : S.ExtRefl → S'.ExtRefl
 
 theorem Families.Observes.tr {A B X : Ty S} {h : Tm S} (o : S.Observes A B X h)
     (hS : S'.HasRulesOf S) (I : Interp S S') (σ : Nat → Tm S') :
@@ -178,6 +179,13 @@ theorem trStable {j : Judgement S} (h : Derivable R j) : TrStable S' R R' j := b
       simp only [Exp.tr]
       rw [Tm.tr_inst₂] at hd ⊢
       exact .jBeta (iA Δ I σ hΔ hI hσ) (ia Δ I σ hΔ hI hσ) (iC _ _ _ hc.1 hc.2.1 hc.2.2) hd
+  | fnExtRefl t t' _ _ _ _ _ iA iB ih iv iv' =>
+      intro Δ I σ hΔ hI hσ
+      have hc := hΔ.cons (iA Δ I σ hΔ hI hσ)
+      have hv := iv Δ I σ hΔ hI hσ
+      simp only [Exp.tr, Tm.reflFam_tr] at hv ⊢
+      exact .fnExtRefl (hI.rules.functions t) (hI.rules.extRefl t') (iA Δ I σ hΔ hI hσ)
+        (iB _ _ _ hc (hI.wk hc) (hσ.lift hc)) (ih Δ I σ hΔ hI hσ) hv (iv' Δ I σ hΔ hI hσ)
   | triangle t o _ _ _ _ _ _ _ iA iB is iX ih iE iE' =>
       intro Δ I σ hΔ hI hσ
       have hc := hΔ.cons (iA Δ I σ hΔ hI hσ)

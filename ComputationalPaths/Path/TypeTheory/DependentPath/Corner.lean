@@ -9,6 +9,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.Apart
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.Areas
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.AreasMap
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.Base
+import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.BothRules
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.ClosedPaths
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.Codes
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.CoreTerms
@@ -60,9 +61,10 @@ follows from it.
 3. **Areas.**  The base has a given first and second homotopy group (`Base`).  A loop has a
    holonomy, and a path between loops has an area (`Areas`, `TermAreas`).
 4. **Results.**  With functions and a universe together, the cells generate all closed paths between
-   base paths exactly if the calculus has its three rules (`Exact`: `cells_generate_iff_generating`),
-   and different derivations stay apart exactly if no two cells have the same sides (`Apart`:
-   `derivations_apart_iff_universe`).
+   base paths exactly if the calculus has its three rules (`Exact`:
+`cells_generate_iff_generating`). There is one value rule for extensionality and not two
+(`BothRules`), and different derivations stay apart exactly if no two cells have the same sides
+(`Apart`: `derivations_apart_iff_universe`).
 
 The names in the files are short, because they are used often: `St` is a stage, `Fm` a type over a
 stage, `Sec` a section, `T` a type that remembers its form, `Dv` a value, `Ev` the interpretation,

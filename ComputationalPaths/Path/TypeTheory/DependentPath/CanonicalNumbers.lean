@@ -11,7 +11,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.NumeralsNeedRules
 
 In a calculus with natural numbers and a universe, every closed number has a path to a numeral
 **exactly when the calculus is coherent**: it has the triangle rule for pairs and, if it has
-functions, the value rule for extensionality (`hasNumerals_iff`).
+functions, a value rule for extensionality (`hasNumerals_iff`).
 
 * `Families.Coherent.hasNumerals`: the two rules are enough, with a universe or without it, and
   with univalence.  This is the gluing of `WitnessSound.lean`: the witness of a closed number is a
@@ -33,7 +33,7 @@ universe u
 
 variable {G : Graph.{u}} {S : Families.{u} G} {R : Relations G}
 
-/-- **Canonicity.**  In a calculus with the triangle rule for pairs and, if it has functions, the
+/-- **Canonicity.**  In a calculus with the triangle rule for pairs and, if it has functions, a
 value rule for extensionality, every closed number has a path to a numeral. -/
 theorem Families.Coherent.hasNumerals (hS : S.Coherent) (R : Relations G) : HasNumerals R S := by
   intro a h
@@ -44,7 +44,7 @@ theorem Families.Coherent.hasNumerals (hS : S.Coherent) (R : Relations G) : HasN
 
 /-- **When canonicity holds.**  In a calculus with numbers and a universe, every closed number has a
 path to a numeral if and only if the calculus has the triangle rule for pairs and, if it has
-functions, the value rule for extensionality. -/
+functions, one of the two value rules for extensionality. -/
 theorem hasNumerals_iff (hN : S.Numbers) (hU : S.Universe) : HasNumerals R S ↔ S.Coherent :=
   ⟨fun h => h.coherent hN hU, fun h => h.hasNumerals R⟩
 

@@ -42,6 +42,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.EtaValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.Examples
 import ComputationalPaths.Path.TypeTheory.DependentPath.ExtCorrected
 import ComputationalPaths.Path.TypeTheory.DependentPath.ExtLink
+import ComputationalPaths.Path.TypeTheory.DependentPath.ExtReflSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.ExtSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.FamilyLoops
 import ComputationalPaths.Path.TypeTheory.DependentPath.FamilyPoints
@@ -55,7 +56,9 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Functions
 import ComputationalPaths.Path.TypeTheory.DependentPath.GeneratedPaths
 import ComputationalPaths.Path.TypeTheory.DependentPath.Gluing
 import ComputationalPaths.Path.TypeTheory.DependentPath.GluingSound
+import ComputationalPaths.Path.TypeTheory.DependentPath.HomotopyInduction
 import ComputationalPaths.Path.TypeTheory.DependentPath.IdentityFamily
+import ComputationalPaths.Path.TypeTheory.DependentPath.IdentityMoves
 import ComputationalPaths.Path.TypeTheory.DependentPath.InductionData
 import ComputationalPaths.Path.TypeTheory.DependentPath.InductionValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.Interpretation
@@ -121,8 +124,8 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.PullValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.Reach
 import ComputationalPaths.Path.TypeTheory.DependentPath.ReadingComposite
 import ComputationalPaths.Path.TypeTheory.DependentPath.RealisedFamilies
-import ComputationalPaths.Path.TypeTheory.DependentPath.RelationPairs
 import ComputationalPaths.Path.TypeTheory.DependentPath.Recursion
+import ComputationalPaths.Path.TypeTheory.DependentPath.RelationPairs
 import ComputationalPaths.Path.TypeTheory.DependentPath.Routes
 import ComputationalPaths.Path.TypeTheory.DependentPath.Sections
 import ComputationalPaths.Path.TypeTheory.DependentPath.SetGroupoid
@@ -185,6 +188,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRuleDiagonal
 import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRuleEnough
 import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRuleLocal
 import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRuleLoops
+import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRulePath
 import ComputationalPaths.Path.TypeTheory.DependentPath.Values
 import ComputationalPaths.Path.TypeTheory.DependentPath.VertexData
 import ComputationalPaths.Path.TypeTheory.DependentPath.Witness

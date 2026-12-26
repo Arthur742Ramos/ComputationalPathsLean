@@ -10,6 +10,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.PairValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.Recursion
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseTerms
 import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseUaMap
+import ComputationalPaths.Path.TypeTheory.DependentPath.ValueRulePath
 
 /-!
 # The values of all terms
@@ -23,10 +24,11 @@ every stage `c` and for every assignment of terms, values and codes to the varia
   start of the path, so a term carries this code.
 * The values of `refl`, `J`, `pair` and of their computation rules are the ones that satisfy
   `IsRefl`, `IsInduction`, `IsBeta` and `IsPair`.  The value of the eta step is the one for which
-  the triangle rule holds (`IsEta`).  A path between paths (`rel`, `triangle`, `fnExtBeta`) has a
-  constant value.
+  the triangle rule holds (`IsEta`).  A path between paths (`rel`, `triangle`, `fnExtBeta`,
+  `fnExtRefl`) has a constant value.
 * The value of `lam` at an argument is the value of the body, moved back along the computation rule
-  (`lamVal`).  The value of `fnExt` is the one for which the value rule holds (`ExtSpec`).
+  (`lamVal`).  The value of `fnExt` is the one for which the value rule holds (`ExtSpec`),
+  along any path of the value rule (`ValueRulePath.lean`).
 * `sem_sig`, `sem_J`, …: the equations of the recursion.
 
 The recursion is on the depth and the size of a term, because the value of the eta step mentions the
@@ -290,6 +292,7 @@ macro "smaller" : tactic => `(tactic| first
   | with_reducible exact lex_lt (Tm.depth_etaStart_lt _ _ _ _)
   | with_reducible exact lex_lt (depth_etaMot_zeros _ _ _)
   | with_reducible exact lex_lt (Tm.depth_valueAt_lt _ _ _ _ _ _ _)
+  | with_reducible exact lex_lt (Tm.depth_extRefl_lt _ _ _ _)
   | with_reducible exact lex_lt (depth_extMot_zeros _ _ _ _ _)
   | (apply lex_lt; simp only [Exp.depth, cons_zeros, depth_quote, depth_wk_zeros] <;> omega)
   | (apply lex_le
@@ -383,6 +386,10 @@ noncomputable def sem (E : EdgeVals S) :
       (jBetaVal D (d.subst e.tm) y.1, .id (D.fam c (.id c) a' (.refl a') x.1 r)
         (.J (C.subst (lift (lift e.tm))) a' (d.subst e.tm) a' (.refl a')) (d.subst e.tm)
         (jVal D (d.subst e.tm) y.1 a' (.refl a') r.link) y.1)
+  | _, .fnExtRefl A B f, c, e =>
+      let q := Exp.fnExt A B f f (Tm.reflFam A B f)
+      let r := sem E (.refl f) e
+      (.path (r.1.res c.pr), .id r.2 (q.subst e.tm) ((Exp.refl f).subst e.tm) (sem E q e).1 r.1)
   | _, .triangle A P B h s, c, e =>
       let β := sem E (Tm.obsBeta P B h s) e
       (.path (β.1.res c.pr), .id β.2 ((Tm.obsEta A P B h s).subst e.tm)
@@ -423,11 +430,11 @@ noncomputable def sem (E : EdgeVals S) :
               fun _ σ y q vy vq =>
                 (sem E C (e'.path x'.2 (f.wk.subst e'.tm) x'.1 σ y q vy vq)).2
             let β := sem E (.app h.wk (.var 0)) e'
-            IsExt D ((Exp.refl (.app f.wk (.var 0))).subst e'.tm)
-              (sem E (.refl (.app f.wk (.var 0))) e').1 (f'.wk.subst e'.tm) (q.wk.subst e'.tm)
-              β.2 ((Exp.app h.wk (.var 0)).subst e'.tm)
-              ((Exp.fnExtBeta A.wk B.wkUnder f.wk f'.wk h.wk (.var 0)).subst e'.tm) β.1
-              (z.res ρ.sq),
+            ∃ t, c'.world.ValueRule (A.wk.subst e'.tm) (B.wkUnder.subst (lift e'.tm))
+              (f.wk.subst e'.tm) (f'.wk.subst e'.tm) (h.wk.subst e'.tm) (e'.tm 0) t ∧
+              IsExt D ((Exp.refl (.app f.wk (.var 0))).subst e'.tm)
+                (sem E (.refl (.app f.wk (.var 0))) e').1 (f'.wk.subst e'.tm) (q.wk.subst e'.tm)
+                β.2 ((Exp.app h.wk (.var 0)).subst e'.tm) t β.1 (z.res ρ.sq),
         .id P (f.subst e.tm) (f'.subst e.tm) x y)
   | _, .fnExtBeta A B f f' h a, c, e =>
       let β := sem E (.app h a) e
@@ -607,6 +614,12 @@ theorem sem_rel {v w : X.graph.Vertex} (p q : BasePath X.graph v w) : sem E (.re
       (val E (quote S p) e) (val E (quote S q) e)) := by
   rw [sem]
 
+theorem sem_fnExtRefl (A B : Ty S) (f : Tm S) : sem E (.fnExtRefl A B f) e =
+    (.path ((val E (.refl f) e).res c.pr), .id (code E (.refl f) e)
+      ((Exp.fnExt A B f f (Tm.reflFam A B f)).subst e.tm) ((Exp.refl f).subst e.tm)
+      (val E (.fnExt A B f f (Tm.reflFam A B f)) e) (val E (.refl f) e)) := by
+  rw [sem]
+
 theorem sem_triangle (A P B : Ty S) (h s : Tm S) : sem E (.triangle A P B h s) e =
     (.path ((val E (Tm.obsBeta P B h s) e).res c.pr), .id (code E (Tm.obsBeta P B h s) e)
       ((Tm.obsEta A P B h s).subst e.tm) ((Tm.obsBeta P B h s).subst e.tm)
@@ -667,13 +680,17 @@ theorem sem_lamBeta (b a : Tm S) : sem E (.lamBeta b a) e =
 abbrev extTri (A B : Ty S) (f f' h : Tm S) : Tm S :=
   .fnExtBeta A.wk B.wkUnder f.wk f'.wk h.wk (.var 0)
 
+/-- `t` is the path of the value rule for `fnExt A B f f' h`, at the newest variable. -/
+abbrev IsTri (A B : Ty S) (f f' h : Tm S) (e : Asg c) (t : Tm S) : Prop :=
+  c.world.ValueRule (A.wk.subst e.tm) (B.wkUnder.subst (lift e.tm)) (f.wk.subst e.tm)
+    (f'.wk.subst e.tm) (h.wk.subst e.tm) (e.tm 0) t
+
 /-- What the value `z` of `fnExt A B f f' h` satisfies at an argument. -/
 def ExtAt (A B : Ty S) (f f' h : Tm S) (e : Asg c) (z : Value c.sq) : Prop :=
-  IsExt (semFamily E (Tm.mapMot B Tm.argApp f.wk) f.wk e)
+  ∃ t, IsTri A B f f' h e t ∧ IsExt (semFamily E (Tm.mapMot B Tm.argApp f.wk) f.wk e)
     ((Exp.refl (.app f.wk (.var 0))).subst e.tm) (val E (.refl (.app f.wk (.var 0))) e)
     (f'.wk.subst e.tm) ((Exp.fnExt A B f f' h).wk.subst e.tm) (code E (.app h.wk (.var 0)) e)
-    ((Exp.app h.wk (.var 0)).subst e.tm) ((extTri A B f f' h).subst e.tm)
-    (val E (.app h.wk (.var 0)) e) z
+    ((Exp.app h.wk (.var 0)).subst e.tm) t (val E (.app h.wk (.var 0)) e) z
 
 /-- What the value `z` of `fnExt A B f f' h` satisfies. -/
 def ExtSpec (A B : Ty S) (f f' h : Tm S) (e : Asg c) (z : Value c.sq) : Prop :=

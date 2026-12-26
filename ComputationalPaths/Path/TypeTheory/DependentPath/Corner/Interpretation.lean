@@ -11,7 +11,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.Soundness
 # Interpretations with given holonomies and areas
 
 * `exists_square`: two loops with the same holonomy are the sides of a square of any given area.
-* `Dat`: holonomies for the edges and three twists.  `Dat.J D num S` is the interpretation in
+* `Dat`: holonomies for the edges and four twists.  `Dat.J D num S` is the interpretation in
   which the relation from `p` to `q` is a square of area `num p q`.
 * `Dat.good`: it satisfies all rules if related paths have the same holonomy, and if a twist is
   zero whenever the calculus has the rule for that step.
@@ -115,15 +115,17 @@ theorem Bs.ar_tw (a : A) (ha : ∀ h : H, h • a = a) (b : Bs H A (St.dbl I₁)
     (b.tw a ha (fun y => y.1.2) fun y => y.2).ar = b.ar + a := by
   simp [Bs.ar, Bs.prism, Bs.tw, q₂, zz]; abel
 
-/-- Holonomies for the edges, areas for the relations, and three twists. -/
+/-- Holonomies for the edges, areas for the relations, and four twists. -/
 structure Dat (G : Graph.{u}) (H A : Type v) [Group H] [AddCommGroup A] [DistribMulAction H A] where
   ho : {a b : G.Vertex} → G.Edge a b → H
   aP : A
   aF : A
   aC : A
+  aV : A
   hP : ∀ h : H, h • aP = aP
   hF : ∀ h : H, h • aF = aF
   hC : ∀ h : H, h • aC = aC
+  hV : ∀ h : H, h • aV = aV
 
 /-- The twist of the base. -/
 def twB (a : A) (ha : ∀ h : H, h • a = a) : Tw (Bsf H A) where
@@ -157,6 +159,7 @@ noncomputable def Dat.I (D : Dat G H A)
   tP := twB D.aP D.hP
   tF := twB D.aF D.hF
   tC := twB D.aC D.hC
+  tV := twB D.aV D.hV
 
 end
 
@@ -167,25 +170,25 @@ variable {K L M N : St} {G : Graph.{u}} {S : Families.{u} G}
 /-- The same interpretation with other relations and twists. -/
 @[reducible] def Interp.changed (I : Interp.{u, v} G)
     (rel : {a b : G.Vertex} → (p q : BasePath G a b) → I.B.fam
-    (_root_.id ∘ (pr : St.dbl St.one → St.one) ∘ pr)) (tP tF tC : Tw I.B) :
-    Interp.{u, v} G := { I with rel := rel, tP := tP, tF := tF, tC := tC }
+    (_root_.id ∘ (pr : St.dbl St.one → St.one) ∘ pr)) (tP tF tC tV : Tw I.B) :
+    Interp.{u, v} G := { I with rel := rel, tP := tP, tF := tF, tC := tC, tV := tV }
 
 /-- **Terms without the steps that can be twisted do not see the twists.** -/
 theorem Ev.changed {I : Interp.{u, v} G} {c₀ : Prop}
     {rel : {a b : G.Vertex} → (p q : BasePath G a b) → I.B.fam
-    (_root_.id ∘ (pr : St.dbl St.one → St.one) ∘ pr)} {tP tF tC : Tw I.B}
+    (_root_.id ∘ (pr : St.dbl St.one → St.one) ∘ pr)} {tP tF tC tV : Tw I.B}
     (hr : c₀ → ∀ {a b : G.Vertex} (p q : BasePath G a b), rel p q = I.rel p q)
     {k : Kind} {ρ : Env.{v + 1} K} {t : Exp S k} {x : Val K k} (h : Ev I ρ t x) :
-    t.Core c₀ → Ev (I.changed rel tP tF tC) ρ t x := by
+    t.Core c₀ → Ev (I.changed rel tP tF tC tV) ρ t x := by
   induction h with
-  | base => exact fun _ => .base (I := I.changed rel tP tF tC)
+  | base => exact fun _ => .base (I := I.changed rel tP tF tC tV)
   | sig _ _ iA iB => exact fun c => .sig (iA c.1) fun f u => iB f u c.2
   | id _ _ _ iA ia ib => exact fun c => .id (iA c.1) (ia c.2.1) (ib c.2.2)
   | var => exact fun _ => .var
-  | vertex => exact fun _ => .vertex (I := I.changed rel tP tF tC)
-  | edge => exact fun _ => .edge (I := I.changed rel tP tF tC)
+  | vertex => exact fun _ => .vertex (I := I.changed rel tP tF tC tV)
+  | edge => exact fun _ => .edge (I := I.changed rel tP tF tC tV)
   | rel c _ _ e i j =>
-    exact fun k => .rel (I := I.changed rel tP tF tC) c (i (core_quote _)) (j (core_quote _))
+    exact fun k => .rel (I := I.changed rel tP tF tC tV) c (i (core_quote _)) (j (core_quote _))
       (e.trans (congrArg (fun a => ULift.up (I.B.res (up (up (Interp.bang _))) a)) (hr k _ _).symm))
   | refl _ i => exact fun c => .refl (i c)
   | pair _ _ _ ia iB ib => exact fun c => .pair (ia c.2.1) (fun f u => iB f u c.1) (ib c.2.2)
@@ -222,9 +225,11 @@ def Dat.flat (D : Dat G H A) : Dat G H A where
   aP := 0
   aF := 0
   aC := 0
+  aV := 0
   hP := smul_zero
   hF := smul_zero
   hC := smul_zero
+  hV := smul_zero
 
 theorem exists_qv (S : Families.{u} G) {a b : G.Vertex} (p : BasePath G a b) :
     ∃ q : Sec (LT H A St.one).fm.toPre, ∀ (D' : Dat G H A) (_ : @D'.ho = @D.ho)
@@ -235,9 +240,11 @@ theorem exists_qv (S : Families.{u} G) {a b : G.Vertex} (p : BasePath G a b) :
   refine ⟨q, fun D' hD rel K ρ => ?_⟩
   obtain ⟨q', hq'⟩ := ev_quote (I := D.flat.I fun _ _ => Bs.pt) (S := S) ρ p
   have e := ev_closed (k := .tm) (quote_ren p) hq' (Ev.sub (k := .tm) hq (Interp.bang K))
-  rcases D with ⟨ho, a₁, a₂, a₃, h₁, h₂, h₃⟩; rcases D' with ⟨ho', b₁, b₂, b₃, k₁, k₂, k₃⟩
+  rcases D with ⟨ho, a₁, a₂, a₃, a₄, h₁, h₂, h₃, h₄⟩; rcases D' with ⟨ho', b₁, b₂, b₃, b₄, k₁, k₂,
+      k₃, k₄⟩
   cases hD
-  exact Ev.changed (k := .tm) (I := Dat.I (Dat.flat ⟨ho, a₁, a₂, a₃, h₁, h₂, h₃⟩) fun _ _ => Bs.pt)
+  exact Ev.changed (k := .tm) (I :=
+      Dat.I (Dat.flat ⟨ho, a₁, a₂, a₃, a₄, h₁, h₂, h₃, h₄⟩) fun _ _ => Bs.pt)
       (c₀ := False) (rel := fun p q => rel p q)
     False.elim (EvM.cast hq' e) (core_quote p)
 
@@ -275,7 +282,8 @@ theorem Dat.ev_qv {a b : G.Vertex} (p : BasePath G a b) (ρ : Env.{v + 1} K) :
 theorem Dat.good {R : Relations G}
     (hR : ∀ {a b : G.Vertex} {p q : BasePath G a b}, R a b p q →
       (lp (D.qv S p)).hl = (lp (D.qv S q)).hl)
-    (hP : S.Triangle → D.aP = 0) (hF : S.ExtBeta → D.aF = 0) (hC : S.CodeTriangle → D.aC = 0) :
+    (hP : S.Triangle → D.aP = 0) (hF : S.ExtBeta ∨ S.ExtRefl → D.aF = 0) (hC : S.CodeTriangle →
+        D.aC = 0) :
     (D.J num S).Good S R where
   rel := by
     intro a b p q r K ρ p' q' hp hq

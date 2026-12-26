@@ -126,12 +126,15 @@ theorem SubstEq.extAt {A B : Ty S} {f f' b : Tm S} (iC : SubstEq E M (Tm.mapMot 
       (Exp.refl (.app f.wk (.var 0))).subst (lift τ) := by rw [w]; rfl
   have e₃ : Exp.app (b.subst τ).wk (.var 0) = (Exp.app b.wk (.var 0)).subst (lift τ) := by
     rw [w]; rfl
-  have e₄ : extTri (A.subst τ) (B.subst (lift τ)) (f.subst τ) (f'.subst τ) (b.subst τ) =
-      (extTri A B f f' b).subst (lift τ) := by simp only [extTri, w, wu]; rfl
+  have e₄ : ∀ t, IsTri (A.subst τ) (B.subst (lift τ)) (f.subst τ) (f'.subst τ) (b.subst τ) e t =
+      IsTri A B f f' b e' t := fun t => by
+    have e₀ : e.tm 0 = e'.tm 0 := hM.subst h (.var 0)
+    rw [IsTri, IsTri, w, w, w, w, wu, hM.subst h, hM.subst h, hM.subst h, hM.subst h,
+      hM.subst₁ h, e₀]
   have e₅ : (Exp.fnExt (A.subst τ) (B.subst (lift τ)) (f.subst τ) (f'.subst τ) (b.subst τ)).wk =
       (Exp.fnExt A B f f' b).wk.subst (lift τ) := w (Exp.fnExt A B f f' b)
-  rw [ExtAt, ExtAt, eC, e₂, e₃, e₄, e₅, w f, w f']
-  simp only [iC.family hM i₁ h, hM.subst h, code, val, i₂ h, i₃ h]
+  rw [ExtAt, ExtAt, eC, e₂, e₃, e₅, w f, w f']
+  simp only [e₄, iC.family hM i₁ h, hM.subst h, code, val, i₂ h, i₃ h]
 
 /-- **Substitution**, for all such substitutions. -/
 theorem sem_act {k : Kind} (t : Exp S k) : SubstEq E M t := by
@@ -196,6 +199,16 @@ theorem sem_act {k : Kind} (t : Exp S k) : SubstEq E M t := by
       rw [quote_subst] at ip iq
       rw [Exp.subst, sem_rel, sem_rel]
       simp only [code, val, ip, iq]
+  | fnExtRefl A B f =>
+      have i₁ := ih (.fnExt A B f f (Tm.reflFam A B f)) (by smaller) h
+      have i₂ := ih (.refl f) (by smaller) h
+      have e : Exp.fnExt (A.subst τ) (B.subst (lift τ)) (f.subst τ) (f.subst τ)
+          (Tm.reflFam (A.subst τ) (B.subst (lift τ)) (f.subst τ)) =
+            (Exp.fnExt A B f f (Tm.reflFam A B f)).subst τ := by
+        rw [Exp.subst, Tm.reflFam_subst]
+      have e' : Exp.refl (f.subst τ) = (Exp.refl f).subst τ := rfl
+      rw [Exp.subst, sem_fnExtRefl, sem_fnExtRefl, e, e', hM.subst h, hM.subst h]
+      simp only [code, val, i₁, i₂]
   | triangle A P B h' s =>
       have i₁ := ih (Tm.obsEta A P B h' s) (by smaller) h
       have i₂ := ih (Tm.obsBeta P B h' s) (by smaller) h

@@ -107,6 +107,7 @@ def tr : {k : Kind} → Exp S k → Interp S S' → (Nat → Tm S') → Exp S' k
   | _, sndBeta B a b, I, σ => sndBeta (B.tr I.wk (lift σ)) (a.tr I σ) (b.tr I σ)
   | _, pairEta A B s, I, σ => pairEta (A.tr I σ) (B.tr I.wk (lift σ)) (s.tr I σ)
   | _, jBeta C a d, I, σ => jBeta (C.tr I.wk.wk (lift (lift σ))) (a.tr I σ) (d.tr I σ)
+  | _, fnExtRefl A B f, I, σ => fnExtRefl (A.tr I σ) (B.tr I.wk (lift σ)) (f.tr I σ)
   | _, triangle A X B h s, I, σ =>
       triangle (A.tr I σ) (X.tr I σ) (B.tr I.wk (lift σ)) (h.tr I.wk.wk (lift (lift σ))) (s.tr I σ)
   | _, pi A B, I, σ => pi (A.tr I σ) (B.tr I.wk (lift σ))
@@ -349,6 +350,10 @@ theorem obsBeta_tr (X B : Ty S) (h s : Tm S) : (obsBeta X B h s).tr I σ =
 theorem valueAt_tr (B : Ty S) (f f' p a : Tm S) : (valueAt B f f' p a).tr I σ =
     valueAt (B.tr I.wk (lift σ)) (f.tr I σ) (f'.tr I σ) (p.tr I σ) (a.tr I σ) := by
   simp only [valueAt, map_tr, tr_inst, Exp.tr, Exp.wk_tr_lift]; rfl
+
+theorem reflFam_tr (A B : Ty S) (f : Tm S) :
+    (reflFam A B f).tr I σ = reflFam (A.tr I σ) (B.tr I.wk (lift σ)) (f.tr I σ) := by
+  simp only [reflFam, Exp.tr, Exp.wk_tr_lift]; rfl
 
 theorem unpackEta_tr (A : Ty S) (x : Tm S) :
     (unpackEta A x).tr I σ = unpackEta (A.tr I σ) (x.tr I σ) := by

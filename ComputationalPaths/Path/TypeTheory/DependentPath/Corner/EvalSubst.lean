@@ -88,7 +88,10 @@ theorem Ev.map {R : {K : St} → Env.{v + 1} K → Env.{v + 1} K → (Nat → Tm
   | @fnExt _ _ _ B _ _ _ _ _ _ _ _ e _ _ _ i i' ih =>
     intro ρ σ r; exact .fnExt (by rw [isPB_subst]; exact e) (i r) (i' r) (ih r)
   | fnExtT _ _ _ i i' ih => intro ρ σ r; exact .fnExtT (i r) (i' r) (ih r)
-  | fnExtBeta _ i => intro ρ σ r; exact .fnExtBeta (i r)
+  | fnExtBeta e _ i =>
+    intro ρ σ r; exact .fnExtBeta (by rw [isB_subst _ rfl]; exact e) (i r)
+  | fnExtBetaT _ e i => intro ρ σ r; exact .fnExtBetaT (i r) e
+  | fnExtRefl _ i => intro ρ σ r; exact .fnExtRefl (i r)
   | code h _ i => intro ρ σ r; exact .code h (i r)
   | pack h _ i => intro ρ σ r; exact .pack h (i r)
   | unpack h _ _ i j => intro ρ σ r; exact .unpack h (i r) (j r)

@@ -283,8 +283,8 @@ main_result DependentPath.disc_loops_trivial uses [propext, Quot.sound]
 main_result DependentPath.disc_family_loops uses [propext, Classical.choice, Quot.sound]
 
 -- With the triangle rule, and without a universe and the rule for sets, the cells generate all
--- closed paths between base paths. The calculus may have functions, if it has the value rule for
--- extensionality. Without functions, if no two cells have the same sides, these paths are exactly
+-- closed paths between base paths. The calculus may have functions, if it has one value rule
+-- for extensionality. Without functions, if no two cells have the same sides, these paths are exactly
 -- the derivations.
 main_result DependentPath.exists_connected_derivTerm uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.twoPathEquiv uses [propext, Classical.choice, Quot.sound]
@@ -296,7 +296,7 @@ main_result DependentPath.infinite_twoPath_of_not_triangle
     uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.cells_generate_iff uses [propext, Classical.choice, Quot.sound]
 
--- With functions, the value rule for extensionality is needed too.
+-- With functions, a value rule for extensionality is needed too.
 main_result DependentPath.cells_generate_iff_coherent
     uses [propext, Classical.choice, Quot.sound]
 
@@ -327,6 +327,12 @@ main_result DependentPath.Families.rules_of_cells_generate
 main_result DependentPath.cells_generate_iff_generating
     uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.cells_generate_iff_sets_or_generating
+    uses [propext, Classical.choice, Quot.sound]
+
+-- For functions one of the two value rules for extensionality is enough, also the simple one, which
+-- says that extensionality of the trivial family is trivial. A calculus with both has paths between
+-- paths that no derivation gives.
+main_result DependentPath.cells_generate_iff_one_value_rule
     uses [propext, Classical.choice, Quot.sound]
 
 -- What the two rules say. The eta step of pairs can be corrected to satisfy the triangle rule, and
