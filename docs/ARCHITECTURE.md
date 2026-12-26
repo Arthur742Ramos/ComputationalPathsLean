@@ -413,7 +413,9 @@ theorems for closed terms carry over (`OpenPaths.lean`: `coherent_iff_open`, `ge
 `ctxDeriv_connected_iff`). Assumptions of this kind make no two base paths equal, also when the
 context has no closed instance (`connected_quote_iff_of_generated` in `OpenOldPaths.lean`). Variables
 for numbers and functions are different (`OpenLimits.lean`), and variables for paths between paths
-are not covered.
+are not covered. `OpenPairElimination.lean` has the same theorems for pairs with an elimination rule:
+the translation makes no projections (`Exp.NoProj.tr`), so it keeps the judgements of
+`SplitOnly.Derivable` too (`SplitOnly.Derivable.trStable`).
 
 The points of a family can have loops as well (`FamilyLoops.lean`). If a relation identifies a
 loop with the trivial one and the loop carries a point to itself, the two reasons why transport

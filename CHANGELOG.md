@@ -157,7 +157,9 @@ it are in [`ERRATA.md`](ERRATA.md).
   with a variable for a number, a function, or a path from `0` to `1`
   (`numberPath_not_connected`, `functionPoint_not_connected`, `connected_quote_of_zero_one`). The
   proof translates one calculus into another by replacing constants (`Exp.tr`,
-  `Derivable.trStable`).
+  `Derivable.trStable`). The calculus without projections has the same theorems, with its own
+  conditions (`SplitOnly.coherent_iff_open`, `SplitOnly.cells_generate_iff_open`,
+  `SplitOnly.ctxDeriv_connected_iff` in `OpenPairElimination.lean`).
 - What the two rules say. The eta step of pairs can be corrected so that it satisfies the triangle
   rule, in every calculus (`Connected.etaCorrected_triangle`), and the rule says that the eta step of
   a pair is the path of its two beta steps (`triangle_iff_pairEta`). A path between functions is
