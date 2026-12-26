@@ -160,6 +160,16 @@ it are in [`ERRATA.md`](ERRATA.md).
   `Derivable.trStable`). The calculus without projections has the same theorems, with its own
   conditions (`SplitOnly.coherent_iff_open`, `SplitOnly.cells_generate_iff_open`,
   `SplitOnly.ctxDeriv_connected_iff` in `OpenPairElimination.lean`).
+- The extra closed paths for the rules of a published theory. `DependentPath/Printed/` takes the
+  rules of propositional type theory as Spadetto prints them (arXiv:2303.05623, Figures 3, 5, 7 and
+  9; the same rules for functions are in arXiv:2507.07208, Figure 3), over any graph of atomic terms
+  and paths. They differ from the rules of this library in the form of path induction, in the
+  direction of three steps and in the form of the value rule, and a translation keeps all of them
+  (`Printed.Derivable.tr`). With pairs given by projections there is a closed path at an atomic
+  term that the given paths do not make (`Printed.etaLoop_not_connected`). For both printed forms of
+  pairs there is a closed path from `refl v` to itself that is not connected to the trivial one
+  (`Printed.expansionLoop_not_connected`). The conservativity theorem of that paper is about types
+  built from atomic types that are provably sets, so it is not affected.
 - What the two rules say. The eta step of pairs can be corrected so that it satisfies the triangle
   rule, in every calculus (`Connected.etaCorrected_triangle`), and the rule says that the eta step of
   a pair is the path of its two beta steps (`triangle_iff_pairEta`). A path between functions is

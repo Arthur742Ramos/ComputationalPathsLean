@@ -372,6 +372,17 @@ main_result DependentPath.SplitOnly.cells_generate_iff_open
 main_result DependentPath.SplitOnly.ctxDeriv_connected_iff
     uses [propext, Classical.choice, Quot.sound]
 
+-- The rules of propositional type theory as Spadetto prints them (arXiv 2303.05623).  With pairs
+-- given by projections there is a new loop at an atomic term.  For both printed forms of pairs
+-- there is a closed path from `refl v` to itself that is not connected to the trivial one.
+main_result DependentPath.Printed.Derivable.tr uses [propext, Quot.sound]
+main_result DependentPath.Printed.Derivable.etaLoop uses [propext, Quot.sound]
+main_result DependentPath.Printed.etaLoop_not_connected
+    uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.Printed.Derivable.expansionLoop uses [propext, Quot.sound]
+main_result DependentPath.Printed.expansionLoop_not_connected
+    uses [propext, Classical.choice, Quot.sound]
+
 -- What the two rules say. The eta step of pairs can be corrected to satisfy the triangle rule, and
 -- the rule says that the eta step of a pair is the path of its two beta steps. The value rule says
 -- that extensionality of the trivial family is trivial, and that every family of paths between
