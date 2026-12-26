@@ -68,6 +68,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.NoTriangle
 import ComputationalPaths.Path.TypeTheory.DependentPath.NumberModel
 import ComputationalPaths.Path.TypeTheory.DependentPath.Numerals
 import ComputationalPaths.Path.TypeTheory.DependentPath.NumeralsNeedRules
+import ComputationalPaths.Path.TypeTheory.DependentPath.NumeralsWithoutUniverse
 import ComputationalPaths.Path.TypeTheory.DependentPath.OperationValues
 import ComputationalPaths.Path.TypeTheory.DependentPath.PairValue
 import ComputationalPaths.Path.TypeTheory.DependentPath.PathBicategory

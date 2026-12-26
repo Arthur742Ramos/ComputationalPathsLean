@@ -22,7 +22,7 @@ The type of numbers has a code, so numbers can be moved along paths in the unive
 computation rules are paths, so a closed number need not be equal to a numeral.
 
 All of this is about closed terms.  The proof uses choice.  Without a universe the two rules are
-not expected to be needed, but this file does not say anything about that case.
+not needed (`hasNumerals_of_not_universe` in `NumeralsWithoutUniverse.lean`).
 -/
 
 namespace ComputationalPaths.DependentPath
