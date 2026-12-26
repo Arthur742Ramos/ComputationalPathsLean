@@ -33,7 +33,8 @@ identified.  This file adds the following.
 The loop comes from extensionality.  A family of paths `h x` from `f x` to `f' x` gives a
 path from `f` to `f'`, and this path gives a family again.  Without the value rule nothing
 relates the value of this family at `a` to `h a`.  `NoNewLoopsFunctions.lean` proves that the
-value rule removes this loop and all others, and `coherent_iff` there covers both cases.
+value rule removes this loop and all others, also in its simple form `fnExtRefl`, and `coherent_iff`
+there covers both cases.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -51,12 +52,19 @@ def Families.withFunctions (S : Families.{u} G) : Families.{u} G := { S with Fun
 theorem Families.withFunctions_functions (S : Families.{u} G) : S.withFunctions.Functions :=
   trivial
 
-/-- The same families, for the calculus where the values of extensionality paths compute. -/
-def Families.withExtBeta (S : Families.{u} G) : Families.{u} G := { S with ExtBeta := True }
+/-- The same families, for the calculus where the values of all extensionality paths compute.  This
+is the only rule for these values.  -/
+def Families.withExtBeta (S : Families.{u} G) : Families.{u} G :=
+  { S with ExtBeta := True, ExtRefl := False }
+
+/-- The same families, for the calculus where extensionality of the trivial family is trivial.  This
+is the only rule for the values of extensionality.  -/
+def Families.withExtRefl (S : Families.{u} G) : Families.{u} G :=
+  { S with ExtBeta := False, ExtRefl := True }
 
 /-- With the two rules on, dependent functions are allowed in a coherent calculus. -/
 theorem Families.coherent_withFunctions (S : Families.{u} G) :
-    S.withTriangle.withFunctions.withExtBeta.Coherent := ⟨trivial, fun _ => trivial⟩
+    S.withTriangle.withFunctions.withExtBeta.Coherent := ⟨trivial, fun _ => .inl trivial⟩
 
 /-! ## Laws of functions -/
 
@@ -219,7 +227,8 @@ theorem Derivable.extLoop (hF : S.Functions) (hΓ : Derivable R (ctx Γ)) (v : G
 
 section Value
 
-variable (M : Model S) (hS : S.Triangle → (0 : Int) = 0) (hE : S.ExtBeta → (1 : Int) = 0)
+variable (M : Model S) (hS : S.Triangle → (0 : Int) = 0)
+  (hE : S.ExtBeta ∨ S.ExtRefl → (1 : Int) = 0)
 
 /-- `constFn v` has the value `v` everywhere. -/
 private theorem eval_constFn_app {M : Model S} (v : G.Vertex) (w : M.B.Ob) :
@@ -291,7 +300,7 @@ end Value
 
 /-- **Dependent functions add loops.**  `extLoop v` is not connected to any base path,
 also in a calculus with the triangle rule for pairs. -/
-theorem extLoop_not_connected (hE : ¬ S.ExtBeta) (v : G.Vertex) (p : BasePath G v v) :
+theorem extLoop_not_connected (hE : ¬ (S.ExtBeta ∨ S.ExtRefl)) (v : G.Vertex) (p : BasePath G v v) :
     ¬ Connected R [] (.id .base (.vertex v) (.vertex v)) (extLoop S v) (quote S p) := by
   intro h
   have e := h.turns_eq (fun _ => _root_.rfl) (absurd · hE) (M := presentedModel S R)
@@ -302,10 +311,10 @@ theorem extLoop_not_connected (hE : ¬ S.ExtBeta) (v : G.Vertex) (p : BasePath G
 /-- **When there are no new loops, without the value rule.**  Over a graph with a vertex, every
 closed path between vertices is connected to a base path if and only if the calculus has the
 triangle rule for pairs and no dependent functions.  This is for calculi without the universe,
-without the value rule for extensionality, without the rule for sets and without natural numbers.
+without the value rules for extensionality, without the rule for sets and without natural numbers.
 `coherent_iff` allows these. -/
-theorem pairsOnly_iff (hU : ¬ S.Universe) (hE : ¬ S.ExtBeta) (hT : ¬ S.Sets) (hN : ¬ S.Numbers)
-    (v₀ : G.Vertex) :
+theorem pairsOnly_iff (hU : ¬ S.Universe) (hE : ¬ (S.ExtBeta ∨ S.ExtRefl)) (hT : ¬ S.Sets)
+    (hN : ¬ S.Numbers) (v₀ : G.Vertex) :
     S.PairsOnly ↔ ∀ (v w : G.Vertex) (t : Tm S),
       Derivable R (tm [] t (.id .base (.vertex v) (.vertex w))) →
       ∃ p : BasePath G v w,

@@ -127,9 +127,9 @@ noncomputable def derivationsEquivTwoPath (hS : S.Generating) (p q : BasePath G 
 
 /-- **The rules are needed too.**  Take a graph with a vertex and any relations, and a calculus with
 neither the rule for sets nor a triangle of its own for every term.  The closed paths between base
-paths are exactly the derivations if and only if the calculus has the triangle rule for pairs, the
-value rule for extensionality if it has functions, and the triangle rule for codes if it has a
-universe. -/
+paths are exactly the derivations if and only if the calculus has the triangle rule for pairs,
+exactly one of the two value rules for extensionality if it has functions, and the triangle rule for
+codes if it has a universe. -/
 theorem exactly_derivations_iff (hs : ¬ S.Sets) (hA : ¬ S.TriangleAll) (v₀ : G.Vertex) :
     (∀ {v w : G.Vertex} (p q : BasePath G v w), Function.Bijective
       (TwoPath.ofDerivation : Hom₂ (ofRelations R) p q → TwoPath S R p q)) ↔ S.Generating := by

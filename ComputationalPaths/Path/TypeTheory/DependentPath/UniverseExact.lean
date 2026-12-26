@@ -43,7 +43,7 @@ theorem cells_generate_iff_codeTriangle {X : TwoComplex.{u}} {S : Families.{u} X
         Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d) t) ↔
       (S.Universe → S.CodeTriangle) := by
   refine ⟨fun h hU => ?_, fun h _ _ _ _ _ t => Families.Generating.exists_derivTerm
-    ⟨⟨hT, fun hF' => absurd hF' hF⟩, h, hA, hs⟩ t⟩
+    ⟨⟨hT, fun hF' => absurd hF' hF⟩, h, hA, hs, fun hF' => absurd hF' hF⟩ t⟩
   by_contra hC
   obtain ⟨d, hd⟩ := h (packLoop_ok (R := X.rel) hU v₀)
   exact not_cells_generate_of_universe hF hC hs hN v₀ d hd

@@ -76,6 +76,7 @@ private theorem regular_aux {j : Judgement S} (h : Derivable R j) : Regular R j 
   | pairEta hA hB hs ih _ _ =>
       exact ⟨ih, .id (.sig hA hB) (.pair hA hB (.fst hA hB hs) (.snd hA hB hs)) hs⟩
   | jBeta hA ha hC hd ih _ _ ihd => exact ⟨ih, .id ihd.2 (.J hA ha ha (.refl hA ha) hC hd) hd⟩
+  | fnExtRefl _ _ _ _ _ hv hv' _ _ _ iv _ => exact ⟨iv.1, .id iv.2 hv hv'⟩
   | triangle _ _ _ _ _ _ _ hE hE' _ _ _ _ _ iE _ => exact ⟨iE.1, .id iE.2 hE hE'⟩
   | pi _ _ _ ih _ => exact ih
   | lam hF hA hB _ ih _ _ => exact ⟨ih, .pi hF hA hB⟩

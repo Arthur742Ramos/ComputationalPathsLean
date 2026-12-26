@@ -208,7 +208,7 @@ it a weight (`Weight.slide`, `ChainModel.lean`), while derivations from cells wi
 nothing. So among the calculi without functions, universe and the rule for sets, exactly those with
 the triangle rule and without `TriangleAll` have this property (`cells_generate_iff`).
 
-With functions the value rule for extensionality is needed as well (`PlotExact.lean`:
+With functions a value rule for extensionality is needed as well (`PlotExact.lean`:
 `cells_generate_iff_coherent`, for calculi without `TriangleAll`). The model in abelian groups has no
 functions, so this uses another one (`PlotValues.lean` to `PlotSound.lean`). A type is a set with a
 notion of continuous family over a topological space, a path is a continuous family over the unit
@@ -238,6 +238,19 @@ step, and the exchange of two copies of the new loop has a weight there (`ShapeC
 without functions the exact condition is known (`cells_generate_iff_of_not_functions`). With
 functions and a universe together it is known too (`Corner/Exact.lean`:
 `cells_generate_iff_generating`), by the model described below.
+
+There are two forms of the value rule. `Derivable.fnExtBeta` gives the values of the path that
+extensionality makes from any family. The simple rule `Derivable.fnExtRefl` says only that
+extensionality of the trivial family is the trivial path. Each of them alone is enough, for the paths
+between vertices and for the paths between paths. For the simple rule the proof makes a path like
+`fnExtBeta` from it, by induction on a function with a family of paths (`HomotopyInduction.lean`,
+`ValueRulePath.lean`). Up to paths there is exactly one that agrees with the simple rule at the trivial
+family, so the value of extensionality can be defined with it (`IdentityMoves.lean`, `ExtLink.lean`,
+`ExtReflSound.lean`). A calculus with both rules and no law between them has two paths from
+extensionality of the trivial family to the trivial path. They make a closed path that no derivation
+gives (`Corner/BothRules.lean`), so the exact condition is one value rule and not two
+(`cells_generate_iff_one_value_rule`).
+
 With the rule for sets the cells always generate these paths
 (`cells_generate_iff_sets_or_generating`).
 
@@ -387,7 +400,8 @@ between two functions are the paths between their values at a variable. The rule
 at `a` of the path that extensionality makes from `h` with `h a`. Without it
 `extLoop_not_connected` gives a new loop at every vertex. With it functions add no loops:
 `coherent_iff` says that all closed paths between vertices are base paths exactly when the
-calculus has the triangle rule and, if it has functions, the value rule. Whether it has a
+calculus has the triangle rule and, if it has functions, one of its two
+value rules. Whether it has a
 universe or natural numbers makes no difference.
 The closed points of families are the transports of given points here too
 (`Families.Coherent.exists_connected_transport`).

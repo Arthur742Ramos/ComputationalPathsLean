@@ -56,6 +56,7 @@ noncomputable def eval (M : Model S) : {k : Kind} → Exp S k → At M k
   | _, .sndBeta _ _ b => SemTm.step (eval M b)
   | _, .pairEta _ _ s => SemTm.eta (eval M s)
   | _, .jBeta _ _ d => SemTm.step (eval M d)
+  | _, .fnExtRefl _ _ f => SemTm.step (SemTm.step (eval M f))
   | _, .triangle _ _ _ h s => SemTm.triangle (eval M h) (eval M s)
   | _, .lam A B b => SemTm.lam (eval M A) (eval M B) (eval M b)
   | _, .app f a => SemTm.app (eval M f) (eval M a)
@@ -226,6 +227,7 @@ private theorem eval_subst_aux {k : Kind} (t : Exp S k) (P : (Nat → Tm S) → 
   | sndBeta B a b _ _ ib => intro σ hσ; simp only [Exp.subst, eval, ib σ hσ]; rfl
   | pairEta _ _ s _ _ ih => intro σ hσ; simp only [Exp.subst, eval, ih σ hσ]; rfl
   | jBeta C a d _ _ id => intro σ hσ; simp only [Exp.subst, eval, id σ hσ]; rfl
+  | fnExtRefl A B f _ _ ih => intro σ hσ; simp only [Exp.subst, eval, ih σ hσ]; rfl
   | triangle A X B h s _ _ _ ih is =>
       intro σ hσ
       simp only [Exp.subst, eval, is σ hσ, ih _ (hP _ (hP σ hσ)), up _ (hP σ hσ), up σ hσ]
@@ -844,7 +846,7 @@ theorem eval_transport_refl {C : SemCtx M} (hC : GoodCtx C) {A : SemTy M} (hA : 
   exact J_refl (T := (eval M B : SemTy M).wk) hC hA ha hp hB.wk hw h h' hg
 
 /-- The value of an extensionality path at `a` denotes `h a`. -/
-private theorem value_obj {C : SemCtx M} (ht : S.ExtBeta) (hC : GoodCtx C) {A B : Ty S}
+private theorem value_obj {C : SemCtx M} (ht : S.ExtBeta ∨ S.ExtRefl) (hC : GoodCtx C) {A B : Ty S}
     {f f' h a : Tm S} (hA : GoodTy C (eval M A)) (hB : GoodTy (C.ext (eval M A)) (eval M B))
     (hf : GoodTm C (.pi (eval M A) (eval M B)) (eval M f))
     (hf' : GoodTm C (.pi (eval M A) (eval M B)) (eval M f'))
@@ -912,6 +914,26 @@ private theorem value_obj {C : SemCtx M} (ht : S.ExtBeta) (hC : GoodCtx C) {A B 
     ((eval M a : SemTm M).hom γ.one) = _
   rw [ha.hom_one hγ]
   exact l.trans (Ar.bend_eq_self ht _)
+
+/-- Extensionality of the trivial family denotes the identity. -/
+private theorem trivial_obj {C : SemCtx M} (ht : S.ExtBeta ∨ S.ExtRefl) (hC : GoodCtx C)
+    {A B : Ty S} {f : Tm S} (hA : GoodTy C (eval M A)) (hB : GoodTy (C.ext (eval M A)) (eval M B))
+    (hf : GoodTm C (.pi (eval M A) (eval M B)) (eval M f))
+    (hv : GoodTm C (.id (.pi (eval M A) (eval M B)) (eval M f) (eval M f))
+      (eval M (.fnExt A B f f (Tm.reflFam A B f))))
+    (hv' : GoodTm C (.id (.pi (eval M A) (eval M B)) (eval M f) (eval M f)) (eval M (.refl f)))
+    {γ : Env M} (hγ : C.Ob γ) :
+    (eval M (.fnExt A B f f (Tm.reflFam A B f)) : SemTm M).obj γ =
+      (eval M (.refl f) : SemTm M).obj γ := by
+  refine fnExt_trivial hC hA hB hf hv hv' (fun {γ x} hγ hx => ?_) hγ
+  have o : (C.ext (eval M A)).Ob (.cons x γ) := ⟨_, _, rfl, hγ, hx⟩
+  have k := hB.ob_sk o ((hf.ob hγ).ob hx)
+  have e : ((eval M (Tm.reflFam A B f) : SemTm M).obj γ).app x =
+      (((eval M f : SemTm M).obj γ).app x).one.toPt := by
+    simp only [Tm.reflFam, eval, eval_wk_tm]
+    exact SemTm.lam_app_obj (hA.ob_sk hγ hx) hx (congrArg Skel.id k)
+  rw [SemTm.pathAt, e]
+  exact Arrow.ext rfl rfl (Ar.bend_eq_self ht _)
 
 /-- **Soundness.**  Every derivable judgement holds in every model that validates
 the relations. -/
@@ -1012,6 +1034,15 @@ theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
         exact h.trans h'.symm
       · simp only [SemTm.hom, eval, SemTm.triangle, SemTm.step, SemTm.ofPath,
           (o (iA.1.src hg)).2, (o (iA.1.tgt hg)).2]
+  | fnExtRefl _ ht _ _ _ _ _ iA iB ih iv iv' =>
+      have o := fun {γ} hγ => trivial_obj (γ := γ) (.inr ht) iA.1 iA.2.1 iB.2.1 ih.2.2 iv.2.2
+        iv'.2.2 hγ
+      refine ⟨iA.1, .id iA.1 iv.2.1 iv.2.2 iv'.2.2, .step iA.1 iv.2.1 iv'.2.2 (fun {g} hg => ?_)
+        fun _ => rfl⟩
+      refine Arrow.ext (o (iA.1.src hg)) (o (iA.1.tgt hg)) ?_
+      have h := iv.2.2.arr_id hg
+      rw [o (iA.1.tgt hg)] at h
+      exact h.trans (iv'.2.2.arr_id hg).symm
   | jBeta _ _ _ _ iA ia iC id =>
       have hC := iC.2.1
       have hd := id.2.2
@@ -1044,7 +1075,8 @@ theorem Derivable.sound {R : Relations G} (hR : M.Validates R) {j : Judgement S}
   | fnExtBeta _ ht _ _ _ _ _ _ _ _ iA iB ih ih' ip ia iv iv' =>
       have hp := ip.2.2
       simp only [eval, eval_wk_tm] at hp
-      have o := fun {γ} hγ => value_obj (γ := γ) ht iA.1 iA.2.1 iB.2.1 ih.2.2 ih'.2.2 hp ia.2.2
+      have o := fun {γ} hγ => value_obj (γ :=
+          γ) (.inl ht) iA.1 iA.2.1 iB.2.1 ih.2.2 ih'.2.2 hp ia.2.2
         iv.2.2 iv'.2.2 hγ
       refine ⟨iA.1, .id iA.1 iv.2.1 iv.2.2 iv'.2.2, .step iA.1 iv.2.1 iv'.2.2 (fun {g} hg => ?_)
         fun _ => rfl⟩

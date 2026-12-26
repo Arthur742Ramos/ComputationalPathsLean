@@ -46,9 +46,11 @@ noncomputable def apD : Dat X.graph (X.Arrow v v) (X.Chain X.Cell v) where
   aP := 0
   aF := 0
   aC := 0
+  aV := 0
   hP := smul_zero
   hF := smul_zero
   hC := smul_zero
+  hV := smul_zero
 
 open Classical in
 variable (X v) in

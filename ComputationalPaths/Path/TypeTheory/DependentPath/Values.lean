@@ -68,8 +68,8 @@ structure Model (S : Families.{u} G) extends Interp G where
   tgt_bend : ∀ v, B.tgt (bend v) = v
   bend_natural : ∀ p, B.mul (bend (B.src p)) p (tgt_bend _) =
     B.mul p (bend (B.tgt p)) (src_bend _).symm
-  /-- If the values of extensionality paths compute, there is no such loop. -/
-  bend_eq : S.ExtBeta → ∀ v, bend v = B.one v
+  /-- With one of the two value rules for extensionality there is no such loop. -/
+  bend_eq : S.ExtBeta ∨ S.ExtRefl → ∀ v, bend v = B.one v
   /-- A permutation of each set that commutes with all bijections.  The eta step for pairs of
   points of the universe is read as this permutation of the first component. -/
   setTurn : ∀ X : Type u, X ≃ X := fun X => Equiv.refl X
@@ -81,8 +81,8 @@ structure Model (S : Families.{u} G) extends Interp G where
   setBend : ∀ X : Type u, X ≃ X := fun X => Equiv.refl X
   setBend_natural : ∀ {X Y : Type u} (e : X ≃ Y) (x : X), setBend Y (e x) = e (setBend X x) := by
     intros; rfl
-  /-- If the values of extensionality paths compute, nothing is permuted. -/
-  setBend_eq : S.ExtBeta → ∀ X, setBend X = Equiv.refl X := by intros; rfl
+  /-- With one of the two value rules for extensionality nothing is permuted. -/
+  setBend_eq : S.ExtBeta ∨ S.ExtRefl → ∀ X, setBend X = Equiv.refl X := by intros; rfl
 
 attribute [simp] Model.src_turn Model.tgt_turn Model.src_bend Model.tgt_bend
 
@@ -543,7 +543,7 @@ theorem Ar.bend_of_ne {r : Ar M} (h : r.sk ≠ .base) (h' : r.sk ≠ .set) : r.b
   · rfl
 
 /-- If the values of extensionality paths compute, nothing bends. -/
-theorem Ar.bend_eq_self (h : S.ExtBeta) (r : Ar M) : r.bend = r := by
+theorem Ar.bend_eq_self (h : S.ExtBeta ∨ S.ExtRefl) (r : Ar M) : r.bend = r := by
   unfold bend
   split
   · exact congrArg Ar.ar ((Gpd.mul_congr _ _root_.rfl (M.bend_eq h _) _ (by simp)).trans

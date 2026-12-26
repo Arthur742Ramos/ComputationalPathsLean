@@ -162,7 +162,7 @@ structure Interp.Good (S : Families.{u} G) (R : Relations G) : Prop where
   /-- With the triangle rule the eta step is not twisted. -/
   twP_eq : S.Triangle → ∀ r s x, M.twP r s x = x
   /-- With the value rule extensionality is not twisted. -/
-  twF_eq : S.ExtBeta → ∀ r s x, M.twF r s x = x
+  twF_eq : S.ExtBeta ∨ S.ExtRefl → ∀ r s x, M.twF r s x = x
 
 /-- What a judgement says about the interpretation. -/
 def Sound : Judgement S → Prop
@@ -576,6 +576,24 @@ theorem sound (hM : M.Good S R) (hU : ¬ S.Universe) (hs : ¬ S.Sets) (hTA : ¬ 
       rw [inst₂_ty] at hd ⊢
       exact ⟨(hC.pull (.at₂ iA.toOk ia.2 hr)).id (sJ_ok iA.toOk hr hC hd) hd,
         sJBeta_ok iA.toOk ia.2 hC hd⟩
+  | @fnExtRefl Γ A B f _ hE _ _ _ _ _ iA iB ih iv iv' =>
+      refine ⟨iv.1.id iv.2 iv'.2, sRefl_ok' iv.1.toOk iv'.2 fun ρ hρ => ?_⟩
+      have hf := (ih.2.pl hρ).1 ()
+      have oA := eval_ok M A
+      have oB := eval_ok M B
+      refine (congrArg (V.path _) (funext fun r => ?_)).trans
+        (V.path_at (v := (sRefl (eval M f).2 ρ)) (s := .fn (eval M A).1.sh (eval M B).1.sh)
+          (congrArg ValShape.path hf))
+      refine sLam_eta oA oB ih.2 hρ fun x hx => ?_
+      have hm := (ih.2.pl hρ).2.2 Unit (fun _ => ()) (fun _ => x) (by fun_prop) hx
+      have e : ((eval M (Tm.reflFam A B f)).2 ρ).app x = (((eval M f).2 ρ).app x).refl := by
+        refine (sLam_app (hx.shape oA) fun _ => ?_).trans ((if_pos hx).trans ?_)
+        · exact congrArg ValShape.path (V.app_shape (by rw [wk_tm]; exact hf) x)
+        · change V.refl (((eval M f.wk).2 (cons x ρ)).app x) = _
+          rw [wk_tm]; rfl
+      change V.twist M.twF (isLoop B) r ((((eval M (Tm.reflFam A B f)).2 ρ).app x).at r) = _
+      rw [e]
+      exact twist_eq B (oB.mem hm ()) fun s x => hM.twF_eq (.inr hE) _ _ _
   | @triangle Γ A B Y h s t o _ _ _ _ _ _ _ iA iB is iY ih iE iE' =>
       obtain ⟨rfl, rfl⟩ := o.resolve_left hTA
       refine ⟨iE.1.id iE.2 iE'.2, ?_⟩
@@ -630,7 +648,7 @@ theorem sound (hM : M.Good S R) (hU : ¬ S.Universe) (hs : ¬ S.Sets) (hTA : ¬ 
         change (fun ρ : Env X => (ρ 1).app ((eval M a.wk.wk).2 ρ)) = _
         rw [wk_tm, wk_tm]
       refine (congrFun ea _).trans ?_
-      exact sFnExt_value A B (hM.twF_eq hE) k (hρ₁ p) (ia.2.pl (hρ₁ p)) _
+      exact sFnExt_value A B (hM.twF_eq (.inl hE)) k (hρ₁ p) (ia.2.pl (hρ₁ p)) _
   | univ h => exact absurd h hU
   | el h => exact absurd h hU
   | code h => exact absurd h hU

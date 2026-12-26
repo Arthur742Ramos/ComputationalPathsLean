@@ -99,6 +99,13 @@ it are in [`ERRATA.md`](ERRATA.md).
   space with a given first and second homotopy group. The model also has natural numbers. So with
   numbers too, derivations are kept apart under the same condition, and each of the three rules is
   needed (`Families.rules_of_cells_generate`).
+- Extensionality has two value rules, and one of them is enough. The simple rule `fnExtRefl`
+  (`Families.ExtRefl`) says that extensionality of the trivial family is the trivial path. With it in
+  place of `fnExtBeta` the calculus also has no new paths between vertices, and the cells generate
+  all paths between paths (`Families.Generating.withFunctions_extRefl`). With both rules and no law
+  between them this fails, so the condition is exactly one of the two
+  (`cells_generate_iff_one_value_rule`). `Families.Coherent.extBeta` now asks for one of the two
+  rules, and `Families.Generating` and `Families.Cellular` have the field `oneValueRule`.
 - Natural numbers need no rule of their own for this: `Families.Generating` does not ask for a
   calculus without numbers, and numbers can be added to every such calculus
   (`Families.Generating.withNumbers`). The value of a recursion at a number is moved from its

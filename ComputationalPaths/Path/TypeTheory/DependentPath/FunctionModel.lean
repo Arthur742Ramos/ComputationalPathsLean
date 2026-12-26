@@ -843,6 +843,27 @@ theorem GoodTm.fnExt (hb : B.Bends (C.ext A)) {f f' h : SemTm M}
   rw [hA.one_mul hg ht, none hγ hx] at k₂
   exact congrArg Arrow.ar (k₁.trans ((sq hg ht).trans k₂.symm))
 
+/-- Extensionality of a family of trivial paths is the trivial path. -/
+theorem fnExt_trivial {f h : SemTm M} (hf : GoodTm C (.pi A B) f)
+    (he : GoodTm C (.id (.pi A B) f f) (.fnExt A B f f h))
+    (hr : GoodTm C (.id (.pi A B) f f) (.step f))
+    (hP : ∀ {γ x}, C.Ob γ → A.Ob γ x → f.pathAt f h γ x = .one ((f.obj γ).app x))
+    {γ : Env M} (hγ : C.Ob γ) :
+    (SemTm.fnExt A B f f h).obj γ = (SemTm.step f).obj γ := by
+  obtain ⟨s, H⟩ := he.ob hγ
+  obtain ⟨s', H'⟩ := hr.ob hγ
+  rw [← Pt.toPt_toAr s, ← Pt.toPt_toAr s']
+  refine congrArg (fun r => Ar.toPt (Arrow.ar r)) (PiHom.ext H H' rfl rfl fun {r} hr => ?_)
+  have o := hC.one hγ
+  have k := SemCtx.ext_hom (C := C) o hr
+  have hy : A.Ob γ r.tgt := hA.tgt o hr
+  have hm := (hf.ob hγ).hom hr
+  have e : B.mul (.cons r γ.one) (Env.cons r.tgt γ).one ((Arrow.one (f.obj γ)).app r)
+      (f.pathAt f h γ r.tgt) = (Arrow.one (f.obj γ)).app r := by
+    rw [hP hγ hy]; exact hB.mul_one k hm
+  have e := congrArg Arrow.ar e
+  exact (SemTm.fnExt_app (hA.of hC o hr) hr ((congrArg Ar.sk e).trans (hB.hom_sk k hm))).trans e
+
 end Terms
 
 end ComputationalPaths.DependentPath

@@ -10,7 +10,8 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.UniversePaths
 
 Take the dependent calculus over a 2-complex with pairs and the triangle rule, without a universe or
 the rule for sets (`UniversePaths.lean` allows a universe).  It may have dependent functions with
-extensionality, if it also has the value rule `fnExtBeta`; both rules are needed (`PlotExact.lean`).
+extensionality, if it also has one of the two value rules, `fnExtBeta` or `fnExtRefl`, not both.
+These rules are needed (`PlotExact.lean`, `Corner/Exact.lean`).
 Then every closed path between two base paths `p` and `q` is connected to the term of a derivation
 of `p = q` from the cells (`exists_connected_derivTerm`).  So functions add no paths between base
 paths, and no paths between those.
@@ -44,8 +45,8 @@ universe u
 variable {X : TwoComplex.{u}} {S : Families.{u} X.graph} {v w : X.graph.Vertex}
 
 /-- The calculi where the proof below works.  They have the triangle rule for pairs and, if they
-have dependent functions, the value rule for extensionality.  They don't have a triangle for every
-term `h`, a universe, the rule for sets, or natural numbers. -/
+have dependent functions, one of the two value rules for extensionality, not both.  They don't have
+a triangle for every term `h`, a universe, the rule for sets, or natural numbers. -/
 structure Families.Cellular {G : Graph.{u}} (S : Families.{u} G) : Prop extends S.Coherent where
   /-- The rule `triangle` is there only for the pairs themselves. -/
   noTriangleAll : ¬ S.TriangleAll
@@ -55,17 +56,22 @@ structure Families.Cellular {G : Graph.{u}} (S : Families.{u} G) : Prop extends 
   noSets : ¬ S.Sets
   /-- There are no natural numbers. -/
   noNumbers : ¬ S.Numbers
+  /-- With functions, it does not have both value rules for extensionality. -/
+  oneValueRule : S.Functions → ¬ (S.ExtBeta ∧ S.ExtRefl)
 
 theorem Families.PairsOnly.cellular {G : Graph.{u}} {S : Families.{u} G} (h : S.PairsOnly)
-    (hT : ¬ S.TriangleAll) : S.Cellular := ⟨h.coherent, hT, h.noUniverse, h.noSets, h.noNumbers⟩
+    (hT : ¬ S.TriangleAll) : S.Cellular :=
+  ⟨h.coherent, hT, h.noUniverse, h.noSets, h.noNumbers, fun hF => absurd hF h.noFunctions⟩
 
 /-- Functions with extensionality and its value rule can be added to every such calculus. -/
 theorem Families.Cellular.withFunctions {G : Graph.{u}} {S : Families.{u} G} (h : S.Cellular) :
     S.withFunctions.withExtBeta.Cellular :=
-  ⟨⟨h.triangle, fun _ => trivial⟩, h.noTriangleAll, h.noUniverse, h.noSets, h.noNumbers⟩
+  ⟨⟨h.triangle, fun _ => .inl trivial⟩, h.noTriangleAll, h.noUniverse, h.noSets, h.noNumbers,
+    fun _ h => h.2⟩
 
 theorem Families.Cellular.generating {G : Graph.{u}} {S : Families.{u} G} (h : S.Cellular) :
-    S.Generating := ⟨h.toCoherent, fun hU => absurd hU h.noUniverse, h.noTriangleAll, h.noSets⟩
+    S.Generating :=
+  ⟨h.toCoherent, fun hU => absurd hU h.noUniverse, h.noTriangleAll, h.noSets, h.oneValueRule⟩
 
 /-- **All rules respect the values.** -/
 theorem Derivable.valued (hS : S.Cellular) {j : Judgement S}

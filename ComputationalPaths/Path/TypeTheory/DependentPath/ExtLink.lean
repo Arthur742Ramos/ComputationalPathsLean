@@ -6,15 +6,17 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 import ComputationalPaths.Path.TypeTheory.DependentPath.EndLinks
 import ComputationalPaths.Path.TypeTheory.DependentPath.FunctionSound
 import ComputationalPaths.Path.TypeTheory.DependentPath.EtaSound
+import ComputationalPaths.Path.TypeTheory.DependentPath.IdentityMoves
 
 /-!
 # The link of extensionality at one argument
 
 Let `h x` be a path from `f x` to `f' x` for each `x : A`.  The value of `fnExt A B f f' h` is a
 link between the values of `f` and `f'`.  At each argument its value has to be a link that belongs
-to the value of `h x`, because of the value rule `fnExtBeta`.  Here this link is given by a property
-(`ExtLink`).  There is exactly one, it has the right sides, and it commutes with restriction.
-`ExtSound.lean` puts these links together.
+to the value of `h x`, because of the value rule: the constant `fnExtBeta`,
+or the path that the simple rule `fnExtRefl` gives (`ValueRulePath.lean`).  Here this link is given
+by a property (`ExtLink`).  There is exactly one, it has the right sides, and it commutes with
+restriction.  `ExtSound.lean` puts these links together.
 -/
 
 namespace ComputationalPaths.DependentPath
@@ -57,9 +59,9 @@ theorem code_pi (A B : Ty S) (e : Asg c) : code E (.pi A B) e =
 
 /-- `p` is the link at the newest variable that belongs to the value of `h`. -/
 def ExtLink (E : EdgeVals S) (A B : Ty S) (f f' h : Tm S) (g : Asg c) (p : Value c.sq) : Prop :=
-  ∃ (v l : Value c.sq), IsBack (code E (.app h.wk (.var 0)) g) ((extVal A B f f' h).subst g.tm)
-      ((Exp.app h.wk (.var 0)).subst g.tm) ((extTri A B f f' h).subst g.tm)
-      (val E (.app h.wk (.var 0)) g) (.path v) l ∧
+  ∃ (t : Tm S) (v l : Value c.sq), IsTri A B f f' h g t ∧
+    IsBack (code E (.app h.wk (.var 0)) g) ((extVal A B f f' h).subst g.tm)
+      ((Exp.app h.wk (.var 0)).subst g.tm) t (val E (.app h.wk (.var 0)) g) (.path v) l ∧
     EndLink (extFamily E B f g) (code E B g) ((Exp.app f'.wk (.var 0)).subst g.tm)
       ((Exp.refl (.app f.wk (.var 0))).subst g.tm) (val E (.refl (.app f.wk (.var 0))) g)
       (f'.wk.subst g.tm) ((Exp.fnExt A B f f' h).wk.subst g.tm) v p
@@ -68,6 +70,25 @@ theorem TmSound.app_var (hF : S.Functions) (hA : TySound E Γ A) (hB : TySound E
     (hf : TmSound E Γ f (.pi A B)) : TmSound E (A :: Γ) (.app f.wk (.var 0)) B := by
   have := TmSound.app hF (hA.wk hA) (hB.wkUnder hA hA) (hf.wk hA) (.var_zero hA)
   rwa [Exp.wkUnder, wkUnder_inst_zero] at this
+
+/-- The type of `h`, with a new variable. -/
+theorem extTy_wk (A B : Ty S) (f f' : Tm S) :
+    (extTy A B f f').wk = Ty.pointwise A.wk B.wkUnder f.wk f'.wk := by
+  have w : ∀ t : Tm S, t.wk.ren (liftRen Nat.succ) = t.wk.wk := fun t => by
+    rw [Exp.wk, Exp.wk, Exp.ren_ren, Exp.ren_ren]; rfl
+  change Exp.pi _ (.id _ (.app (f.wk.ren _) _) (.app (f'.wk.ren _) _)) = _
+  rw [w, w]; rfl
+
+/-- The value rule for `fnExt A B f f' h` at the newest variable, after a substitution. -/
+theorem valueRule_var (A B : Ty S)
+    (f f' h : Tm S) (σ : Nat → Tm S) :
+    Ty.valueRule (A.wk.subst σ) (B.wkUnder.subst (lift σ)) (f.wk.subst σ) (f'.wk.subst σ)
+      (h.wk.subst σ) (σ 0) = .id ((Exp.id B (.app f.wk (.var 0)) (.app f'.wk (.var 0))).subst σ)
+        ((extVal A B f f' h).subst σ) ((Exp.app h.wk (.var 0)).subst σ) := by
+  have := Ty.valueRule_subst A.wk B.wkUnder f.wk f'.wk h.wk (.var 0) σ
+  refine this.symm.trans ?_
+  have e : (Exp.fnExt A.wk B.wkUnder f.wk f'.wk h.wk) = (Exp.fnExt A B f f' h).wk := rfl
+  rw [Ty.valueRule, Ty.pathsAt, e, valueAt_var, Exp.wkUnder, wkUnder_inst_zero]; rfl
 
 /-- What extensionality is applied to. -/
 structure ExtData (E : EdgeVals S) (Γ : Ctx S) (A B : Ty S) (f f' h : Tm S) : Prop where
@@ -136,13 +157,7 @@ theorem extTri_typed (hE : S.ExtBeta) : Derivable X.rel (.tm (A :: Γ) (extTri A
   have hv := H.extVal_typed
   rw [← valueAt_var] at hv
   have hp := H.paths.1.wk_tm hc
-  have e₁ : (extTy A B f f').wk = .pi A.wk (.id B.wkUnder (.app f.wk.wk (.var 0))
-      (.app f'.wk.wk (.var 0))) := by
-    have w : ∀ t : Tm S, t.wk.ren (liftRen Nat.succ) = t.wk.wk := fun t => by
-      rw [Exp.wk, Exp.wk, Exp.ren_ren, Exp.ren_ren]; rfl
-    change Exp.pi _ (.id _ (.app (f.wk.ren _) _) (.app (f'.wk.ren _) _)) = _
-    rw [w, w]; rfl
-  rw [e₁] at hp
+  rw [extTy_wk] at hp
   have := Derivable.fnExtBeta H.functions hE (H.dom.wk H.dom).1 (H.cod.wkUnder H.dom H.dom).1
     H.left_wk.1 (H.right.wk H.dom).1 hp (TmSound.var_zero H.dom).1 (by
       rw [Exp.wkUnder, wkUnder_inst_zero]; exact hv)
@@ -174,6 +189,47 @@ theorem code_path : code E (.app h.wk (.var 0)) g =
 
 theorem path_good : (code E (.app h.wk (.var 0)) g).Good := by
   rw [(H.path.2 F).code_eq]; exact (H.path.2 F).ty.good
+
+omit F in
+/-- What the path of the value rule is applied to is typed. -/
+theorem tri_parts (F : Fits E (A :: Γ) g) :
+    c.world.Has (f.wk.subst g.tm) (.pi (A.wk.subst g.tm) (B.wkUnder.subst (lift g.tm))) ∧
+    c.world.Has (f'.wk.subst g.tm) (.pi (A.wk.subst g.tm) (B.wkUnder.subst (lift g.tm))) ∧
+    c.world.Has (h.wk.subst g.tm) (Ty.pointwise (A.wk.subst g.tm) (B.wkUnder.subst (lift g.tm))
+      (f.wk.subst g.tm) (f'.wk.subst g.tm)) ∧ c.world.Has (g.tm 0) (A.wk.subst g.tm) := by
+  have s : ∀ {t : Tm S} {T : Ty S}, TmSound E (A :: Γ) t T →
+      c.world.Has (t.subst g.tm) (T.subst g.tm) := fun k => k.1.subStable _ _ c.world.ok F.subOk
+  refine ⟨s H.left_wk, s (H.right.wk H.dom), ?_, s (.var_zero H.dom)⟩
+  have := s (H.paths.wk H.dom)
+  rwa [extTy_wk, Ty.pointwise_subst] at this
+
+/-- The path of the value rule is typed. -/
+theorem tri_typed {t : Tm S} (ht : IsTri A B f f' h g t) :
+    c.world.Has t (.id (code E (.app h.wk (.var 0)) g).ty ((extVal A B f f' h).subst g.tm)
+      ((Exp.app h.wk (.var 0)).subst g.tm)) := by
+  obtain ⟨h₁, h₂, h₃, h₄⟩ := H.tri_parts F
+  have := World.ValueRule.has ht h₁ h₂ h₃ h₄
+  rw [valueRule_var] at this
+  rwa [(H.path.2 F).code_eq, (H.path.2 F).ty.ty]
+
+/-- Moving back along the path of the value rule does not depend on the choice of the path. -/
+theorem tri_back {t t' : Tm S} {w x : Value c} {l : Value c.sq} (ht : IsTri A B f f' h g t)
+    (ht' : IsTri A B f f' h g t')
+    (hw : (code E (.app h.wk (.var 0)) g).Rt c (.id c) ((Exp.app h.wk (.var 0)).subst g.tm) w)
+    (I : IsBack (code E (.app h.wk (.var 0)) g) ((extVal A B f f' h).subst g.tm)
+      ((Exp.app h.wk (.var 0)).subst g.tm) t w x l) :
+    ∃ l', IsBack (code E (.app h.wk (.var 0)) g) ((extVal A B f f' h).subst g.tm)
+      ((Exp.app h.wk (.var 0)).subst g.tm) t' w x l' := by
+  obtain ⟨h₁, h₂, h₃, h₄⟩ := H.tri_parts F
+  have e := World.ValueRule.unique ht ht' h₁ h₂ h₃ h₄
+  rw [valueRule_var] at e
+  have hQ := H.path_good F
+  have ty : (code E (.app h.wk (.var 0)) g).ty =
+      (Exp.id B (.app f.wk (.var 0)) (.app f'.wk (.var 0))).subst g.tm := by
+    rw [(H.path.2 F).code_eq, (H.path.2 F).ty.ty]
+  rw [← ty] at e
+  rw [H.code_path F] at hQ e hw I ⊢
+  exact I.congr hQ e hw
 
 /-- The value of a function at the argument of the assignment. -/
 theorem at_point {ρ : Map c' c} {y : Tm S} {vy : Value c'}
@@ -221,7 +277,7 @@ theorem argApp_end (g : Asg c) (f' q : Tm S) :
 
 /-- **There is a link of extensionality at each argument.**  It goes from the value of the moved
 function `f` to the value of `f'`. -/
-theorem link_exists (hE : S.ExtBeta) : ∃ p, ExtLink E A B f f' h g p ∧
+theorem link_exists (hE : S.ExtBeta ∨ S.ExtRefl) : ∃ p, ExtLink E A B f f' h g p ∧
     ((code E B g).res c.pr).Rt _ (.id _) ((Exp.app f'.wk (.var 0)).subst g.tm) p ∧
     p.res (c.side false) = extPt g c (.id c) (f'.wk.subst g.tm)
       ((code E (.pi A B) (g.ren Nat.succ)).move (f.subst (g.ren Nat.succ).tm)
@@ -234,10 +290,9 @@ theorem link_exists (hE : S.ExtBeta) : ∃ p, ExtLink E A B f f' h g p ∧
   have hQ := H.path_good F
   have rβ := (H.path.2 F).right
   rw [← (H.path.2 F).code_eq] at rβ
-  have hτ := (H.extTri_typed hE).subStable _ _ c.world.ok F.subOk
-  have hτ' : c.world.Has ((extTri A B f f' h).subst g.tm) (.id (code E (.app h.wk (.var 0)) g).ty
-      ((extVal A B f f' h).subst g.tm) ((Exp.app h.wk (.var 0)).subst g.tm)) := by
-    rw [(H.path.2 F).code_eq, (H.path.2 F).ty.ty]; exact hτ
+  obtain ⟨h₁, h₂, h₃, h₄⟩ := H.tri_parts F
+  obtain ⟨t, ht⟩ : ∃ t, IsTri A B f f' h g t := World.ValueRule.exists hE h₁ h₄ _ _
+  have hτ' := H.tri_typed F ht
   obtain ⟨w, l, I, rw', -⟩ := IsBack.exists hQ.nice hτ' rβ
   rw [ec] at rw'
   obtain ⟨-, v, rfl, -⟩ := Code.right_id.1 rw'
@@ -253,7 +308,7 @@ theorem link_exists (hE : S.ExtBeta) : ∃ p, ExtLink E A B f f' h g p ∧
   obtain ⟨p, L, r, s₀, s₁⟩ := EndLink.exists hD K (hD.start_has st) st hq'
     (fun hy _ τ => (H.at_point F hy).2 τ) rw'
   rw [argApp_end] at L r
-  refine ⟨p, ⟨v, l, I, L⟩, r, ?_, s₁⟩
+  refine ⟨p, ⟨t, v, l, ht, I, L⟩, r, ?_, s₁⟩
   rw [s₀, H.family_code F, family_val]
   have e : ∀ t : Tm S, t.wk.subst g.tm = t.subst (g.ren Nat.succ).tm := fun t =>
     Exp.subst_ren _ _ _
@@ -261,19 +316,25 @@ theorem link_exists (hE : S.ExtBeta) : ∃ p, ExtLink E A B f f' h g p ∧
 
 theorem link_unique {p p' : Value c.sq} (L : ExtLink E A B f f' h g p)
     (L' : ExtLink E A B f f' h g p') : p = p' := by
-  obtain ⟨v, l, I, L⟩ := L
-  obtain ⟨v', l', I', L'⟩ := L'
+  obtain ⟨t, v, l, ht, I, L⟩ := L
+  obtain ⟨t', v', l', ht', I', L'⟩ := L'
+  have rβ := (H.path.2 F).right
+  rw [← (H.path.2 F).code_eq] at rβ
+  obtain ⟨_, I⟩ := H.tri_back F ht ht' rβ I
   obtain ⟨e, -⟩ := I.unique (H.path_good F).nice I'
   obtain rfl := Value.path.inj e
   exact L.unique (H.family_good F) (H.cod.2 F).good L'
 
 theorem link_res {p : Value c.sq} (L : ExtLink E A B f f' h g p) (ρ : Map c' c) :
     ExtLink E A B f f' h (g.res ρ) (p.res ρ.sq) := by
-  obtain ⟨v, l, I, L⟩ := L
-  refine ⟨v.res ρ.sq, l.res ρ.sq, ?_, ?_⟩
+  obtain ⟨t, v, l, ht, I, L⟩ := L
+  refine ⟨t.subst ρ.sub, v.res ρ.sq, l.res ρ.sq, ?_, ?_, ?_⟩
+  · have := World.ValueRule.sub ht (H.tri_parts F).1 ρ.map
+    rw [Exp.subst_subst _ g.tm, Exp.subst_subst _ g.tm, Exp.subst_subst _ g.tm,
+      Exp.subst_subst _ g.tm, Exp.subst_subst _ (lift g.tm), Exp.lift_subst] at this
+    exact this
   · have := I.res (H.path_good F).nice ρ
-    rw [Value.res_path, Exp.subst_subst _ g.tm, Exp.subst_subst _ g.tm, Exp.subst_subst _ g.tm]
-      at this
+    rw [Value.res_path, Exp.subst_subst _ g.tm, Exp.subst_subst _ g.tm] at this
     rw [(H.path.2 F).val_res, show code E _ (g.res ρ) = _ from
       congrArg Prod.snd ((H.path.2 F).res ρ)]
     exact this
@@ -300,21 +361,18 @@ theorem family_right {z : Value c.sq} (hz : ExtRight E A B f f' h (g.ren Nat.suc
   exact hz
 
 /-- A right value with the link at the argument satisfies the rule. -/
-theorem extAt_of_link (hE : S.ExtBeta) {z p : Value c.sq}
+theorem extAt_of_link {z p : Value c.sq}
     (hz : ExtRight E A B f f' h (g.ren Nat.succ) z) (L : ExtLink E A B f f' h g p)
     (ez : extPt g c.sq c.pr (f'.wk.subst g.tm) z = p) : ExtAt E A B f f' h g z := by
-  obtain ⟨v, l, I, L⟩ := L
+  obtain ⟨t, v, l, ht, I, L⟩ := L
   have hQ := H.path_good F
   have rβ := (H.path.2 F).right
   rw [← (H.path.2 F).code_eq] at rβ
-  have hτ := (H.extTri_typed hE).subStable _ _ c.world.ok F.subOk
-  have hτ' : c.world.Has ((extTri A B f f' h).subst g.tm) (.id (code E (.app h.wk (.var 0)) g).ty
-      ((extVal A B f f' h).subst g.tm) ((Exp.app h.wk (.var 0)).subst g.tm)) := by
-    rw [(H.path.2 F).code_eq, (H.path.2 F).ty.ty]; exact hτ
+  have hτ' := H.tri_typed F ht
   have r := (I.spec hQ.nice hτ' rβ).1
   rw [H.code_path F] at r
   rw [← argApp_end g f' ((Exp.fnExt A B f f' h).wk.subst g.tm)] at r L
-  exact ⟨.path v, l, EndLink.induction (H.family_good F) (H.family_id F) r L
+  exact ⟨t, ht, .path v, l, EndLink.induction (H.family_good F) (H.family_id F) r L
     (H.family_right F hz) ez, I⟩
 
 /-- Two right values that satisfy the rule have the same link at the argument. -/
@@ -323,8 +381,11 @@ theorem extAt_unique {z z' : Value c.sq}
     (hz' : ExtRight E A B f f' h (g.ren Nat.succ) z') (L : ExtAt E A B f f' h g z)
     (L' : ExtAt E A B f f' h g z') :
     extPt g c.sq c.pr (f'.wk.subst g.tm) z = extPt g c.sq c.pr (f'.wk.subst g.tm) z' := by
-  obtain ⟨v, l, J, I⟩ := L
-  obtain ⟨v', l', J', I'⟩ := L'
+  obtain ⟨t, ht, v, l, J, I⟩ := L
+  obtain ⟨t', ht', v', l', J', I'⟩ := L'
+  have rβ := (H.path.2 F).right
+  rw [← (H.path.2 F).code_eq] at rβ
+  obtain ⟨_, I⟩ := H.tri_back F ht ht' rβ I
   obtain ⟨rfl, -⟩ := I.unique (H.path_good F).nice I'
   exact (H.family_id F).unique (H.family_good F) (H.family_right F hz) (H.family_right F hz') J J'
 

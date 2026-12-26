@@ -68,7 +68,7 @@ structure Interp.Good (I : Interp.{u, v} G) (S : Families.{u} G) (R : Relations 
     ∃ c : Sec (((I.base K).path (I.pt a K) (I.pt b K)).path p' q').fm.toPre,
       (c.val id).1.1 = ⟨I.B.res (up (up (Interp.bang K))) (I.rel p q)⟩
   tP : S.Triangle → I.tP = Tw.one _
-  tF : S.ExtBeta → I.tF = Tw.one _
+  tF : S.ExtBeta ∨ S.ExtRefl → I.tF = Tw.one _
   tC : S.CodeTriangle → I.tC = Tw.one _
 
 /-- What soundness says of a judgement. -/
@@ -234,18 +234,36 @@ theorem sound (hI : I.Good S R) (hT : ¬ S.TriangleAll) (hS : ¬ S.Sets) {j : Ju
     obtain ⟨η, hη⟩ := (ih ρ g).at (.pi hA (ev_homotopies hB hφ hψ))
     obtain ⟨q, hq, _⟩ := ev_fnExt hB hφ hψ hη
     exact ⟨_, _, .id (.pi hA hB) hφ hψ, hq⟩
-  | fnExtBeta _ x _ _ _ _ _ _ _ _ iA iB i i' ih ia =>
+  | @fnExtBeta _ _ B _ _ _ _ _ x _ _ _ _ _ _ _ _ iA iB i i' ih ia =>
     intro K ρ g; obtain ⟨X, hA⟩ := iA ρ g; obtain ⟨Y, hB⟩ := sound_fam g hA iB
     obtain ⟨φ, hφ⟩ := (i ρ g).at (.pi hA hB); obtain ⟨ψ, hψ⟩ := (i' ρ g).at (.pi hA hB)
     obtain ⟨η, hη⟩ := (ih ρ g).at (.pi hA (ev_homotopies hB hφ hψ))
     obtain ⟨a', ha⟩ := (ia ρ g).at hA
     obtain ⟨q, hq, e⟩ := ev_fnExt hB hφ hψ hη
-    cases e (hI.tF x)
+    cases e (hI.tF (.inl x))
     have hZ := Ev.inst (k := .ty) ha (hB.at a')
     obtain ⟨c, d, q, r, h₁, h₂, h₃, h₄, k⟩ := ev_valueAt hZ ha hφ hq
     have hw := EvM.cast (.app hη ha) h₃
-    refine ⟨_, _, EvT.cast ?_ k.symm, .fnExtBeta hw⟩
-    exact .id (.id hZ (EvM.cast (.app hφ ha) h₁) (EvM.cast (.app hψ ha) h₂)) h₄ hw
+    have hT : EvT I ρ _ _ :=
+      .id (.id hZ (EvM.cast (.app hφ ha) h₁) (EvM.cast (.app hψ ha) h₂)) h₄ hw
+    cases b : isB B with
+    | false => exact ⟨_, _, EvT.cast hT k.symm, .fnExtBeta b hw⟩
+    | true =>
+      cases B with
+      | base =>
+        generalize Y.at' _root_.id (a'.val _root_.id) = Z at *
+        cases Ev.uniq (k := .ty) hZ .base
+        obtain ⟨w, e⟩ := Dv.of_ty k
+        exact ⟨_, _, hT, .fnExtBetaT hw e⟩
+      | _ => exact Bool.noConfusion b
+  | @fnExtRefl _ A B f _ x _ _ _ _ _ iA iB i =>
+    intro K ρ g; obtain ⟨X, hA⟩ := iA ρ g; obtain ⟨Y, hB⟩ := sound_fam g hA iB
+    obtain ⟨φ, hφ⟩ := (i ρ g).at (.pi hA hB)
+    have hη : EvM I ρ (Tm.reflFam A B f) ⟨_, skon φ⟩ := .lam hA fun f u =>
+      EvM.cast (.refl (ev_appVar hφ f u)) (dv_val (kon _)).symm
+    obtain ⟨q, hq, e⟩ := ev_fnExt hB hφ hφ hη
+    cases (e (hI.tF (.inr x))).trans (sext_skon φ)
+    exact ⟨_, _, .id (.id (.pi hA hB) hφ hφ) hq (.refl hφ), .fnExtRefl hφ⟩
   | univ => exact fun ρ g => ⟨_, .univ⟩
   | el _ _ i =>
     intro K ρ g; obtain ⟨a', ha⟩ := (i ρ g).at .univ

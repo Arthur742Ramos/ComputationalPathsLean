@@ -39,6 +39,7 @@ def Exp.Plain (c : Prop) : {k : Kind} → Exp S k → Prop
   | _, .sndBeta B a b => B.Plain c ∧ a.Plain c ∧ b.Plain c
   | _, .pairEta _ _ _ => False
   | _, .jBeta C a d => C.Plain c ∧ a.Plain c ∧ d.Plain c
+  | _, .fnExtRefl _ _ f => f.Plain c
   | _, .triangle _ Y B h s => Y.Plain c ∧ B.Plain c ∧ h.Plain c ∧ s.Plain c
   | _, .lam A B b => A.Plain c ∧ B.Plain c ∧ b.Plain c
   | _, .app f a => f.Plain c ∧ a.Plain c

@@ -814,6 +814,7 @@ theorem Derivable.shaped (hF : ¬ S.Functions) (hT : ¬ S.Sets) (hN : ¬ S.Numbe
   | lamBeta h => exact absurd h hF
   | fnExt h => exact absurd h hF
   | fnExtBeta h => exact absurd h hF
+  | fnExtRefl h => exact absurd h hF
   | univ => exact .univ
   | el _ _ ia => exact .el ia.2
   | code _ hc _ iA => exact ⟨.univ, .code hc iA⟩

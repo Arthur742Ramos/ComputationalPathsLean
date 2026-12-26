@@ -197,6 +197,7 @@ noncomputable def eval (M : Interp G X) : {k : Kind} → Exp S k → Sem X
   | _, .pairEta A B s => .tm (sPairEta M.twP (isLoop A && isBase B) (eval M A).1 (eval M B).1
       (eval M s).2)
   | _, .jBeta C a d => .tm (sJBeta (eval M C).1 (eval M a).2 (eval M d).2)
+  | _, .fnExtRefl _ _ f => .tm (sRefl (sRefl (eval M f).2))
   | _, .triangle _ Y B h s => .tm (sTriangle (eval M Y).1 (eval M B).1 (eval M h).2 (eval M s).2)
   | _, .lam A B b => .tm (sLam (eval M A).1 (eval M B).1 (eval M b).2)
   | _, .app f a => .tm fun ρ => ((eval M f).2 ρ).app ((eval M a).2 ρ)

@@ -9,7 +9,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Numerals
 # With a universe, canonicity needs the two rules
 
 In a calculus with numbers and a universe, suppose that the triangle rule for pairs is missing, or
-that there are functions and the value rule for extensionality is missing.  Then **some closed
+that there are functions and both value rules for extensionality are missing.  Then **some closed
 number has no path to a numeral** (`HasNumerals.coherent`).
 
 The type `two` has two points, `0` and `1`, and a code.  Without one of the two rules the eta step
@@ -74,7 +74,8 @@ noncomputable def flip (X : Type u) : X ≃ X := ⟨other, other, other_other, o
 def Model.permute (M : Model S) (s t : ∀ X : Type u, X ≃ X)
     (hs : ∀ {X Y : Type u} (e : X ≃ Y) (x : X), s Y (e x) = e (s X x))
     (ht : ∀ {X Y : Type u} (e : X ≃ Y) (x : X), t Y (e x) = e (t X x))
-    (hs' : S.Triangle → ∀ X, s X = Equiv.refl X) (ht' : S.ExtBeta → ∀ X, t X = Equiv.refl X) :
+    (hs' : S.Triangle → ∀ X, s X = Equiv.refl X)
+    (ht' : S.ExtBeta ∨ S.ExtRefl → ∀ X, t X = Equiv.refl X) :
     Model S :=
   { M with
     setTurn := s, setTurn_natural := hs, setTurn_eq := hs'
@@ -515,8 +516,8 @@ end Loops
 /-! ## Canonicity needs the rules -/
 
 /-- **With numbers and a universe, canonicity needs both rules**: if every closed number has a
-path to a numeral, then the calculus has the triangle rule for pairs and, if it has functions, the
-value rule for extensionality. -/
+path to a numeral, then the calculus has the triangle rule for pairs and, if it has functions, one
+of the two value rules for extensionality. -/
 theorem HasNumerals.coherent (hN : S.Numbers) (hU : S.Universe) (h : HasNumerals R S) :
     S.Coherent := by
   have hM : (presentedModel S R).Validates R := presentedModel_validates

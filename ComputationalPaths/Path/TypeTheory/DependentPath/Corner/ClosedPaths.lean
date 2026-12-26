@@ -28,23 +28,32 @@ variable {ρ : Env.{v + 1} St.one}
 
 theorem ev_core {D' : Dat G H A} (hD : @D'.ho = @D.ho) {t : Exp S .tm} (ht : t.Core True)
     {x : Dv St.one} (hx : EvM (D.J num S) ρ t x) : EvM (D'.J num S) ρ t x := by
-  rcases D with ⟨ho, a₁, a₂, a₃, h₁, h₂, h₃⟩; rcases D' with ⟨ho', b₁, b₂, b₃, k₁, k₂, k₃⟩
+  rcases D with ⟨ho, a₁, a₂, a₃, a₄, h₁, h₂, h₃, h₄⟩; rcases D' with ⟨ho', b₁, b₂, b₃, b₄, k₁, k₂,
+      k₃, k₄⟩
   cases hD
-  exact Ev.changed (k := .tm) (I := Dat.J ⟨ho, a₁, a₂, a₃, h₁, h₂, h₃⟩ num S) (c₀ := True)
+  exact Ev.changed (k := .tm) (I := Dat.J ⟨ho, a₁, a₂, a₃, a₄, h₁, h₂, h₃, h₄⟩ num S) (c₀ := True)
     (fun _ _ _ _ _ => rfl) hx ht
 
 theorem HasAr.kon {t : Exp S .tm} {e : Sec (LT H A St.one).fm.toPre}
     (h : EvM (D.J num S) ρ t ⟨_, Corner.kon e⟩) : HasAr D num ρ t e e 0 := ⟨_, h, ar_kon e⟩
 
+theorem HasAr.moved_ty {T : Exp S .ty} {w u u' w' c c' p : Exp S .tm}
+    {e e₁ f f₁ : Sec (LT H A St.one).fm.toPre} {n : A}
+    (hT : ∀ {K : St} {ρ : Env.{v + 1} K}, EvT (D.J num S) ρ T (LT H A K))
+    (hw : EvM (D.J num S) ρ w ⟨LT H A St.one, e⟩) (hu : EvM (D.J num S) ρ u ⟨LT H A St.one, e₁⟩)
+    (hc : HasAr D num ρ c e₁ e 0) (hc' : HasAr D num ρ c' f₁ f 0) (hp : HasAr D num ρ p e₁ f₁ n) :
+    HasAr D num ρ (Tm.moved T w u u' w' c c' p) e f n := by
+  have := HasAr.trans_ty hT (t := u) (w := w') hw
+      (HasAr.symm_ty hT (t := w) hu hc)
+    (HasAr.trans_ty hT (t := u') (w := w') hu hp hc')
+  rwa [neg_zero, zero_add, add_zero] at this
+
 theorem HasAr.moved {a b : G.Vertex} {w u u' w' c c' p : Exp S .tm}
     {e e₁ f f₁ : Sec (LT H A St.one).fm.toPre} {n : A}
     (hw : EvM (D.J num S) ρ w ⟨LT H A St.one, e⟩) (hu : EvM (D.J num S) ρ u ⟨LT H A St.one, e₁⟩)
     (hc : HasAr D num ρ c e₁ e 0) (hc' : HasAr D num ρ c' f₁ f 0) (hp : HasAr D num ρ p e₁ f₁ n) :
-    HasAr D num ρ (Tm.moved (Coef.pathTy S a b) w u u' w' c c' p) e f n := by
-  have := HasAr.trans (a := a) (b := b) (t := u) (w := w') hw
-      (HasAr.symm (a := a) (b := b) (t := w) hu hc)
-    (HasAr.trans (a := a) (b := b) (t := u') (w := w') hu hp hc')
-  rwa [neg_zero, zero_add, add_zero] at this
+    HasAr D num ρ (Tm.moved (Coef.pathTy S a b) w u u' w' c c' p) e f n :=
+  .moved_ty (ev_LT a b) hw hu hc hc' hp
 
 /-- The constant loop. -/
 noncomputable def ka (K : St) : Sec (LT H A K).fm.toPre := kon (X := BT H A K) (oo H A K)

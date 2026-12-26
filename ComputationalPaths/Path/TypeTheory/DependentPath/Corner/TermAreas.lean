@@ -48,41 +48,55 @@ theorem HasAr.unique {t : Exp S .tm} {e f e' f' : Sec (LT H A St.one).fm.toPre} 
 theorem line_kon (e : Sec (LT H A K).fm.toPre) : line (X := (LT H A K).fm) (kon e) = e.sub pr :=
   line_const (X := (LT H A K).fm) e
 
-theorem HasAr.symm {a b : G.Vertex} {s t p : Exp S .tm} {e f : Sec (LT H A St.one).fm.toPre} {n : A}
+theorem HasAr.symm_ty {T : Exp S .ty} {s t p : Exp S .tm} {e f : Sec (LT H A St.one).fm.toPre} {n :
+    A}
+    (hT : ∀ {K : St} {ρ : Env.{v + 1} K}, EvT (D.J num S) ρ T (LT H A K))
     (hs : EvM (D.J num S) ρ s ⟨LT H A St.one, e⟩) (h : HasAr D num ρ p e f n) :
-    HasAr D num ρ (Tm.symm (Coef.pathTy S a b) s t p) f e (-n) := by
+    HasAr D num ρ (Tm.symm T s t p) f e (-n) := by
   obtain ⟨x, hx, rfl⟩ := h
-  obtain ⟨q, hq⟩ := ev_symm (b := t) (ev_LT a b) hs hx
+  obtain ⟨q, hq⟩ := ev_symm (b := t) hT hs hx
   refine ⟨q, hq, ?_⟩
   have e₀ : (Zt x (kon e)).sub (side false id) = (LT H A St.one).path e e :=
     congrArg (fun s => (LT H A St.one).path s ((line (X := (LT H A St.one).fm) (kon e)).sub
       (side false id))) (line_left (X := (LT H A St.one).fm) x) |>.trans
         (congrArg ((LT H A St.one).path e) (line_left (X := (LT H A St.one).fm) (kon e)))
   obtain ⟨y, hy⟩ := Dv.of_ty (x := ⟨_, kon e⟩) e₀.symm
-  have k : EvM (D.J num S) ρ (Tm.symm (Coef.pathTy S a b) s t p) (str (Zt x (kon e)) y) := by
-    refine .J hx (.id (Ev.wk₂ (k := .ty) (ev_LT a b)) .var ?_) (EvM.cast (.refl hs) hy)
+  have k : EvM (D.J num S) ρ (Tm.symm T s t p) (str (Zt x (kon e)) y) := by
+    refine .J hx (.id (Ev.wk₂ (k := .ty) hT) .var ?_) (EvM.cast (.refl hs) hy)
     exact EvM.cast (Ev.wk₂ (k := .tm) hs) (congrArg (Dv.mk _) (line_kon e).symm)
   have := ar_str hy.symm (Ev.uniq (k := .tm) k hq)
   rw [this, ar_kon]; abel
 
-theorem HasAr.trans {a b : G.Vertex} {s t w p q : Exp S .tm} {e f g : Sec (LT H A St.one).fm.toPre}
-    {n m : A} (hs : EvM (D.J num S) ρ s ⟨LT H A St.one, e⟩) (h : HasAr D num ρ p e f n)
+theorem HasAr.trans_ty {T : Exp S .ty} {s t w p q : Exp S .tm}
+    {e f g : Sec (LT H A St.one).fm.toPre} {n m : A}
+    (hT : ∀ {K : St} {ρ : Env.{v + 1} K}, EvT (D.J num S) ρ T (LT H A K)) (hs :
+        EvM (D.J num S) ρ s ⟨LT H A St.one, e⟩) (h : HasAr D num ρ p e f n)
     (h' : HasAr D num ρ q f g m) :
-    HasAr D num ρ (Tm.trans (Coef.pathTy S a b) s t w p q) e g (n + m) := by
+    HasAr D num ρ (Tm.trans T s t w p q) e g (n + m) := by
   obtain ⟨x, hx, rfl⟩ := h
   obtain ⟨y, hy, rfl⟩ := h'
-  obtain ⟨r, hr⟩ := ev_trans (b := t) (t := w) (ev_LT a b) hs hx hy
+  obtain ⟨r, hr⟩ := ev_trans (b := t) (t := w) hT hs hx hy
   refine ⟨r, hr, ?_⟩
   have e₀ : (Zt (kon e) y).sub (side false id) = (LT H A St.one).path e f :=
     congrArg (fun s => (LT H A St.one).path s ((line (X := (LT H A St.one).fm) y).sub
       (side false id))) (line_left (X := (LT H A St.one).fm) (kon e)) |>.trans
         (congrArg ((LT H A St.one).path e) (line_left (X := (LT H A St.one).fm) y))
   obtain ⟨z, hz⟩ := Dv.of_ty (x := ⟨_, x⟩) e₀.symm
-  have k : EvM (D.J num S) ρ (Tm.trans (Coef.pathTy S a b) s t w p q) (str (Zt (kon e) y) z) := by
-    refine .J hy (.id (Ev.wk₂ (k := .ty) (ev_LT a b)) ?_ .var) (EvM.cast hx hz)
+  have k : EvM (D.J num S) ρ (Tm.trans T s t w p q) (str (Zt (kon e) y) z) := by
+    refine .J hy (.id (Ev.wk₂ (k := .ty) hT) ?_ .var) (EvM.cast hx hz)
     exact EvM.cast (Ev.wk₂ (k := .tm) hs) (congrArg (Dv.mk _) (line_kon e).symm)
   have := ar_str hz.symm (Ev.uniq (k := .tm) k hr)
   rw [this, ar_kon]; abel
+
+theorem HasAr.symm {a b : G.Vertex} {s t p : Exp S .tm} {e f : Sec (LT H A St.one).fm.toPre} {n : A}
+    (hs : EvM (D.J num S) ρ s ⟨LT H A St.one, e⟩) (h : HasAr D num ρ p e f n) :
+    HasAr D num ρ (Tm.symm (Coef.pathTy S a b) s t p) f e (-n) := .symm_ty (ev_LT a b) hs h
+
+theorem HasAr.trans {a b : G.Vertex} {s t w p q : Exp S .tm} {e f g : Sec (LT H A St.one).fm.toPre}
+    {n m : A} (hs : EvM (D.J num S) ρ s ⟨LT H A St.one, e⟩) (h : HasAr D num ρ p e f n)
+    (h' : HasAr D num ρ q f g m) :
+    HasAr D num ρ (Tm.trans (Coef.pathTy S a b) s t w p q) e g (n + m) :=
+  .trans_ty (ev_LT a b) hs h h'
 
 /-- The area of a loop that depends on a path. -/
 theorem HasAr.map {a b : G.Vertex} {u s t p : Exp S .tm} {W : T.{v + 1} St.one}
@@ -133,9 +147,10 @@ theorem HasAr.core {D' : Dat G H A} (hD : @D'.ho = @D.ho) {t : Exp S .tm} (ht : 
     HasAr D' num ρ t e f n := by
   obtain ⟨x, hx, k⟩ := h
   refine ⟨x, ?_, k⟩
-  rcases D with ⟨ho, a₁, a₂, a₃, h₁, h₂, h₃⟩; rcases D' with ⟨ho', b₁, b₂, b₃, k₁, k₂, k₃⟩
+  rcases D with ⟨ho, a₁, a₂, a₃, a₄, h₁, h₂, h₃, h₄⟩; rcases D' with ⟨ho', b₁, b₂, b₃, b₄, k₁, k₂,
+      k₃, k₄⟩
   cases hD
-  exact Ev.changed (k := .tm) (I := Dat.J ⟨ho, a₁, a₂, a₃, h₁, h₂, h₃⟩ num S) (c₀ := True)
+  exact Ev.changed (k := .tm) (I := Dat.J ⟨ho, a₁, a₂, a₃, a₄, h₁, h₂, h₃, h₄⟩ num S) (c₀ := True)
     (fun _ _ _ _ _ => rfl) hx ht
 end
 

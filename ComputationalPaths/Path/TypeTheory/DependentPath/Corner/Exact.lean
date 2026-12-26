@@ -3,6 +3,7 @@ Copyright (c) 2025 Computational Paths contributors.
 Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
+import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.BothRules
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.ClosedPaths
 import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.CoreTerms
 import ComputationalPaths.Path.TypeTheory.DependentPath.SetRule
@@ -13,11 +14,14 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.UniverseExact
 
 `cells_generate_iff_generating`: take a 2-complex with a vertex, and a calculus without the rule
 for sets and without a triangle for every term.  It may have numbers.  The cells generate all closed
-paths between base paths if and only if the calculus has the triangle rule for pairs, the value
-rule for extensionality if it has functions, and the triangle rule for codes if it has a universe.
+paths between base paths if and only if the calculus has the triangle rule for pairs, exactly one
+of the two value rules for extensionality if it has functions, and the triangle rule for codes if it
+has a universe.  So for functions `cells_generate_iff_one_value_rule` says: the rule `fnExtBeta` or
+the simple rule `fnExtRefl`, but not both.
 
 One direction is `Families.Generating.exists_derivTerm`.  For the other one, a missing rule allows
 a twist, and then the area of one of the closed paths in `ClosedPaths.lean` is changed by it,
+or that of `BothRules.lean` if the calculus has both value rules,
 while the area of the term of a derivation is not (`ar_generated`,
 `Families.rules_of_cells_generate`).
 
@@ -59,12 +63,12 @@ theorem ar_generated {X : TwoComplex.{u}} {S : Families.{u} X.graph} {D D' : Dat
   exact (hm.eq_of_same hI hT hS h hn).symm.trans
     ((hm.core hD (core_derivTerm d)).eq_of_same hI' hT hS h hn')
 
-/-- The data with constant edges and the three twists. -/
+/-- The data with constant edges and three of the twists. -/
 def D₃ (G : Graph.{u}) (p f c : ZMod 2) : Dat G PUnit.{1} (ZMod 2) :=
-  { ho := fun _ => 1, aP := p, aF := f, aC := c, hP := fun _ => rfl, hF := fun _ => rfl,
-    hC := fun _ => rfl }
+  { ho := fun _ => 1, aP := p, aF := f, aC := c, aV := 0, hP := fun _ => rfl,
+    hF := fun _ => rfl, hC := fun _ => rfl, hV := fun _ => rfl }
 
-theorem D₃_good {p f c : ZMod 2} (hP : S.Triangle → p = 0) (hF : S.ExtBeta → f = 0)
+theorem D₃_good {p f c : ZMod 2} (hP : S.Triangle → p = 0) (hF : S.ExtBeta ∨ S.ExtRefl → f = 0)
     (hC : S.CodeTriangle → c = 0) :
     ((D₃ G p f c).J (fun _ _ => 0) S).Good S R := Dat.good _ _ (fun _ => rfl) hP hF hC
 
@@ -76,18 +80,20 @@ open TypedPath TwoComplex Plot Corner in
 /-- **Each of the three rules is needed.**  Take a 2-complex with a vertex, and a calculus without
 the rule for sets and without a triangle of its own for every term.  It may have functions, a
 universe and numbers.  If every closed path between two base paths is connected to the term of a
-derivation, then the calculus has the triangle rule for pairs, the value rule for extensionality if
-it has functions, and the triangle rule for codes if it has a universe. -/
+derivation, then the calculus has the triangle rule for pairs, a value rule for extensionality if it
+has functions, and the triangle rule for codes if it has a universe.  And if it has functions, it
+does not have both value rules. -/
 theorem Families.rules_of_cells_generate {X : TwoComplex.{u}} {S : Families.{u} X.graph}
     (hS : ¬ S.Sets) (hA : ¬ S.TriangleAll) (v₀ : X.graph.Vertex)
     (h : ∀ {v w : X.graph.Vertex} {p q : BasePath X.graph v w} {t : Tm S},
       IsPath₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) t → ∃ d : Deriv X p q,
         Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d) t) :
-    S.Coherent ∧ (S.Universe → S.CodeTriangle) := by
+    S.Coherent ∧ (S.Universe → S.CodeTriangle) ∧
+      (S.Functions → ¬ (S.ExtBeta ∧ S.ExtRefl)) := by
   have ρ : Corner.Env.{1} St.one := ev₀ St.one
   have h₀ : ((D₃ X.graph 0 0 0).J (fun _ _ => 0) S).Good S X.rel :=
     D₃_good (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
-  refine ⟨⟨?_, fun hF => ?_⟩, fun hU => ?_⟩
+  refine ⟨⟨?_, fun hF => ?_⟩, fun hU => ?_, fun hF ⟨hB, hR⟩ => ?_⟩
   · by_contra hT
     have h₁ : ((D₃ X.graph 1 0 0).J (fun _ _ => 0) S).Good S X.rel :=
       D₃_good (fun h => absurd h hT) (fun _ => rfl) (fun _ => rfl)
@@ -117,14 +123,21 @@ theorem Families.rules_of_cells_generate {X : TwoComplex.{u}} {S : Families.{u} 
     obtain ⟨d, hd⟩ := h (packLoop_ok (R := X.rel) hU v₀)
     exact (show (1 : ZMod 2) ≠ 0 by decide) (ar_generated (D := D₃ X.graph 0 0 1)
       (D' := D₃ X.graph 0 0 0) (ρ := ρ) rfl h₁ h₀ hA hS hd (packLoop_ar v₀) (packLoop_ar v₀))
+  · obtain ⟨d, hd⟩ := h (bothRules_ok (R := X.rel) hF v₀ hB hR)
+    obtain ⟨n, hn⟩ := bothRules_ar (ρ := ρ) h₀ hA hS hF v₀ hB hR
+    have h₁ : (((D₃ X.graph 0 0 0).turn 1 fun _ => rfl).J (fun _ _ => 0) S).Good S X.rel :=
+      Dat.good _ _ (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
+    have e := ar_generated (D := (D₃ X.graph 0 0 0).turn 1 fun _ => rfl)
+      (D' := (D₃ X.graph 0 0 0).turn 0 fun _ => rfl) (ρ := ρ) rfl h₁ h₀ hA hS hd (hn 1 _) (hn 0 _)
+    exact (show (1 : ZMod 2) ≠ 0 by decide) (sub_right_injective e)
 
 open TypedPath TwoComplex in
 /-- **When the cells generate all paths between paths, with functions and a universe.**  Take a
 2-complex with a vertex, and a calculus without the rule for sets and without a triangle of its own
 for every term.  It may have numbers.  Every closed path between two base paths is connected to the
-term of a derivation if and only if the calculus has the triangle rule for pairs, the value rule for
-extensionality if it has functions, and the triangle rule for codes if it has a universe.  Numbers
-need no rule of their own. -/
+term of a derivation if and only if the calculus has the triangle rule for pairs, exactly one of the
+two value rules for extensionality if it has functions, and the triangle rule for codes if it has a
+universe.  Numbers need no rule of their own.  -/
 theorem cells_generate_iff_generating {X : TwoComplex.{u}} {S : Families.{u} X.graph}
     (hS : ¬ S.Sets) (hA : ¬ S.TriangleAll) (v₀ : X.graph.Vertex) :
     (∀ {v w : X.graph.Vertex} {p q : BasePath X.graph v w} {t : Tm S},
@@ -132,8 +145,26 @@ theorem cells_generate_iff_generating {X : TwoComplex.{u}} {S : Families.{u} X.g
         Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d) t) ↔
       S.Generating := by
   refine ⟨fun h => ?_, fun h _ _ _ _ _ t => h.exists_derivTerm t⟩
-  obtain ⟨hC, hU⟩ := Families.rules_of_cells_generate hS hA v₀ h
-  exact ⟨hC, hU, hA, hS⟩
+  obtain ⟨hC, hU, hE⟩ := Families.rules_of_cells_generate hS hA v₀ h
+  exact ⟨hC, hU, hA, hS, hE⟩
+
+open TypedPath TwoComplex in
+/-- **One value rule for extensionality, and not two.**  Take a 2-complex with a vertex, and a
+calculus with functions, with the triangle rule for pairs and, if it has a universe, the triangle
+rule for codes.  It has neither the rule for sets nor a triangle of its own for every term.  Every
+closed path between two base paths is connected to the term of a derivation if and only if the
+calculus has exactly one of the two value rules: `fnExtBeta` for all families of paths, or
+`fnExtRefl` for the trivial family. -/
+theorem cells_generate_iff_one_value_rule {X : TwoComplex.{u}} {S : Families.{u} X.graph}
+    (hF : S.Functions) (hT : S.Triangle) (hC : S.Universe → S.CodeTriangle) (hS : ¬ S.Sets)
+    (hA : ¬ S.TriangleAll) (v₀ : X.graph.Vertex) :
+    (∀ {v w : X.graph.Vertex} {p q : BasePath X.graph v w} {t : Tm S},
+      IsPath₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) t → ∃ d : Deriv X p q,
+        Same₂ X.rel (.vertex v) (.vertex w) (quote S p) (quote S q) (derivTerm S d) t) ↔
+      (S.ExtBeta ∨ S.ExtRefl) ∧ ¬ (S.ExtBeta ∧ S.ExtRefl) :=
+  (cells_generate_iff_generating hS hA v₀).trans
+    ⟨fun h => ⟨h.extBeta hF, h.oneValueRule hF⟩,
+      fun h => ⟨⟨hT, fun _ => h.1⟩, hC, hA, hS, fun _ => h.2⟩⟩
 
 open TypedPath TwoComplex in
 /-- **The same with the rule for sets.**  With that rule the cells always generate all closed paths

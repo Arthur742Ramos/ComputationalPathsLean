@@ -73,7 +73,7 @@ theorem Families.Coherent.gen (hS : S.Coherent) (Γ : Ctx S) : (genFamilies Γ).
   ⟨hS.triangle, hS.extBeta⟩
 
 theorem Families.Generating.gen (hS : S.Generating) (Γ : Ctx S) : (genFamilies Γ).Generating :=
-  ⟨hS.toCoherent.gen Γ, hS.codeTriangle, hS.noTriangleAll, hS.noSets⟩
+  ⟨hS.toCoherent.gen Γ, hS.codeTriangle, hS.noTriangleAll, hS.noSets, hS.oneValueRule⟩
 
 namespace Families.Coherent
 
@@ -254,7 +254,7 @@ theorem generating_iff_open (hs : ¬ S.Sets) (hA : ¬ S.TriangleAll) :
   have hg : Generated Γ := Generated.nil.cons (.inl rfl)
   have := (cells_generate_iff_generating (X := genComplex Γ) (S := genFamilies Γ) hs hA
     (.var 0 .zero)).1 ?_
-  · exact ⟨⟨this.triangle, this.extBeta⟩, this.codeTriangle, hA, hs⟩
+  · exact ⟨⟨this.triangle, this.extBeta⟩, this.codeTriangle, hA, hs, this.oneValueRule⟩
   intro a b p q t h
   rw [genComplex_rel] at h ⊢
   have h' := Derivable.fromGen hΓ h

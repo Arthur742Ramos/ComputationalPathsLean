@@ -9,8 +9,8 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.WitnessNumbers
 /-!
 # Every derivable judgement respects witnesses
 
-`Derivable.respects`: in a calculus with the triangle rule for pairs, and with the value rule for
-extensionality if it has functions, every type and every term respects witnesses in all
+`Derivable.respects`: in a calculus with the triangle rule for pairs, and with one of the two value
+rules for extensionality if it has functions, every type and every term respects witnesses in all
 worlds.  The calculus may have a universe and natural numbers.  The proof is by induction on
 derivations, and the step for each rule is in `WitnessTypes.lean`, `WitnessRules.lean`,
 `WitnessTriangle.lean`, `WitnessFunction.lean`, `WitnessUniverse.lean` or `WitnessNumbers.lean`.
@@ -72,6 +72,9 @@ theorem Derivable.respects (hS : S.Coherent) {j : Judgement S} (h : Derivable R 
   | pairEta tA tB ts iA iB is => exact .pairEta hS.triangle iA tA iB tB is ts
   | jBeta tA ta tC td iA ia iC id =>
       exact .jBeta ⟨iA, ia, ta, ia, .refl ia ta, .refl tA ta, iC, tC, id, td⟩
+  | fnExtRefl hF hE tA tB tf t₁ t₂ _ _ _ i₁ i₂ =>
+      exact .of_none rfl (.fnExtRefl hF hE tA tB tf t₁ t₂) (fun _ _ _ => rfl)
+        (fun e => Is.none.1 (i₁.is e)) fun e => Is.none.1 (i₂.is e)
   | triangle hT ho tA tB ts tX th t₁ t₂ _ _ _ _ _ i₁ i₂ =>
       exact .of_none rfl (.triangle hT ho tA tB ts tX th t₁ t₂) (fun _ _ _ => rfl)
         (fun e => Is.none.1 (i₁.is e)) fun e => Is.none.1 (i₂.is e)

@@ -12,8 +12,9 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Corner.Values
 inductive relation, because the value of a term is defined only when the types fit.
 
 An interpretation `Interp` has a base with points for the vertices, paths for the edges and
-squares for the relations, and three twists: of the eta step for pairs, of extensionality and of
-the step `packUnpack`.  The twists are used only at types of paths in the base.
+squares for the relations, and four twists: of the eta step for pairs, of extensionality, of the
+step `packUnpack` and of the value rule `fnExtBeta`.  The first three are used only at types of
+paths in the base, and the last one only for functions to the base.
 -/
 
 namespace ComputationalPaths.DependentPath.Corner
@@ -24,7 +25,7 @@ section
 variable {K L M N : St} {G : Graph.{u}} {S : Families.{u} G}
 
 /-- The data of an interpretation: a base with points, paths and squares for the vertices, edges
-and relations, and twists for three of the steps. -/
+and relations, and twists for four of the steps. -/
 structure Interp (G : Graph.{u}) where
   B : Fm.{v} St.one
   vtx : G.Vertex → B.fam id
@@ -35,6 +36,7 @@ structure Interp (G : Graph.{u}) where
   tP : Tw B
   tF : Tw B
   tC : Tw B
+  tV : Tw B
 
 namespace Interp
 variable (I : Interp.{u, v} G)
@@ -240,8 +242,15 @@ inductive Ev : {K : St} → {k : Kind} → Env.{v + 1} K → Exp S k → Val.{v 
       Ev (k := .tm) ρ (.fnExt A (.id .base a b) f f' h)
         ⟨_, ((I.bt I.tF K).pi c d).pathT (sext η)⟩
   | fnExtBeta {K : St} {ρ : Env K} {A B f f' h a} {W : T K} {c d : Sec W.fm.toPre}
-      {q : Sec (W.path c d).fm.toPre} : Ev (k := .tm) ρ (.app h a) ⟨_, q⟩ →
+      {q : Sec (W.path c d).fm.toPre} : isB B = false → Ev (k := .tm) ρ (.app h a) ⟨_, q⟩ →
       Ev (k := .tm) ρ (.fnExtBeta A B f f' h a) (unm q)
+  | fnExtBetaT {K : St} {ρ : Env K} {A f f' h a} {c d : Sec (I.base K).fm.toPre}
+      {q : Sec ((I.base K).path c d).fm.toPre} {r s : Sec ((I.base K).path c d).fm.toPre}
+      {w : Sec (((I.base K).path c d).path r s).fm.toPre} : Ev (k := .tm) ρ (.app h a) ⟨_, q⟩ →
+      unm q = ⟨_, w⟩ → Ev (k := .tm) ρ (.fnExtBeta A .base f f' h a)
+        ⟨_, ((I.bt I.tV K).act c d).pathT w⟩
+  | fnExtRefl {K : St} {ρ : Env K} {A B f} {W : T K} {φ : Sec W.fm.toPre} :
+      Ev (k := .tm) ρ f ⟨W, φ⟩ → Ev (k := .tm) ρ (.fnExtRefl A B f) ⟨_, kon (kon φ)⟩
   | code {K : St} {ρ : Env K} {A} {X : T K} (h : X.fm.toPre.IsSmall) : Ev (k := .ty) ρ A X →
       Ev (k := .tm) ρ (.code A) ⟨T.univ K, scode (X.fm.shrink h)⟩
   | pack {K : St} {ρ : Env K} {A a} {X : T K} (h : X.fm.toPre.IsSmall) {a' : Sec X.fm.toPre} :
