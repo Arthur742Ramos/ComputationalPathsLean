@@ -111,6 +111,12 @@ it are in [`ERRATA.md`](ERRATA.md).
   exponentials (`IsExponential.isStrongExponential`). So the category of `TorsionGroupoid` does not have
   all ordinary homotopy Pi-types (`not_hasPi_torsionGroupoid`). The files `PathCategoryLifting.lean` and
   `PathCategoryCells.lean` develop the homotopy theory of path categories that this needs.
+- Three facts about these Pi-types. The path category of small groupoids has all ordinary homotopy
+  Pi-types, so they are all strong (`SmallGroupoid.hasPi`, `SmallGroupoid.sections_isStrongPi`). The
+  category of `TorsionGroupoid` lacks the product of the constant family of the roots of unity over the
+  paths from the point, by a direct proof (`not_isPi_pathsFrom`). Whether an exponential or a Pi-type
+  is strong does not depend on the path objects or on the action of evaluation on paths
+  (`isStrongExponential_iff`, `isStrongPi_iff`).
 - Functions keep derivations apart. Among the calculi without universe, rule for sets and
   `TriangleAll`, connected terms of derivations come from equal derivations exactly when no two cells
   have the same sides (`derivations_apart_iff`). So in the calculi where the cells generate all paths

@@ -338,6 +338,17 @@ main_result PathCategories.IsExponential.isStrongExponential
     uses [propext, Classical.choice, Quot.sound]
 main_result PathCategories.not_hasPi_torsionGroupoid uses [propext, Classical.choice, Quot.sound]
 
+-- One Pi-type that is missing there: the constant family of the roots of unity over the paths from
+-- its point.
+main_result PathCategories.not_isPi_pathsFrom uses [propext, Classical.choice, Quot.sound]
+
+-- The path category of small groupoids has all ordinary homotopy Pi-types.
+main_result PathCategories.SmallGroupoid.hasPi uses [propext, Classical.choice, Quot.sound]
+
+-- Strong homotopy exponentials and Pi-types do not depend on the path objects.
+main_result PathCategories.isStrongExponential_iff uses [propext, Classical.choice, Quot.sound]
+main_result PathCategories.isStrongPi_iff uses [propext, Classical.choice, Quot.sound]
+
 -- With functions too, the terms of different derivations are not connected, exactly if no two cells
 -- have the same sides. Then the closed paths between base paths are the derivations.
 main_result DependentPath.derivations_apart_iff uses [propext, Classical.choice, Quot.sound]

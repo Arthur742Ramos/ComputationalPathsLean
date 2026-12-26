@@ -286,6 +286,12 @@ as the one for the calculus: a loop with the right value at one point (`PiLoops.
 a loop of a constant function whose values are these loops (`PiConstantLoop.lean`), and the diagonal
 (`OrdinaryPiStrong.lean`). `PiExponentials.lean` applies the result to functions between two objects.
 
+Three files complete the picture. Small groupoids with isofibrations and equivalences are a path category
+with all these Pi-types: the groupoids of sections (`SmallGroupoids.lean`). The groupoids whose loops
+commute and have finite order lack one that can be named, the product of the constant family of the
+roots of unity over the paths from the point (`MissingPi.lean`). `StrongChoices.lean` proves that whether
+an exponential or a Pi-type is strong does not depend on the path objects used to state it.
+
 The same model over another space shows that functions do not identify derivations
 (`PlotApart.lean`). Fix a vertex `v`. A point of the space is a function from the interval into the
 group of loops at `v` and a point of a projective line at each place of a cell, all up to the action
