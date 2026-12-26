@@ -382,8 +382,10 @@ gluing above. The witness of a number is a natural number `k` with a path from t
 numeral of `k`. A recursion moves the witness at the numeral along this path
 (`WitnessNumbers.lean`), and which path is used does not matter, because every path from a numeral
 to itself is trivial in every context (`loop_numeral` in `LoopsAtNumerals.lean`). Without a
-universe the two rules should not be needed for this; that is not proved here. The results about
-paths between paths are for calculi without natural numbers.
+universe neither rule is needed (`hasNumerals_of_not_universe` in `NumeralsWithoutUniverse.lean`).
+The proof there is much shorter: it gives each type a predicate on its closed terms, by recursion
+on the form of the type, and does not use choice. The results about paths between paths are for
+calculi without natural numbers.
 `transport_codePath` says that a path in the base acts on codes as on the types, and
 `codeLoop_not_refl` gives a loop in the universe that is not trivial.
 

@@ -128,12 +128,13 @@ it are in [`ERRATA.md`](ERRATA.md).
   `Numbers`. Recursion computes by paths, and the type of numbers has a code in the universe. With
   a universe, every closed number has a path to a numeral exactly when the calculus has the
   triangle rule for pairs and, if it has functions, the value rule for extensionality
-  (`hasNumerals_iff`). The numeral is unique (`Families.Coherent.existsUnique_numeral`). Every
-  path from a numeral to itself is trivial, in every context (`loop_numeral`). `coherent_iff`
-  covers calculi with numbers too. `Families.Basic`, `Families.Cellular` and `Families.Generating`
-  have one more field, `noNumbers`, and some theorems about paths between paths assume that there
-  are no numbers, for example `derivations_apart_iff`, `pairsOnly_iff` and
-  `cells_generate_iff_of_not_functions`.
+  (`hasNumerals_iff`). Without a universe this holds in every calculus
+  (`hasNumerals_of_not_universe`). The numeral is unique
+  (`Families.Coherent.existsUnique_numeral`). Every path from a numeral to itself is trivial, in
+  every context (`loop_numeral`). `coherent_iff` covers calculi with numbers too.
+  `Families.Basic`, `Families.Cellular` and `Families.Generating` have one more field,
+  `noNumbers`, and some theorems about paths between paths assume that there are no numbers, for
+  example `derivations_apart_iff`, `pairsOnly_iff` and `cells_generate_iff_of_not_functions`.
 - Two consequences of all ordinary homotopy Pi-types. Taking values is a bijection from the homotopies
   between two functions to those between their values (`IsPi.valueCell_bijective`,
   `IsExponential.actCell_bijective`). And the Pi-type of a composite of fibrations can be made in two

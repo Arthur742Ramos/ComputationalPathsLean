@@ -227,6 +227,9 @@ main_result DependentPath.pairsOnly_iff uses [propext, Classical.choice, Quot.so
 main_result DependentPath.hasNumerals_iff uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.Families.Coherent.existsUnique_numeral
     uses [propext, Classical.choice, Quot.sound]
+-- Without a universe every closed number has a path to a numeral, and neither rule is needed.
+main_result DependentPath.hasNumerals_of_not_universe uses [propext, Quot.sound]
+main_result DependentPath.hasNumerals_iff_of_numbers uses [propext, Classical.choice, Quot.sound]
 
 -- Transport along the path of codes that a path gives is transport in the type itself.
 main_result DependentPath.transport_codePath uses [propext, Quot.sound]
