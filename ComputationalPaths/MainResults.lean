@@ -346,10 +346,8 @@ main_result DependentPath.cells_generate_iff_extTriangle
 -- The triangle rule for pairs is about pairs with projections and a separate eta path.  If pairs
 -- have an elimination rule with one computation path instead, no rule for pairs is needed.
 main_result DependentPath.Derivable.splitTriangle uses [propext, Quot.sound]
-main_result DependentPath.Derivable.unproj
-    uses [propext, Classical.choice, Quot.sound]
-main_result DependentPath.SplitOnly.connected_iff
-    uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.Derivable.unproj uses [propext, Quot.sound]
+main_result DependentPath.SplitOnly.connected_iff uses [propext, Quot.sound]
 main_result DependentPath.SplitOnly.coherent_iff
     uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.SplitOnly.exists_numeral_iff
