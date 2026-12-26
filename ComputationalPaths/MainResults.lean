@@ -362,6 +362,15 @@ main_result DependentPath.SplitOnly.cells_generate_of_not_functions
     uses [propext, Classical.choice, Quot.sound]
 main_result DependentPath.SplitOnly.derivations_apart_iff
     uses [propext, Classical.choice, Quot.sound]
+-- The same in contexts of points of the base, paths between them and points of families.
+main_result DependentPath.SplitOnly.connected_ctxPath_iff
+    uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.SplitOnly.coherent_iff_open
+    uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.SplitOnly.cells_generate_iff_open
+    uses [propext, Classical.choice, Quot.sound]
+main_result DependentPath.SplitOnly.ctxDeriv_connected_iff
+    uses [propext, Classical.choice, Quot.sound]
 
 -- What the two rules say. The eta step of pairs can be corrected to satisfy the triangle rule, and
 -- the rule says that the eta step of a pair is the path of its two beta steps. The value rule says

@@ -95,6 +95,7 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.NumeralsWithoutUniverse
 import ComputationalPaths.Path.TypeTheory.DependentPath.OpenExamples
 import ComputationalPaths.Path.TypeTheory.DependentPath.OpenLimits
 import ComputationalPaths.Path.TypeTheory.DependentPath.OpenOldPaths
+import ComputationalPaths.Path.TypeTheory.DependentPath.OpenPairElimination
 import ComputationalPaths.Path.TypeTheory.DependentPath.OpenPaths
 import ComputationalPaths.Path.TypeTheory.DependentPath.OpenTerms
 import ComputationalPaths.Path.TypeTheory.DependentPath.OperationValues
