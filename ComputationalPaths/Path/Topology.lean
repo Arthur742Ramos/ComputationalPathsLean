@@ -117,6 +117,7 @@ import ComputationalPaths.Path.Topology.TopologicalCompPathGroupoidInterface
 import ComputationalPaths.Path.Topology.TopologicalCompPathGroupoidLaws
 import ComputationalPaths.Path.Topology.TopologicalCompPathHomotopyQuotient
 import ComputationalPaths.Path.Topology.TopologicalCompPathOperations
+import ComputationalPaths.Path.Topology.TopologicalRealProjective
 import ComputationalPaths.Path.Topology.TopologicalTorusScoped
 import ComputationalPaths.Path.Topology.TopologicalWindingHomeomorph
 import ComputationalPaths.Path.Topology.ToposTheory
