@@ -71,6 +71,8 @@ jobs:
 
       - name: Check the axioms of every declaration
         run: lake env lean scripts/LibraryAxiomAudit.lean
+      - name: Test the axiom audit's positive and negative controls
+        run: lake env bash scripts/test-library-axiom-audit.sh
 
       - uses: actions/setup-python@v5
         with:
