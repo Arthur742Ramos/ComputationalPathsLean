@@ -1,0 +1,85 @@
+name: API documentation
+
+# Pull requests touching the optional docs project build a bounded core preview.
+# The complete library artifact is opt-in; this workflow never deploys Pages.
+on:
+  pull_request:
+    paths:
+      - 'docbuild/**'
+      - '.github/workflows/api-docs.yml'
+      - 'scripts/check-api-docs-lock.py'
+      - 'lean-toolchain'
+      - 'lakefile.lean'
+      - 'lake-manifest.json'
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: 'Generate a core preview or the entire library'
+        required: true
+        default: 'core'
+        type: choice
+        options:
+          - core
+          - library
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      DOCS_SCOPE: ${{ inputs.scope || 'core' }}
+      DOCGEN_SRC: github
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+          use-mathlib-cache: false
+          use-github-cache: false
+      - name: Verify the documentation dependency lock
+        run: python3 scripts/check-api-docs-lock.py --self-test
+      - name: Fetch Mathlib cache for the full library
+        if: env.DOCS_SCOPE == 'library'
+        run: scripts/fetch-mathlib-cache.sh
+      - name: Generate API documentation with the locked dependencies
+        working-directory: docbuild
+        run: |
+          case "$DOCS_SCOPE" in
+            core) lake build @computational_paths/+ComputationalPaths.Basic:docs ;;
+            library) lake build @computational_paths/ComputationalPaths:docs ;;
+            *) echo "Unknown documentation scope: $DOCS_SCOPE" >&2; exit 1 ;;
+          esac
+      - name: Verify source provenance and generated module coverage
+        run: |
+          python3 scripts/check-api-docs-lock.py --materialized --site "$DOCS_SCOPE"
+          git diff --exit-code -- lean-toolchain lakefile.lean lake-manifest.json docbuild/lakefile.toml docbuild/lake-manifest.json
+      - name: Archive the generated site and verification receipt
+        run: |
+          out="$RUNNER_TEMP/computational-paths-api-docs"
+          mkdir -p "$out"
+          tar -czf "$out/site.tar.gz" -C docbuild/.lake/build/doc .
+          (
+            echo "source_revision=$(git rev-parse HEAD)"
+            echo "scope=$DOCS_SCOPE"
+            lean --version
+            sha256sum lean-toolchain lake-manifest.json docbuild/lake-manifest.json
+            cd "$out"
+            sha256sum site.tar.gz
+          ) > "$out/receipt.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: computational-paths-api-docs-${{ env.DOCS_SCOPE }}
+          path: ${{ runner.temp }}/computational-paths-api-docs
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
