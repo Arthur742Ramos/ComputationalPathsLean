@@ -20,8 +20,9 @@ presentation: one point, one loop if `n ≥ 1`, and the relator `loop²` if `n �
 `n ≥ 2` the presented group is Z/2 (`rpnPiOneEquivZ2`), encoded as Bool with xor.  For
 `n = 1` it is not, since `loop²` is then not the identity (`rp1_loop_square_ne_id`).
 
-The spaces themselves are not constructed.  `RealProjective2` is a one-point placeholder,
-and no comparison of the presented groups with topological fundamental groups is proved.
+The spaces themselves are not constructed. `RP2TraceCarrier` is the one-point
+carrier used for trace calculations (`RealProjective2` is the compatibility name).
+No comparison of the presented groups with topological fundamental groups is proved.
 
 The last sections reassociate and commute sums of cell counts and of Euler
 characteristic terms, as `Path`s between natural numbers or integers.  These are general
@@ -380,13 +381,18 @@ noncomputable def rp2GeneratorOrder2_stability_path :
 
 /-! ## Compatibility aliases -/
 
-/-- A one-point placeholder for the carrier of RP².  RP² is not contractible: its
-fundamental group is Z/2.  That group is `rp2PiOne`, defined by its presentation, and not a
-loop quotient of this type. -/
-abbrev RealProjective2 : Type u := PUnit'
+/-- The one-point carrier used for the RP² trace model, not a topological
+realization of the projective plane. The separate presented group is `rp2PiOne`. -/
+abbrev RP2TraceCarrier : Type u := PUnit'
 
-/-- The base point of the projective plane. -/
-@[simp] abbrev realProjective2Base : RealProjective2 := PUnit'.unit
+/-- The unique point of the RP² trace carrier. -/
+@[simp] abbrev rp2TraceBase : RP2TraceCarrier := PUnit'.unit
+
+/-- Compatibility alias for `RP2TraceCarrier`, not the projective plane. -/
+abbrev RealProjective2 : Type u := RP2TraceCarrier
+
+/-- Compatibility name for the point of the RP² trace carrier. -/
+@[simp] abbrev realProjective2Base : RealProjective2 := rp2TraceBase
 
 /-! ## Real Projective n-Space Data -/
 

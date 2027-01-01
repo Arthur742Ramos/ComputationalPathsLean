@@ -5,12 +5,13 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.CompPath.RealProjective
 import ComputationalPaths.Path.Rewrite.RwEq
+import ComputationalPaths.Path.Rewrite.TraceCollapse
 
 /-!
 # The projective plane: rewriting of loops, and the group ℤ/2
 
 `RP2Step` writes the relator `loop² → refl` of RP² as a relation between raw paths of the
-one-point type `RealProjective2`, and the file gives unit, inverse and associativity
+one-point type `RP2TraceCarrier`, and the file gives unit, inverse and associativity
 rewrites for its loop.
 
 `RP2Step` and `RwEq` are different relations.  `RP2Step` keeps the parity of the length of the
@@ -18,9 +19,10 @@ trace, and the quotient by it is ℤ/2 (`rp2StepQuotEquivZ2`); in particular it 
 from the constant path.  `RwEq` relates any two loops of this type, so the quotient `PathRwQuot`
 has one element, and so has the quotient by both relations together.  A raw loop of a one-point
 type is determined by the length of its trace, so the first quotient is a statement about
-lengths and not a computation of a fundamental group.
+lengths and not a computation of a fundamental group. The theorem
+`rp2StepParity_not_descend` shows that parity cannot factor through unrestricted `RwEq`.
 
-The fundamental group is `rp2PiOne` of `RealProjective.lean`, presented by one loop and the relator
+The separate group `rp2PiOne` of `RealProjective.lean` is presented by one loop and the relator
 `loop²`.  `rp2FundGroup` is its equivalence with ℤ/2, and `rp2CancellationHomotopy` is the
 2-fold cancellation there.
 
@@ -51,13 +53,13 @@ open _root_.ComputationalPaths.Path.Step
 
 /-! ## The RP² loop generator -/
 
-/-- The basepoint of RP². -/
-@[simp] abbrev rp2Base : RealProjective2 := realProjective2Base
+/-- The trace-model basepoint, not a point in a topological realization. -/
+@[simp] abbrev rp2Base : RP2TraceCarrier := rp2TraceBase
 
-/-- Loop space at the RP² basepoint. -/
-abbrev rp2LoopSpace : Type := Path (A := RealProjective2) rp2Base rp2Base
+/-- Raw loop traces at the unique point of the trace carrier. -/
+abbrev rp2LoopSpace : Type := Path (A := RP2TraceCarrier) rp2Base rp2Base
 
-/-- The fundamental loop. -/
+/-- The unit-length trace representing the generator in the parity quotient. -/
 @[simp] noncomputable def rp2Loop : rp2LoopSpace := Path.stepChain rfl
 
 /-- Loop squared: `loop ⬝ loop`. -/
@@ -212,6 +214,20 @@ theorem rp2Loop_ne_refl_step :
     (Quot.mk RP2Step rp2Loop) ≠ Quot.mk _ (Path.refl rp2Base) := fun h =>
   Bool.noConfusion (_root_.congrArg rp2StepParity h : true = false)
 
+/-- The parity invariant of the restricted rewrite relation cannot descend to
+the full raw path quotient: the generator and constant path are identified by
+`RwEq` but have opposite parities. -/
+theorem rp2StepParity_not_descend :
+    ¬ ∃ f : PathRwQuot RP2TraceCarrier rp2Base rp2Base → Z2,
+      ∀ p : rp2LoopSpace, f (Quot.mk _ p) = rp2StepParity (Quot.mk RP2Step p) := by
+  rintro ⟨f, h⟩
+  have he : (Quot.mk _ rp2Loop : PathRwQuot RP2TraceCarrier rp2Base rp2Base) =
+      Quot.mk _ (Path.refl rp2Base) :=
+    Quot.sound (rweq_total _ _)
+  have hp := (h rp2Loop).symm.trans
+    ((_root_.congrArg f he).trans (h (Path.refl rp2Base)))
+  exact Bool.noConfusion (show true = false from hp)
+
 /-- Suffixing `loop² → refl` by any RP² loop preserves RP2Step rewriting. -/
 theorem rp2Relation_congr_suffix (r : rp2LoopSpace) :
     RP2Step (Path.trans (Path.trans rp2Loop rp2Loop) r)
@@ -307,6 +323,23 @@ theorem rp2_loop_order_two :
         (Presented.PiOne.id : rp2PiOne) ∧
       rpnLoop (n := 2) (by decide) ≠ Presented.PiOne.id :=
   ⟨rpnLoop_mul_self _ (Nat.le_refl 2), rp2_loop_ne_id⟩
+
+/-- There is no equivalence between the full raw rewrite quotient and the
+nontrivial group presented by the RP² relator. This statement does not assume
+or prove a comparison with a topological fundamental group. -/
+theorem no_rp2_raw_quotient_equiv_presented :
+    ¬ Nonempty (SimpleEquiv (PathRwQuot RP2TraceCarrier rp2Base rp2Base) rp2PiOne) := by
+  rintro ⟨e⟩
+  have he : ∀ x y : PathRwQuot RP2TraceCarrier rp2Base rp2Base, x = y := by
+    intro x y
+    induction x using Quot.ind
+    induction y using Quot.ind
+    exact Quot.sound (rweq_total _ _)
+  let x := rpnLoop (n := 2) (by decide)
+  let y : rp2PiOne := Presented.PiOne.id
+  have hxy : x = y := (e.right_inv x).symm.trans
+    ((_root_.congrArg e.toFun (he (e.invFun x) (e.invFun y))).trans (e.right_inv y))
+  exact rp2_loop_ne_id hxy
 
 /-! ## Associativity on RP² loops -/
 
