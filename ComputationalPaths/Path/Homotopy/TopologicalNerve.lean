@@ -235,7 +235,7 @@ noncomputable def topSimplexPathHomotopy
         (p st.2).down (q st.2).down)
   continuous_toFun := by
     apply continuous_uliftUp.comp
-    rw [(StdSimplex.isEmbedding_toFun_comp_weights ℝ (ToType n)).continuous_iff]
+    apply (StdSimplex.isEmbedding_toFun_comp_weights ℝ (ToType n)).continuous_iff.mpr
     apply continuous_pi
     intro i
     simp only [Function.comp_def, StdSimplex.weights_convexCombPair,

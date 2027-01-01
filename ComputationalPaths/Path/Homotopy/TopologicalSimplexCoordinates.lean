@@ -31,7 +31,7 @@ noncomputable section
 
 /-- The topological simplex associated to `x : SimplexCategory`: the real
 standard simplex underlying `SimplexCategory.toTop`. -/
-def toTopObj (x : SimplexCategory) : Type :=
+abbrev toTopObj (x : SimplexCategory) : Type :=
   StdSimplex ℝ (Fin (x.len + 1))
 
 namespace toTopObj
@@ -69,8 +69,12 @@ theorem sum_eq_one (p : x.toTopObj) : ∑ i, p i = 1 :=
 
 @[continuity, fun_prop]
 theorem continuous_coord (i : ToType x) :
-    Continuous fun p : x.toTopObj => p i :=
-  Continuous.subtype_mk (StdSimplex.continuous_weights_apply ℝ i) _
+    Continuous fun p : x.toTopObj => p i := by
+  change Continuous (fun p : x.toTopObj =>
+    (⟨p.1 i, StdSimplex.weights_nonneg (w := p) i⟩ : ℝ≥0))
+  have hc : Continuous (fun p : x.toTopObj => p.1 i) :=
+    StdSimplex.continuous_weights_apply ℝ i
+  exact hc.subtype_mk _
 
 /-- Build a point of the simplex from nonnegative coordinates of sum one. -/
 def ofCoords (f : ToType x → ℝ≥0) (h : ∑ i, f i = 1) : x.toTopObj :=
@@ -86,14 +90,14 @@ def ofCoords (f : ToType x → ℝ≥0) (h : ∑ i, f i = 1) : x.toTopObj :=
 theorem ofCoords_apply (f : ToType x → ℝ≥0) (h : ∑ i, f i = 1)
     (i : ToType x) : (ofCoords f h) i = f i := by
   apply NNReal.eq
-  simp [ofCoords, coord]
+  simp [ofCoords, coord] <;> rfl
 
 theorem continuous_ofCoords {Y : Type*} [TopologicalSpace Y]
     {f : Y → ToType x → ℝ≥0} (h : ∀ y, ∑ i, f y i = 1)
     (hf : ∀ i, Continuous fun y => f y i) :
     Continuous fun y => ofCoords (f y) (h y) := by
   change Continuous (fun y => (ofCoords (f y) (h y) : StdSimplex ℝ (ToType x)))
-  rw [(StdSimplex.isEmbedding_toFun_comp_weights ℝ (ToType x)).continuous_iff]
+  apply (StdSimplex.isEmbedding_toFun_comp_weights ℝ (ToType x)).continuous_iff.mpr
   apply continuous_pi
   intro i
   change Continuous (fun y => ((ofCoords (f y) (h y)) i : ℝ))
@@ -126,8 +130,10 @@ theorem toTopObjOneHomeo_symm_apply_zero (t : unitInterval) :
       (unitInterval.symm t : ℝ) := by
     have ht := _root_.congrArg Subtype.val (StdSimplex.homeomorphI.apply_symm_apply (unitInterval.symm t))
     simpa only [StdSimplex.homeomorphI_apply_coe] using ht
-  rw [eq_sub_of_add_eq (StdSimplex.total_fin_two _), h, unitInterval.coe_symm_eq]
-  ring
+  calc
+    _ = (1 : ℝ) - (StdSimplex.homeomorphI.symm (unitInterval.symm t)).weights 1 :=
+      eq_sub_of_add_eq (StdSimplex.total_fin_two _)
+    _ = (t : ℝ) := by rw [h, unitInterval.coe_symm_eq]; ring
 
 theorem toTopObjOneHomeo_symm_apply_one (t : unitInterval) :
     (toTopObjOneHomeo.symm t) (1 : Fin 2) =
@@ -152,8 +158,9 @@ theorem coe_toTopMap {x y : SimplexCategory} (f : x ⟶ y) (g : x.toTopObj)
   apply NNReal.eq
   rw [NNReal.coe_sum]
   simp only [toTopObj.coe_coord]
-  change (StdSimplex.map (R := ℝ) f g).weights i =
-    ∑ j ∈ Finset.univ.filter (f · = i), g.1 j
+  let g' : StdSimplex ℝ (ToType x) := g
+  change (StdSimplex.map (R := ℝ) (f : ToType x → ToType y) g').weights i =
+    ∑ j ∈ Finset.univ.filter (f · = i), g'.weights j
   rw [StdSimplex.weights_map, Finsupp.mapDomain_fintype, Finsupp.sum_apply,
     ← Finset.sum_eq_of_subset (s₁ := { j | f j = i }) (by simp)
       _ (fun j _ hj => Finsupp.single_eq_of_ne' (by simpa using hj))]

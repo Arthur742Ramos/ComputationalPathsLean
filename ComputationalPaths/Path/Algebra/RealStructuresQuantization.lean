@@ -381,7 +381,7 @@ noncomputable def heisenbergDeformation : DeformationQuantData HeisenbergAlg whe
         a * (algebraMap ℂ HeisenbergAlg t * b) =
             (a * algebraMap ℂ HeisenbergAlg t) * b := (_root_.mul_assoc _ _ _).symm
         _ = (algebraMap ℂ HeisenbergAlg t * a) * b :=
-          congrArg (fun x => x * b) (Algebra.commutes t a).symm
+          _root_.congrArg (fun x => x * b) (Algebra.commutes t a).symm
         _ = algebraMap ℂ HeisenbergAlg t * (a * b) := _root_.mul_assoc _ _ _
     | 1 => by ext <;> simp [heisenbergTerm, mul_left_comm]
     | _ + 2 => (smul_zero t).symm

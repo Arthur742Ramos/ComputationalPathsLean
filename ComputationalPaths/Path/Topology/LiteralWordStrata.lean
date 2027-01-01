@@ -373,7 +373,7 @@ theorem toTotalWord_injective : Function.Injective (toTotalWord S) := by
   cases n with
   | zero =>
       have hsrc := _root_.congrArg (fun z : TotalWord S => z.1) h
-      have hxy : x = y := ULift.ext x y (by simpa only [toTotalWord, source] using hsrc)
+      have hxy : x = y := ULift.ext (by simpa only [toTotalWord, source] using hsrc)
       cases hxy
       rfl
   | succ n =>
@@ -381,7 +381,7 @@ theorem toTotalWord_injective : Function.Injective (toTotalWord S) := by
       have hf : x.down.1 = y.down.1 := List.ofFn_injective
         ((fromList_toList _ (compatible_fits S n x.down)).symm.trans
           (hlist.trans (fromList_toList _ (compatible_fits S n y.down))))
-      exact _root_.congrArg (Sigma.mk (n + 1)) (ULift.ext x y (Subtype.ext hf))
+      exact _root_.congrArg (Sigma.mk (n + 1)) (ULift.ext (Subtype.ext hf))
 
 theorem toTotalWord_surjective : Function.Surjective (toTotalWord S) := by
   rintro ⟨a, b, p⟩
@@ -475,8 +475,12 @@ theorem inducing_totalCode_stratum (n : Nat) :
         (zeroHomeomorph S).isInducing
       exact Topology.IsInducing.of_comp (continuous_totalCode_stratum S 0) continuous_fst hp
   | succ n =>
-      have hf : Topology.IsInducing (fun x : Stratum S (n + 1) => x.down.1) :=
-        Topology.IsInducing.subtypeVal.comp (positiveHomeomorph S n).isInducing
+      have hsub : Topology.IsInducing (fun x : Positive S n => x.1) :=
+        Topology.IsInducing.subtypeVal
+      have hdown : Topology.IsInducing (positiveHomeomorph S n) :=
+        (positiveHomeomorph S n).isInducing
+      have hf : Topology.IsInducing (fun x : Stratum S (n + 1) => x.down.1) := by
+        exact hsub.comp hdown
       have hs := (@Topology.IsEmbedding.sigmaMk Nat (fun k => Fin k → SignedStep Step)
           (fun _ => inferInstance) (n + 1)).isInducing
       have hp : Topology.IsInducing

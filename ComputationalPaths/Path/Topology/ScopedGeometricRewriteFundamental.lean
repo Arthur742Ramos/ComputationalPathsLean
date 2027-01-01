@@ -49,7 +49,7 @@ abbrev FundamentalArrowCode (A : Type u) [TopologicalSpace A] :=
   TotalPathCode A
 
 /-- The arrows of the fundamental groupoid that some bundled path realizes. -/
-abbrev RealizedFundamentalArrow (S : ContinuousGeometricStepSystem A Step) :=
+noncomputable abbrev RealizedFundamentalArrow (S : ContinuousGeometricStepSystem A Step) :=
   Set.range (fun p : ScopedRawPath (S := S) => totalCode S p)
 
 /-- The arrow that a bundled path realizes. -/
@@ -275,7 +275,7 @@ noncomputable def presentationRealizedFundamentalArrow
     (toGeometricClass P x)
 
 /-- The arrows that the classes of a presentation realize. -/
-abbrev PresentedRealizedFundamentalArrow
+noncomputable abbrev PresentedRealizedFundamentalArrow
     (P : ScopedGeometricRewritePresentation S) :=
   Set.range (presentationRealizedFundamentalArrow P)
 

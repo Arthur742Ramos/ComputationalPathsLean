@@ -903,7 +903,8 @@ noncomputable def chernWeilU1 (R : Type u) [CommRing R] :
     · rw [hx ij.1 h1, zero_mul]
   cwMap := fun P => Polynomial.monomial P.degree (P.eval 1)
   cwMap_degree := fun P j hj => by
-    rw [Polynomial.coeff_monomial, if_neg (by omega)]
+    rw [Polynomial.coeff_monomial]
+    exact Finsupp.single_eq_of_ne (by omega)
   cwMap_const := fun r => rfl
   cwMap_add := fun P Q S hP hQ h => by
     rw [hP, hQ, h, map_add]

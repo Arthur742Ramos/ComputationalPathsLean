@@ -223,9 +223,13 @@ theorem key_preimage_edgeInterior (g : G) (i : Label) :
 theorem isOpen_edgeInterior (g : G) (i : Label) : IsOpen (edgeInterior g i) := by
   apply key_isQuotientMap.isCoinducing.isOpen_preimage.mp
   rw [key_preimage_edgeInterior]
-  have ht : IsOpen {t : unitInterval | 0 < (t : ℝ) ∧ (t : ℝ) < 1} :=
-    (isOpen_lt continuous_const continuous_subtype_val).inter
-      (isOpen_lt continuous_subtype_val continuous_const)
+  have hlo : IsOpen {t : unitInterval | 0 < (t : ℝ)} :=
+    isOpen_lt continuous_const continuous_subtype_val
+  have hhi : IsOpen {t : unitInterval | (t : ℝ) < 1} :=
+    isOpen_lt continuous_subtype_val continuous_const
+  have ht : IsOpen {t : unitInterval | 0 < (t : ℝ) ∧ (t : ℝ) < 1} := by
+    change IsOpen ({t : unitInterval | 0 < (t : ℝ)} ∩ {t : unitInterval | (t : ℝ) < 1})
+    exact hlo.inter hhi
   exact ((isOpen_discrete {p : G × Label | p = (g, i)}).preimage continuous_fst).inter
     (ht.preimage continuous_snd)
 

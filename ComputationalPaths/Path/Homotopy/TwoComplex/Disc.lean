@@ -169,7 +169,7 @@ theorem eq_one_of_commutator {a : Disc X v} (ha : a ∈ commutator (Disc X v)) (
     simp only [mul_assoc]
   let _ : CommGroup Z := { (inferInstance : Group Z) with
     mul_comm := fun x y => Subtype.ext (central x.2 y) }
-  have hρ : ρ a = 1 := Abelianization.commutator_subset_ker ρ ha
+  have hρ : ρ a = 1 := Group.Abelianization.commutator_le_ker ρ ha
   have e : a * (σ (rim.rangeRestrict a))⁻¹ = 1 := congrArg Subtype.val hρ
   have e' : rim.rangeRestrict a = 1 := Subtype.ext h
   rwa [e', map_one, inv_one, mul_one] at e
@@ -249,10 +249,10 @@ theorem disc_refl {p : BasePath X.graph v v} (d : Hom₂ X p (.refl v)) :
 
 /-- Up to commutators, a disc does not depend on the way that leads to it. -/
 theorem of_disc_congr {g g' : BasePath X.graph u v} (h : Hom₂ X g g') (d : Hom₂ X p q) :
-    Abelianization.of (disc g d) = Abelianization.of (disc g' d) := by
+    Group.Abelianization.of (disc g d) = Group.Abelianization.of (disc g' d) := by
   have e := (disc_hcomp (.refl u) h d).symm.trans (disc_hcomp' (.refl u) h d)
   rw [disc_congr (.refl_trans g), disc_congr (.refl_trans g')] at e
-  have := congrArg Abelianization.of e
+  have := congrArg Group.Abelianization.of e
   rw [map_mul, map_mul, mul_comm] at this
   exact (mul_right_cancel this).symm
 

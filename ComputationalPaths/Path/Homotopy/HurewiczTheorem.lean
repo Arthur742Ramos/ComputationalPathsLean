@@ -491,10 +491,10 @@ instance (A : Type u) (a : A) : Group (TraceGroup A a) where
     exact Quot.sound (.inv_left p)
 
 /-- First homology of the trace group. -/
-abbrev TraceH₁ (A : Type u) (a : A) : Type u := Abelianization (TraceGroup A a)
+abbrev TraceH₁ (A : Type u) (a : A) : Type u := Group.Abelianization (TraceGroup A a)
 
 /-- The Hurewicz map on traces. -/
-def traceHurewicz (A : Type u) (a : A) : TraceGroup A a →* TraceH₁ A a := Abelianization.of
+def traceHurewicz (A : Type u) (a : A) : TraceGroup A a →* TraceH₁ A a := Group.Abelianization.of
 
 /-- The Hurewicz map on traces is surjective. -/
 theorem traceHurewicz_surjective (A : Type u) (a : A) :
@@ -505,7 +505,7 @@ theorem traceHurewicz_surjective (A : Type u) (a : A) :
 /-- **Hurewicz theorem for traces**: the kernel is the commutator subgroup. -/
 theorem traceHurewicz_eq_one_iff {A : Type u} {a : A} (x : TraceGroup A a) :
     traceHurewicz A a x = 1 ↔ x ∈ commutator (TraceGroup A a) :=
-  QuotientGroup.eq_one_iff x
+  QuotientGroup.eq_one_iff (N := commutator (TraceGroup A a)) x
 
 /-- Two loops commute in homology, as a computational path. -/
 noncomputable def traceHurewicz_comm_path {A : Type u} {a : A} (p q : Loop A a) :
