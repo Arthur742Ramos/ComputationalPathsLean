@@ -529,4 +529,28 @@ main_result Path.GeometricTopology.CertifiedTorusPreimage.exists_valid_certifica
 main_result Path.CompPath.CircleNerveAmbient.circlePresented_topologicalRealization_homotopyEquiv
     uses [propext, Classical.choice, Quot.sound]
 
+/-! ## Topological real projective spaces
+
+Here RPⁿ is the actual quotient of nonzero Euclidean vectors by nonzero real scalar
+multiplication, with its quotient topology. It is neither the one-point raw trace
+carrier nor the group specified by a presentation. These results do not compute a
+topological fundamental group or assert a covering-space property. -/
+
+-- The projection from the unit sphere to RPⁿ is a quotient map.
+main_result Path.Topology.TopologicalRealProjective.sphereProject_isQuotientMap
+    uses [propext, Classical.choice, Quot.sound]
+
+-- Two points of the unit sphere have the same image exactly when they are equal or antipodal.
+main_result Path.Topology.TopologicalRealProjective.sphereProject_eq_iff_point
+    uses [propext, Classical.choice, Quot.sound]
+
+-- A continuous function on the unit sphere descends uniquely as a continuous
+-- function on RPⁿ exactly when it is invariant under the antipodal map.
+main_result Path.Topology.TopologicalRealProjective.sphereProject_descends_iff
+    uses [propext, Classical.choice, Quot.sound]
+
+-- The first two coordinate axes are distinct points of the projective plane.
+main_result Path.Topology.TopologicalRealProjective.rp2_distinct_axes
+    uses [propext, Classical.choice, Quot.sound]
+
 end ComputationalPaths.MainResults
