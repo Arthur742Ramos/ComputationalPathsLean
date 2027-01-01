@@ -9,8 +9,9 @@ import ComputationalPaths.Path.Homotopy.FundamentalGroup
 /-!
 # Higher Homotopy Groups
 
-This module defines higher homotopy groups π_n using the computational paths framework.
-Building on the weak ω-groupoid structure, we define:
+This module studies loop quotients of the raw computational-path model, not
+the homotopy groups of topological spaces. Building on the derivation tower,
+we define:
 
 - **Iterated loop spaces** Ω^n(A, a) as n-fold loop spaces
 - **Higher homotopy groups** π_n(A, a) as quotients of Ω^n by the appropriate equivalence
@@ -32,7 +33,8 @@ For computational paths:
 ## Key Results
 
 - `Loop1Space`, `Loop2Space`, `Loop3Space` : loops of dimension 1, 2 and 3
-- `PiN n A a` : the family of homotopy groups
+- `RawPathPiN n A a` : the collapsed family of raw loop quotients (`PiN` is the legacy name)
+- `rawPathPiN_no_equiv_of_nontrivial`: no such quotient can be equivalent to a non-subsingleton type
 - `piTwo_comm` : π₂ is abelian
 - `piN_comm_for_n_ge_2` : the multiplication `piNMul` on `PiN n` is commutative for n ≥ 2
 - `piTwo_eq_id`, `piThree_eq_id`, `piN_eq_basepoint` : these groups have one element
@@ -59,7 +61,7 @@ namespace HigherHomotopy
 
 open OmegaGroupoid
 
-universe u
+universe u v
 
 variable {A : Type u}
 
@@ -303,8 +305,8 @@ theorem piThree_eq_id {a : A} (x : PiThree A a) :
 For a uniform treatment, we collect the groups in one family.
 -/
 
-/-- The family of homotopy groups.
-    π₁ is the fundamental group (loops / RwEq) and π₂ comes from the ω-groupoid tower.
+/-- Legacy family of raw path groups; prefer `RawPathPiN` in new code.
+    π₁ is the raw loop quotient (loops / RwEq) and π₂ comes from the derivation tower.
     For n ≥ 3 it is a one-point type, not a quotient of n-loops; in degree 3 this agrees
     with `PiThree` (`piThree_eq_id`).  For n = 0 it is a one-point type too, and this is not
     the set of path components, which is `PiZero A`. -/
@@ -317,6 +319,14 @@ noncomputable def PiN (n : Nat) (A : Type u) (a : A) : Type (u + 2) :=
       -- By contractibility₄ all parallel 3-cells are joined by a 4-cell, so the quotient
       -- in degree 3 has one element; higher degrees are set to a point as well
       ULift.{u + 2, 0} PUnit
+
+/-- The family of raw path fibers: degrees 1 and 2 are loop quotients, and
+degrees 0 and ≥ 3 are one-point sentinels (the degree-three tower quotient is
+separately proved trivial). All degrees have one element. For raw path
+components use `PiZero`; for topological spaces use Mathlib's `HomotopyGroup`.
+This is definitionally the legacy `PiN`. -/
+noncomputable abbrev RawPathPiN (n : Nat) (A : Type u) (a : A) : Type (u + 2) :=
+  PiN n A a
 
 notation "πₙ(" n ", " A ", " a ")" => PiN n A a
 
@@ -345,6 +355,31 @@ theorem piN_eq_basepoint (n : Nat) {A : Type u} {a : A} (x : PiN n A a) :
   | 1, x => exact _root_.congrArg ULift.up (PiOne.eq_id x.down)
   | 2, x => exact piTwo_eq_id x
   | _ + 3, _ => rfl
+
+/-- A raw path-group fiber is equivalent to the one-point type, in every degree. -/
+noncomputable def rawPathPiNEquivUnit (n : Nat) (A : Type u) (a : A) :
+    SimpleEquiv (RawPathPiN n A a) Unit where
+  toFun := fun _ => ()
+  invFun := fun _ => piNBasepoint n A a
+  left_inv := fun x => (piN_eq_basepoint n x).symm
+  right_inv := fun x => by cases x; rfl
+
+/-- Every raw path-group fiber is a subsingleton, including the sentinel degrees. -/
+theorem rawPathPiN_subsingleton (n : Nat) (A : Type u) (a : A) :
+    Subsingleton (RawPathPiN n A a) :=
+  ⟨fun x y => (piN_eq_basepoint n x).trans (piN_eq_basepoint n y).symm⟩
+
+/-- No equivalence from a raw path-group fiber to a non-subsingleton type exists.
+In particular, the raw fiber cannot compute a nontrivial topological homotopy group. -/
+theorem rawPathPiN_no_equiv_of_nontrivial (n : Nat) (A : Type u) (a : A)
+    {B : Type v} (h : ¬ Subsingleton B) :
+    ¬ Nonempty (SimpleEquiv (RawPathPiN n A a) B) := by
+  rintro ⟨e⟩
+  apply h
+  refine ⟨?_⟩
+  intro x y
+  have he := (rawPathPiN_subsingleton n A a).elim (e.invFun x) (e.invFun y)
+  exact (e.right_inv x).symm.trans ((_root_.congrArg e.toFun he).trans (e.right_inv y))
 
 /-- **πₙ is abelian for n ≥ 2.**  For `n = 2` this is `piTwo_comm`; from `n = 3` on `PiN n`
 is a point by definition. -/
@@ -391,6 +426,20 @@ theorem piZero_bool_ne :
     (Quot.mk _ true : PiZero Bool) ≠ Quot.mk _ false := by
   rw [Ne, piZero_mk_eq_iff]
   decide
+
+/-- If a raw type has two distinct points, the legacy degree-zero sentinel
+is not equivalent to its actual raw path-component quotient. -/
+theorem rawPathPiZero_no_equiv_of_distinct (a x y : A) (h : x ≠ y) :
+    ¬ Nonempty (SimpleEquiv (RawPathPiN 0 A a) (PiZero A)) := by
+  apply rawPathPiN_no_equiv_of_nontrivial
+  intro hs
+  exact h ((piZero_mk_eq_iff x y).mp
+    (hs.elim (Quot.mk _ x : PiZero A) (Quot.mk _ y)))
+
+/-- The legacy degree-zero fiber loses the two distinct components of `Bool`. -/
+theorem rawPathPiZero_bool_no_equiv :
+    ¬ Nonempty (SimpleEquiv (RawPathPiN 0 Bool true) (PiZero Bool)) :=
+  rawPathPiZero_no_equiv_of_distinct true true false (by decide)
 
 /-! ## Path Connectivity
 
