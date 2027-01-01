@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Validate Lake 4.37.1's sandboxed Comparator report against the original config."""
 import json
+import os
+import re
 import sys
 from pathlib import Path
 
@@ -54,8 +56,32 @@ def verify(config, result):
           f"{', '.join(sorted(KERNELS))} all succeeded")
 
 
+def sandbox_path(environment):
+    if environment.get("GITHUB_ACTIONS") == "true":
+        if environment.get("RUNNER_ENVIRONMENT") != "github-hosted":
+            raise ValueError("Comparator CI requires a disposable GitHub-hosted runner")
+        runner_temp = Path(environment["RUNNER_TEMP"])
+        if not runner_temp.is_absolute():
+            raise ValueError("RUNNER_TEMP must be absolute")
+        path = runner_temp / "cpaths-bwrap/bwrap"
+    else:
+        # Local verification supports a trusted system-installed binary only;
+        # it must meet the same version and namespace checks in the caller.
+        path = Path("/usr/bin/bwrap")
+    if environment.get("COMPARATOR_BWRAP") not in (None, str(path)):
+        raise ValueError("ambient COMPARATOR_BWRAP override does not match pinned path")
+    if not re.fullmatch(r"[A-Za-z0-9_./-]+", str(path)):
+        raise ValueError("unsupported sandbox path syntax")
+    if path != path.resolve() or not path.is_file() or not os.access(path, os.X_OK):
+        raise ValueError(f"missing, non-executable, or symlinked Bubblewrap: {path}")
+    return path
+
+
 def main():
     try:
+        if sys.argv[1:] == ["sandbox-path"]:
+            print(sandbox_path(os.environ))
+            return
         mode, config_path, output_path = sys.argv[1:]
         config = json.loads(Path(config_path).read_text(encoding="utf-8"))
         if mode == "prepare":

@@ -44,9 +44,16 @@ git diff --check
 Use the repository's [theorem audit guide](../.agents/skills/lean-theorem-audit/SKILL.md)
 for changed mathematical claims; it requires more than a green build. The
 eight intentional holes in the challenge file are not library proof holes.
-The Palomar readiness workflow separately exercises the pinned Comparator
-and NanoDa replay. Check the exact-head GitHub Actions jobs for the candidate;
-an older successful run is not a release receipt for new source.
+The Palomar readiness workflow separately exercises the pinned sandboxed
+Comparator and six named kernels (Lean default, Lean paranoid, lean4lean,
+NanoDa, con-leche, con-ron). Check the exact-head GitHub Actions jobs and the
+JSON report for the candidate; an older successful run is not a release receipt
+for new source. For a future toolchain upgrade, check the actual named kernel
+outcomes rather than assuming `--paranoid` still selects the same checkers.
+The [Lean 4.38 RC release notes](https://lean-lang.org/doc/reference/latest/releases/v4.38.0/)
+record a temporary removal of lean4lean and NanoDa from that flag. Do not silently weaken the current replay gate. Keep axiom
+collection fail-closed on unresolved declarations; do not switch to ignoring
+missing proof dependencies to accommodate an upstream API change.
 
 ## Reproducible solver fixtures
 

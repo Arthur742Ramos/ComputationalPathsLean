@@ -130,13 +130,13 @@ theorem Disc.uses_surjective : Function.Surjective (Disc.uses (X := X) (v := v))
 /-! ## Discs up to commutators are counts -/
 
 /-- The disc, up to commutators, of a count of cells. -/
-noncomputable def discSum : X.Chain X.Cell v →+ Additive (Abelianization (Disc X v)) :=
+noncomputable def discSum : X.Chain X.Cell v →+ Additive (Group.Abelianization (Disc X v)) :=
   Finsupp.liftAddHom fun s => (zmultiplesHom _)
-    (.ofMul (.of (disc (rep s.arrow) (.mk (.cell s.item)))))
+    (Additive.ofMul (Group.Abelianization.of (disc (rep s.arrow) (.mk (.cell s.item)))))
 
 /-- **Up to commutators a disc is determined by its count.** -/
 theorem discSum_uses (g : BasePath X.graph u v) {p q : BasePath X.graph v w} (d : Deriv X p q) :
-    discSum (shift (arr g) (uses d)) = .ofMul (.of (disc g (.mk d))) := by
+    discSum (shift (arr g) (uses d)) = Additive.ofMul (Group.Abelianization.of (disc g (.mk d))) := by
   induction d generalizing u with
   | law h =>
       have := disc_law (X := X) g h
@@ -153,22 +153,22 @@ theorem discSum_uses (g : BasePath X.graph u v) {p q : BasePath X.graph v w} (d 
       have := disc_symm g (.mk d)
       rw [Hom₂.symm] at this
       simp only [uses, map_neg, ih]
-      exact (congrArg (fun a => Additive.ofMul (Abelianization.of a)) this).symm
+      exact (congrArg (fun a => Additive.ofMul (Group.Abelianization.of a)) this).symm
   | trans d e ih ih' =>
       simp only [uses, map_add, ih, ih']
-      exact (congrArg (fun a => Additive.ofMul (Abelianization.of a))
+      exact (congrArg (fun a => Additive.ofMul (Group.Abelianization.of a))
         (disc_trans g (.mk d) (.mk e))).symm
   | hcomp d e ih ih' =>
       simp only [uses, map_add, ih, shift_arr_trans, ih']
       rw [add_comm]
-      exact (congrArg (fun a => Additive.ofMul (Abelianization.of a))
+      exact (congrArg (fun a => Additive.ofMul (Group.Abelianization.of a))
         (disc_hcomp' g (.mk d) (.mk e))).symm
   | inv d ih =>
       simp only [uses, map_neg, shift_arr_trans, ih]
       obtain ⟨δ⟩ := nonempty_hom₂_iff.2
         ((Deriv.law (.rfl g)).hcomp d.inv).arr_eq
       rw [of_disc_congr δ]
-      exact (congrArg (fun a => Additive.ofMul (Abelianization.of a)) (disc_inv (.mk d))).symm
+      exact (congrArg (fun a => Additive.ofMul (Group.Abelianization.of a)) (disc_inv (.mk d))).symm
 
 /-- Derivations with the same count are equal. -/
 theorem Hom₂.uses_injective {p q : BasePath X.graph v w} :
@@ -183,7 +183,7 @@ theorem Hom₂.uses_injective {p q : BasePath X.graph v w} :
       change TwoComplex.uses d + - TwoComplex.uses e = 0
       rw [show TwoComplex.uses d = TwoComplex.uses e from h, add_neg_cancel]
     rw [b, map_zero, map_zero] at a
-    rw [← Abelianization.ker_of]
+    rw [← Group.Abelianization.ker_of]
     exact (congrArg Additive.toMul a).symm
   have := congrArg (· ⬝ mk e) (eq_one_of_disc _ key)
   change (mk d ⬝ (mk e).symm) ⬝ mk e = _ at this
@@ -221,20 +221,20 @@ theorem arr_rep_trans (f : X.Arrow u v) (p : BasePath X.graph v w) :
 
 /-- The loop, up to commutators, that a count of edges gives.  An edge at a place gives the
 loop that goes to the place, along the edge, and back. -/
-noncomputable def loopSum : X.Chain X.graph.Edge v →+ Additive (Abelianization (Rims X v)) :=
+noncomputable def loopSum : X.Chain X.graph.Edge v →+ Additive (Group.Abelianization (Rims X v)) :=
   Finsupp.liftAddHom fun s => (zmultiplesHom _)
-    (.ofMul (.of (between _ _ (arr_rep_trans s.arrow (.edge s.item)))))
+    (Additive.ofMul (Group.Abelianization.of (between _ _ (arr_rep_trans s.arrow (.edge s.item)))))
 
 /-- The loop, up to commutators, that the count of a base path gives. -/
 theorem loopSum_edges (g : BasePath X.graph u v) (p : BasePath X.graph v w) :
     loopSum (shift (arr g) (edges p)) =
-      .ofMul (.of (between _ _ (arr_rep_trans (arr g : X.Arrow u v) p))) := by
+      Additive.ofMul (Group.Abelianization.of (between _ _ (arr_rep_trans (arr g : X.Arrow u v) p))) := by
   induction p generalizing u with
   | edge e =>
       simp only [edges, shift_single, loopSum, Finsupp.liftAddHom_apply_single,
         zmultiplesHom_apply, one_zsmul, At.move]
       have h : (arr g).trans (arr (.refl _)) = (arr g : X.Arrow _ _) := arr_law (.trans_refl g)
-      exact congrArg (fun f : X.Arrow _ _ => Additive.ofMul (Abelianization.of
+      exact congrArg (fun f : X.Arrow _ _ => Additive.ofMul (Group.Abelianization.of
         (between _ _ (arr_rep_trans f (.edge e))))) h
   | refl v =>
       have h : (arr g).trans (arr (.refl _)) = (arr g : X.Arrow _ _) := arr_law (.trans_refl g)
@@ -244,7 +244,7 @@ theorem loopSum_edges (g : BasePath X.graph u v) (p : BasePath X.graph v w) :
   | symm p ih =>
       simp only [edges, map_neg, shift_arr_trans, ih]
       rw [← ofMul_inv, ← map_inv]
-      refine congrArg (fun a => Additive.ofMul (Abelianization.of a)) (Subtype.ext ?_)
+      refine congrArg (fun a => Additive.ofMul (Group.Abelianization.of a)) (Subtype.ext ?_)
       have h : (arr (g.trans p.symm)).trans (arr p) = (arr g : X.Arrow _ _) :=
         arr_law (.tr (.assoc _ _ _) (.tr (.trans_congr (.rfl _) (.symm_trans _)) (.trans_refl _)))
       simp only [between, BasePath.word, Subgroup.coe_inv, h]
@@ -253,7 +253,7 @@ theorem loopSum_edges (g : BasePath X.graph u v) (p : BasePath X.graph v w) :
   | trans p q ih ih' =>
       simp only [edges, map_add, shift_arr_trans, ih, ih']
       rw [← ofMul_mul, ← map_mul]
-      refine congrArg (fun a => Additive.ofMul (Abelianization.of a)) (Subtype.ext ?_)
+      refine congrArg (fun a => Additive.ofMul (Group.Abelianization.of a)) (Subtype.ext ?_)
       have h : (arr (g.trans p)).trans (arr q) = ((arr g).trans (arr (p.trans q)) : X.Arrow _ _) :=
         arr_law (.assoc _ _ _)
       simp only [between, BasePath.word, Subgroup.coe_mul, h]
@@ -276,7 +276,7 @@ theorem exists_commutator_of_edges {p : BasePath X.graph v v}
     group)
   rw [e'] at e
   have c : between p (.refl v) h ∈ commutator (Rims X v) := by
-    rw [← Abelianization.ker_of, MonoidHom.mem_ker]
+    rw [← Group.Abelianization.ker_of, MonoidHom.mem_ker]
     have := congrArg Additive.toMul e
     simpa [mul_comm] using this.symm
   have m : commutator (Rims X v) =
@@ -303,7 +303,7 @@ theorem exists_uses_of_boundary {c : X.Chain X.Cell v} (h : boundary c = 0) :
   obtain ⟨d', hd'⟩ := Disc.exists_of_rim_eq_one (a := .mk d * b⁻¹) (by
     rw [map_mul, map_inv, e, Disc.rim_mk, mul_inv_cancel])
   refine ⟨d', ?_⟩
-  have k : Disc.uses b = 1 := Abelianization.commutator_subset_ker Disc.uses hb
+  have k : Disc.uses b = 1 := Group.Abelianization.commutator_le_ker Disc.uses hb
   have := congrArg Disc.uses hd'
   rw [map_mul, map_inv, k, inv_one, mul_one, ha] at this
   exact (congrArg Multiplicative.toAdd this).symm

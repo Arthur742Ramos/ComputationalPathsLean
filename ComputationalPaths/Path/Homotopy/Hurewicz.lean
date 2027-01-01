@@ -925,18 +925,18 @@ theorem figureEight_abelianization_desc_not_injective :
 
 /-- **The abelianization of a free product**: `(G * H)^ab ≃ G^ab × H^ab`, for all groups. -/
 def freeProductAbelianizationEquiv (G H : Type u) [Group G] [Group H] :
-    _root_.Abelianization (Monoid.Coprod G H) ≃*
-      _root_.Abelianization G × _root_.Abelianization H :=
-  let i₁ := _root_.Abelianization.map (Monoid.Coprod.inl : G →* Monoid.Coprod G H)
-  let i₂ := _root_.Abelianization.map (Monoid.Coprod.inr : H →* Monoid.Coprod G H)
-  let f : _root_.Abelianization (Monoid.Coprod G H) →*
-      _root_.Abelianization G × _root_.Abelianization H :=
-    _root_.Abelianization.lift (Monoid.Coprod.lift
-      ((MonoidHom.inl _ _).comp _root_.Abelianization.of)
-      ((MonoidHom.inr _ _).comp _root_.Abelianization.of))
+    _root_.Group.Abelianization (Monoid.Coprod G H) ≃*
+      _root_.Group.Abelianization G × _root_.Group.Abelianization H :=
+  let i₁ := _root_.Group.Abelianization.map (Monoid.Coprod.inl : G →* Monoid.Coprod G H)
+  let i₂ := _root_.Group.Abelianization.map (Monoid.Coprod.inr : H →* Monoid.Coprod G H)
+  let f : _root_.Group.Abelianization (Monoid.Coprod G H) →*
+      _root_.Group.Abelianization G × _root_.Group.Abelianization H :=
+    _root_.Group.Abelianization.lift (Monoid.Coprod.lift
+      ((MonoidHom.inl _ _).comp _root_.Group.Abelianization.of)
+      ((MonoidHom.inr _ _).comp _root_.Group.Abelianization.of))
   MonoidHom.toMulEquiv f (i₁.coprod i₂)
     (by
-      refine _root_.Abelianization.hom_ext _ _ (Monoid.Coprod.hom_ext ?_ ?_) <;>
+      refine _root_.Group.Abelianization.hom_ext _ _ (Monoid.Coprod.hom_ext ?_ ?_) <;>
         · ext x
           simp [f, i₁, i₂])
     (by
@@ -950,10 +950,10 @@ def freeProductAbelianizationEquiv (G H : Type u) [Group G] [Group H] :
 /-- `(ℤ * ℤ)^ab ≃ ℤ × ℤ`, written multiplicatively.  By van Kampen's theorem, which is not used
 here, `ℤ * ℤ` is the fundamental group of the figure eight. -/
 def figureEightAbelianizationEquiv :
-    _root_.Abelianization (Monoid.Coprod (Multiplicative Int) (Multiplicative Int)) ≃*
+    _root_.Group.Abelianization (Monoid.Coprod (Multiplicative Int) (Multiplicative Int)) ≃*
       Multiplicative Int × Multiplicative Int :=
   (freeProductAbelianizationEquiv _ _).trans
-    (_root_.Abelianization.equivOfComm.symm.prodCongr _root_.Abelianization.equivOfComm.symm)
+    (_root_.Group.Abelianization.equivOfComm.symm.prodCongr _root_.Group.Abelianization.equivOfComm.symm)
 
 /-- The comparison map from the abelianized words in the letters of ℤ and ℤ to `ℤ × ℤ`, evaluated
 at one word.  Its target is the abelianization of ℤ * ℤ, but the map is not injective

@@ -61,7 +61,37 @@ jobs:
         run: scripts/fetch-mathlib-cache.sh
 
       - name: Build the default targets
-        run: lake build
+        id: build-library
+        # A previous cold build lost contact with the hosted runner. Bound the
+        # Lean runtime task pool while retaining every default target and the
+        # original success/failure semantics.
+        env:
+          LEAN_NUM_THREADS: "2"
+        shell: bash
+        run: |
+          set -o pipefail
+          echo "Hosted runner processors: $(nproc)"
+          free -h
+          # Keep an exact raw log, and show each repeated module-system warning
+          # once in the console. All distinct warnings and every error remain
+          # visible. The pipeline fails if Lake, tee, or awk fails.
+          lake --no-ansi build 2>&1 | tee "$RUNNER_TEMP/cpaths-lake-build.log" | awk '
+            /^warning: .* imports .* designed for use with the module system; consider adding / {
+              if (++seen[$0] > 1) { repeated++; next }
+            }
+            { print; fflush() }
+            END {
+              if (repeated) printf "Repeated identical module-system warnings: %d (raw log written; failure log uploaded).\n", repeated
+            }
+          '
+      - name: Preserve the complete failed build log
+        if: failure() && steps.build-library.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: library-build-log-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/cpaths-lake-build.log
+          if-no-files-found: error
+          retention-days: 3
 
       # Saved before the later checks, so a failure there does not lose the build.
       - name: Save the library build

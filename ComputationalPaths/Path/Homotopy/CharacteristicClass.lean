@@ -731,7 +731,7 @@ structure InvariantPolynomial (L : LieAlgebraData R 𝔤) where
   /-- Degree of the polynomial. -/
   degree : Nat
   /-- The symmetric form. -/
-  form : MultilinearMap R (fun _ : Fin degree => 𝔤) R
+  form : (Fin degree → 𝔤) →ₘₗ[R] R
   /-- It is symmetric. -/
   symmetric : ∀ (σ : Equiv.Perm (Fin degree)) (v : Fin degree → 𝔤),
     Path (form (fun i => v (σ i))) (form v)
@@ -759,7 +759,7 @@ theorem eval_smul (P : InvariantPolynomial L) (a : R) (x : 𝔤) :
 /-- The trivial invariant polynomial (constant). -/
 noncomputable def const (r : R) : InvariantPolynomial L where
   degree := 0
-  form := MultilinearMap.constOfIsEmpty R _ r
+  form := MultilinearMap.constOfIsEmpty (RingHom.id R) _ r
   symmetric := fun _ _ => Path.refl _
   invariant := fun _ _ => Path.stepChain (by simp)
 
@@ -772,7 +772,8 @@ noncomputable def const_eval_path (r : R) (x : 𝔤) :
 noncomputable def linear (f : 𝔤 →ₗ[R] R) (hf : ∀ x y, f (L.bracket x y) = 0) :
     InvariantPolynomial L where
   degree := 1
-  form := f.compMultilinearMap (MultilinearMap.ofSubsingleton R 𝔤 𝔤 (0 : Fin 1) LinearMap.id)
+  form := f.compMultilinearMap
+    (MultilinearMap.ofSubsingleton (RingHom.id R) 𝔤 𝔤 (0 : Fin 1) LinearMap.id)
   symmetric := fun σ v => Path.stepChain (by
     rw [show σ = 1 from Subsingleton.elim _ _]
     rfl)

@@ -553,16 +553,23 @@ noncomputable def indiscreteHomotopy {P : Type v} (f g : SimplicialMap S (indisc
     degeneracy_le := fun n i j h x => Path.stepChain (funext fun a => by
       dsimp only [indiscrete]
       by_cases ha : a.val ≤ j.val + 1
-      · rw [dif_pos (by split <;> omega), dif_pos ha, gd]
-      · rw [dif_neg (by split <;> omega), dif_neg ha, fd]
-        exact _root_.congrArg _ (Fin.ext (by dsimp only; (repeat' split) <;> omega)))
+      · refine (dif_pos (by split <;> omega)).trans (Eq.trans ?_ (dif_pos ha).symm)
+        exact (gd n _ x _).symm
+      · refine (dif_neg (by split <;> omega)).trans (Eq.trans ?_ (dif_neg ha).symm)
+        refine Eq.trans ?_ (fd n _ x _).symm
+        exact _root_.congrArg (f.map n x)
+          (Fin.ext (by dsimp only; (repeat' split) <;> omega)))
     degeneracy_gt := fun n i j h x => Path.stepChain (funext fun a => by
       dsimp only [indiscrete]
       by_cases ha : a.val ≤ j.val
-      · rw [dif_pos (by split <;> omega), dif_pos ha, gd]
-        exact _root_.congrArg _ (Fin.ext (by dsimp only; (repeat' split) <;> omega))
-      · rw [dif_neg (by split <;> omega), dif_neg ha, fd]
-        exact _root_.congrArg _ (Fin.ext (by dsimp only; (repeat' split) <;> omega))) }
+      · refine (dif_pos (by split <;> omega)).trans (Eq.trans ?_ (dif_pos ha).symm)
+        refine Eq.trans ?_ (gd n _ x _).symm
+        exact _root_.congrArg (g.map n x)
+          (Fin.ext (by dsimp only; (repeat' split) <;> omega))
+      · refine (dif_neg (by split <;> omega)).trans (Eq.trans ?_ (dif_neg ha).symm)
+        refine Eq.trans ?_ (fd n _ x _).symm
+        exact _root_.congrArg (f.map n x)
+          (Fin.ext (by dsimp only; (repeat' split) <;> omega))) }
 
 /-- Homotopic maps into a constant simplicial set are equal. -/
 theorem homotopy_into_constant {A : Type v} {a : A} {f g : SimplicialMap S (simplicialPath A a)}

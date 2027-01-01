@@ -1,5 +1,26 @@
 #!/usr/bin/env bash
 # Adapted from PalomarRegistry/PalomarSubmission at e6254aed82dfc3bace3b4a7109c2c29a1cca56e8.
+# MIT License
+#
+# Copyright (c) 2026 Kim Morrison
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
 # Build bubblewrap from the pinned upstream release tarball, in the trusted phase, and
 # print the path of the resulting binary. Palomar binds into candidate-written trees on
 # every phase after the first, which is the pattern GHSA-pxhw-h44j-8pfx (fixed in 0.12.0)
@@ -28,6 +49,10 @@ fi
 
 mkdir -p "$PREFIX"
 PREFIX="$(cd "$PREFIX" && pwd -P)"
+if [[ ! "$PREFIX" =~ ^[A-Za-z0-9_./-]+$ ]]; then
+  echo "install_bwrap: canonical path contains unsupported profile syntax" >&2
+  exit 2
+fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 curl --fail --location --silent --show-error --proto '=https' --tlsv1.2 \
@@ -50,7 +75,8 @@ userns_works() {
 }
 if [ "$(sysctl -n kernel.apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)" = 1 ] \
     && ! userns_works; then
-  if [[ "${GITHUB_ACTIONS:-}" != true ]]; then
+  if [[ "${GITHUB_ACTIONS:-}" != true || "${RUNNER_ENVIRONMENT:-}" != github-hosted ||
+        "$PREFIX" != "${RUNNER_TEMP:-}/cpaths-bwrap" ]]; then
     echo "Refusing to change host AppArmor outside a disposable GitHub Actions runner" >&2
     exit 1
   fi

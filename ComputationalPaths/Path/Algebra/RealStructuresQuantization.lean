@@ -370,11 +370,19 @@ noncomputable def heisenbergDeformation : DeformationQuantData HeisenbergAlg whe
     | 1 => by ext <;> simp [heisenbergTerm, _root_.mul_add]
     | _ + 2 => (_root_.add_zero 0).symm
   coeff_smul_left := fun n t a b => match n with
-    | 0 => smul_mul_assoc t a b
+    | 0 => by
+      simp only [Algebra.smul_def, _root_.mul_assoc]
     | 1 => by ext <;> simp [heisenbergTerm, _root_.mul_assoc]
     | _ + 2 => (smul_zero t).symm
   coeff_smul_right := fun n t a b => match n with
-    | 0 => mul_smul_comm t a b
+    | 0 => by
+      simp only [Algebra.smul_def]
+      calc
+        a * (algebraMap ℂ HeisenbergAlg t * b) =
+            (a * algebraMap ℂ HeisenbergAlg t) * b := (_root_.mul_assoc _ _ _).symm
+        _ = (algebraMap ℂ HeisenbergAlg t * a) * b :=
+          congrArg (fun x => x * b) (Algebra.commutes t a).symm
+        _ = algebraMap ℂ HeisenbergAlg t * (a * b) := _root_.mul_assoc _ _ _
     | 1 => by ext <;> simp [heisenbergTerm, mul_left_comm]
     | _ + 2 => (smul_zero t).symm
   zeroth := fun _ _ => Path.refl _

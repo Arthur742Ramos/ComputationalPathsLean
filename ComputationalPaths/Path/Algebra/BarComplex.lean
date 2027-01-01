@@ -140,22 +140,22 @@ section Bar
 variable {M : Type} (op : M → M → M)
 
 /-- The boundary of `[x | y]` is `[y] - [x y] + [x]`. -/
-def bar₁ : FreeAbelianGroup (M × M) →+ FreeAbelianGroup M :=
-  FreeAbelianGroup.lift (fun p =>
-    FreeAbelianGroup.of p.2 - FreeAbelianGroup.of (op p.1 p.2) + FreeAbelianGroup.of p.1)
+def bar₁ : FreeAddCommGroup (M × M) →+ FreeAddCommGroup M :=
+  FreeAddCommGroup.lift (fun p =>
+    FreeAddCommGroup.of p.2 - FreeAddCommGroup.of (op p.1 p.2) + FreeAddCommGroup.of p.1)
 
 /-- The boundary of `[x | y | z]` is `[y | z] - [x y | z] + [x | y z] - [x | y]`. -/
-def bar₂ : FreeAbelianGroup (M × M × M) →+ FreeAbelianGroup (M × M) :=
-  FreeAbelianGroup.lift (fun p =>
-    FreeAbelianGroup.of (p.2.1, p.2.2) - FreeAbelianGroup.of (op p.1 p.2.1, p.2.2) +
-      FreeAbelianGroup.of (p.1, op p.2.1 p.2.2) - FreeAbelianGroup.of (p.1, p.2.1))
+def bar₂ : FreeAddCommGroup (M × M × M) →+ FreeAddCommGroup (M × M) :=
+  FreeAddCommGroup.lift (fun p =>
+    FreeAddCommGroup.of (p.2.1, p.2.2) - FreeAddCommGroup.of (op p.1 p.2.1, p.2.2) +
+      FreeAddCommGroup.of (p.1, op p.2.1 p.2.2) - FreeAddCommGroup.of (p.1, p.2.1))
 
 /-- The boundary of the boundary of a generator is the defect of associativity. -/
 noncomputable def bar_defect (x y z : M) :
-    Path (bar₁ op (bar₂ op (FreeAbelianGroup.of (x, y, z))))
-      (FreeAbelianGroup.of (op (op x y) z) - FreeAbelianGroup.of (op x (op y z))) :=
+    Path (bar₁ op (bar₂ op (FreeAddCommGroup.of (x, y, z))))
+      (FreeAddCommGroup.of (op (op x y) z) - FreeAddCommGroup.of (op x (op y z))) :=
   Path.stepChain (by
-    simp only [bar₂, FreeAbelianGroup.lift_apply_of, map_sub, map_add, bar₁]
+    simp only [bar₂, FreeAddCommGroup.lift_apply_of, map_sub, map_add, bar₁]
     abel)
 
 /-- The square of the differential is zero exactly if the operation is associative. -/
@@ -165,11 +165,11 @@ theorem bar_condition_iff :
   · intro h x y z
     have h1 := (bar_defect op x y z).toEq
     rw [h] at h1
-    exact FreeAbelianGroup.of_injective (sub_eq_zero.1 h1.symm)
+    exact FreeAddCommGroup.of_injective (sub_eq_zero.1 h1.symm)
   · intro h t
     have h1 : (bar₁ op).comp (bar₂ op) = 0 := by
-      refine FreeAbelianGroup.lift_ext _ _ (fun p => ?_)
-      show bar₁ op (bar₂ op (FreeAbelianGroup.of (p.1, p.2.1, p.2.2))) = 0
+      refine FreeAddCommGroup.lift_ext _ _ (fun p => ?_)
+      show bar₁ op (bar₂ op (FreeAddCommGroup.of (p.1, p.2.1, p.2.2))) = 0
       rw [(bar_defect op _ _ _).toEq, h, sub_self]
     exact DFunLike.congr_fun h1 t
 
@@ -183,9 +183,9 @@ theorem subtraction_not_complex :
 /-- The objects of the bar complex, up to degree three. -/
 def barObj (M : Type) : Nat → PointedSet.{0}
   | 0 => pointedGroup Int
-  | 1 => pointedGroup (FreeAbelianGroup M)
-  | 2 => pointedGroup (FreeAbelianGroup (M × M))
-  | 3 => pointedGroup (FreeAbelianGroup (M × M × M))
+  | 1 => pointedGroup (FreeAddCommGroup M)
+  | 2 => pointedGroup (FreeAddCommGroup (M × M))
+  | 3 => pointedGroup (FreeAddCommGroup (M × M × M))
   | _ + 4 => pointedGroup PUnit
 
 /-- The differentials.  Coefficients are trivial, so the first one is zero. -/
@@ -212,20 +212,20 @@ noncomputable def barComplex (h : ∀ x y z, op (op x y) z = op x (op y z)) :
 /-- A function on the monoid extends to a homomorphism that is zero on boundaries exactly if
 it is additive.  So the first homology is the abelianization. -/
 theorem lift_boundary_iff {A : Type} [AddCommGroup A] (f : M → A) :
-    (∀ t, FreeAbelianGroup.lift f (bar₁ op t) = 0) ↔ ∀ x y, f (op x y) = f x + f y := by
-  have h : ∀ x y, FreeAbelianGroup.lift f (bar₁ op (FreeAbelianGroup.of (x, y))) =
+    (∀ t, FreeAddCommGroup.lift f (bar₁ op t) = 0) ↔ ∀ x y, f (op x y) = f x + f y := by
+  have h : ∀ x y, FreeAddCommGroup.lift f (bar₁ op (FreeAddCommGroup.of (x, y))) =
       f y - f (op x y) + f x := by
     intro x y
-    simp only [bar₁, FreeAbelianGroup.lift_apply_of, map_sub, map_add]
+    simp only [bar₁, FreeAddCommGroup.lift_apply_of, map_sub, map_add]
   constructor
   · intro ht x y
     have h1 := (h x y).symm.trans (ht _)
     calc f (op x y) = f x + f y - (f y - f (op x y) + f x) := by abel
       _ = f x + f y := by rw [h1, sub_zero]
   · intro ha t
-    have h1 : (FreeAbelianGroup.lift f).comp (bar₁ op) = 0 := by
-      refine FreeAbelianGroup.lift_ext _ _ (fun p => ?_)
-      show FreeAbelianGroup.lift f (bar₁ op (FreeAbelianGroup.of (p.1, p.2))) = 0
+    have h1 : (FreeAddCommGroup.lift f).comp (bar₁ op) = 0 := by
+      refine FreeAddCommGroup.lift_ext _ _ (fun p => ?_)
+      show FreeAddCommGroup.lift f (bar₁ op (FreeAddCommGroup.of (p.1, p.2))) = 0
       rw [h, ha]
       abel
     exact DFunLike.congr_fun h1 t
@@ -235,17 +235,17 @@ end Bar
 /-- In the bar complex of the group with elements 1 and -1 the generator is not a boundary, and
 its double is.  So the first homology has two elements. -/
 theorem sign_homology :
-    (¬ ∃ t, bar₁ (fun x y : ℤˣ => x * y) t = FreeAbelianGroup.of (-1)) ∧
-      ∃ t, bar₁ (fun x y : ℤˣ => x * y) t = 2 • FreeAbelianGroup.of (-1 : ℤˣ) := by
+    (¬ ∃ t, bar₁ (fun x y : ℤˣ => x * y) t = FreeAddCommGroup.of (-1)) ∧
+      ∃ t, bar₁ (fun x y : ℤˣ => x * y) t = 2 • FreeAddCommGroup.of (-1 : ℤˣ) := by
   constructor
   · rintro ⟨t, ht⟩
     have h := (lift_boundary_iff (fun x y : ℤˣ => x * y)
       (fun x => if x = -1 then (1 : ZMod 2) else 0)).2 (by decide) t
-    rw [ht, FreeAbelianGroup.lift_apply_of] at h
+    rw [ht, FreeAddCommGroup.lift_apply_of] at h
     exact absurd h (by decide)
-  · refine ⟨FreeAbelianGroup.of (-1, -1) + FreeAbelianGroup.of (1, 1), ?_⟩
+  · refine ⟨FreeAddCommGroup.of (-1, -1) + FreeAddCommGroup.of (1, 1), ?_⟩
     rw [map_add]
-    simp only [bar₁, FreeAbelianGroup.lift_apply_of]
+    simp only [bar₁, FreeAddCommGroup.lift_apply_of]
     rw [show (-1 : ℤˣ) * -1 = 1 by decide, mul_one, two_nsmul]
     abel
 

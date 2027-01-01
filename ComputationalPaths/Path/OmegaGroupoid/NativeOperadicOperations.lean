@@ -469,16 +469,11 @@ theorem compose_paths {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :
     cases hc
   change (standardEvaluation A).app (n := 1) d = _
   refine (standardEvaluation_one_nonsingleton d hd).trans ?_
-  have andRec {P Q : Prop} (h : P ∧ Q) (x : Path a b) :
-      And.rec (fun _ _ => x) h = x := by cases h; rfl
-  have andRec' {P Q : Prop} (h : P ∧ Q) (x : Path b c) :
-      And.rec (fun _ _ => x) h = x := by cases h; rfl
   simp [Endomorphism.nativeOne, d, Pasting.vertical, Pasting.singleton,
     Pasting.pack, Pasting.horizontal, Chain.single, Chain.append,
     Endomorphism.nativeChain, Endomorphism.nativeEdge,
     carrier, id, NativeTower.globular, GlobularSet.sourceZero, GlobularSet.targetZero,
     NativeTower.source, NativeTower.target, sourceOne, targetOne, NativeTower.Cell]
-  simp only [andRec, andRec']
 
 theorem composeAt_paths {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :
     composeAt (A := A) (.bottom : Pasting.Cut 1)

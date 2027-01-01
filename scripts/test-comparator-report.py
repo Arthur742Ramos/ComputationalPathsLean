@@ -4,6 +4,7 @@ import copy
 import importlib.util
 import json
 import unittest
+import tempfile
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
@@ -20,6 +21,29 @@ class ReportTests(unittest.TestCase):
         report["config"] = gate.effective_config(self.config)
         self.result = {"report": report, "version": "0.1.0", "sandboxed": True,
                        "judgement": "accepted"}
+
+    def test_sandbox_override_rejected_without_execution(self):
+        with tempfile.TemporaryDirectory() as directory:
+            env = {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
+                   "RUNNER_TEMP": directory, "COMPARATOR_BWRAP": "/tmp/not-the-pinned-binary"}
+            with self.assertRaisesRegex(ValueError, "ambient"):
+                gate.sandbox_path(env)
+
+    def test_profile_syntax_rejected_without_execution(self):
+        env = {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
+               "RUNNER_TEMP": "/tmp/a{b}"}
+        with self.assertRaisesRegex(ValueError, "unsupported"):
+            gate.sandbox_path(env)
+
+    def test_sandbox_path_symlink_rejected_without_execution(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory) / "cpaths-bwrap"
+            folder.mkdir()
+            (folder / "bwrap").symlink_to("/bin/true")
+            env = {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
+                   "RUNNER_TEMP": directory}
+            with self.assertRaisesRegex(ValueError, "symlinked"):
+                gate.sandbox_path(env)
 
     def test_accept(self):
         gate.verify(self.config, self.result)

@@ -12,7 +12,8 @@ import Mathlib.Topology.Instances.NNReal.Lemmas
 # Nonnegative barycentric coordinates on Mathlib's topological simplices
 
 Mathlib now defines `SimplexCategory.toTop` through the real standard simplex
-`stdSimplex ℝ (Fin (n + 1))`. It used to use functions into `ℝ≥0` with sum one,
+`Convexity.StdSimplex ℝ (Fin (n + 1))`, a finitely supported probability
+distribution. It used to use functions into `ℝ≥0` with sum one,
 under the names `SimplexCategory.toTopObj`, `toTopMap` and `toTopObjOneHomeo`,
 which have been removed.
 
@@ -22,31 +23,33 @@ This file provides that interface on top of the current Mathlib simplex:
 `SimplexCategory.toTop`, and `p i : ℝ≥0` is its `i`-th coordinate.
 -/
 
-open CategoryTheory Simplicial NNReal
+open CategoryTheory Simplicial NNReal Convexity
 
 namespace SimplexCategory
+
+noncomputable section
 
 /-- The topological simplex associated to `x : SimplexCategory`: the real
 standard simplex underlying `SimplexCategory.toTop`. -/
 def toTopObj (x : SimplexCategory) : Type :=
-  stdSimplex ℝ (Fin (x.len + 1))
+  StdSimplex ℝ (Fin (x.len + 1))
 
 namespace toTopObj
 
 variable {x : SimplexCategory}
 
 instance : TopologicalSpace x.toTopObj :=
-  inferInstanceAs (TopologicalSpace (stdSimplex ℝ (Fin (x.len + 1))))
+  inferInstanceAs (TopologicalSpace (StdSimplex ℝ (Fin (x.len + 1))))
 
 instance : PathConnectedSpace x.toTopObj :=
-  inferInstanceAs (PathConnectedSpace (stdSimplex ℝ (Fin (x.len + 1))))
+  inferInstanceAs (PathConnectedSpace (StdSimplex ℝ (Fin (x.len + 1))))
 
 instance : Unique ⦋0⦌.toTopObj :=
-  inferInstanceAs (Unique (stdSimplex ℝ (Fin 1)))
+  inferInstanceAs (Unique (StdSimplex ℝ (Fin 1)))
 
 /-- The barycentric coordinate `p i`, as a nonnegative real. -/
 def coord (p : x.toTopObj) (i : ToType x) : ℝ≥0 :=
-  ⟨p.1 i, p.2.1 i⟩
+  ⟨p.1 i, StdSimplex.weights_nonneg (w := p) i⟩
 
 instance : CoeFun x.toTopObj fun _ => ToType x → ℝ≥0 :=
   ⟨coord⟩
@@ -55,36 +58,47 @@ theorem coe_coord (p : x.toTopObj) (i : ToType x) :
     ((p i : ℝ≥0) : ℝ) = p.1 i := rfl
 
 @[ext]
-theorem ext (f g : x.toTopObj) (h : (f : ToType x → ℝ≥0) = g) : f = g :=
-  Subtype.ext (funext fun i => _root_.congrArg NNReal.toReal (congrFun h i))
+theorem ext (f g : x.toTopObj) (h : (f : ToType x → ℝ≥0) = g) : f = g := by
+  apply StdSimplex.ext
+  exact Finsupp.ext (fun i => _root_.congrArg NNReal.toReal (congrFun h i))
 
 theorem sum_eq_one (p : x.toTopObj) : ∑ i, p i = 1 :=
   NNReal.eq (by
     rw [NNReal.coe_sum]
-    exact p.2.2)
+    exact StdSimplex.total_of_fintype p)
 
 @[continuity, fun_prop]
 theorem continuous_coord (i : ToType x) :
     Continuous fun p : x.toTopObj => p i :=
-  Continuous.subtype_mk
-    ((continuous_apply i).comp continuous_subtype_val) _
+  Continuous.subtype_mk (StdSimplex.continuous_weights_apply ℝ i) _
 
 /-- Build a point of the simplex from nonnegative coordinates of sum one. -/
 def ofCoords (f : ToType x → ℝ≥0) (h : ∑ i, f i = 1) : x.toTopObj :=
-  ⟨fun i => (f i : ℝ), fun i => (f i).2, by
-    have := _root_.congrArg NNReal.toReal h
-    rwa [NNReal.coe_sum] at this⟩
+  { weights := Finsupp.equivFunOnFinite.symm (fun i => (f i : ℝ))
+    nonneg := fun i => by simpa using (f i).2
+    total := by
+      rw [Finsupp.sum_fintype _ _ (by simp)]
+      have hr := _root_.congrArg NNReal.toReal h
+      rw [NNReal.coe_sum] at hr
+      simpa using hr }
 
 @[simp]
 theorem ofCoords_apply (f : ToType x → ℝ≥0) (h : ∑ i, f i = 1)
-    (i : ToType x) : (ofCoords f h) i = f i := rfl
+    (i : ToType x) : (ofCoords f h) i = f i := by
+  apply NNReal.eq
+  simp [ofCoords, coord]
 
 theorem continuous_ofCoords {Y : Type*} [TopologicalSpace Y]
     {f : Y → ToType x → ℝ≥0} (h : ∀ y, ∑ i, f y i = 1)
     (hf : ∀ i, Continuous fun y => f y i) :
-    Continuous fun y => ofCoords (f y) (h y) :=
-  Continuous.subtype_mk
-    (continuous_pi fun i => NNReal.continuous_coe.comp (hf i)) _
+    Continuous fun y => ofCoords (f y) (h y) := by
+  change Continuous (fun y => (ofCoords (f y) (h y) : StdSimplex ℝ (ToType x)))
+  rw [(StdSimplex.isEmbedding_toFun_comp_weights ℝ (ToType x)).continuous_iff]
+  apply continuous_pi
+  intro i
+  change Continuous (fun y => ((ofCoords (f y) (h y)) i : ℝ))
+  simp only [ofCoords_apply]
+  exact NNReal.continuous_coe.comp (hf i)
 
 end toTopObj
 
@@ -102,25 +116,33 @@ theorem toTopObj_one_add_eq_one (f : ⦋1⦌.toTopObj) :
 /-- The topological one-simplex is homeomorphic to the unit interval through
 its zeroth coordinate. -/
 noncomputable def toTopObjOneHomeo : ⦋1⦌.toTopObj ≃ₜ unitInterval :=
-  stdSimplexHomeomorphUnitInterval.trans unitInterval.symmHomeomorph
+  StdSimplex.homeomorphI.trans unitInterval.symmHomeomorph
 
 theorem toTopObjOneHomeo_symm_apply_zero (t : unitInterval) :
     (toTopObjOneHomeo.symm t) (0 : Fin 2) = unitInterval.toNNReal t := by
   apply NNReal.eq
-  change (1 : ℝ) - (1 - (t : ℝ)) = t
+  change (StdSimplex.homeomorphI.symm (unitInterval.symm t)).weights 0 = (t : ℝ)
+  have h : (StdSimplex.homeomorphI.symm (unitInterval.symm t)).weights 1 =
+      (unitInterval.symm t : ℝ) := by
+    have ht := _root_.congrArg Subtype.val (StdSimplex.homeomorphI.apply_symm_apply (unitInterval.symm t))
+    simpa only [StdSimplex.homeomorphI_apply_coe] using ht
+  rw [eq_sub_of_add_eq (StdSimplex.total_fin_two _), h, unitInterval.coe_symm_eq]
   ring
 
 theorem toTopObjOneHomeo_symm_apply_one (t : unitInterval) :
     (toTopObjOneHomeo.symm t) (1 : Fin 2) =
       unitInterval.toNNReal (unitInterval.symm t) := by
   apply NNReal.eq
-  rfl
+  change (StdSimplex.homeomorphI.symm (unitInterval.symm t)).weights 1 =
+    (unitInterval.symm t : ℝ)
+  have ht := _root_.congrArg Subtype.val (StdSimplex.homeomorphI.apply_symm_apply (unitInterval.symm t))
+  simpa only [StdSimplex.homeomorphI_apply_coe] using ht
 
 /-- The map of topological simplices induced by `f`; this is the function
 underlying `SimplexCategory.toTop.map f`. -/
 noncomputable def toTopMap {x y : SimplexCategory} (f : x ⟶ y)
     (g : x.toTopObj) : y.toTopObj :=
-  stdSimplex.map f g
+  StdSimplex.map f g
 
 open Classical in
 @[simp]
@@ -129,11 +151,21 @@ theorem coe_toTopMap {x y : SimplexCategory} (f : x ⟶ y) (g : x.toTopObj)
     toTopMap f g i = ∑ j ∈ Finset.univ.filter (f · = i), g j := by
   apply NNReal.eq
   rw [NNReal.coe_sum]
-  exact FunOnFinite.linearMap_apply_apply ℝ ℝ f g.1 i
+  simp only [toTopObj.coe_coord]
+  change (StdSimplex.map (R := ℝ) f g).weights i =
+    ∑ j ∈ Finset.univ.filter (f · = i), g.1 j
+  rw [StdSimplex.weights_map, Finsupp.mapDomain_fintype, Finsupp.sum_apply,
+    ← Finset.sum_eq_of_subset (s₁ := { j | f j = i }) (by simp)
+      _ (fun j _ hj => Finsupp.single_eq_of_ne' (by simpa using hj))]
+  refine Finset.sum_congr rfl (fun j hj => ?_)
+  obtain rfl : f j = i := by simpa using hj
+  simp
 
 @[continuity, fun_prop]
 theorem continuous_toTopMap {x y : SimplexCategory} (f : x ⟶ y) :
     Continuous (toTopMap f) :=
-  stdSimplex.continuous_map f
+  StdSimplex.continuous_map ℝ f
+
+end
 
 end SimplexCategory

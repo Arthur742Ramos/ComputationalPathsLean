@@ -162,38 +162,38 @@ structure Triangle (A : Type u) where
   second : Path mid tgt
 
 /-- The generator of the 1-chains given by a path. -/
-def chain1 {A : Type u} {a b : A} (p : Path a b) : FreeAbelianGroup (C1 A) :=
-  FreeAbelianGroup.of ⟨a, b, p⟩
+def chain1 {A : Type u} {a b : A} (p : Path a b) : FreeAddCommGroup (C1 A) :=
+  FreeAddCommGroup.of ⟨a, b, p⟩
 
 /-- `∂₁` on 1-chains: target minus source. -/
-def chainBoundary1 (A : Type u) : FreeAbelianGroup (C1 A) →+ FreeAbelianGroup (C0 A) :=
-  FreeAbelianGroup.lift fun x => FreeAbelianGroup.of x.tgt - FreeAbelianGroup.of x.src
+def chainBoundary1 (A : Type u) : FreeAddCommGroup (C1 A) →+ FreeAddCommGroup (C0 A) :=
+  FreeAddCommGroup.lift fun x => FreeAddCommGroup.of x.tgt - FreeAddCommGroup.of x.src
 
 /-- The boundary of a generating 2-chain: `path₂ - path₁` for a 2-cell between parallel paths,
 and `p + q - p · q` for a triangle. -/
-def cellBoundary2 {A : Type u} : C2 A ⊕ Triangle A → FreeAbelianGroup (C1 A)
+def cellBoundary2 {A : Type u} : C2 A ⊕ Triangle A → FreeAddCommGroup (C1 A)
   | Sum.inl x => chain1 x.path₂ - chain1 x.path₁
   | Sum.inr t => chain1 t.first + chain1 t.second - chain1 (Path.trans t.first t.second)
 
 /-- `∂₂` on 2-chains. -/
 def chainBoundary2 (A : Type u) :
-    FreeAbelianGroup (C2 A ⊕ Triangle A) →+ FreeAbelianGroup (C1 A) :=
-  FreeAbelianGroup.lift cellBoundary2
+    FreeAddCommGroup (C2 A ⊕ Triangle A) →+ FreeAddCommGroup (C1 A) :=
+  FreeAddCommGroup.lift cellBoundary2
 
 @[simp] theorem chainBoundary1_chain1 {A : Type u} {a b : A} (p : Path a b) :
-    chainBoundary1 A (chain1 p) = FreeAbelianGroup.of b - FreeAbelianGroup.of a :=
-  FreeAbelianGroup.lift_apply_of _ _
+    chainBoundary1 A (chain1 p) = FreeAddCommGroup.of b - FreeAddCommGroup.of a :=
+  FreeAddCommGroup.lift_apply_of _ _
 
 @[simp] theorem chainBoundary2_of {A : Type u} (x : C2 A ⊕ Triangle A) :
-    chainBoundary2 A (FreeAbelianGroup.of x) = cellBoundary2 x :=
-  FreeAbelianGroup.lift_apply_of _ _
+    chainBoundary2 A (FreeAddCommGroup.of x) = cellBoundary2 x :=
+  FreeAddCommGroup.lift_apply_of _ _
 
 /-- The chain condition on chains: `∂₁ ∘ ∂₂ = 0`. -/
-theorem chainBoundary1_chainBoundary2 {A : Type u} (x : FreeAbelianGroup (C2 A ⊕ Triangle A)) :
+theorem chainBoundary1_chainBoundary2 {A : Type u} (x : FreeAddCommGroup (C2 A ⊕ Triangle A)) :
     chainBoundary1 A (chainBoundary2 A x) = 0 := by
   have h : (chainBoundary1 A).comp (chainBoundary2 A) = 0 := by
-    refine FreeAbelianGroup.lift_ext _ _ fun x => ?_
-    show chainBoundary1 A (chainBoundary2 A (FreeAbelianGroup.of x)) = 0
+    refine FreeAddCommGroup.lift_ext _ _ fun x => ?_
+    show chainBoundary1 A (chainBoundary2 A (FreeAddCommGroup.of x)) = 0
     rw [chainBoundary2_of]
     cases x with
     | inl x => simp [cellBoundary2]
@@ -203,7 +203,7 @@ theorem chainBoundary1_chainBoundary2 {A : Type u} (x : FreeAbelianGroup (C2 A �
 /-! ## First homology and the fundamental group -/
 
 /-- The 1-chains that bound a 2-chain. -/
-def oneBoundaries (A : Type u) : AddSubgroup (FreeAbelianGroup (C1 A)) :=
+def oneBoundaries (A : Type u) : AddSubgroup (FreeAddCommGroup (C1 A)) :=
   (chainBoundary2 A).range
 
 /-- Two loops are homologous when their difference bounds a 2-chain (Hatcher, Section 2.1). -/
@@ -235,12 +235,12 @@ abbrev H1 (A : Type u) (a : A) : Type u :=
 /-- Loops that are equal up to rewriting are homologous. -/
 theorem homologous_of_rweq {A : Type u} {a : A} {p q : Path a a} (h : RwEq p q) :
     boundary1Rel a p q :=
-  ⟨FreeAbelianGroup.of (Sum.inl ⟨a, a, q, p, rweq_symm h⟩), chainBoundary2_of _⟩
+  ⟨FreeAddCommGroup.of (Sum.inl ⟨a, a, q, p, rweq_symm h⟩), chainBoundary2_of _⟩
 
 /-- The class of a composite is the sum of the classes. -/
 theorem chain1_trans_mem {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :
     chain1 p + chain1 q - chain1 (Path.trans p q) ∈ oneBoundaries A :=
-  ⟨FreeAbelianGroup.of (Sum.inr ⟨a, b, c, p, q⟩), chainBoundary2_of _⟩
+  ⟨FreeAddCommGroup.of (Sum.inr ⟨a, b, c, p, q⟩), chainBoundary2_of _⟩
 
 /-- The order of two loops doesn't matter in homology. -/
 theorem homologous_comm {A : Type u} {a : A} (p q : Path a a) :
@@ -253,28 +253,28 @@ theorem homologous_comm {A : Type u} {a : A} (p q : Path a a) :
 
 /-- The map on 1-chains induced by a function. -/
 def chainMap1 {A B : Type u} (f : A → B) :
-    FreeAbelianGroup (C1 A) →+ FreeAbelianGroup (C1 B) :=
-  FreeAbelianGroup.lift fun x => chain1 (Path.congrArg f x.path)
+    FreeAddCommGroup (C1 A) →+ FreeAddCommGroup (C1 B) :=
+  FreeAddCommGroup.lift fun x => chain1 (Path.congrArg f x.path)
 
 @[simp] theorem chainMap1_chain1 {A B : Type u} (f : A → B) {a b : A} (p : Path a b) :
     chainMap1 f (chain1 p) = chain1 (Path.congrArg f p) :=
-  FreeAbelianGroup.lift_apply_of _ _
+  FreeAddCommGroup.lift_apply_of _ _
 
 /-- Induced maps send boundaries to boundaries. -/
-theorem chainMap1_mem {A B : Type u} (f : A → B) {x : FreeAbelianGroup (C1 A)}
+theorem chainMap1_mem {A B : Type u} (f : A → B) {x : FreeAddCommGroup (C1 A)}
     (h : x ∈ oneBoundaries A) : chainMap1 f x ∈ oneBoundaries B := by
   obtain ⟨y, rfl⟩ := h
-  let g : FreeAbelianGroup (C2 A ⊕ Triangle A) →+ FreeAbelianGroup (C2 B ⊕ Triangle B) :=
-    FreeAbelianGroup.lift fun
-      | Sum.inl x => FreeAbelianGroup.of (Sum.inl ⟨f x.src, f x.tgt, Path.congrArg f x.path₁,
+  let g : FreeAddCommGroup (C2 A ⊕ Triangle A) →+ FreeAddCommGroup (C2 B ⊕ Triangle B) :=
+    FreeAddCommGroup.lift fun
+      | Sum.inl x => FreeAddCommGroup.of (Sum.inl ⟨f x.src, f x.tgt, Path.congrArg f x.path₁,
           Path.congrArg f x.path₂, rweq_congrArg_of_rweq f x.witness⟩)
-      | Sum.inr t => FreeAbelianGroup.of (Sum.inr ⟨f t.src, f t.mid, f t.tgt,
+      | Sum.inr t => FreeAddCommGroup.of (Sum.inr ⟨f t.src, f t.mid, f t.tgt,
           Path.congrArg f t.first, Path.congrArg f t.second⟩)
   have hg : (chainMap1 f).comp (chainBoundary2 A) = (chainBoundary2 B).comp g := by
-    refine FreeAbelianGroup.lift_ext _ _ fun x => ?_
-    show chainMap1 f (chainBoundary2 A (FreeAbelianGroup.of x)) =
-      chainBoundary2 B (g (FreeAbelianGroup.of x))
-    rw [chainBoundary2_of, FreeAbelianGroup.lift_apply_of]
+    refine FreeAddCommGroup.lift_ext _ _ fun x => ?_
+    show chainMap1 f (chainBoundary2 A (FreeAddCommGroup.of x)) =
+      chainBoundary2 B (g (FreeAddCommGroup.of x))
+    rw [chainBoundary2_of, FreeAddCommGroup.lift_apply_of]
     cases x with
     | inl x =>
       rw [chainBoundary2_of]
@@ -289,7 +289,7 @@ constant loop. -/
 theorem oneBoundaries_eq_top (A : Type u) : oneBoundaries A = ⊤ := by
   rw [eq_top_iff]
   rintro x -
-  induction x using FreeAbelianGroup.induction_on with
+  induction x using FreeAddCommGroup.induction_on with
   | zero => exact zero_mem _
   | of x =>
     obtain ⟨a, b, p⟩ := x
@@ -382,17 +382,17 @@ noncomputable def boundary3 {A : Type u} (x : ThreeCell A) : FormalDiff (C2 A) :
 
 /-- The generator of the 2-chains given by a rewriting between parallel paths. -/
 def chain2 {A : Type u} {a b : A} {p q : Path a b} (h : RwEq p q) :
-    FreeAbelianGroup (C2 A ⊕ Triangle A) :=
-  FreeAbelianGroup.of (Sum.inl ⟨a, b, p, q, h⟩)
+    FreeAddCommGroup (C2 A ⊕ Triangle A) :=
+  FreeAddCommGroup.of (Sum.inl ⟨a, b, p, q, h⟩)
 
 /-- The generator of the 2-chains given by a triangle. -/
 def triangle {A : Type u} {a b c : A} (p : Path a b) (q : Path b c) :
-    FreeAbelianGroup (C2 A ⊕ Triangle A) :=
-  FreeAbelianGroup.of (Sum.inr ⟨a, b, c, p, q⟩)
+    FreeAddCommGroup (C2 A ⊕ Triangle A) :=
+  FreeAddCommGroup.of (Sum.inr ⟨a, b, c, p, q⟩)
 
 /-- The boundaries of the 3-cells: parallel rewritings, vertical and horizontal composites of
 rewritings, and the tetrahedron on three composable paths. -/
-inductive ThreeBoundary {A : Type u} : FreeAbelianGroup (C2 A ⊕ Triangle A) → Prop where
+inductive ThreeBoundary {A : Type u} : FreeAddCommGroup (C2 A ⊕ Triangle A) → Prop where
   | parallel {a b : A} {p q : Path a b} (h k : RwEq p q) : ThreeBoundary (chain2 h - chain2 k)
   | vertical {a b : A} {p q r : Path a b} (h : RwEq p q) (k : RwEq q r) :
       ThreeBoundary (chain2 h + chain2 k - chain2 (rweq_trans h k))
@@ -405,7 +405,7 @@ inductive ThreeBoundary {A : Type u} : FreeAbelianGroup (C2 A ⊕ Triangle A) �
         (triangle q r + triangle p (Path.trans q r)))
 
 /-- The 2-chains that bound a 3-chain. -/
-def twoBoundaries (A : Type u) : AddSubgroup (FreeAbelianGroup (C2 A ⊕ Triangle A)) :=
+def twoBoundaries (A : Type u) : AddSubgroup (FreeAddCommGroup (C2 A ⊕ Triangle A)) :=
   AddSubgroup.closure {x | ThreeBoundary x}
 
 /-- The 2-cycles: 2-chains with zero boundary. -/
@@ -479,28 +479,28 @@ theorem chain2_not_cycle {A : Type u} {a b : A} {p q : Path a b} (h : RwEq p q)
   intro hk
   have hk' : chainBoundary2 A (chain2 h) = 0 := hk
   rw [chainBoundary2_chain2, sub_eq_zero] at hk'
-  have := FreeAbelianGroup.of_injective hk'
+  have := FreeAddCommGroup.of_injective hk'
   exact hpq (by cases this; rfl)
 
 /-- A rewriting from the constant path to a given path. -/
-noncomputable def coneCell {A : Type u} (x : C1 A) : FreeAbelianGroup (C2 A ⊕ Triangle A) :=
+noncomputable def coneCell {A : Type u} (x : C1 A) : FreeAddCommGroup (C2 A ⊕ Triangle A) :=
   triangle (Path.refl x.src) (Path.refl x.src) +
     chain2 (QuotientPathInduction.rweqAny (QuotientPathInduction.emptyTrace x.path.toEq) x.path)
 
 /-- The second homology has one element: a 2-chain is homologous to the cone on its boundary,
 so a cycle is a boundary. -/
 theorem h2_eq {A : Type u} (x y : H2 A) : x = y := by
-  let cone : FreeAbelianGroup (C1 A) →+ FreeAbelianGroup (C2 A ⊕ Triangle A) :=
-    FreeAbelianGroup.lift coneCell
+  let cone : FreeAddCommGroup (C1 A) →+ FreeAddCommGroup (C2 A ⊕ Triangle A) :=
+    FreeAddCommGroup.lift coneCell
   have hcone : ∀ {a b : A} (p : Path a b), cone (chain1 p) = coneCell ⟨a, b, p⟩ :=
-    fun p => FreeAbelianGroup.lift_apply_of _ _
+    fun p => FreeAddCommGroup.lift_apply_of _ _
   have sub_mem' : ∀ {z}, ThreeBoundary z → z ∈ twoBoundaries A :=
     fun h => AddSubgroup.subset_closure h
   -- a generator is homologous to the cone on its boundary
-  have key : ∀ z : FreeAbelianGroup (C2 A ⊕ Triangle A),
+  have key : ∀ z : FreeAddCommGroup (C2 A ⊕ Triangle A),
       z - cone (chainBoundary2 A z) ∈ twoBoundaries A := by
     intro z
-    induction z using FreeAbelianGroup.induction_on with
+    induction z using FreeAddCommGroup.induction_on with
     | zero => rw [map_zero, map_zero, sub_zero]; exact zero_mem _
     | of c =>
       cases c with

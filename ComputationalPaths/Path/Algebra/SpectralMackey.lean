@@ -12,6 +12,7 @@ import Mathlib.Algebra.Ring.Subring.Basic
 import Mathlib.Data.Finite.Prod
 import Mathlib.Data.Finite.Sum
 import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.Fintype.Powerset
 import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
@@ -537,7 +538,7 @@ def sections {A X Y : FiniteGSet.{u, v} G S} (p : FiniteGSetHom A X) (f : Finite
           rwa [A.action.act_mul, act_act_inv, act_act_inv] at h1
         rw [e] }
   finite := by
-    have : Finite (Set A.carrier) := inferInstanceAs (Finite (A.carrier → Prop))
+    letI : Finite (Set A.carrier) := Set.instFinite
     exact Subtype.finite
 
 /-- The pairs of a section and one of its elements. -/

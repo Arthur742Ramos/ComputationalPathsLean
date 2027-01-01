@@ -479,61 +479,82 @@ noncomputable def placeCubeLoops {X : Pointed.{u}} {k : Nat} (c : EnSpace n k)
   ⟨placeLoops c xs, fun q hq => placeLoops_outside c xs q fun _i hi =>
     hq (inside_of_relativeTo _ q hi)⟩
 
+-- Keep the three action laws separate from the algebra structure elaboration,
+-- so that each proof sees explicit carrier and configuration arguments.
+private theorem placeLoops_equivariant_point {X : Pointed.{u}} {k : Nat}
+    (σ : Perm k) (c : EnSpace n k) (xs : Fin k → CubeLoop n X) (q : Fin n → Rat) :
+    placeLoops (enAction n σ c) xs q = placeLoops c (xs ∘ σ.toFun) q := by
+  by_cases h : ∃ i, InsideCube (relativeTo (c.cubes i) q)
+  · obtain ⟨i, hi⟩ := h
+    have hi' : InsideCube (relativeTo ((enAction n σ c).cubes (σ.toFun i)) q) := by
+      show InsideCube (relativeTo (c.cubes (σ.invFun (σ.toFun i))) q)
+      rwa [σ.left_inv]
+    rw [placeLoops_inside c _ q i hi, placeLoops_inside _ xs q _ hi']
+    show (xs _).1 (relativeTo (c.cubes (σ.invFun (σ.toFun i))) q) = _
+    rw [σ.left_inv]
+    rfl
+  · have hc : ∀ i, ¬ InsideCube (relativeTo (c.cubes i) q) :=
+      fun i hi => h ⟨i, hi⟩
+    have hσ : ∀ i, ¬ InsideCube (relativeTo ((enAction n σ c).cubes i) q) := by
+      intro i hi
+      exact hc (σ.invFun i) hi
+    rw [placeLoops_outside c (xs ∘ σ.toFun) q hc,
+      placeLoops_outside (enAction n σ c) xs q hσ]
+
+private theorem placeLoops_unit_point {X : Pointed.{u}}
+    (x : CubeLoop n X) (q : Fin n → Rat) :
+    placeLoops (identityCube n) (fun _ => x) q = x.1 q := by
+  have e : relativeTo ((identityCube n).cubes 0) q = q := funext fun i => by
+    show (q i - 0) / (1 - 0) = q i
+    grind
+  by_cases h : InsideCube q
+  · have h' : InsideCube (relativeTo ((identityCube n).cubes 0) q) := by rwa [e]
+    rw [placeLoops_inside (identityCube n) _ q 0 h', e]
+  · rw [placeLoops_outside (identityCube n) _ q, x.2 q h]
+    intro i hi
+    obtain rfl : i = 0 := Subsingleton.elim _ _
+    rw [e] at hi
+    exact h hi
+
+private theorem placeLoops_comp_point {X : Pointed.{u}} {k N : Nat}
+    (c : EnSpace n k) (ks : Fin k → Nat) (d : ∀ j, EnSpace n (ks j))
+    (e : InputLabelling ks N) (xs : Fin N → CubeLoop n X) (q : Fin n → Rat) :
+    placeLoops (insertConfig c ks d e) xs q =
+      placeLoops c (fun j => placeCubeLoops (d j) (fun i => xs (e.toFun j i))) q := by
+  by_cases h : ∃ j, InsideCube (relativeTo (c.cubes j) q)
+  · obtain ⟨j, hj⟩ := h
+    rw [placeLoops_inside c _ q j hj]
+    show _ = placeLoops (d j) (fun i => xs (e.toFun j i)) (relativeTo (c.cubes j) q)
+    by_cases h' : ∃ i, InsideCube (relativeTo ((d j).cubes i) (relativeTo (c.cubes j) q))
+    · obtain ⟨i, hi⟩ := h'
+      have hi' : InsideCube (relativeTo ((insertConfig c ks d e).cubes (e.toFun j i)) q) := by
+        rwa [insertConfig_cubes, relativeTo_composeEmbed]
+      rw [placeLoops_inside _ xs q _ hi', placeLoops_inside (d j) _ _ i hi, insertConfig_cubes,
+        relativeTo_composeEmbed]
+    · have hd : ∀ i, ¬ InsideCube (relativeTo ((d j).cubes i) (relativeTo (c.cubes j) q)) :=
+        fun i hi => h' ⟨i, hi⟩
+      rw [placeLoops_outside (d j) (fun i => xs (e.toFun j i)) _ hd]
+      refine placeLoops_outside _ xs q fun x hx => ?_
+      obtain ⟨j', i, rfl⟩ := e.surj x
+      rw [insertConfig_cubes, relativeTo_composeEmbed] at hx
+      obtain rfl := inside_unique c q (inside_of_relativeTo _ _ hx) hj
+      exact h' ⟨i, hx⟩
+  · have hc : ∀ j, ¬ InsideCube (relativeTo (c.cubes j) q) :=
+      fun j hj => h ⟨j, hj⟩
+    rw [placeLoops_outside c _ q hc]
+    refine placeLoops_outside _ xs q fun x hx => ?_
+    obtain ⟨j, i, rfl⟩ := e.surj x
+    rw [insertConfig_cubes, relativeTo_composeEmbed] at hx
+    exact h ⟨j, inside_of_relativeTo _ _ hx⟩
+
 /-- The little `n`-cubes operad acts on `n`-fold loops: the loops are scaled and placed in the
 cubes of a configuration. -/
 noncomputable def cubeLoops (n : Nat) (X : Pointed.{u}) : EnAlgebra.{u} n where
   carrier := CubeLoop n X
   act := placeCubeLoops
-  equivariant := fun σ c xs => Subtype.ext (funext fun q => by
-    show placeLoops (enAction n σ c) xs q = placeLoops c (xs ∘ σ.toFun) q
-    by_cases h : ∃ i, InsideCube (relativeTo (c.cubes i) q)
-    · obtain ⟨i, hi⟩ := h
-      have hi' : InsideCube (relativeTo ((enAction n σ c).cubes (σ.toFun i)) q) := by
-        show InsideCube (relativeTo (c.cubes (σ.invFun (σ.toFun i))) q)
-        rwa [σ.left_inv]
-      rw [placeLoops_inside c _ q i hi, placeLoops_inside _ xs q _ hi']
-      show (xs _).1 (relativeTo (c.cubes (σ.invFun (σ.toFun i))) q) = _
-      rw [σ.left_inv]
-      rfl
-    · rw [placeLoops_outside c _ q fun i hi => h ⟨i, hi⟩,
-        placeLoops_outside _ xs q fun i hi => h ⟨σ.invFun i, hi⟩])
-  unit_act := fun x => Subtype.ext (funext fun q => by
-    show placeLoops (identityCube n) (fun _ => x) q = x.1 q
-    have e : relativeTo ((identityCube n).cubes 0) q = q := funext fun i => by
-      show (q i - 0) / (1 - 0) = q i
-      grind
-    by_cases h : InsideCube q
-    · have h' : InsideCube (relativeTo ((identityCube n).cubes 0) q) := by rwa [e]
-      rw [placeLoops_inside (identityCube n) _ q 0 h', e]
-    · rw [placeLoops_outside (identityCube n) _ q, x.2 q h]
-      intro i hi
-      obtain rfl : i = 0 := Subsingleton.elim _ _
-      rw [e] at hi
-      exact h hi)
-  act_comp := fun c ks d e xs => Subtype.ext (funext fun q => by
-    show placeLoops (insertConfig c ks d e) xs q =
-      placeLoops c (fun j => placeCubeLoops (d j) (fun i => xs (e.toFun j i))) q
-    by_cases h : ∃ j, InsideCube (relativeTo (c.cubes j) q)
-    · obtain ⟨j, hj⟩ := h
-      rw [placeLoops_inside c _ q j hj]
-      show _ = placeLoops (d j) (fun i => xs (e.toFun j i)) (relativeTo (c.cubes j) q)
-      by_cases h' : ∃ i, InsideCube (relativeTo ((d j).cubes i) (relativeTo (c.cubes j) q))
-      · obtain ⟨i, hi⟩ := h'
-        have hi' : InsideCube (relativeTo ((insertConfig c ks d e).cubes (e.toFun j i)) q) := by
-          rwa [insertConfig_cubes, relativeTo_composeEmbed]
-        rw [placeLoops_inside _ xs q _ hi', placeLoops_inside (d j) _ _ i hi, insertConfig_cubes,
-          relativeTo_composeEmbed]
-      · rw [placeLoops_outside (d j) _ _ fun i hi => h' ⟨i, hi⟩]
-        refine placeLoops_outside _ xs q fun x hx => ?_
-        obtain ⟨j', i, rfl⟩ := e.surj x
-        rw [insertConfig_cubes, relativeTo_composeEmbed] at hx
-        obtain rfl := inside_unique c q (inside_of_relativeTo _ _ hx) hj
-        exact h' ⟨i, hx⟩
-    · rw [placeLoops_outside c _ q fun j hj => h ⟨j, hj⟩]
-      refine placeLoops_outside _ xs q fun x hx => ?_
-      obtain ⟨j, i, rfl⟩ := e.surj x
-      rw [insertConfig_cubes, relativeTo_composeEmbed] at hx
-      exact h ⟨j, inside_of_relativeTo _ _ hx⟩)
+  equivariant := fun σ c xs => Subtype.ext (funext (placeLoops_equivariant_point σ c xs))
+  unit_act := fun x => Subtype.ext (funext (placeLoops_unit_point x))
+  act_comp := fun c ks d e xs => Subtype.ext (funext (placeLoops_comp_point c ks d e xs))
 
 end CubeLoops
 

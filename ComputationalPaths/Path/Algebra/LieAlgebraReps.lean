@@ -198,7 +198,8 @@ theorem roots_closed : ∀ a ∈ [1, 2, 3],
     (∀ v ∈ roots a, reflect₁ a v ∈ roots a ∧ reflect₂ 1 v ∈ roots a) ∧
       ∀ v ∈ positiveRoots a, (reflect₁ a v ∈ positiveRoots a ↔ v ≠ (1, 0)) ∧
         (reflect₂ 1 v ∈ positiveRoots a ↔ v ≠ (0, 1)) := by
-  decide
+  simp only [List.forall_mem_cons, List.forall_mem_nil, and_true, roots, positiveRoots,
+    List.map_cons, List.map_nil, List.cons_append, List.nil_append] <;> decide
 
 /-- For the product 4 of the two numbers the group is infinite: the product of the reflections
 adds a multiple of a fixed vector. -/
