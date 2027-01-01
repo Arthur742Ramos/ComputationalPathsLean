@@ -294,7 +294,9 @@ it are in [`ERRATA.md`](ERRATA.md).
   (`univ_connected_iff`), and every path between codes comes from a function with an inverse
   (`exists_connected_ua`), which determines it (`ua_connected_iff`).
 
-## 0.5.0, December 25, 2026
+## 0.5.0 source version, December 25, 2026
+
+This is a source version milestone, not a tagged release.
 
 ### New results
 

@@ -5,9 +5,11 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Examples.FundamentalGroupCircle
 import ComputationalPaths.Examples.FundamentalGroupTorus
+import ComputationalPaths.Examples.GettingStarted
 
 /-!
 # Worked examples
 
-The circle and the torus, with their loop expressions and raw paths.
+Short examples of the core, presented, typed, dependent and geometric interfaces,
+and longer worked examples of the circle and the torus.
 -/
