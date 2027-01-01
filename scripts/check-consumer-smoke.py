@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+from unittest.mock import patch
 
 PUBLIC_REPO = "https://github.com/Arthur742Ramos/ComputationalPathsLean.git"
 ROOT_FILES = ("lean-toolchain", "lakefile.lean", "lake-manifest.json")
@@ -107,7 +108,9 @@ def need(condition: bool, message: str) -> None:
 
 
 def git(path: Path, *args: str) -> str:
-    return subprocess.check_output(["git", "-C", str(path), *args], text=True).strip()
+    return subprocess.check_output(
+        ["git", "-C", str(path), *args], text=True, env=build_environment()
+    ).strip()
 
 
 def root_hashes(root: Path) -> dict[str, str]:
@@ -190,33 +193,75 @@ roots = [{roots}]
         (consumer / "Smoke" / f"{name}.lean").write_text(source_text, encoding="utf-8")
 
 
-def build_environment(mode: str) -> dict[str, str]:
-    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
-    if mode == "git":
-        # Fetch the public Git URL anonymously. Do not inherit credential
-        # helpers, GitHub tokens, askpass programs, or cached auth headers.
-        for key in list(env):
-            if key.startswith(("GIT_CONFIG_", "GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN",
-                               "GITHUB_APP_TOKEN")) or key in {
-                "GIT_ASKPASS", "SSH_ASKPASS", "GIT_SSH_COMMAND", "SSH_AUTH_SOCK",
-                "GIT_SSL_NO_VERIFY", "GIT_CONFIG",
-            }:
-                env.pop(key)
-        env.update({
-            "GIT_CONFIG_NOSYSTEM": "1",
-            "GIT_CONFIG_GLOBAL": os.devnull,
-            "GIT_CONFIG_SYSTEM": os.devnull,
-            "GIT_CONFIG_COUNT": "4",
-            "GIT_CONFIG_KEY_0": "credential.helper",
-            "GIT_CONFIG_VALUE_0": "",
-            "GIT_CONFIG_KEY_1": "http.extraHeader",
-            "GIT_CONFIG_VALUE_1": "",
-            "GIT_CONFIG_KEY_2": "http.https://github.com/.extraHeader",
-            "GIT_CONFIG_VALUE_2": "",
-            "GIT_CONFIG_KEY_3": "http.sslVerify",
-            "GIT_CONFIG_VALUE_3": "true",
-        })
+# Lake's package URL map can replace a locked upstream URL at clone time.
+# Remove it and inherited Git/Lean path overrides for both consumer modes.
+# Lake itself sets its own legitimate module search paths during the build.
+SOURCE_OVERRIDES = {
+    "LAKE_PKG_URL_MAP", "LEAN_PATH", "LEAN_SRC_PATH", "LAKE_OVERRIDE_LEAN",
+    "LEAN_SYSROOT", "ELAN_TOOLCHAIN",
+    "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_INDEX_FILE", "GIT_NAMESPACE",
+    "GIT_CEILING_DIRECTORIES", "GIT_DISCOVERY_ACROSS_FILESYSTEM",
+    "GIT_REPLACE_REF_BASE", "GIT_SHALLOW_FILE",
+}
+
+
+def build_environment() -> dict[str, str]:
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_NO_REPLACE_OBJECTS": "1"}
+    # Fetch the public Git URL anonymously. Do not inherit credential
+    # helpers, GitHub tokens, askpass programs, or cached auth headers.
+    for key in list(env):
+        if key.startswith(("GIT_CONFIG_", "GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN",
+                           "GITHUB_APP_TOKEN")) or key in SOURCE_OVERRIDES | {
+            "GIT_ASKPASS", "SSH_ASKPASS", "GIT_SSH_COMMAND", "SSH_AUTH_SOCK",
+            "GIT_SSL_NO_VERIFY", "GIT_CONFIG",
+        }:
+            env.pop(key)
+    env.update({
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_SYSTEM": os.devnull,
+        "GIT_CONFIG_COUNT": "4",
+        "GIT_CONFIG_KEY_0": "credential.helper",
+        "GIT_CONFIG_VALUE_0": "",
+        "GIT_CONFIG_KEY_1": "http.extraHeader",
+        "GIT_CONFIG_VALUE_1": "",
+        "GIT_CONFIG_KEY_2": "http.https://github.com/.extraHeader",
+        "GIT_CONFIG_VALUE_2": "",
+        "GIT_CONFIG_KEY_3": "http.sslVerify",
+        "GIT_CONFIG_VALUE_3": "true",
+    })
     return env
+
+
+def check_git_clone(clone: Path, revision: str, original: dict[str, str]) -> None:
+    need(clone.is_dir() and not clone.is_symlink() and (clone / ".git").is_dir()
+         and not (clone / ".git").is_symlink(), "Git dependency is not a real clone")
+    need(git(clone, "config", "--local", "--get-all", "remote.origin.url") == PUBLIC_REPO,
+         "Git consumer origin is not the public repository")
+    need(git(clone, "rev-parse", "HEAD") == revision, "Git consumer resolved the wrong commit")
+    need(root_hashes(clone) == original, "Git consumer resolved different toolchain or dependencies")
+    require_clean(clone)
+
+
+def test_environment_controls() -> None:
+    injected = dict.fromkeys(SOURCE_OVERRIDES | {
+        "GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_APP_TOKEN",
+        "GIT_ASKPASS", "SSH_ASKPASS", "GIT_SSL_NO_VERIFY", "GIT_CONFIG_PARAMETERS",
+        "GIT_CONFIG_KEY_99", "GIT_CONFIG_VALUE_99",
+    }, "untrusted-test-value")
+    with patch.dict(os.environ, injected):
+        clean = build_environment()
+        need(not set(injected).intersection(clean), "consumer inherited a source or credential override")
+        need(clean["GIT_CONFIG_GLOBAL"] == os.devnull
+             and clean["GIT_CONFIG_SYSTEM"] == os.devnull
+             and clean["GIT_CONFIG_COUNT"] == "4"
+             and clean["GIT_CONFIG_VALUE_0"] == ""
+             and clean["GIT_CONFIG_VALUE_1"] == ""
+             and clean["GIT_CONFIG_VALUE_2"] == ""
+             and clean["GIT_CONFIG_VALUE_3"] == "true"
+             and clean["GIT_TERMINAL_PROMPT"] == "0", "consumer Git policy changed")
+    print("PASS: source, toolchain and anonymous Git environment controls.", flush=True)
 
 
 def main() -> None:
@@ -224,6 +269,7 @@ def main() -> None:
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="clean, already-built library checkout")
     parser.add_argument("--mode", choices=("local", "git"), default="local")
     args = parser.parse_args()
+    test_environment_controls()
     root = args.root.resolve()
     manifest = json.loads((root / "lake-manifest.json").read_text())
     revision = git(root, "rev-parse", "HEAD")
@@ -241,20 +287,18 @@ def main() -> None:
             expected_toolchain = (consumer / "lean-toolchain").read_text().strip()
             need(expected_toolchain.startswith("leanprover/lean4:v"), "unexpected toolchain format")
             expected_version = expected_toolchain.removeprefix("leanprover/lean4:v")
-            actual = subprocess.check_output(["lean", "--version"], cwd=consumer, text=True).strip()
+            actual = subprocess.check_output(["lean", "--version"], cwd=consumer, text=True,
+                                             env=build_environment()).strip()
             print(actual, flush=True)
             need(f"Lean (version {expected_version}," in actual, "consumer Lean is not the pinned toolchain")
             lock = (consumer / "lake-manifest.json").read_bytes()
             subprocess.run(["lake", "build", target], cwd=consumer, check=True,
-                           env=build_environment(args.mode))
+                           env=build_environment())
             need((consumer / "lake-manifest.json").read_bytes() == lock,
                  "Lake rewrote the consumer lock")
             if args.mode == "git":
                 clone = consumer / ".lake/packages/computational_paths"
-                need(clone.is_dir(), "Git dependency was not materialized")
-                need(git(clone, "rev-parse", "HEAD") == revision, "Git consumer resolved the wrong commit")
-                need(root_hashes(clone) == original, "Git consumer resolved different toolchain or dependencies")
-                require_clean(clone)
+                check_git_clone(clone, revision, original)
             nested = json.loads((consumer / "lake-manifest.json").read_text())
             nested_dependencies = {entry["name"]: entry for entry in nested["packages"] if entry["inherited"]}
             need(nested_dependencies == {entry["name"]: {**entry, "inherited": True} for entry in manifest["packages"]},
