@@ -1,6 +1,6 @@
 # ComputationalPaths — Axiom & Typeclass Inventory
 
-> Last corrected 2026-12-24, against the source tree.
+> Last corrected 2027-01-01, against the source tree.
 
 ---
 
@@ -14,8 +14,18 @@ python3 scripts/check_invariants.py
 ```
 
 It reports any `sorry`, `admit` or custom `axiom` under `ComputationalPaths/`.
-`scripts/LibraryAxiomAudit.lean` checks the compiled library: no declaration uses an
-axiom other than the three below.
+`scripts/LibraryAxiomAudit.lean` checks each compiled library declaration reachable
+from the root import, using Lean's transitive axiom collector (including
+dependencies in imported modules). It rejects library axiom declarations and
+dependencies other than the three below. The separate regression script checks direct
+and indirect forbidden-axiom fixtures and an axiom-free control in a disposable
+Lean project, not in the library.
+Run them after building the library:
+
+```bash
+lake env lean scripts/LibraryAxiomAudit.lean
+lake env bash scripts/test-library-axiom-audit.sh
+```
 A plain `grep "^axiom "` also matches a few docstring lines that happen to start
 with that word.
 

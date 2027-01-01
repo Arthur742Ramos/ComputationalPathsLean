@@ -15,9 +15,9 @@ import ComputationalPaths.Path.Rewrite.RwEq
 The classical Hopf invariant is a homomorphism `H : π_{2n-1}(Sⁿ) → ℤ`, defined by a cup product in
 the mapping cone, with value 1 on the Hopf map.  Two things are recorded here.
 
-* In the groups `PiN` built from computational paths, which have one element, the only
-  homomorphism to `ℤ` is zero.  `hopfInvariant` is that homomorphism, a placeholder, and
-  `hopfInvariant_unique` says that there is no other.
+* In the raw groups `RawPathPiN`, the only homomorphism to `ℤ` is zero.
+  `rawPathZeroMap` names that map explicitly; `hopfInvariant` is the legacy name
+  and `hopfInvariant_unique` says that there is no other. This is not the classical invariant.
 * `HopfInvariantData` lists properties of the classical invariant for continuous maps `S³ → S²`:
   it depends only on the homotopy class, it is a homomorphism on `π₃(S²)`, and it is 1 on the Hopf
   map.  That such an invariant exists is a theorem of Hopf, which is assumed and not proved.  Given
@@ -26,7 +26,8 @@ the mapping cone, with value 1 on the Hopf map.  Two things are recorded here.
 ## Key Results
 
 - `Sphere`: Mathlib `TopCat` spheres `S^n`
-- `hopfInvariant`, `hopfInvariant_path_zero`, `hopfInvariant_unique`: the zero homomorphism
+- `rawPathZeroMap`, `hopfInvariant_path_zero`, `hopfInvariant_unique`: the raw zero map
+- `HopfInvariantData.no_raw_path_group_equiv`: the genuine group cannot be computed by the raw group, given such data
 - `HopfInvariantData`: a Hopf invariant for maps `S3 -> S2`
 - `HopfInvariantData.hopfInvariant_const`: it is 0 on a constant map
 - `HopfInvariantData.eta_not_nullhomotopic`: the Hopf map is not homotopic to a constant map
@@ -51,12 +52,17 @@ universe u
 /-- The n-sphere `Sⁿ` as a Mathlib `TopCat` sphere. -/
 abbrev Sphere (n : Nat) : Type u := TopCat.sphere (n := n)
 
-/-- A placeholder for the Hopf invariant `H : π_{2n-1}(S^n, a) → ℤ`: the constant function 0.
-The group `PiN` has one element, so this says nothing about spheres.  See `HopfInvariantData` for
-the properties of the classical invariant. -/
+/-- The zero map on the collapsed raw path-group fiber. Unlike the classical
+Hopf invariant, it sends every raw loop class to zero. -/
+noncomputable def rawPathZeroMap (n : Nat) (a : Sphere n) :
+    HigherHomotopy.RawPathPiN (2 * n - 1) (Sphere n) a → Int :=
+  fun _ => 0
+
+/-- Compatibility name for `rawPathZeroMap`, not the classical Hopf invariant.
+Use `HopfInvariantData` for statements involving continuous maps and their homotopy classes. -/
 noncomputable def hopfInvariant (n : Nat) (a : Sphere n) :
     HigherHomotopy.PiN (2 * n - 1) (Sphere n) a → Int :=
-  fun _ => 0
+  rawPathZeroMap n a
 
 /-- The Hopf invariant is constant at 0 in this model. -/
 theorem hopfInvariant_eq_zero (n : Nat) (a : Sphere n)
@@ -152,6 +158,20 @@ theorem onPi_surjective (H : HopfInvariantData data) : Function.Surjective H.onP
   rw [map_zpow]
   apply Multiplicative.toAdd.injective
   rw [toAdd_zpow, ← h, smul_eq_mul, mul_one]
+
+/-- Given a classical Hopf invariant, no equivalence identifies the raw degree-three
+path group with the topological homotopy group of the sphere. The premise is
+the supplied invariant data, not an unconditional construction of that invariant. -/
+theorem no_raw_path_group_equiv (H : HopfInvariantData data) :
+    ¬ Nonempty (SimpleEquiv (HigherHomotopy.RawPathPiN 3 S2 data.base)
+      (HomotopyGroup (Fin 3) S2 data.base)) := by
+  apply HigherHomotopy.rawPathPiN_no_equiv_of_nontrivial
+  intro hs
+  obtain ⟨p, hp⟩ := H.onPi_surjective (Multiplicative.ofAdd (0 : Int))
+  obtain ⟨q, hq⟩ := H.onPi_surjective (Multiplicative.ofAdd (1 : Int))
+  have h := _root_.congrArg H.onPi (hs.elim p q)
+  rw [hp, hq] at h
+  exact absurd h (by decide)
 
 /-- The Hopf map has Hopf invariant 1. -/
 theorem hopfInvariant_eta_eq (H : HopfInvariantData data) :

@@ -1,17 +1,22 @@
 import ComputationalPaths
+import Lean.Util.CollectAxioms
 
 /-!
-Check the axioms of the whole compiled library: no declaration of a `ComputationalPaths`
-module is an axiom, and none refers directly to an axiom other than Lean's own three.
-What Lean's and Mathlib's own proofs use is not traced here.  `ComputationalPaths/MainResults.lean`
-traces the main theorems all the way down.
+Check the axiom dependencies of every compiled library declaration reachable from
+the root import. Lean's own axiom collector follows dependencies transitively,
+including dependencies in imported modules. Reject library axiom declarations
+and every dependency other than the three standard Lean axioms.
 -/
 
 open Lean
 
+private def forbiddenAxioms (used : Array Name) : Array Name :=
+  used.filter fun ax => !(#[``propext, ``Classical.choice, ``Quot.sound].contains ax)
+
+set_option maxHeartbeats 50000000 in
 run_cmd do
   let env ← getEnv
-  let allowed := #[``propext, ``Classical.choice, ``Quot.sound]
+
   let mut count : Nat := 0
   let mut bad : Array MessageData := #[]
   for (name, info) in env.constants.map₁.toList do
@@ -20,12 +25,10 @@ run_cmd do
     count := count + 1
     if info.isAxiom then
       bad := bad.push m!"{name} is an axiom"
-    for used in info.getUsedConstantsAsSet.toList do
-      if let some (.axiomInfo _) := env.find? used then
-        unless allowed.contains used do
-          bad := bad.push m!"{name} uses {used}"
-  unless bad.isEmpty do
-    throwError "{MessageData.joinSep bad.toList "\n"}"
+    for ax in forbiddenAxioms (← collectAxioms name) do
+      bad := bad.push m!"{name} transitively uses {ax}"
   if count == 0 then
     throwError "no declarations found"
-  logInfo m!"{count} declarations use no axiom beyond propext, Classical.choice, Quot.sound"
+  unless bad.isEmpty do
+    throwError "{MessageData.joinSep bad.toList "\n"}"
+  logInfo m!"{count} declarations transitively use no axiom beyond propext, Classical.choice, Quot.sound"
