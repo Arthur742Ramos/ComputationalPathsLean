@@ -9,7 +9,9 @@
 05-De Queiroz-De Oliveira-Ramos-SAJL.txt
 
 # Generated documentation/package artifacts
-docbuild/
+/docbuild/*
+!/docbuild/lakefile.toml
+!/docbuild/lake-manifest.json
 cover_letter_JAR.*
 
 # Local packaging artifacts
