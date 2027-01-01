@@ -19,6 +19,17 @@ On these paths the library defines a rewrite relation `Step` with 77 rules, its 
 `RwEq`, and the quotient `PathRwQuot`. It then asks what the recorded steps can and cannot
 tell us, and builds calculi in which different loops stay different.
 
+## Start here
+
+- [Getting started](docs/GETTING_STARTED.md): choose an import, run examples, and understand
+  the distinction between raw, presented, typed, and geometric paths.
+- [Main results](#main-results): a theorem index with links to the Lean source.
+- [What is not claimed](#what-is-not-claimed) and [errata](ERRATA.md): the limits of the models.
+- [Architecture](docs/ARCHITECTURE.md) and [axiom inventory](docs/axioms.md): how the library
+  is organized and checked.
+- [Release checklist](docs/RELEASE_CHECKLIST.md): pinned builds, current tag status,
+  and reproducible release checks.
+
 ## Main results
 
 [`ComputationalPaths/MainResults.lean`](ComputationalPaths/MainResults.lean) lists the
@@ -206,15 +217,22 @@ lake build             # the whole library
 `scripts/fetch-mathlib-cache.sh` downloads only the Mathlib files that the library imports.
 To build one module, name it: `lake build ComputationalPaths.Path.CompPath.CirclePresented`.
 
-To use the library in another project, add this to its `lakefile.lean`:
+To use the library in another project, use Lean 4.33.0 and add this dependency to its
+`lakefile.lean`. The pinned source revision has a successful
+[full library build](https://github.com/Arthur742Ramos/ComputationalPathsLean/actions/runs/51977184211).
 
 ```lean
 require computational_paths from git
-  "https://github.com/Arthur742Ramos/ComputationalPathsLean.git" @ "main"
+  "https://github.com/Arthur742Ramos/ComputationalPathsLean.git" @ "7cde7280b5b54c54e4ca2e0a36ebac535258dc61"
 ```
 
 `import ComputationalPaths.Basic` gives the core definitions, and `import ComputationalPaths`
-gives everything.
+gives everything. Prefer a narrower import when you only need a particular result.
+The current source carries version 0.5.0; the newest version tag is still
+[v0.4.2](https://github.com/Arthur742Ramos/ComputationalPathsLean/tree/v0.4.2), which uses
+Lean 4.24.0. The commit above is a development snapshot, not a tagged release.
+See the [getting-started guide](docs/GETTING_STARTED.md) for checked example source and an
+import map.
 
 ## Where things are
 

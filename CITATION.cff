@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use this library, please cite it using this file."
+message: "If you use this library, cite this source version and record the exact revision used."
 title: "ComputationalPathsLean"
 type: software
 authors:
@@ -11,10 +11,5 @@ authors:
     given-names: Ruy J. G. B.
     name-particle: de
 version: "0.5.0"
-date-released: "2026-12-25"
 license: MIT
 repository-code: "https://github.com/Arthur742Ramos/ComputationalPathsLean"
-identifiers:
-  - type: doi
-    value: "10.5281/zenodo.21779801"
-    description: "Zenodo archive of version 0.4.2"
