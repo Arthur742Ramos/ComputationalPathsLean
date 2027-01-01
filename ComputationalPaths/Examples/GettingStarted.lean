@@ -74,6 +74,11 @@ end
 section
 open Path.GeometricTopology.FiniteTorusWinding
 
+-- Use the library's usual fundamental-group multiplication locally, as its
+-- other finite-torus consumers do, rather than install a global instance.
+attribute [local instance] _root_.Path.Homotopic.setoid
+attribute [local instance] functorialLoopQuotGroup
+
 -- The loop quotient of the actual two-dimensional torus is the integer lattice.
 example : ContinuousMulEquiv (LoopQuot 2) (Multiplicative (Fin 2 → Int)) :=
   loopQuotContinuousMulEquivIntVector 2
