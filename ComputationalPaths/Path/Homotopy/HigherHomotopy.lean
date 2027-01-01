@@ -320,9 +320,11 @@ noncomputable def PiN (n : Nat) (A : Type u) (a : A) : Type (u + 2) :=
       -- in degree 3 has one element; higher degrees are set to a point as well
       ULift.{u + 2, 0} PUnit
 
-/-- The family of quotients of the raw path model. All degrees have one element;
-at degree zero, use `PiZero` for the actual raw path components. Use Mathlib's
-`HomotopyGroup` for topological spaces. This is definitionally the legacy `PiN`. -/
+/-- The family of raw path fibers: degrees 1 and 2 are loop quotients, and
+degrees 0 and ≥ 3 are one-point sentinels (the degree-three tower quotient is
+separately proved trivial). All degrees have one element. For raw path
+components use `PiZero`; for topological spaces use Mathlib's `HomotopyGroup`.
+This is definitionally the legacy `PiN`. -/
 noncomputable abbrev RawPathPiN (n : Nat) (A : Type u) (a : A) : Type (u + 2) :=
   PiN n A a
 

@@ -223,7 +223,7 @@ theorem rp2StepParity_not_descend :
   rintro ⟨f, h⟩
   have he : (Quot.mk _ rp2Loop : PathRwQuot RP2TraceCarrier rp2Base rp2Base) =
       Quot.mk _ (Path.refl rp2Base) :=
-    Quot.sound (rweq_total _ _)
+    Quot.sound (QuotientPathInduction.rweq_total _ _)
   have hp := (h rp2Loop).symm.trans
     ((_root_.congrArg f he).trans (h (Path.refl rp2Base)))
   exact Bool.noConfusion (show true = false from hp)
@@ -334,7 +334,7 @@ theorem no_rp2_raw_quotient_equiv_presented :
     intro x y
     induction x using Quot.ind
     induction y using Quot.ind
-    exact Quot.sound (rweq_total _ _)
+    exact Quot.sound (QuotientPathInduction.rweq_total _ _)
   let x := rpnLoop (n := 2) (by decide)
   let y : rp2PiOne := Presented.PiOne.id
   have hxy : x = y := (e.right_inv x).symm.trans
