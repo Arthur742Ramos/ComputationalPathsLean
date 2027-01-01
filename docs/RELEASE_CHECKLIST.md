@@ -74,9 +74,25 @@ Before publishing a version:
   a verified artifact.
 - Confirm the release notes clearly distinguish new mathematics, changes of
   interface, corrections, legacy interfaces and conditional results.
-- Test a small external Lake project using the exact candidate commit and
-  narrow public imports, including the source examples represented in the
-  guide. Verify that dependency resolution uses the documented version.
+- Test a small downstream Lake project using the exact candidate commit and
+  narrow public imports, including the raw, typed, dependent and genuine
+  geometric examples represented in the guide. From a clean, already-built
+  checkout on Linux or macOS, run:
+
+  ```bash
+  python3 scripts/check-consumer-smoke.py --mode local
+  python3 scripts/check-consumer-smoke.py --mode git
+  ```
+
+  The local mode tests representative narrow imports and the full library
+  entry point. The Git mode fetches the exact checkout revision from the
+  public repository without credentials and builds a core-import smoke
+  test. It requires that the commit already be available publicly. Both
+  modes use the same pinned package checkouts, verify the toolchain and
+  dependency locks, and clean up their own temporary consumer directories.
+  CI runs the local mode on pull requests and the Git mode on actual pushes
+  or explicit workflow dispatches. Verify the successful Git receipt for
+  the final commit before publishing a release.
 - Confirm the candidate checkout is clean and the tag will identify exactly
   the reviewed and tested commit. Do not move an existing version tag.
 - After authorized publication, verify the public tag, any archive checksum,

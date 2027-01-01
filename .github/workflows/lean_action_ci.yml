@@ -36,6 +36,8 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       # Only this repository's own build output is cached here. Mathlib comes
       # from its own cache server, and would not fit in the GitHub cache quota.
@@ -68,6 +70,16 @@ jobs:
         with:
           path: .lake/build
           key: ${{ steps.library-cache.outputs.cache-primary-key }}
+
+      - name: Check a downstream local Lake consumer
+        timeout-minutes: 20
+        run: python3 scripts/check-consumer-smoke.py --mode local
+      # Pull-request checkouts can be synthetic merge commits. Exercise the
+      # public, immutable Git dependency on a real push or explicit dispatch.
+      - name: Check a pinned public Git consumer
+        if: github.event_name != 'pull_request'
+        timeout-minutes: 15
+        run: python3 scripts/check-consumer-smoke.py --mode git
 
       - name: Check the axioms of every declaration
         run: lake env lean scripts/LibraryAxiomAudit.lean
