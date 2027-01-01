@@ -5,6 +5,11 @@ it are in [`ERRATA.md`](ERRATA.md).
 
 ## Unreleased
 
+### Toolchain
+
+- Upgrade the development source, Mathlib and the optional API generator to 4.37.1.
+  The earlier 4.33.0 source snapshots use their original toolchain.
+
 ### New results
 
 - Derivations over a 2-complex (`ComputationalPaths.Path.Homotopy.TwoComplex`): how two base paths
@@ -312,7 +317,7 @@ This is a source version milestone, not a tagged release.
 
 ### Changed
 
-- Lean and Mathlib are at 4.33.0; version 0.4.2 used 4.24.0.
+- This milestone used Lean and Mathlib 4.33.0; version 0.4.2 used 4.24.0.
 - The library has about 720 modules, down from about 1,400. The files that went were unused
   by the rest of the library, or repeated another file.
 - Many definitions were renamed so that the name says what they hold, and definitions that did not

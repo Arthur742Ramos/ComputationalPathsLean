@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/Arthur742Ramos/ComputationalPathsLean/actions/workflows/lean_action_ci.yml/badge.svg)](https://github.com/Arthur742Ramos/ComputationalPathsLean/actions/workflows/lean_action_ci.yml)
 [![Palomar Readiness](https://github.com/Arthur742Ramos/ComputationalPathsLean/actions/workflows/palomar-readiness.yml/badge.svg)](https://github.com/Arthur742Ramos/ComputationalPathsLean/actions/workflows/palomar-readiness.yml)
-[![Lean](https://img.shields.io/badge/Lean-4.33.0-orange)](https://lean-lang.org/)
-[![Mathlib](https://img.shields.io/badge/Mathlib-v4.33.0-blue)](https://github.com/leanprover-community/mathlib4)
+[![Lean](https://img.shields.io/badge/Lean-4.37.1-orange)](https://lean-lang.org/)
+[![Mathlib](https://img.shields.io/badge/Mathlib-v4.37.1-blue)](https://github.com/leanprover-community/mathlib4)
 
 A Lean 4 library about **computational paths**: equality proofs that keep a record of the
 rewrite steps behind them. It accompanies the book *Computational Paths: The Calculus of
@@ -23,7 +23,10 @@ tell us, and builds calculi in which different loops stay different.
 
 - [Getting started](docs/GETTING_STARTED.md): choose an import, run examples, and understand
   the distinction between raw, presented, typed, and geometric paths.
-- [Main results](#main-results): a theorem index with links to the Lean source.
+- [Main results index](docs/MAIN_RESULTS.md): the generated, checked registry with
+  declaration links and exact transitive axiom sets. See also the [overview](#main-results).
+- [API documentation](docs/API_DOCS.md): instructions for generating and serving the HTML
+  reference locally; the source index is available directly in this repository.
 - [What is not claimed](#what-is-not-claimed) and [errata](ERRATA.md): the limits of the models.
 - [Architecture](docs/ARCHITECTURE.md) and [axiom inventory](docs/axioms.md): how the library
   is organized and checked.
@@ -33,7 +36,9 @@ tell us, and builds calculi in which different loops stay different.
 ## Main results
 
 [`ComputationalPaths/MainResults.lean`](ComputationalPaths/MainResults.lean) lists the
-results below with the axioms each one uses, and the build checks that list. The library
+registered results with their exact transitive axiom sets, and the build checks them.
+The [generated index](docs/MAIN_RESULTS.md) is the complete registered list; the tables
+below are a mathematical overview. The library
 contains no `sorry` and declares no axioms. Its results use at most Lean's own three:
 `propext`, `Quot.sound` and `Classical.choice`.
 
@@ -217,8 +222,10 @@ lake build             # the whole library
 `scripts/fetch-mathlib-cache.sh` downloads only the Mathlib files that the library imports.
 To build one module, name it: `lake build ComputationalPaths.Path.CompPath.CirclePresented`.
 
-To use the library in another project, use Lean 4.33.0 and add this dependency to its
-`lakefile.lean`. The pinned source revision has a successful
+The current source uses Lean and Mathlib 4.37.1. Until a source revision with that
+toolchain has a verified downstream Git consumer receipt, the following earlier tested
+development snapshot remains available for projects using **Lean 4.33.0**. Add the
+dependency to `lakefile.lean`; this historical revision has a successful
 [full library build](https://github.com/Arthur742Ramos/ComputationalPathsLean/actions/runs/51977184211).
 
 ```lean

@@ -6,8 +6,8 @@ packagesDir = "../.lake/packages"
 [[require]]
 name = "doc-gen4"
 git = "https://github.com/leanprover/doc-gen4.git"
-# doc-gen4 v4.33.0; matches the parent Lean toolchain.
-rev = "aceca4eeb5a79092eabefaa75fcb72b701d02205"
+# doc-gen4 v4.37.1; matches the parent Lean toolchain.
+rev = "86f2462bb9e6c2033861adecd18314e8e7ecd485"
 
 [[require]]
 name = "computational_paths"

@@ -15,14 +15,15 @@ from check_library_coverage import IMPORT, strip_comments
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCBUILD = ROOT / "docbuild"
-GENERATOR_REV = "aceca4eeb5a79092eabefaa75fcb72b701d02205"  # v4.33.0
-GENERATOR_TOOLCHAIN = "leanprover/lean4:v4.33.0"
+GENERATOR_REV = "86f2462bb9e6c2033861adecd18314e8e7ecd485"  # v4.37.1
+GENERATOR_TOOLCHAIN = "leanprover/lean4:v4.37.1"
+GENERATOR_MANIFEST_VERSION = "1.3.0"
 GENERATOR_DEPENDENCIES = {
-    "leansqlite": ("https://github.com/leanprover/leansqlite", "6168b7549738a19bc837a1625c60c5d1e5dd8aeb"),
-    "Cli": ("https://github.com/leanprover/lean4-cli", "6130a47896ce867c6a4a55373441e59e565bad0f"),
-    "UnicodeBasic": ("https://github.com/fgdorais/lean4-unicode-basic", "37e7d8cb7316a88cd3e91208385c9ec6ae780019"),
-    "BibtexQuery": ("https://github.com/dupuisf/BibtexQuery", "852edafa268eb038a7158551fd580ee8433847b0"),
-    "MD4Lean": ("https://github.com/acmepjz/md4lean", "31907cc18f48a95384f99cee5582c00fb39e0f67"),
+    "leansqlite": ("https://github.com/leanprover/leansqlite", "fe21fb8a3baa933605fbf827719237b7ab8191dc"),
+    "Cli": ("https://github.com/leanprover/lean4-cli", "34f029c3662d55f9d83b8231c636030769aaa555"),
+    "UnicodeBasic": ("https://github.com/fgdorais/lean4-unicode-basic", "101d02cd841273aa3eb0103e9507813a7c99a0ab"),
+    "BibtexQuery": ("https://github.com/dupuisf/BibtexQuery", "f58251eee72364516c2aaae837beefced1efd360"),
+    "MD4Lean": ("https://github.com/acmepjz/md4lean", "1651a1ae9f51979811c934203503a2c383c79d3e"),
 }
 GIT_IDENTITY = ("type", "url", "rev", "inputRev", "subDir", "scope", "configFile", "manifestFile")
 
@@ -46,6 +47,8 @@ def packages(manifest: dict) -> dict:
 
 def check_static(root: dict, nested: dict, config: dict, toolchain: str) -> dict:
     require(toolchain == GENERATOR_TOOLCHAIN, "doc-gen4 and library toolchains differ")
+    require(root["version"] == nested["version"] == GENERATOR_MANIFEST_VERSION,
+            "docs and root manifest versions must match the pinned generator")
     require(config["name"] == nested["name"] == "docbuild", "unexpected docs project")
     require(config["reservoir"] is False, "docs package must not be published through Reservoir")
     require(root["packagesDir"] == ".lake/packages", "unexpected library package directory")
@@ -94,6 +97,7 @@ def check_static(root: dict, nested: dict, config: dict, toolchain: str) -> dict
 
 def negative_controls(root: dict, nested: dict, config: dict, toolchain: str) -> None:
     controls = [
+        ("manifest schema drift", lambda r, n, c: n.update(version="1.2.0")),
         ("Mathlib revision", lambda r, n, c: packages(n)["mathlib"].update(rev="0" * 40)),
         ("generator revision", lambda r, n, c: packages(n)["doc-gen4"].update(rev="0" * 40)),
         ("unescaped Lean package name", lambda r, n, c: packages(n)["doc-gen4"].update(name="doc-gen4")),
@@ -176,7 +180,7 @@ def main() -> None:
     config = tomllib.loads((DOCBUILD / "lakefile.toml").read_text())
     toolchain = (ROOT / "lean-toolchain").read_text().strip()
     entries = check_static(root, nested, config, toolchain)
-    print(f"Docs lock matches all {len(root['packages'])} library dependencies and pinned doc-gen4 v4.33.0.")
+    print(f"Docs lock matches all {len(root['packages'])} library dependencies and pinned doc-gen4 {GENERATOR_TOOLCHAIN.rsplit(':', 1)[-1]}.")
     if args.self_test:
         negative_controls(root, nested, config, toolchain)
     if args.materialized:

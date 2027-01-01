@@ -52,4 +52,5 @@ scripts/check-palomar-associativity.sh
 ```
 
 The project is pinned by `lean-toolchain` and `lake-manifest.json` to Lean
-4.33.0 and the corresponding Mathlib release.
+4.37.1 and the corresponding Mathlib release. The 4.33.0 development snapshot
+remains historical; this command checks the current pinned sources.
