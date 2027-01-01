@@ -1,0 +1,14 @@
+name = "docbuild"
+reservoir = false
+version = "0.1.0"
+packagesDir = "../.lake/packages"
+
+[[require]]
+name = "doc-gen4"
+git = "https://github.com/leanprover/doc-gen4.git"
+# doc-gen4 v4.33.0; matches the parent Lean toolchain.
+rev = "aceca4eeb5a79092eabefaa75fcb72b701d02205"
+
+[[require]]
+name = "computational_paths"
+path = ".."
