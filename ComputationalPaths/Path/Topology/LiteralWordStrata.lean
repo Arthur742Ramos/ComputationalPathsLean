@@ -476,7 +476,7 @@ theorem inducing_totalCode_stratum (n : Nat) :
       exact Topology.IsInducing.of_comp (continuous_totalCode_stratum S 0) continuous_fst hp
   | succ n =>
       have hsub : Topology.IsInducing (fun x : Positive S n => x.1) :=
-        Topology.IsInducing.subtypeVal
+        ⟨rfl⟩
       have hdown : Topology.IsInducing (positiveHomeomorph S n) :=
         (positiveHomeomorph S n).isInducing
       have hf : Topology.IsInducing (fun x : Stratum S (n + 1) => x.down.1) := by

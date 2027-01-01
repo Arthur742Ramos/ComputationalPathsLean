@@ -75,24 +75,27 @@ theorem link_inv {x y : Z} (h : Nonempty (x ⟶ y)) (h' : Nonempty (y ⟶ x)) :
 
 /-- An arrow is *bounded* if it differs from the chosen one by a loop of finite order. -/
 def IsBounded {x y : Z} (f : x ⟶ y) : Prop :=
-  IsOfFinOrder (show End x from f ≫ link ⟨Groupoid.inv f⟩)
+  IsOfFinOrder (End.of (f ≫ link ⟨Groupoid.inv f⟩))
 
 theorem isOfFinOrder_conj {x y : Z} (f : x ⟶ y) {l : End y} (h : IsOfFinOrder l) :
-    IsOfFinOrder (show End x from f ≫ l ≫ Groupoid.inv f) := by
+    IsOfFinOrder (End.of (f ≫ l.asHom ≫ Groupoid.inv f)) := by
   obtain ⟨n, hn, e⟩ := isOfFinOrder_iff_pow_eq_one.1 h
   refine isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, ?_⟩
-  have key : ∀ n : ℕ, (show End x from f ≫ l ≫ Groupoid.inv f) ^ n =
-      f ≫ (l ^ n : End y) ≫ Groupoid.inv f := fun n => by
+  have key : ∀ n : ℕ, (End.of (f ≫ l.asHom ≫ Groupoid.inv f)) ^ n =
+      End.of (f ≫ (l ^ n).asHom ≫ Groupoid.inv f) := fun n => by
     induction n with
     | zero =>
+        apply End.ext
         change 𝟙 x = f ≫ 𝟙 y ≫ Groupoid.inv f
         simp
     | succ n ih =>
         rw [pow_succ, pow_succ, ih]
-        change (f ≫ l ≫ Groupoid.inv f) ≫ f ≫ (l ^ n : End y) ≫ Groupoid.inv f =
-          f ≫ (l ≫ (l ^ n : End y)) ≫ Groupoid.inv f
+        apply End.ext
+        change (f ≫ l.asHom ≫ Groupoid.inv f) ≫ f ≫ (l ^ n).asHom ≫ Groupoid.inv f =
+          f ≫ (l.asHom ≫ (l ^ n).asHom) ≫ Groupoid.inv f
         simp
   rw [key, e]
+  apply End.ext
   change f ≫ 𝟙 y ≫ Groupoid.inv f = 𝟙 x
   simp
 
@@ -104,7 +107,7 @@ theorem isBounded_link {x y : Z} (h : Nonempty (x ⟶ y)) : IsBounded (link h) :
 theorem isBounded_id (x : Z) : IsBounded (𝟙 x) := by
   rw [← link_self ⟨𝟙 x⟩]; exact isBounded_link _
 
-theorem isBounded_loop {x : Z} (f : End x) : IsBounded (show x ⟶ x from f) ↔ IsOfFinOrder f := by
+theorem isBounded_loop {x : Z} (f : End x) : IsBounded f.asHom ↔ IsOfFinOrder f := by
   rw [IsBounded, link_self, Category.comp_id]
 
 section Bounded
@@ -115,14 +118,14 @@ include hZ
 /-- Bounded arrows compose, because the loops commute. -/
 theorem IsBounded.comp {x y z : Z} {f : x ⟶ y} {g : y ⟶ z} (hf : IsBounded f) (hg : IsBounded g) :
     IsBounded (f ≫ g) := by
-  have h₁ := isOfFinOrder_conj (link ⟨f⟩) hg
+  have h₁ := isOfFinOrder_conj (link ⟨f⟩) (l := End.of (g ≫ link ⟨Groupoid.inv g⟩)) hg
   have h₂ := (show Commute _ _ from hZ x _ _).isOfFinOrder_mul h₁ hf
   have : (f ≫ link ⟨Groupoid.inv f⟩) ≫ link ⟨f⟩ ≫ (g ≫ link ⟨Groupoid.inv g⟩) ≫
       Groupoid.inv (link ⟨f⟩) = (f ≫ g) ≫ link ⟨Groupoid.inv (f ≫ g)⟩ := by
     rw [link_inv _ ⟨Groupoid.inv f⟩, Category.assoc f, ← Category.assoc (link _) (link _),
       link_comp _ _ ⟨𝟙 y⟩, link_self, Category.id_comp, Category.assoc g,
       link_comp _ _ ⟨Groupoid.inv (f ≫ g)⟩, Category.assoc]
-  exact (congrArg (IsOfFinOrder (G := End x)) this).mp h₂
+  exact (congrArg (fun a : x ⟶ x => IsOfFinOrder (End.of a)) this).mp h₂
 
 /-- The bounded arrows of `Z`, for a groupoid `Z` whose loops commute. -/
 structure BoundedPart {Z : Type u} [Groupoid.{v} Z] (_ : Abelian Z) where
@@ -131,13 +134,15 @@ structure BoundedPart {Z : Type u} [Groupoid.{v} Z] (_ : Abelian Z) where
 
 omit hZ in
 theorem IsBounded.inv {x y : Z} {f : x ⟶ y} (hf : IsBounded f) : IsBounded (Groupoid.inv f) := by
-  have h := isOfFinOrder_conj (Groupoid.inv f) (IsOfFinOrder.inv (G := End x) hf)
-  have : Groupoid.inv f ≫ (Inv.inv (α := End x) (f ≫ link ⟨Groupoid.inv f⟩)) ≫
+  let a : End x := .of (f ≫ link ⟨Groupoid.inv f⟩)
+  have ha : IsOfFinOrder a := hf
+  have h := isOfFinOrder_conj (Groupoid.inv f) (IsOfFinOrder.inv ha)
+  have : Groupoid.inv f ≫ (a⁻¹).asHom ≫
       Groupoid.inv (Groupoid.inv f) = Groupoid.inv f ≫ link ⟨Groupoid.inv (Groupoid.inv f)⟩ := by
     change Groupoid.inv f ≫ Groupoid.inv (f ≫ link ⟨Groupoid.inv f⟩) ≫ _ = _
     rw [← link_inv ⟨Groupoid.inv f⟩]
     simp
-  exact (congrArg (IsOfFinOrder (G := End y)) this).mp h
+  exact (congrArg (fun b : y ⟶ y => IsOfFinOrder (End.of b)) this).mp h
 
 /-! ## The groupoid of the bounded arrows -/
 
@@ -158,14 +163,16 @@ def BoundedPart.incl : BoundedPart hZ ⥤ Z where
   obj x := x.base
   map f := f.1
 
-theorem BoundedPart.abelian : Abelian (BoundedPart hZ) := fun _ f g =>
-  Subtype.ext (hZ _ f.1 g.1)
+theorem BoundedPart.abelian : Abelian (BoundedPart hZ) := fun x f g =>
+  End.ext (Subtype.ext (congrArg End.asHom
+    (hZ x.base (End.of f.asHom.1) (End.of g.asHom.1))))
 
 /-- **The loops of the bounded part have finite order.** -/
 theorem BoundedPart.torsion : Torsion (BoundedPart hZ) := fun x f => by
-  obtain ⟨n, hn, e⟩ := isOfFinOrder_iff_pow_eq_one.1 ((isBounded_loop (x := x.base) f.1).1 f.2)
-  refine isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, Subtype.ext ?_⟩
-  exact (map_pow ((BoundedPart.incl hZ).mapEnd x) f n).trans e
+  obtain ⟨n, hn, e⟩ := isOfFinOrder_iff_pow_eq_one.1
+    ((isBounded_loop (x := x.base) (End.of f.asHom.1)).1 f.asHom.2)
+  refine isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, End.ext (Subtype.ext ?_)⟩
+  exact congrArg End.asHom ((map_pow ((BoundedPart.incl hZ).mapEnd x) f n).trans e)
 
 variable {T : Type u₁} [Groupoid.{v₁} T]
 
@@ -176,7 +183,7 @@ theorem BoundedPart.exists_lift (hT : Torsion T) (H : T ⥤ Z) :
   obtain ⟨b, u, hb⟩ := exists_tree T
   have key : ∀ {s t : T} (_ : s = t) (w : s ⟶ t), IsBounded (H.map w) := by
     rintro s _ rfl w
-    exact (isBounded_loop _).2 ((H.mapEnd s).isOfFinOrder (hT s w))
+    exact (isBounded_loop ((H.mapEnd s) (End.of w))).2 ((H.mapEnd s).isOfFinOrder (hT s (End.of w)))
   refine ⟨{ obj := fun t => ⟨H.obj (b t)⟩
             map := fun {s t} f => ⟨H.map (u s ≫ f ≫ Groupoid.inv (u t)), key (hb f) _⟩
             map_id := fun t => Subtype.ext ?_
@@ -193,7 +200,7 @@ commute. -/
 theorem Abelian.loop_comp {x y : Z} {l : x ⟶ x} {l' : y ⟶ y} {f : x ⟶ y} (h : l ≫ f = f ≫ l')
     (g : x ⟶ y) : l ≫ g = g ≫ l' := by
   have c : l ≫ g ≫ Groupoid.inv f = (g ≫ Groupoid.inv f) ≫ l :=
-    hZ x (g ≫ Groupoid.inv f) l
+    congrArg End.asHom (hZ x (End.of (g ≫ Groupoid.inv f)) (End.of l))
   have e : l' = Groupoid.inv f ≫ l ≫ f := by simp [h]
   have := congrArg (· ≫ f) c
   simp only [Category.assoc, Groupoid.inv_comp, Category.comp_id] at this
@@ -231,7 +238,8 @@ end Bounded
 attribute [local instance] functorGroupoid
 
 theorem Abelian.functor (hZ : Abelian Z) (X : Type u₁) [Category.{v₁} X] :
-    Abelian (X ⥤ Z) := fun F f g => NatTrans.ext (funext fun x => hZ (F.obj x) (f.app x) (g.app x))
+    Abelian (X ⥤ Z) := fun F f g => End.ext (NatTrans.ext (funext fun x =>
+      congrArg End.asHom (hZ (F.obj x) (End.of (f.asHom.app x)) (End.of (g.asHom.app x)))))
 
 variable (X Y : TorsionGroupoid)
 

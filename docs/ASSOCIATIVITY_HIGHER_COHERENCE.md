@@ -36,7 +36,9 @@ comparing the complete fork boundary.
 `AssocSeq.terminalCoherence` uses well-founded recursion on the source tree’s
 natural-number weight to compare complete directed reductions. Each recursive
 call is at a one-step reduct, justified by the same strict weight-decrease
-theorem. The implementation uses `WellFounded.Nat.fix`, which performs
+theorem. The weight-decrease proof uses explicit natural-number inequalities
+and addition normalization rather than `omega`, whose proof dependencies
+changed in Lean 4.37.1. The implementation uses `WellFounded.Nat.fix`, which performs
 recursion on an explicit natural-number budget. `normalizationSquare`
 extends that comparison to inverses and composites. `allParallel` then cancels
 a common normalizing suffix using derived groupoid-law certificates.

@@ -74,7 +74,7 @@ theorem continuous_coord (i : ToType x) :
     (⟨p.1 i, StdSimplex.weights_nonneg (w := p) i⟩ : ℝ≥0))
   have hc : Continuous (fun p : x.toTopObj => p.1 i) :=
     StdSimplex.continuous_weights_apply ℝ i
-  exact hc.subtype_mk _
+  exact hc.nonnegMk _
 
 /-- Build a point of the simplex from nonnegative coordinates of sum one. -/
 def ofCoords (f : ToType x → ℝ≥0) (h : ∑ i, f i = 1) : x.toTopObj :=
@@ -161,7 +161,7 @@ theorem coe_toTopMap {x y : SimplexCategory} (f : x ⟶ y) (g : x.toTopObj)
   let g' : StdSimplex ℝ (ToType x) := g
   change (StdSimplex.map (R := ℝ) (f : ToType x → ToType y) g').weights i =
     ∑ j ∈ Finset.univ.filter (f · = i), g'.weights j
-  rw [StdSimplex.weights_map, Finsupp.mapDomain_fintype, Finsupp.sum_apply,
+  rw [StdSimplex.weights_map, Finsupp.mapDomain_fintype, sum_apply,
     ← Finset.sum_eq_of_subset (s₁ := { j | f j = i }) (by simp)
       _ (fun j _ hj => Finsupp.single_eq_of_ne' (by simpa using hj))]
   refine Finset.sum_congr rfl (fun j hj => ?_)

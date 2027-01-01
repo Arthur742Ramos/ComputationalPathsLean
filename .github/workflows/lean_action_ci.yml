@@ -60,8 +60,64 @@ jobs:
       - name: Fetch the Mathlib files the library imports
         run: scripts/fetch-mathlib-cache.sh
 
+      # Compile the slow dependency branches in a separate Lake process so
+      # its graph/task state is released before the unrestricted default build.
+      # A checkpoint is only an artifact cache, never a verification receipt.
+      - name: Restore an exact dependent-path checkpoint
+        id: dependent-cache
+        if: steps.library-cache.outputs.cache-matched-key == ''
+        uses: actions/cache/restore@v4
+        with:
+          path: .lake/build
+          key: dependent-prebuild-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}-${{ hashFiles('lean-toolchain', 'lakefile.lean', 'lake-manifest.json') }}
+
+      - name: Prebuild the two heavy dependent-path branches
+        id: prebuild-library
+        env:
+          LEAN_NUM_THREADS: "2"
+        shell: bash
+        run: |
+          set -o pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code HEAD
+          lake --no-ansi build \
+            +ComputationalPaths.Path.TypeTheory.DependentPath.HomotopyInduction \
+            +ComputationalPaths.Path.TypeTheory.DependentPath.Corner.EvalUnique \
+            2>&1 | tee "$RUNNER_TEMP/cpaths-lake-prebuild.log" | awk '
+              /^warning: .* imports .* designed for use with the module system; consider adding / {
+                if (++seen[$0] > 1) { repeated++; next }
+              }
+              { print; fflush() }
+              END {
+                if (repeated) printf "Repeated identical module-system warnings: %d (raw log written).\n", repeated
+              }
+            '
+          git diff --exit-code HEAD
+
+      - name: Preserve the complete failed prebuild log
+        if: failure() && steps.prebuild-library.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: library-prebuild-log-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/cpaths-lake-prebuild.log
+          if-no-files-found: error
+          retention-days: 3
+
+      # Only save a successful prebuild from a fresh or exact checkpoint.
+      # The separate key does not share the library cache's fallback prefix.
+      - name: Save the successful exact dependent-path checkpoint
+        if: steps.prebuild-library.outcome == 'success' && steps.library-cache.outputs.cache-matched-key == '' && steps.dependent-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .lake/build
+          key: ${{ steps.dependent-cache.outputs.cache-primary-key }}
+
       - name: Build the default targets
         id: build-library
+        # Also run after an ordinary prebuild failure to expose independent
+        # module errors. The failed prebuild still fails the job, and no
+        # checkpoint is saved for it.
+        if: ${{ !cancelled() && (steps.prebuild-library.outcome == 'success' || steps.prebuild-library.outcome == 'failure') }}
         # A previous cold build lost contact with the hosted runner. Bound the
         # Lean runtime task pool while retaining every default target and the
         # original success/failure semantics.

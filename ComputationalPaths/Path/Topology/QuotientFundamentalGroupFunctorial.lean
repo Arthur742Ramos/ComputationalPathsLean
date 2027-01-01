@@ -633,11 +633,10 @@ equivalence, obtained from full faithfulness of the corresponding
 fundamental-groupoid equivalence. -/
 noncomputable def homotopyEquivInducedMulEquiv
     (e : X ≃ₕ Y) (x : X) :
-    LoopQuot X x ≃* LoopQuot Y (e x) :=
-  (loopQuotMulEquiv X x).trans
-    (((FundamentalGroupoidFunctor.equivOfHomotopyEquiv e).fullyFaithfulFunctor
-      |>.mulEquivEnd (FundamentalGroupoid.mk x)).trans
-        (loopQuotMulEquiv Y (e x)).symm)
+    LoopQuot X x ≃* LoopQuot Y (e x) where
+  toEquiv := (FundamentalGroupoidFunctor.equivOfHomotopyEquiv e).fullyFaithfulFunctor.homEquiv
+    (X := FundamentalGroupoid.mk x) (Y := FundamentalGroupoid.mk x)
+  map_mul' := fun q r => (inducedContinuousMonoidHom e.toFun x).map_mul q r
 
 @[simp]
 theorem homotopyEquivInducedMulEquiv_apply

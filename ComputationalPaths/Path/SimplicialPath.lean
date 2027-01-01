@@ -556,7 +556,7 @@ noncomputable def indiscreteHomotopy {P : Type v} (f g : SimplicialMap S (indisc
       · refine (dif_pos (by split <;> omega)).trans (Eq.trans ?_ (dif_pos ha).symm)
         refine Eq.trans ?_ (gd n _ x _).symm
         exact _root_.congrArg (g.map n x)
-          (Fin.ext (by dsimp only; (repeat' split) <;> omega))
+          (Fin.ext (by dsimp only))
       · refine (dif_neg (by split <;> omega)).trans (Eq.trans ?_ (dif_neg ha).symm)
         refine Eq.trans ?_ (fd n _ x _).symm
         exact _root_.congrArg (f.map n x)

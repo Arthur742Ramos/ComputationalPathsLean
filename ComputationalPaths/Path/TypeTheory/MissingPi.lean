@@ -204,17 +204,21 @@ theorem not_isPi_pathsFrom {E : TorsionGroupoid} {e : E ⟶ loops} [IsFib e]
   let X : z ⟶ z := ζ.app star
   have hX : CategoryTheory.Functor.map (C := E.of) (D := loops.of) e X = 𝟙 star := by
     obtain ⟨_, k⟩ := hζ star; exact k
-  let L (p : Roots) : End (q p) := ⟨(X, 𝟙 _), by
+  let L (p : Roots) : End (q p) := .of ⟨(X, 𝟙 _), by
     refine (Category.comp_id _).trans (hX.trans ?_)
     exact ((Category.id_comp _).trans (CategoryTheory.Functor.map_id _ _)).symm⟩
-  let ρ (p : Roots) : Roots := V.map (L p)
-  obtain ⟨m, hm, hXm⟩ := isOfFinOrder_iff_pow_eq_one.1 (E.torsion z X)
+  let ρ (p : Roots) : Roots := V.map (L p).asHom
+  obtain ⟨m, hm, hXm⟩ := isOfFinOrder_iff_pow_eq_one.1 (E.torsion z (End.of X))
   have hρ : ∀ p, ρ p ^ m = 1 := by
     intro p
-    have h₁ : L p ^ m = 1 := Subtype.ext (Prod.ext
-      ((map_pow ((Pb.π₁ e pathEnd).mapEnd (q p)) (L p) m).trans hXm)
-      ((map_pow ((Pb.π₂ e pathEnd).mapEnd (q p)) (L p) m).trans (one_pow m)))
-    let Φ := (SingleObj.toEnd Roots).symm.toMonoidHom.comp (V.mapEnd (q p))
+    have h₁ : L p ^ m = 1 := End.ext (Subtype.ext (Prod.ext
+      (congrArg End.asHom ((map_pow ((Pb.π₁ e pathEnd).mapEnd (q p)) (L p) m).trans hXm))
+      (congrArg End.asHom ((map_pow ((Pb.π₂ e pathEnd).mapEnd (q p)) (L p) m).trans (one_pow m)))))
+    let toRoots : End (V.obj (q p)) →* Roots :=
+      { toFun := End.asHom
+        map_one' := rfl
+        map_mul' := fun _ _ => rfl }
+    let Φ := toRoots.comp (V.mapEnd (q p))
     exact ((map_pow Φ (L p) m).symm.trans (congrArg Φ h₁)).trans (map_one Φ)
   have key : ∀ p, ρ p = p * ρ 1 := by
     intro p
@@ -228,11 +232,12 @@ theorem not_isPi_pathsFrom {E : TorsionGroupoid} {e : E ⟶ loops} [IsFib e]
     let t (p : Roots) : Roots := θ.hom.app (r p)
     let c (v : Roots) : Roots := V.map (A v)
     have n : ∀ v, t p * c v = v * t 1 := fun v => θ.hom.naturality (B v)
-    have hA : A 1 ≫ L p = L 1 ≫ A p := Subtype.ext (Prod.ext
+    have hA : A 1 ≫ (L p).asHom = (L 1).asHom ≫ A p := Subtype.ext (Prod.ext
       (ζ.naturality (X := star) (Y := star) p)
       ((Category.comp_id _).trans (Category.id_comp _).symm))
     have k : ρ p * c 1 = c p * ρ 1 :=
-      (V.map_comp (A 1) (L p)).symm.trans ((congrArg V.map hA).trans (V.map_comp (L 1) (A p)))
+      (V.map_comp (A 1) (L p).asHom).symm.trans
+        ((congrArg V.map hA).trans (V.map_comp (L 1).asHom (A p)))
     have e₁ : c 1 = (t p)⁻¹ * t 1 := by rw [eq_inv_mul_iff_mul_eq, n, one_mul]
     have e₂ : c p = (t p)⁻¹ * (p * t 1) := by rw [eq_inv_mul_iff_mul_eq, n]
     rw [e₁, e₂] at k
