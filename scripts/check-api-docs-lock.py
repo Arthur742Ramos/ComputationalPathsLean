@@ -34,7 +34,11 @@ def require(condition: bool, message: str) -> None:
 
 def packages(manifest: dict) -> dict:
     entries = manifest["packages"]
-    result = {entry["name"]: entry for entry in entries}
+    # The manifest serializes Lean Names, not arbitrary package-name strings.
+    # A hyphenated component is escaped in the manifest but not in TOML or
+    # the on-disk package directory.
+    result = {"doc-gen4" if entry["name"] == "«doc-gen4»" else entry["name"]: entry
+              for entry in entries}
     require(len(entries) == len(result), "duplicate package name")
     require(all(re.fullmatch(r"[a-zA-Z0-9_-]+", name) for name in result), "invalid package name")
     return result
@@ -65,7 +69,8 @@ def check_static(root: dict, nested: dict, config: dict, toolchain: str) -> dict
     require(parent["configFile"] == "lakefile.lean" and parent["manifestFile"] == "lake-manifest.json",
             "unexpected parent Lake files")
     generator = docs_packages["doc-gen4"]
-    require(generator["type"] == "git" and generator["rev"] == generator["inputRev"] == GENERATOR_REV
+    require(generator["name"] == "«doc-gen4»" and generator["type"] == "git"
+            and generator["rev"] == generator["inputRev"] == GENERATOR_REV
             and generator["url"] == requirements["doc-gen4"]["git"] and generator["inherited"] is False
             and generator["subDir"] is None and generator["scope"] == ""
             and generator["configFile"] == "lakefile.lean" and generator["manifestFile"] == "lake-manifest.json",
@@ -91,6 +96,7 @@ def negative_controls(root: dict, nested: dict, config: dict, toolchain: str) ->
     controls = [
         ("Mathlib revision", lambda r, n, c: packages(n)["mathlib"].update(rev="0" * 40)),
         ("generator revision", lambda r, n, c: packages(n)["doc-gen4"].update(rev="0" * 40)),
+        ("unescaped Lean package name", lambda r, n, c: packages(n)["doc-gen4"].update(name="doc-gen4")),
         ("generator dependency source", lambda r, n, c: packages(n)["MD4Lean"].update(url="https://example.invalid/MD4Lean")),
         ("shared Cli revision", lambda r, n, c: [packages(m)["Cli"].update(rev="0" * 40) for m in (r, n)]),
         ("missing dependency", lambda r, n, c: n["packages"].remove(packages(n)["mathlib"])),
