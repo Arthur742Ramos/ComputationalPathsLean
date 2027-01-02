@@ -1,4 +1,4 @@
-name: Targeted Lean 4.37.1 stage 7 proof verification
+name: Targeted Lean 4.37.1 PlotApart dependency verification
 
 on:
   push:
@@ -8,12 +8,12 @@ permissions:
   contents: read
 
 jobs:
-  stage-seven-proofs:
+  plotapart-closure:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       LEAN_NUM_THREADS: "1"
-      STAGE: targeted-stage-seven
+      STAGE: targeted-plotapart
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,9 +25,7 @@ jobs:
           git diff --exit-code HEAD
           test "$(cat lean-toolchain)" = "leanprover/lean4:v4.37.1"
           git rev-parse HEAD
-          git hash-object ComputationalPaths/Path/TypeTheory/DependentPath/PlotFib.lean
-          git hash-object ComputationalPaths/Path/TypeTheory/DependentPath/PlotProjective.lean
-          git hash-object ComputationalPaths/RepresentationTheory/SphericalHeckePaths.lean
+          git hash-object ComputationalPaths/Path/TypeTheory/DependentPath/PlotApart.lean
       - name: Install the pinned Lean toolchain
         uses: leanprover/lean-action@v1
         with:
@@ -36,7 +34,7 @@ jobs:
           use-github-cache: false
       - name: Fetch the pinned Mathlib imports
         run: scripts/fetch-mathlib-cache.sh
-      - name: Compile the three actual stage 7 modules
+      - name: Compile PlotApart and its concrete downstream dependents
         id: compile
         shell: bash
         run: |
@@ -79,7 +77,7 @@ jobs:
           trap cleanup_telemetry EXIT
           trap 'exit 143' TERM
           trap 'exit 130' INT
-          lake --no-ansi build +ComputationalPaths.Path.TypeTheory.DependentPath.PlotFib +ComputationalPaths.Path.TypeTheory.DependentPath.PlotProjective +ComputationalPaths.RepresentationTheory.SphericalHeckePaths 2>&1 | tee "$RUNNER_TEMP/stage-seven-proofs-build.log" | awk '
+          lake --no-ansi build +ComputationalPaths.Path.TypeTheory.DependentPath.PlotApart +ComputationalPaths.Path.TypeTheory.DependentPath.AddedConstants +ComputationalPaths.Path.TypeTheory.DependentPath.CellCounts +ComputationalPaths.Path.TypeTheory.DependentPath.NamedCells +ComputationalPaths.Path.TypeTheory.DependentPath.OpenExamples +ComputationalPaths.Path.TypeTheory.DependentPath.OpenPairElimination +ComputationalPaths.Path.TypeTheory.DependentPath.RelationPairs +ComputationalPaths.Path.TypeTheory.DependentPath.TwoWays 2>&1 | tee "$RUNNER_TEMP/plotapart-closure-build.log" | awk '
             /^warning: .* imports .* designed for use with the module system; consider adding / {
               if (++seen[$0] > 1) { repeated++; next }
             }
@@ -93,8 +91,8 @@ jobs:
         if: ${{ !cancelled() && (steps.compile.outcome == 'success' || steps.compile.outcome == 'failure') }}
         uses: actions/upload-artifact@v4
         with:
-          name: stage-seven-proofs-build-log-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/stage-seven-proofs-build.log
+          name: plotapart-closure-build-log-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/plotapart-closure-build.log
           if-no-files-found: error
           retention-days: 3
           compression-level: 9

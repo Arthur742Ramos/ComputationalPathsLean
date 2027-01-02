@@ -73,7 +73,7 @@ theorem count_derivTerm (hU : ¬ S.Universe) (hs : ¬ S.Sets) (hA : ¬ S.Triangl
       refine ⟨_, _, hasCount_rel (Deriv.cell c).arr_eq, hasCount_rel (Deriv.cell c).arr_eq,
         fun k => ?_⟩
       have e : k ∈ cellTurns X v (X.left c) (X.right c) ↔
-          At.move (conn h) ⟨_, _, c, arr (.refl _)⟩ = k := by
+          k = At.move (conn h) ⟨_, _, c, arr (.refl _)⟩ := by
         constructor
         · rintro ⟨_, c', h₁, h₂, rfl⟩
           rw [hX c' c h₁ h₂]
