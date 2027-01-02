@@ -256,10 +256,12 @@ theorem nerveCoverLiftChain_unique (x : K)
   let j₀ : Fin (n + 1) := ⟨j, by omega⟩
   let j₁ : Fin (n + 1) := ⟨j + 1, by omega⟩
   let f : t.obj j₀ ⟶ t.obj j₁ := t.map (homOfLE (by change j ≤ j + 1; omega))
-  have hl : (eqToHom (hobj j₀)).right = 𝟙 (t.obj j₀).right :=
-    (Under.eqToHom_right (hobj j₀)).trans (eqToHom_refl (t.obj j₀).right _)
-  have hr : (eqToHom (hobj j₁).symm).right = 𝟙 (t.obj j₁).right :=
-    (Under.eqToHom_right (hobj j₁).symm).trans (eqToHom_refl (t.obj j₁).right _)
+  have hl : (eqToHom (hobj j₀)).right = 𝟙 (t.obj j₀).right := by
+    with_unfolding_all
+      exact (Under.eqToHom_right (hobj j₀)).trans (eqToHom_refl (t.obj j₀).right _)
+  have hr : (eqToHom (hobj j₁).symm).right = 𝟙 (t.obj j₁).right := by
+    with_unfolding_all
+      exact (Under.eqToHom_right (hobj j₁).symm).trans (eqToHom_refl (t.obj j₁).right _)
   change f.right = (eqToHom (hobj j₀)).right ≫ f.right ≫ (eqToHom (hobj j₁).symm).right
   calc
     f.right = 𝟙 _ ≫ f.right ≫ 𝟙 _ :=

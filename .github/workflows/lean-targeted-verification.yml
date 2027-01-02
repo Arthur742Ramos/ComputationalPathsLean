@@ -1,0 +1,51 @@
+name: Targeted Lean 4.37.1 NerveCover verification
+
+on:
+  push:
+    branches: [verify/lean-v4371-nerve-smoke]
+
+permissions:
+  contents: read
+
+jobs:
+  nerve-cover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      LEAN_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate exact verification checkout
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code HEAD
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.37.1"
+          git rev-parse HEAD
+          git hash-object ComputationalPaths/Path/Homotopy/TopologicalNerveCover.lean
+      - name: Install the pinned Lean toolchain
+        uses: leanprover/lean-action@v1
+        with:
+          build: false
+          use-mathlib-cache: false
+          use-github-cache: false
+      - name: Fetch the pinned Mathlib imports
+        run: scripts/fetch-mathlib-cache.sh
+      - name: Compile the actual NerveCover module
+        id: compile
+        shell: bash
+        run: |
+          set -o pipefail
+          lean --version
+          lake --no-ansi build +ComputationalPaths.Path.Homotopy.TopologicalNerveCover 2>&1 | tee "$RUNNER_TEMP/nerve-cover-build.log"
+          git diff --exit-code HEAD
+      - name: Preserve the actual module build log
+        if: ${{ !cancelled() && (steps.compile.outcome == 'success' || steps.compile.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: nerve-cover-build-log-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/nerve-cover-build.log
+          if-no-files-found: error
+          retention-days: 3
