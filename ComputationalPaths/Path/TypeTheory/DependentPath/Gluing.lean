@@ -24,6 +24,10 @@ steps say how: a witness of `a` moves back along `fstBeta B a b` to a witness of
 `GluingSound.lean` proves `TyOk` and `TmOk` for all derivable judgements.
 -/
 
+-- Lean 4.37's sparse matcher depends on choice through core bitwise arithmetic.
+-- Use ordinary constructor splitting to retain constructive axiom dependencies.
+set_option backward.match.sparseCases false
+
 namespace ComputationalPaths.DependentPath.ClosedTerms
 
 open TypedPath Judgement

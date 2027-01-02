@@ -265,7 +265,21 @@ theorem homotopy_winding {a b : graph.Point} {p q : Presented.RawPath graph a b}
     (h : Presented.Homotopy presentation p q) : winding p = winding q := by
   induction h with
   | relator h => exact h.elim
-  | _ => first | omega | (simp only [winding]; omega)
+  | refl _ => rfl
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+  | inv_congr _ ih => exact _root_.congrArg (fun z : Int => -z) ih
+  | comp_congr _ _ ih₁ ih₂ => simp only [winding, ih₁, ih₂]
+  | refl_trans _ => exact Int.zero_add _
+  | trans_refl _ => exact Int.add_zero _
+  | trans_assoc _ _ _ => exact Int.add_assoc _ _ _
+  | symm_trans _ => exact Int.add_left_neg _
+  | trans_symm _ => exact Int.add_right_neg _
+  | symm_symm _ => exact Int.neg_neg _
+  | symm_refl _ => rfl
+  | symm_comp _ _ =>
+      simp only [winding, Int.neg_add]
+      rw [Int.add_comm]
 
 /-- Fundamental group of the one-generator circle. -/
 abbrev PiOne : Type := Presented.PiOne presentation ()

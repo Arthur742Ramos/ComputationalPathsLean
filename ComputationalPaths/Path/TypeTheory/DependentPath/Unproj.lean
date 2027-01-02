@@ -17,6 +17,10 @@ This file shows that the translation is compatible with renaming and substitutio
 not change a term without projections.  `UnprojTyping.lean` shows that it keeps every judgement.
 -/
 
+-- Lean 4.37's sparse matcher depends on choice through core bitwise arithmetic.
+-- Use ordinary constructor splitting to retain constructive axiom dependencies.
+set_option backward.match.sparseCases false
+
 namespace ComputationalPaths.DependentPath
 
 open TypedPath

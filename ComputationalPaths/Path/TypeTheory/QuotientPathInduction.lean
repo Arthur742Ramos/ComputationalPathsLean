@@ -359,42 +359,40 @@ theorem groupoidStep_traceParity {A : Type u} {a b : A}
   | symm_symm p =>
       simp only [traceParity_eq, traceLength_symm]
   | trans_refl_left p =>
-      simp only [traceParity_eq, traceLength_trans, traceLength_refl]
-      omega
+      simp only [traceParity_eq, traceLength_trans, traceLength_refl, Nat.zero_add]
   | trans_refl_right p =>
-      simp only [traceParity_eq, traceLength_trans, traceLength_refl]
-      omega
+      simp only [traceParity_eq, traceLength_trans, traceLength_refl, Nat.add_zero]
   | trans_symm p =>
       simp only [traceParity_eq, traceLength_trans, traceLength_symm,
         traceLength_refl]
-      omega
+      rw [← Nat.two_mul]; exact Nat.mul_mod_right 2 _
   | symm_trans p =>
       simp only [traceParity_eq, traceLength_trans, traceLength_symm,
         traceLength_refl]
-      omega
+      rw [← Nat.two_mul]; exact Nat.mul_mod_right 2 _
   | symm_trans_congr p q =>
       simp only [traceParity_eq, traceLength_trans, traceLength_symm]
-      omega
+      rw [Nat.add_comm]
   | trans_assoc p q r =>
       simp only [traceParity_eq, traceLength_trans]
-      omega
+      rw [Nat.add_assoc]
   | symm_congr _ ih =>
       simp only [traceParity_eq, traceLength_symm]
       simpa only [traceParity_eq] using ih
   | trans_congr_left r _ ih =>
       simp only [traceParity_eq, traceLength_trans]
       simp only [traceParity_eq] at ih
-      omega
+      exact Nat.add_mod_eq_add_mod_right _ ih
   | trans_congr_right p _ ih =>
       simp only [traceParity_eq, traceLength_trans]
       simp only [traceParity_eq] at ih
-      omega
+      exact Nat.add_mod_eq_add_mod_left _ ih
   | trans_cancel_left p q =>
       simp only [traceParity_eq, traceLength_trans, traceLength_symm]
-      omega
+      rw [← Nat.add_assoc, ← Nat.two_mul]; exact Nat.mul_add_mod_self_left 2 _ _
   | trans_cancel_right p q =>
       simp only [traceParity_eq, traceLength_trans, traceLength_symm]
-      omega
+      rw [← Nat.add_assoc, ← Nat.two_mul]; exact Nat.mul_add_mod_self_left 2 _ _
 
 /-- Hence the whole equivalence closure of the fragment preserves parity. -/
 theorem groupoidRwEq_traceParity {A : Type u} {a b : A}
