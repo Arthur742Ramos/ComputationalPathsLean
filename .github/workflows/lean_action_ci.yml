@@ -70,8 +70,22 @@ jobs:
       stage: 5
       previous_stage: 4
 
-  build:
+  prebuild-6:
     needs: prebuild-5
+    uses: ./.github/workflows/lean-prebuild.yml
+    with:
+      stage: 6
+      previous_stage: 5
+
+  prebuild-7:
+    needs: prebuild-6
+    uses: ./.github/workflows/lean-prebuild.yml
+    with:
+      stage: 7
+      previous_stage: 6
+
+  build:
+    needs: prebuild-7
     name: Build every module of the ComputationalPaths library
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -87,7 +101,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .lake/build
-          key: library-batch-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}-${{ hashFiles('lean-toolchain', 'lakefile.lean', 'lake-manifest.json') }}-5
+          key: library-batch-v2-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}-${{ hashFiles('lean-toolchain', 'lakefile.lean', 'lake-manifest.json') }}-7
           fail-on-cache-miss: true
       - name: Install Lean
         uses: leanprover/lean-action@v1
