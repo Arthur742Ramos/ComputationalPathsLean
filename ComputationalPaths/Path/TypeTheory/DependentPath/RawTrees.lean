@@ -94,8 +94,10 @@ theorem size_le_length_write : ∀ (t : RawTree) (l : List Bool),
   | node a b, l => by
       have ha := size_le_length_write a (b.write l)
       have hb := size_le_length_write b l
-      calc a.size + b.size + 1 + l.length = a.size + (b.size + l.length) + 1 := by
-          rw [Nat.add_right_comm (a.size + b.size) 1 l.length, Nat.add_assoc a.size b.size l.length]
+      have reassoc : a.size + b.size + 1 + l.length = a.size + (b.size + l.length) + 1 := by
+        rw [Nat.add_right_comm (a.size + b.size) 1 l.length, Nat.add_assoc a.size b.size l.length]
+      calc
+        a.size + b.size + 1 + l.length = a.size + (b.size + l.length) + 1 := reassoc
         _ ≤ (a.write (b.write l)).length + 1 :=
           Nat.succ_le_succ (Nat.le_trans (Nat.add_le_add_left hb _) ha)
 
