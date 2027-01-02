@@ -219,8 +219,9 @@ theorem nerveCoverLiftChain_unique (x : K)
     t = nerveCoverLiftChain x s i e he := by
   subst s
   subst e
-  refine ComposableArrows.ext (h := ?_) (w := ?_)
-  · intro j
+  let L := nerveCoverLiftChain x (((nerveCoverFunctor x).mapComposableArrows n).obj t)
+    i (t.obj i) he
+  have hobj (j : Fin (n + 1)) : t.obj j = L.obj j := by
     refine underObjectExt
       (U := t.obj j)
       (V := (nerveCoverLiftChain x
@@ -249,11 +250,22 @@ theorem nerveCoverLiftChain_unique (x : K)
       _ = ((t.obj i).hom ≫
           Groupoid.inv a0i.right) ≫ a0j.right := by
             rw [Under.w a0i]
-  · intro j hj
-    apply Under.UnderMorphism.ext
-    simp [nerveCoverLiftChain, nerveCoverFunctor, -Under.eqToHom_right]
-    simp only [Under.eqToHom_right, eqToHom_refl, Category.id_comp]
-    exact (Category.comp_id _).symm
+  refine ComposableArrows.ext (h := hobj) (w := ?_)
+  intro j hj
+  apply Under.UnderMorphism.ext
+  let j₀ : Fin (n + 1) := ⟨j, by omega⟩
+  let j₁ : Fin (n + 1) := ⟨j + 1, by omega⟩
+  let f : t.obj j₀ ⟶ t.obj j₁ := t.map (homOfLE (by change j ≤ j + 1; omega))
+  have hl : (eqToHom (hobj j₀)).right = 𝟙 (t.obj j₀).right :=
+    Under.eqToHom_right (hobj j₀)
+  have hr : (eqToHom (hobj j₁).symm).right = 𝟙 (t.obj j₁).right :=
+    Under.eqToHom_right (hobj j₁).symm
+  change f.right = (eqToHom (hobj j₀)).right ≫ f.right ≫ (eqToHom (hobj j₁).symm).right
+  calc
+    f.right = 𝟙 _ ≫ f.right ≫ 𝟙 _ :=
+      ((Category.id_comp _).trans (Category.comp_id _)).symm
+    _ = (eqToHom (hobj j₀)).right ≫ f.right ≫ (eqToHom (hobj j₁).symm).right :=
+      _root_.congrArg₂ (fun a b => a ≫ f.right ≫ b) hl.symm hr.symm
 
 /-- Bundled unique-simplex-lifting certificate for an under-category
 projection. -/
