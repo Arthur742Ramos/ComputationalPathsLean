@@ -187,8 +187,9 @@ theorem turnAt_side (r s : I) (x : Proj) (h : r = 0 ∨ r = 1 ∨ s = 0 ∨ s = 
 theorem Lifts.turnAt {P : Type} [TopologicalSpace P] {f : P → Proj} {e : P → ℂ[X]} (h : Lifts f e)
     {r s : P → I} (hr : Continuous r) (hs : Continuous s) :
     Lifts (fun p => Plot.turnAt (r p) (s p) (f p)) fun p => e p * cap (r p) (s p) := by
-  have c₁ : Continuous fun p => loopFn (r p) (s p) := continuous_loopFn.comp (hr.prodMk hs)
-  have c₂ : Continuous fun p => bump (r p) (s p) := continuous_bump.comp (hr.prodMk hs)
+  have hrs : Continuous (fun p : P => (r p, s p)) := hr.prodMk hs
+  have c₁ := continuous_loopFn.comp hrs
+  have c₂ := continuous_bump.comp hrs
   refine ⟨fun i => ?_, ?_, fun p => ?_⟩
   · simp only [coeff_mul]
     refine continuous_finsetSum _ fun x _ => (h.cont _).mul ?_
