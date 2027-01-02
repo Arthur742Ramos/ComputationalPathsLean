@@ -21,7 +21,8 @@ jobs:
     env:
       STAGE: ${{ inputs.stage }}
       PREVIOUS_STAGE: ${{ inputs.previous_stage }}
-      LEAN_NUM_THREADS: "2"
+      # Give the two heavy proof branches one runtime worker.
+      LEAN_NUM_THREADS: ${{ (inputs.stage == 4 || inputs.stage == 5) && '1' || '2' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -117,15 +118,48 @@ jobs:
           trap 'exit 130' INT
           # Even an exact restored batch is built again: Lake checks the
           # dependency traces. Cached artifacts alone never establish success.
-          lake --no-ansi build "${targets[@]}" 2>&1 | tee "$RUNNER_TEMP/cpaths-batch.log" | awk '
-            /^warning: .* imports .* designed for use with the module system; consider adding / {
-              if (++seen[$0] > 1) { repeated++; next }
-            }
-            { print; fflush() }
-            END {
-              if (repeated) printf "Repeated identical module-system warnings: %d (raw log written).\n", repeated
-            }
-          '
+          : > "$RUNNER_TEMP/cpaths-batch.log"
+          run_lake() {
+            lake --no-ansi build "$@" 2>&1 | tee -a "$RUNNER_TEMP/cpaths-batch.log" | awk '
+              /^warning: .* imports .* designed for use with the module system; consider adding / {
+                if (++seen[$0] > 1) { repeated++; next }
+              }
+              { print; fflush() }
+              END {
+                if (repeated) printf "Repeated identical module-system warnings: %d (raw log written).\n", repeated
+              }
+            '
+          }
+          # Release Lake's dependency graph between the expensive targets while
+          # retaining only successfully built, trace-checked predecessor objects.
+          case "$STAGE" in
+            4)
+              for target in "${targets[@]}"; do
+                run_lake "$target"
+              done
+              ;;
+            5)
+              group=()
+              for target in "${targets[@]}"; do
+                case "$target" in
+                  +ComputationalPaths.Path.TypeTheory.DependentPath.Corner.EvalStage|+ComputationalPaths.Path.TypeTheory.DependentPath.Corner.EvalSubst|+ComputationalPaths.Path.TypeTheory.DependentPath.Corner.EvalUnique)
+                    if (( ${#group[@]} > 0 )); then
+                      run_lake "${group[@]}"
+                      group=()
+                    fi
+                    run_lake "$target"
+                    ;;
+                  *) group+=("$target") ;;
+                esac
+              done
+              if (( ${#group[@]} > 0 )); then
+                run_lake "${group[@]}"
+              fi
+              ;;
+            *)
+              run_lake "${targets[@]}"
+              ;;
+          esac
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git diff --exit-code HEAD
       - name: Preserve the complete failed batch log

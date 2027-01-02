@@ -26,6 +26,9 @@ lean_lib ComputationalPaths where
     `ComputationalPaths.Path.OmegaGroupoid.NativeWeakOmegaGroupoid,
     `ComputationalPaths.Path.OmegaGroupoid.PalomarStatement,
     `ComputationalPaths.Path.Rewriting]
+  -- This library intentionally mixes legacy files with Mathlib's module-system
+  -- imports. Declare that compatibility at the library boundary.
+  allowNonModules := true
 
 @[default_target]
 lean_lib Challenge where
