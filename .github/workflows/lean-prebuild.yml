@@ -16,7 +16,8 @@ permissions:
 jobs:
   build-batch:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The proof-heavy third batch reached the 30-minute job limit twice.
+    timeout-minutes: ${{ inputs.stage == 3 && 60 || 30 }}
     env:
       STAGE: ${{ inputs.stage }}
       PREVIOUS_STAGE: ${{ inputs.previous_stage }}
