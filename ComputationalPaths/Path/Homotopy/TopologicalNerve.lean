@@ -258,10 +258,18 @@ noncomputable def topSimplexPathHomotopy
     rcases ht with ht | ht
     · subst t
       apply ULift.ext
-      simp [p.source, q.source, Convexity.convexCombPair_same]
+      change convexCombPair (R := ℝ) (X := StdSimplex ℝ (ToType n))
+        (unitInterval.symm s) s (unitInterval.nonneg _) (unitInterval.nonneg _)
+        (by simp) (p (0 : unitInterval)).down (q (0 : unitInterval)).down = (p (0 : unitInterval)).down
+      rw [p.source, q.source]
+      exact Convexity.convexCombPair_same _ _ _
     · subst t
       apply ULift.ext
-      simp [p.target, q.target, Convexity.convexCombPair_same]
+      change convexCombPair (R := ℝ) (X := StdSimplex ℝ (ToType n))
+        (unitInterval.symm s) s (unitInterval.nonneg _) (unitInterval.nonneg _)
+        (by simp) (p (1 : unitInterval)).down (q (1 : unitInterval)).down = (p (1 : unitInterval)).down
+      rw [p.target, q.target]
+      exact Convexity.convexCombPair_same _ _ _
 
 /-- The first two edges of the triangle, one after the other, are homotopic to the third. -/
 noncomputable def simplexTriangleCompositionHomotopy :

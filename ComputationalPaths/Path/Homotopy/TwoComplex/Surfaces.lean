@@ -372,23 +372,28 @@ private theorem boundary_projective
   have hκ : along (X := X) (a := ()) (b := ()) (I := (rose _).Edge) (.inl 0) (boundary c) = κ := by
     rw [along_boundary hp, at_cell, at_projective, spread_add, spread_single, spread_single,
       one_zsmul, one_zsmul]
-  have h₁ : κ (arr (.refl _)) = f (arr (.refl _)) + f (arr cross) := by
-    have a := Finsupp.mapDomain_apply (arrow_trans_injective (X := X) (u := ())
-      (arr (.refl (G := rose _) ()))) f (arr (.refl _))
-    have b := Finsupp.mapDomain_apply (arrow_trans_injective (X := X) (u := ()) (arr cross)) f
-      (arr cross)
-    replace a := (congrArg _ (arrow_trans_refl (X := X) (arr (.refl _)))).symm.trans a
-    rw [show (arr cross : X.Arrow () ()).trans (arr cross) = arr (.refl _) from
-      cross_trans_cross] at b
-    exact congrArg₂ (· + ·) a b
-  have h₂ : κ (arr cross) = f (arr (.refl _)) + f (arr cross) := by
-    have a := Finsupp.mapDomain_apply (arrow_trans_injective (X := X) (u := ())
-      (arr (.refl (G := rose _) ()))) f (arr cross)
-    have b := Finsupp.mapDomain_apply (arrow_trans_injective (X := X) (u := ()) (arr cross)) f
-      (arr (.refl _))
-    replace a := (congrArg _ (arrow_trans_refl (X := X) (arr cross))).symm.trans a
-    replace b := (congrArg _ (arrow_refl_trans (X := X) (arr cross))).symm.trans b
-    exact (congrArg₂ (· + ·) a b).trans (add_comm _ _)
+  let e : X.Arrow () () := arr (X := X) (.refl ())
+  let k : X.Arrow () () := arr (X := X) cross
+  have he (g : X.Arrow () ()) : (f.mapDomain (·.trans e)) g = f g := by
+    have hg := Finsupp.mapDomain_apply_of_injective
+      (arrow_trans_injective (X := X) (u := ()) e) f g
+    change (f.mapDomain (·.trans e)) (g.trans e) = f g at hg
+    rw [show g.trans e = g from arrow_trans_refl g] at hg
+    exact hg
+  have hk₁ : (f.mapDomain (·.trans k)) e = f k := by
+    have hk := Finsupp.mapDomain_apply_of_injective
+      (arrow_trans_injective (X := X) (u := ()) k) f k
+    change (f.mapDomain (·.trans k)) (k.trans k) = f k at hk
+    rw [show k.trans k = e from cross_trans_cross] at hk
+    exact hk
+  have hk₂ : (f.mapDomain (·.trans k)) k = f e := by
+    have hk := Finsupp.mapDomain_apply_of_injective
+      (arrow_trans_injective (X := X) (u := ()) k) f e
+    change (f.mapDomain (·.trans k)) (e.trans k) = f e at hk
+    rw [show e.trans k = k from arrow_refl_trans k] at hk
+    exact hk
+  have h₁ : κ e = f e + f k := congrArg₂ (· + ·) (he e) hk₁
+  have h₂ : κ k = f e + f k := (congrArg₂ (· + ·) (he k) hk₂).trans (add_comm _ _)
   constructor
   · intro h
     rw [h, map_zero] at hκ
