@@ -230,7 +230,8 @@ noncomputable def topSimplexPathHomotopy
     p.Homotopy q where
   toFun st :=
     ULift.up
-      (convexCombPair (R := ℝ) (unitInterval.symm st.1) st.1
+      (convexCombPair (R := ℝ) (X := StdSimplex ℝ (ToType n))
+        (unitInterval.symm st.1) st.1
         (unitInterval.nonneg _) (unitInterval.nonneg _) (by simp)
         (p st.2).down (q st.2).down)
   continuous_toFun := by
@@ -611,9 +612,6 @@ theorem realization_point_representation
       (p : SimplexCategory.toTop.{u}.obj n),
       realizeSimplex σ p = x := by
   let E := Functor.LeftExtension.mk SSet.toTop SSet.toTopSimplex.inv
-  -- Universe unification no longer finds this instance on its own.
-  let _ : Category.{0, u} (CostructuredArrow SSet.stdSimplex.{u} X) :=
-    instCategoryCostructuredArrow_1.{0, u, 0, u + 1} _ _
   let h : IsColimit (E.coconeAt X) :=
     Functor.isPointwiseLeftKanExtensionOfIsLeftKanExtension
       SSet.toTop SSet.toTopSimplex.inv X

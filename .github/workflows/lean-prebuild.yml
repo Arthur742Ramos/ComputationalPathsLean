@@ -1,0 +1,106 @@
+name: Lean dependency batch
+
+on:
+  workflow_call:
+    inputs:
+      stage:
+        required: true
+        type: number
+      previous_stage:
+        required: true
+        type: number
+
+permissions:
+  contents: read
+
+jobs:
+  build-batch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      STAGE: ${{ inputs.stage }}
+      PREVIOUS_STAGE: ${{ inputs.previous_stage }}
+      LEAN_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate checkout and select the dependency batch
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code HEAD
+          test "$PREVIOUS_STAGE" -eq "$((STAGE - 1))"
+          python3 scripts/ci-prebuild-plan.py --stage "$STAGE" > "$RUNNER_TEMP/cpaths-targets.txt"
+      # Each cache key is bound to the checkout, platform and toolchain/lock.
+      # A previous-stage cache is mandatory when this stage has no exact
+      # checkpoint. No prefix restore keys or cross-source fallback are used.
+      - name: Restore this exact successful batch
+        id: checkpoint
+        uses: actions/cache/restore@v4
+        with:
+          path: .lake/build
+          key: library-batch-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}-${{ hashFiles('lean-toolchain', 'lakefile.lean', 'lake-manifest.json') }}-${{ inputs.stage }}
+      - name: Reject any nonexact current checkpoint
+        env:
+          MATCHED_KEY: ${{ steps.checkpoint.outputs.cache-matched-key }}
+          EXACT_HIT: ${{ steps.checkpoint.outputs.cache-hit }}
+        run: test -z "$MATCHED_KEY" || test "$EXACT_HIT" = true
+      - name: Restore the exact preceding successful batch
+        id: previous-checkpoint
+        if: inputs.previous_stage > 0 && steps.checkpoint.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .lake/build
+          key: library-batch-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}-${{ hashFiles('lean-toolchain', 'lakefile.lean', 'lake-manifest.json') }}-${{ inputs.previous_stage }}
+          fail-on-cache-miss: true
+      - name: Require an exact predecessor hit
+        if: inputs.previous_stage > 0 && steps.checkpoint.outputs.cache-hit != 'true'
+        env:
+          EXACT_HIT: ${{ steps.previous-checkpoint.outputs.cache-hit }}
+        run: test "$EXACT_HIT" = true
+      - name: Install Lean
+        uses: leanprover/lean-action@v1
+        with:
+          build: false
+          use-mathlib-cache: false
+          use-github-cache: false
+      - name: Fetch the Mathlib files the library imports
+        run: scripts/fetch-mathlib-cache.sh
+      - name: Compile the dependency batch
+        id: compile
+        shell: bash
+        run: |
+          set -o pipefail
+          mapfile -t targets < "$RUNNER_TEMP/cpaths-targets.txt"
+          test "${#targets[@]}" -gt 0
+          echo "Batch $STAGE: ${#targets[@]} explicitly selected modules"
+          echo "Hosted runner processors: $(nproc)"
+          free -h
+          # Even an exact restored batch is built again: Lake checks the
+          # dependency traces. Cached artifacts alone never establish success.
+          lake --no-ansi build "${targets[@]}" 2>&1 | tee "$RUNNER_TEMP/cpaths-batch.log" | awk '
+            /^warning: .* imports .* designed for use with the module system; consider adding / {
+              if (++seen[$0] > 1) { repeated++; next }
+            }
+            { print; fflush() }
+            END {
+              if (repeated) printf "Repeated identical module-system warnings: %d (raw log written).\n", repeated
+            }
+          '
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code HEAD
+      - name: Preserve the complete failed batch log
+        if: failure() && steps.compile.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: library-batch-${{ inputs.stage }}-log-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/cpaths-batch.log
+          if-no-files-found: error
+          retention-days: 3
+      - name: Save the exact successful batch checkpoint
+        if: steps.compile.outcome == 'success' && steps.checkpoint.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .lake/build
+          key: ${{ steps.checkpoint.outputs.cache-primary-key }}

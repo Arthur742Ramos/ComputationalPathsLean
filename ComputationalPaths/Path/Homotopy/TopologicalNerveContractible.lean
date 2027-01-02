@@ -45,10 +45,10 @@ universe u
 
 /-! ## The quotient atlas of geometric realization -/
 
--- Universe unification no longer finds this instance on its own.
+-- Use the same canonical category instance as the left-extension construction.
 noncomputable instance realizationIndexCategory (X : SSet.{u}) :
     Category.{0, u} (CostructuredArrow SSet.stdSimplex.{u} X) :=
-  instCategoryCostructuredArrow_1.{0, u, 0, u + 1} _ _
+  inferInstance
 
 /-- The left extension whose value at a simplicial set is its geometric
 realization. -/
