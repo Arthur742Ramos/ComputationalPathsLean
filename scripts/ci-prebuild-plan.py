@@ -3,8 +3,10 @@
 
 The weights are scheduling estimates, not a proof or runtime bound. Source
 size gets a small base cost; the slow dependent-path proof family is weighted
-four times higher. All selected modules are compiled, and the unrestricted
-default Lake build still runs after all batches succeed.
+four times higher. The third weighted batch is further split at the
+witness-universe and corner stages so that those two heavy proof branches
+get independent runner checkpoints. All selected modules are compiled, and
+the unrestricted default Lake build still runs after all batches succeed.
 """
 from __future__ import annotations
 
@@ -17,7 +19,10 @@ import sys
 from check_library_coverage import IMPORT, strip_comments
 
 ROOT = Path(__file__).resolve().parent.parent
-BATCH_COUNT = 5
+WEIGHTED_BATCH_COUNT = 5
+BATCH_COUNT = 7
+WITNESS_START = "ComputationalPaths.Path.TypeTheory.DependentPath.WitnessUniverse"
+CORNER_START = "ComputationalPaths.Path.TypeTheory.DependentPath.Corner.Stages"
 Graph = dict[str, list[str]]
 
 
@@ -106,6 +111,23 @@ def plan_batches(graph: Graph, weights: dict[str, int], count: int) -> list[list
     return batches
 
 
+def plan_library_batches(graph: Graph, weights: dict[str, int]) -> list[list[str]]:
+    weighted = plan_batches(graph, weights, WEIGHTED_BATCH_COUNT)
+    # The third batch repeatedly stopped after WitnessFunction and EvalUnique
+    # had compiled but before the two remaining proof branches finished.
+    # Retain the same dependency order and all other weighted batches.
+    heavy = weighted[2]
+    if WITNESS_START not in heavy or CORNER_START not in heavy:
+        raise ValueError("heavy proof anchors moved outside the third weighted batch; review scheduling")
+    witness = heavy.index(WITNESS_START)
+    corner = heavy.index(CORNER_START)
+    if not 0 < witness < corner < len(heavy):
+        raise ValueError("heavy proof anchors no longer give three nonempty ordered batches")
+    batches = weighted[:2] + [heavy[:witness], heavy[witness:corner], heavy[corner:]] + weighted[3:]
+    validate_plan(graph, batches, BATCH_COUNT)
+    return batches
+
+
 def self_test() -> None:
     graph = {"A": [], "B": ["A"], "C": ["B"], "D": []}
     plan = plan_batches(graph, dict.fromkeys(graph, 1), 2)
@@ -140,7 +162,7 @@ def main() -> None:
 
     self_test()
     graph, weights = library_graph(ROOT)
-    batches = plan_batches(graph, weights, BATCH_COUNT)
+    batches = plan_library_batches(graph, weights)
     print(f"Dependency plan: {len(graph)} exact library modules in "
           f"{[len(batch) for batch in batches]} dependency-first batches.", file=sys.stderr)
     if args.stage is not None:

@@ -16,7 +16,8 @@ permissions:
 jobs:
   build-batch:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The heavy former third batch now has three independent checkpoints.
+    timeout-minutes: ${{ (inputs.stage >= 3 && inputs.stage <= 5) && 60 || 30 }}
     env:
       STAGE: ${{ inputs.stage }}
       PREVIOUS_STAGE: ${{ inputs.previous_stage }}
@@ -40,7 +41,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .lake/build
-          key: library-batch-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}-${{ hashFiles('lean-toolchain', 'lakefile.lean', 'lake-manifest.json') }}-${{ inputs.stage }}
+          key: library-batch-v2-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}-${{ hashFiles('lean-toolchain', 'lakefile.lean', 'lake-manifest.json') }}-${{ inputs.stage }}
       - name: Reject any nonexact current checkpoint
         env:
           MATCHED_KEY: ${{ steps.checkpoint.outputs.cache-matched-key }}
@@ -52,7 +53,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .lake/build
-          key: library-batch-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}-${{ hashFiles('lean-toolchain', 'lakefile.lean', 'lake-manifest.json') }}-${{ inputs.previous_stage }}
+          key: library-batch-v2-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}-${{ hashFiles('lean-toolchain', 'lakefile.lean', 'lake-manifest.json') }}-${{ inputs.previous_stage }}
           fail-on-cache-miss: true
       - name: Require an exact predecessor hit
         if: inputs.previous_stage > 0 && steps.checkpoint.outputs.cache-hit != 'true'
@@ -77,6 +78,43 @@ jobs:
           echo "Batch $STAGE: ${#targets[@]} explicitly selected modules"
           echo "Hosted runner processors: $(nproc)"
           free -h
+          # Record bounded diagnostic samples during compilation. Process names,
+          # not arguments or environments, show the largest resident sets.
+          python3 -u - <<'PYTHON' &
+          from datetime import datetime, timezone
+          from pathlib import Path
+          import os
+          import shutil
+          import time
+
+          while True:
+              time.sleep(60)
+              print(f"Batch {os.environ['STAGE']} resource sample: {datetime.now(timezone.utc).isoformat()}")
+              for row in Path('/proc/meminfo').read_text().splitlines():
+                  if row.startswith(('MemTotal:', 'MemAvailable:', 'SwapFree:')):
+                      print(row)
+              print(f"Disk free bytes: {shutil.disk_usage('.').free}")
+              processes = []
+              for proc in Path('/proc').iterdir():
+                  if not proc.name.isdigit():
+                      continue
+                  try:
+                      status = dict(row.split(':', 1) for row in (proc / 'status').read_text().splitlines() if ':' in row)
+                      if 'VmRSS' in status:
+                          processes.append((int(status['VmRSS'].split()[0]), proc.name, status['Name'].strip()))
+                  except (OSError, KeyError, ValueError):
+                      continue  # A process may have exited between reads.
+              for rss, pid, name in sorted(processes, reverse=True)[:10]:
+                  print(f"PID {pid} RSS {rss} kB {name!r}")
+          PYTHON
+          telemetry_pid=$!
+          cleanup_telemetry() {
+            kill "$telemetry_pid" 2>/dev/null || true
+            wait "$telemetry_pid" 2>/dev/null || true
+          }
+          trap cleanup_telemetry EXIT
+          trap 'exit 143' TERM
+          trap 'exit 130' INT
           # Even an exact restored batch is built again: Lake checks the
           # dependency traces. Cached artifacts alone never establish success.
           lake --no-ansi build "${targets[@]}" 2>&1 | tee "$RUNNER_TEMP/cpaths-batch.log" | awk '

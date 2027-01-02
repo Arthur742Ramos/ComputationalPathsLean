@@ -1,4 +1,4 @@
-name: Targeted Lean 4.37.1 NerveComparison verification
+name: Targeted Lean 4.37.1 WitnessUniverse verification
 
 on:
   push:
@@ -8,11 +8,12 @@ permissions:
   contents: read
 
 jobs:
-  nerve-comparison:
+  witness-universe:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
-      LEAN_NUM_THREADS: "2"
+      LEAN_NUM_THREADS: "1"
+      STAGE: targeted-witness
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,7 +25,7 @@ jobs:
           git diff --exit-code HEAD
           test "$(cat lean-toolchain)" = "leanprover/lean4:v4.37.1"
           git rev-parse HEAD
-          git hash-object ComputationalPaths/Path/Homotopy/TopologicalNerveComparison.lean
+          git hash-object ComputationalPaths/Path/TypeTheory/DependentPath/WitnessUniverse.lean
       - name: Install the pinned Lean toolchain
         uses: leanprover/lean-action@v1
         with:
@@ -33,19 +34,56 @@ jobs:
           use-github-cache: false
       - name: Fetch the pinned Mathlib imports
         run: scripts/fetch-mathlib-cache.sh
-      - name: Compile the actual NerveComparison module
+      - name: Compile the actual WitnessUniverse module
         id: compile
         shell: bash
         run: |
           set -o pipefail
           lean --version
-          lake --no-ansi build +ComputationalPaths.Path.Homotopy.TopologicalNerveComparison 2>&1 | tee "$RUNNER_TEMP/nerve-comparison-build.log"
+          # Record bounded diagnostic samples during compilation. Process names,
+          # not arguments or environments, show the largest resident sets.
+          python3 -u - <<'PYTHON' &
+          from datetime import datetime, timezone
+          from pathlib import Path
+          import os
+          import shutil
+          import time
+
+          while True:
+              time.sleep(60)
+              print(f"Batch {os.environ['STAGE']} resource sample: {datetime.now(timezone.utc).isoformat()}")
+              for row in Path('/proc/meminfo').read_text().splitlines():
+                  if row.startswith(('MemTotal:', 'MemAvailable:', 'SwapFree:')):
+                      print(row)
+              print(f"Disk free bytes: {shutil.disk_usage('.').free}")
+              processes = []
+              for proc in Path('/proc').iterdir():
+                  if not proc.name.isdigit():
+                      continue
+                  try:
+                      status = dict(row.split(':', 1) for row in (proc / 'status').read_text().splitlines() if ':' in row)
+                      if 'VmRSS' in status:
+                          processes.append((int(status['VmRSS'].split()[0]), proc.name, status['Name'].strip()))
+                  except (OSError, KeyError, ValueError):
+                      continue  # A process may have exited between reads.
+              for rss, pid, name in sorted(processes, reverse=True)[:10]:
+                  print(f"PID {pid} RSS {rss} kB {name!r}")
+          PYTHON
+          telemetry_pid=$!
+          cleanup_telemetry() {
+            kill "$telemetry_pid" 2>/dev/null || true
+            wait "$telemetry_pid" 2>/dev/null || true
+          }
+          trap cleanup_telemetry EXIT
+          trap 'exit 143' TERM
+          trap 'exit 130' INT
+          lake --no-ansi build +ComputationalPaths.Path.TypeTheory.DependentPath.WitnessUniverse 2>&1 | tee "$RUNNER_TEMP/witness-universe-build.log"
           git diff --exit-code HEAD
       - name: Preserve the actual module build log
         if: ${{ !cancelled() && (steps.compile.outcome == 'success' || steps.compile.outcome == 'failure') }}
         uses: actions/upload-artifact@v4
         with:
-          name: nerve-comparison-build-log-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/nerve-comparison-build.log
+          name: witness-universe-build-log-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/witness-universe-build.log
           if-no-files-found: error
           retention-days: 3
