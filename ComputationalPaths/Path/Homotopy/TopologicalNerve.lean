@@ -35,7 +35,7 @@ theorem; essential surjectivity is proved below.
 - May, *Simplicial Objects in Algebraic Topology*, Section 16
 -/
 
-open CategoryTheory Simplicial Opposite
+open CategoryTheory Simplicial Opposite Convexity
 open CategoryTheory.Limits
 
 namespace ComputationalPaths
@@ -107,26 +107,26 @@ theorem edgeParameter_zero :
       SimplexCategory.toTop.{u}.map
         (SimplexCategory.δ (1 : Fin 2)) zeroSimplexPoint := by
   apply ULift.ext
-  change stdSimplexHomeomorphUnitInterval.symm
+  change StdSimplex.homeomorphI.symm
       (unitInterval.symm (unitInterval.symm (0 : unitInterval))) =
-    stdSimplex.map (SimplexCategory.δ (1 : Fin 2)) zeroTopPoint
-  have hz : zeroTopPoint = stdSimplex.vertex (S := ℝ) (0 : Fin 1) :=
-    Subsingleton.elim (α := stdSimplex ℝ (Fin 1)) _ _
-  rw [unitInterval.symm_symm, hz, stdSimplex.map_vertex, Homeomorph.symm_apply_eq]
-  exact stdSimplexHomeomorphUnitInterval_zero.symm
+    StdSimplex.map (SimplexCategory.δ (1 : Fin 2)) zeroTopPoint
+  have hz : zeroTopPoint = StdSimplex.single (R := ℝ) (0 : Fin 1) :=
+    Subsingleton.elim (α := StdSimplex ℝ (Fin 1)) _ _
+  rw [unitInterval.symm_symm, hz, StdSimplex.map_single,
+    StdSimplex.homeomorphI_symm_zero] <;> rfl
 
 theorem edgeParameter_one :
     edgeParameter (1 : unitInterval) =
       SimplexCategory.toTop.{u}.map
         (SimplexCategory.δ (0 : Fin 2)) zeroSimplexPoint := by
   apply ULift.ext
-  change stdSimplexHomeomorphUnitInterval.symm
+  change StdSimplex.homeomorphI.symm
       (unitInterval.symm (unitInterval.symm (1 : unitInterval))) =
-    stdSimplex.map (SimplexCategory.δ (0 : Fin 2)) zeroTopPoint
-  have hz : zeroTopPoint = stdSimplex.vertex (S := ℝ) (0 : Fin 1) :=
-    Subsingleton.elim (α := stdSimplex ℝ (Fin 1)) _ _
-  rw [unitInterval.symm_symm, hz, stdSimplex.map_vertex, Homeomorph.symm_apply_eq]
-  exact stdSimplexHomeomorphUnitInterval_one.symm
+    StdSimplex.map (SimplexCategory.δ (0 : Fin 2)) zeroTopPoint
+  have hz : zeroTopPoint = StdSimplex.single (R := ℝ) (0 : Fin 1) :=
+    Subsingleton.elim (α := StdSimplex ℝ (Fin 1)) _ _
+  rw [unitInterval.symm_symm, hz, StdSimplex.map_single,
+    StdSimplex.homeomorphI_symm_one] <;> rfl
 
 /-- The path along the topological 1-simplex from vertex `0` to vertex `1`. -/
 noncomputable def edgeParameterPath :
@@ -230,39 +230,46 @@ noncomputable def topSimplexPathHomotopy
     p.Homotopy q where
   toFun st :=
     ULift.up
-      ⟨(unitInterval.symm st.1 : ℝ) • (p st.2).down.1 +
-          (st.1 : ℝ) • (q st.2).down.1,
-        convex_stdSimplex ℝ _ (p st.2).down.2 (q st.2).down.2
-          (unitInterval.nonneg _) (unitInterval.nonneg _)
-          (by simp)⟩
+      (convexCombPair (R := ℝ) (X := StdSimplex ℝ (ToType n))
+        (unitInterval.symm st.1) st.1
+        (unitInterval.nonneg _) (unitInterval.nonneg _) (by simp)
+        (p st.2).down (q st.2).down)
   continuous_toFun := by
+    apply continuous_uliftUp.comp
+    apply (StdSimplex.isEmbedding_toFun_comp_weights ℝ (ToType n)).continuous_iff.mpr
+    apply continuous_pi
+    intro i
+    simp only [Function.comp_def, StdSimplex.weights_convexCombPair,
+      Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]
+    have hp : Continuous (fun st : unitInterval × unitInterval => (p st.2).down.weights i) :=
+      (StdSimplex.continuous_weights_apply ℝ i).comp
+        (continuous_uliftDown.comp (p.continuous.comp continuous_snd))
+    have hq : Continuous (fun st : unitInterval × unitInterval => (q st.2).down.weights i) :=
+      (StdSimplex.continuous_weights_apply ℝ i).comp
+        (continuous_uliftDown.comp (q.continuous.comp continuous_snd))
     fun_prop
   map_zero_left t := by
     apply ULift.ext
-    apply Subtype.ext
     simp
   map_one_left t := by
     apply ULift.ext
-    apply Subtype.ext
     simp
   prop' s t ht := by
     rcases ht with ht | ht
     · subst t
       apply ULift.ext
-      apply Subtype.ext
-      change (unitInterval.symm s : ℝ) • (p (0 : unitInterval)).down.1 +
-          (s : ℝ) • (q (0 : unitInterval)).down.1 =
-        (p (0 : unitInterval)).down.1
-      rw [p.source, q.source, ← add_smul]
-      simp
+      change convexCombPair (R := ℝ) (X := StdSimplex ℝ (ToType n))
+        (unitInterval.symm s) s (unitInterval.nonneg _) (unitInterval.nonneg _)
+        (by simp) (p (0 : unitInterval)).down (q (0 : unitInterval)).down = (p (0 : unitInterval)).down
+      rw [p.source, q.source]
+      exact Convexity.convexCombPair_same _ _ _
     · subst t
       apply ULift.ext
-      apply Subtype.ext
-      change (unitInterval.symm s : ℝ) • (p (1 : unitInterval)).down.1 +
-          (s : ℝ) • (q (1 : unitInterval)).down.1 =
-        (p (1 : unitInterval)).down.1
-      rw [p.target, q.target, ← add_smul]
-      simp
+      change convexCombPair (R := ℝ) (X := StdSimplex ℝ (ToType n))
+        (unitInterval.symm s) s (unitInterval.nonneg _) (unitInterval.nonneg _)
+        (by simp) (p (1 : unitInterval)).down (q (1 : unitInterval)).down = (p (1 : unitInterval)).down
+      rw [p.target, q.target]
+      exact Convexity.convexCombPair_same _ _ _
 
 /-- The first two edges of the triangle, one after the other, are homotopic to the third. -/
 noncomputable def simplexTriangleCompositionHomotopy :
@@ -613,9 +620,6 @@ theorem realization_point_representation
       (p : SimplexCategory.toTop.{u}.obj n),
       realizeSimplex σ p = x := by
   let E := Functor.LeftExtension.mk SSet.toTop SSet.toTopSimplex.inv
-  -- Universe unification no longer finds this instance on its own.
-  let _ : Category.{0, u} (CostructuredArrow SSet.stdSimplex.{u} X) :=
-    instCategoryCostructuredArrow_1.{0, u, 0, u + 1} _ _
   let h : IsColimit (E.coconeAt X) :=
     Functor.isPointwiseLeftKanExtensionOfIsLeftKanExtension
       SSet.toTop SSet.toTopSimplex.inv X

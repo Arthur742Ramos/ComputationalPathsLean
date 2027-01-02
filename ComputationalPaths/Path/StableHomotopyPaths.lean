@@ -6,7 +6,7 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 import ComputationalPaths.Path.Basic.Core
 import Mathlib.Data.Quot
 import Mathlib.Logic.Function.Basic
-import Mathlib.Logic.IsEmpty.Defs
+import Mathlib.Basic.IsEmpty.Defs
 
 /-!
 # Stable homotopy theory

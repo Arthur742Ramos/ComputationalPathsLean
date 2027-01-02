@@ -42,7 +42,7 @@ jobs:
         run: scripts/check-palomar-associativity.sh
 
   comparator:
-    name: Run pinned Comparator and NanoDa replay
+    name: Run pinned sandboxed Comparator and bundled kernel replay
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -54,9 +54,22 @@ jobs:
           build: false
           use-mathlib-cache: false
           use-github-cache: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
-        with:
-          go-version: "1.24.0"
-          cache: false
-      - name: Run the official pinned Palomar verifier toolchain
+      - name: Build patched, pinned Bubblewrap on the disposable runner
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq meson ninja-build libcap-dev pkg-config
+          scripts/install-comparator-bwrap.sh "$RUNNER_TEMP/cpaths-bwrap"
+          echo "$RUNNER_TEMP/cpaths-bwrap" >> "$GITHUB_PATH"
+      - name: Test Comparator report fail-closed controls
+        run: python3 scripts/test-comparator-report.py
+      - name: Run the pinned integrated Comparator toolchain
+        env:
+          COMPARATOR_REPORT_PATH: ${{ runner.temp }}/comparator-report.json
         run: scripts/verify-comparator.sh
+      - name: Preserve exact JSON receipt
+        if: success()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: comparator-report
+          path: ${{ runner.temp }}/comparator-report.json
+          if-no-files-found: error

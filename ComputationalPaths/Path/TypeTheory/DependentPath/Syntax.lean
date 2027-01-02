@@ -51,6 +51,10 @@ into a path, and `uaBeta` says that transport along this path applies the functi
 are all the paths of `univ`, and a path is determined by its transport (`univ_connected_iff`).
 -/
 
+-- Lean 4.37's sparse matcher depends on choice through core bitwise arithmetic.
+-- Use ordinary constructor splitting to retain constructive axiom dependencies.
+set_option backward.match.sparseCases false
+
 namespace ComputationalPaths.DependentPath
 
 open TypedPath

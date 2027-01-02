@@ -279,8 +279,8 @@ theorem radius_hopf_sq {x : S3.{u}} (hx : hopfMap x ∈ northChart) :
 /-- The phase `z / |z|` of a point. -/
 def phase (x : hopfMap.{u} ⁻¹' northChart) : S1.{v} :=
   spherePoint ![coord x.1 0 / radius (hopfMap x.1), coord x.1 1 / radius (hopfMap x.1)] (by
-    have h := radius_pos x.2
-    have h2 := radius_hopf_sq x.2
+    have h := radius_pos (b := hopfMap x.1) x.2
+    have h2 := radius_hopf_sq (x := x.1) x.2
     refine (Fin.sum_univ_two _).trans ?_
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
     rw [div_pow, div_pow, ← add_div, ← h2, div_self (pow_pos h 2).ne'])
@@ -339,8 +339,8 @@ theorem hopfMap_trivial_north : IsTrivialOver S1.{v} hopfMap.{u} northChart := b
             continuous_toFun := ?_
             continuous_invFun := ?_ }, fun _ => rfl⟩
   · rintro ⟨x, hx⟩
-    have h := radius_pos hx
-    have h2 := radius_hopf_sq hx
+    have h := radius_pos (b := hopfMap x) hx
+    have h2 := radius_hopf_sq (x := x) hx
     apply Subtype.ext
     apply sphere_ext
     intro i

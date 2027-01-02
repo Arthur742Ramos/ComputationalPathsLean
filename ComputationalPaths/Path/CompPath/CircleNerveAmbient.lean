@@ -2132,7 +2132,6 @@ theorem joinedSimplexAt_whisker_naturality {m n : ℕ}
                 ring
               _ = _ := by
                 simp only [Category.id_comp, Category.comp_id]
-                rfl
         | succ k =>
             dsimp [CircleNerve, joinedSimplexAt]
             have hk : k + 2 < m + 2 := by

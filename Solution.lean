@@ -107,7 +107,7 @@ private theorem leafCount_pos {α : Type u} (x : FreeMagma α) :
   | ih1 _ => simp [leafCount]
   | ih2 x y hx hy =>
       simp only [leafCount]
-      omega
+      exact Nat.add_pos_left hx _
 
 private theorem assocStep_leafCount {α : Type u} {x y : FreeMagma α}
     (h : AssocStep x y) : leafCount x = leafCount y := by
@@ -120,16 +120,20 @@ theorem assocStep_weight_decreases {α : Type u} {x y : FreeMagma α}
     (h : AssocStep x y) : assocWeight y < assocWeight x := by
   induction h with
   | rotate x y z =>
-      have hx := leafCount_pos x
-      simp only [assocWeight, leafCount]
-      omega
+      have hWeight : assocWeight ((x * y) * z) =
+          assocWeight (x * (y * z)) + leafCount x := by
+        simp only [assocWeight, leafCount]
+        simp only [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm]
+      rw [hWeight]
+      exact Nat.lt_add_of_pos_right (leafCount_pos x)
   | congrLeft h y ih =>
       have hc := assocStep_leafCount h
       simp only [assocWeight]
-      omega
+      rw [← hc]
+      exact Nat.add_lt_add_right (Nat.add_lt_add_right ih _) _
   | congrRight x h ih =>
       simp only [assocWeight]
-      omega
+      exact Nat.add_lt_add_right (Nat.add_lt_add_left ih _) _
 
 theorem assocStep_wellFounded (α : Type u) :
     WellFounded (fun y x : FreeMagma α => Nonempty (AssocStep x y)) := by
@@ -275,6 +279,6 @@ theorem pentagon_routes_distinct {α : Type u} (w x y z : FreeMagma α) :
   intro h
   have hc := congrArg AssocReduces.stepCount h
   change 2 = 3 at hc
-  omega
+  exact (by decide : (2 : Nat) ≠ 3) hc
 
 end ComputationalPaths.Path.PalomarAssociativity

@@ -190,9 +190,9 @@ Only explicit local diamonds and structural composition cells are used. -/
 noncomputable def terminalCoherence (x : FreeMagma α) :
     ∀ {n : FreeMagma α}, (∀ {z}, AssocStep n z → False) →
       (p q : AssocSeq x n) → NativeCell label p.toTrace q.toTrace := by
-  exact (coherentStep_wellFounded α).fix
-    (C := fun x => ∀ {n : FreeMagma α}, (∀ {z}, AssocStep n z → False) →
-      (p q : AssocSeq x n) → NativeCell label p.toTrace q.toTrace) (fun x ih => by
+  exact WellFounded.Nat.fix
+    (motive := fun x => ∀ {n : FreeMagma α}, (∀ {z}, AssocStep n z → False) →
+      (p q : AssocSeq x n) → NativeCell label p.toTrace q.toTrace) assocWeight (fun x ih => by
     intro n hn p q
     cases p with
     | nil =>
@@ -207,8 +207,8 @@ noncomputable def terminalCoherence (x : FreeMagma α) :
         let k := AssocSeq.normalizeTo (.trans (.symm h.left.toRwEq) p.toTrace) hn
         let l := AssocSeq.ofReduces h.left
         let r := AssocSeq.ofReduces h.right
-        have hp := ih y ⟨s⟩ hn p (l.append k)
-        have hq := ih z ⟨t⟩ hn q (r.append k)
+        have hp := ih y (assocStep_weight_decreases s) hn p (l.append k)
+        have hq := ih z (assocStep_weight_decreases t) hn q (r.append k)
         have hc : NativeCell label (.trans (.step s) l.toTrace)
             (.trans (.step t) r.toTrace) :=
           .trans (.comp (.refl _) (.symm (flattenCell h.left)))

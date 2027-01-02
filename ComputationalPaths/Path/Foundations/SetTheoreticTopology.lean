@@ -7,7 +7,7 @@ import ComputationalPaths.Path.Basic.Core
 import Mathlib.Data.Countable.Basic
 import Mathlib.Data.List.Infix
 import Mathlib.Data.Set.Countable
-import Mathlib.Logic.Denumerable
+import Mathlib.Basic.Denumerable
 import Mathlib.Logic.Equiv.List
 
 /-!

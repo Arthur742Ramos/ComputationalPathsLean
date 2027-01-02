@@ -51,45 +51,72 @@ theorem Torsion.of_faithful (hT : Torsion T') (F : T ⥤ T') [F.Faithful] : Tors
   intro x f
   have h := hT _ (F.mapEnd x f)
   exact (Function.Injective.isOfFinOrder_iff (f := F.mapEnd x) fun _ _ e =>
-    F.map_injective e).1 h
+    End.ext (F.map_injective (_root_.congrArg End.asHom e))).1 h
 
 /-- The product of two torsion groupoids is torsion. -/
 theorem Torsion.prod (hT : Torsion T) (hT' : Torsion T') : Torsion (T × T') := by
   rintro ⟨x, y⟩ f
-  obtain ⟨m, hm, e⟩ := isOfFinOrder_iff_pow_eq_one.1 (hT x f.1)
-  obtain ⟨n, hn, e'⟩ := isOfFinOrder_iff_pow_eq_one.1 (hT' y f.2)
-  have h₁ (k : ℕ) := map_pow ((CategoryTheory.Prod.fst T T').mapEnd (x, y)) f k
-  have h₂ (k : ℕ) := map_pow ((CategoryTheory.Prod.snd T T').mapEnd (x, y)) f k
-  refine isOfFinOrder_iff_pow_eq_one.2 ⟨m * n, Nat.mul_pos hm hn, Prod.ext ?_ ?_⟩
-  · exact (h₁ _).trans ((pow_mul _ m n).trans ((congrArg (· ^ n) e).trans (one_pow n)))
-  · exact (h₂ _).trans ((pow_mul' _ m n).trans ((congrArg (· ^ m) e').trans (one_pow m)))
+  let fst := (CategoryTheory.Prod.fst T T').mapEnd (x, y)
+  let snd := (CategoryTheory.Prod.snd T T').mapEnd (x, y)
+  obtain ⟨m, hm, e⟩ := isOfFinOrder_iff_pow_eq_one.1 (hT x (fst f))
+  obtain ⟨n, hn, e'⟩ := isOfFinOrder_iff_pow_eq_one.1 (hT' y (snd f))
+  refine isOfFinOrder_iff_pow_eq_one.2 ⟨m * n, Nat.mul_pos hm hn, ?_⟩
+  have h₁ : fst (f ^ (m * n)) = 1 :=
+    (map_pow fst f _).trans ((pow_mul _ m n).trans
+      ((_root_.congrArg (· ^ n) e).trans (one_pow n)))
+  have h₂ : snd (f ^ (m * n)) = 1 :=
+    (map_pow snd f _).trans ((pow_mul' _ m n).trans
+      ((_root_.congrArg (· ^ m) e').trans (one_pow m)))
+  apply End.ext
+  exact Prod.ext (_root_.congrArg End.asHom h₁) (_root_.congrArg End.asHom h₂)
 
 /-- The groupoid with one object and the loops `K` is torsion if all elements of `K` have finite
 order. -/
 theorem Torsion.singleObj {K : Type*} [Group K] (h : ∀ k : K, IsOfFinOrder k) :
-    Torsion (SingleObj K) := fun _ k => h k
+    Torsion (SingleObj K) := by
+  intro x f
+  have hx : x = SingleObj.star K := Subsingleton.elim _ _
+  subst x
+  exact (Function.Injective.isOfFinOrder_iff
+    (f := (SingleObj.toEnd K).symm.toMonoidHom)
+    (SingleObj.toEnd K).symm.injective).1 (h ((SingleObj.toEnd K).symm f))
 
 /-- A set, as a groupoid, is torsion. -/
-theorem Torsion.discrete (X : Type*) : Torsion (Discrete X) := fun _ _ =>
-  isOfFinOrder_iff_pow_eq_one.2 ⟨1, one_pos, Subsingleton.elim (α := _ ⟶ _) _ _⟩
+theorem Torsion.discrete (X : Type*) : Torsion (Discrete X) := by
+  intro x f
+  refine isOfFinOrder_iff_pow_eq_one.2 ⟨1, one_pos, ?_⟩
+  apply End.ext
+  exact Subsingleton.elim (α := x ⟶ x) _ _
 
 /-- A groupoid with a faithful functor to an abelian groupoid is abelian. -/
 theorem Abelian.of_faithful (hT : Abelian T') (F : T ⥤ T') [F.Faithful] : Abelian T :=
-  fun x f g => F.map_injective
-    ((map_mul (F.mapEnd x) f g).trans ((hT _ _ _).trans (map_mul (F.mapEnd x) g f).symm))
+  fun x f g => End.ext (F.map_injective (_root_.congrArg End.asHom
+    ((map_mul (F.mapEnd x) f g).trans ((hT _ _ _).trans (map_mul (F.mapEnd x) g f).symm))))
 
 /-- The product of two abelian groupoids is abelian. -/
 theorem Abelian.prod (hT : Abelian T) (hT' : Abelian T') : Abelian (T × T') := by
   rintro ⟨x, y⟩ f g
-  exact Prod.ext (hT x f.1 g.1) (hT' y f.2 g.2)
+  let fst := (CategoryTheory.Prod.fst T T').mapEnd (x, y)
+  let snd := (CategoryTheory.Prod.snd T T').mapEnd (x, y)
+  have h₁ : fst (f * g) = fst (g * f) :=
+    (map_mul fst f g).trans ((hT x (fst f) (fst g)).trans (map_mul fst g f).symm)
+  have h₂ : snd (f * g) = snd (g * f) :=
+    (map_mul snd f g).trans ((hT' y (snd f) (snd g)).trans (map_mul snd g f).symm)
+  apply End.ext
+  exact Prod.ext (_root_.congrArg End.asHom h₁) (_root_.congrArg End.asHom h₂)
 
 /-- The groupoid with one object and the loops `K` is abelian if `K` is. -/
-theorem Abelian.singleObj (K : Type*) [CommGroup K] : Abelian (SingleObj K) :=
-  fun _ (f g : K) => mul_comm f g
+theorem Abelian.singleObj (K : Type*) [CommGroup K] : Abelian (SingleObj K) := by
+  intro x f g
+  have hx : x = SingleObj.star K := Subsingleton.elim _ _
+  subst x
+  exact (SingleObj.toEnd K).symm.injective (by rw [map_mul, map_mul, mul_comm])
 
 /-- A set, as a groupoid, is abelian. -/
-theorem Abelian.discrete (X : Type*) : Abelian (Discrete X) := fun _ _ _ =>
-  Subsingleton.elim (α := _ ⟶ _) _ _
+theorem Abelian.discrete (X : Type*) : Abelian (Discrete X) := by
+  intro x f g
+  apply End.ext
+  exact Subsingleton.elim (α := x ⟶ x) _ _
 
 end Closure
 

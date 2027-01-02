@@ -17,3 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/check_docs.py
+      - name: Check the generated theorem index is current
+        run: python3 scripts/generate_main_results.py --check
+      - name: Test theorem-index generation
+        run: python3 scripts/test_main_results_index.py

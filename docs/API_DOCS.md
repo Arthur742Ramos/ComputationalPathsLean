@@ -2,8 +2,8 @@
 
 The library's default Lake project does not require a documentation generator.
 The nested project in [docbuild](../docbuild/lakefile.toml) pins
-[doc-gen4 v4.33.0](https://github.com/leanprover/doc-gen4/tree/aceca4eeb5a79092eabefaa75fcb72b701d02205)
-to an immutable commit, matching Lean 4.33.0. Its independent lock uses the
+[doc-gen4 v4.37.1](https://github.com/leanprover/doc-gen4/tree/86f2462bb9e6c2033861adecd18314e8e7ecd485)
+to an immutable commit, matching Lean 4.37.1. Its independent lock uses the
 same package directory and exact Mathlib and transitive dependency revisions
 as the parent project; the shared CLI package has the same revision in both
 upstream manifests. It does not replace the library's manifest.
@@ -66,7 +66,7 @@ scope.
 
 When updating Lean or Mathlib, check the compatible generator's own
 manifest and reconcile the nested lock with the parent lock. The current
-generator is pinned to v4.33.0 and the lock check intentionally fails on
+generator is pinned to v4.37.1 and the lock check intentionally fails on
 version drift, a mismatched shared package or an altered parent path.
 Do not run an unbounded dependency upgrade as part of a documentation
 build. The documentation-only dependencies should remain outside the

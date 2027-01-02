@@ -49,10 +49,16 @@ theorem squeeze_end (epsilon : I) : squeeze epsilon 1 = 1 := by
   have he := epsilon.property.1
   linarith
 
+private theorem continuous_squeeze (epsilon : I) : Continuous (squeeze epsilon) := by
+  have hparam : Continuous (fun t : I => (epsilon, t)) :=
+    (continuous_const : Continuous (fun _ : I => epsilon)).prodMk continuous_id
+  have h := continuous_squeeze_uncurry.comp hparam
+  simpa only [Function.comp_def] using h
+
 /-- The squeeze map as a compact-open continuous map. -/
-noncomputable def squeezeCM (epsilon : I) : C(I, I) :=
-  ⟨squeeze epsilon, continuous_squeeze_uncurry.comp
-    (continuous_const.prodMk continuous_id)⟩
+noncomputable def squeezeCM (epsilon : I) : C(I, I) where
+  toFun := squeeze epsilon
+  continuous_toFun := continuous_squeeze epsilon
 
 theorem continuous_squeezeCM : Continuous squeezeCM := by
   apply ContinuousMap.continuous_of_continuous_uncurry squeezeCM

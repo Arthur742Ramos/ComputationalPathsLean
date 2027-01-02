@@ -28,6 +28,10 @@ The witness of an abstraction, a pair or a path induction moves the given witnes
 along the beta step, so that this step respects witnesses.
 -/
 
+-- Lean 4.37's sparse matcher depends on choice through core bitwise arithmetic.
+-- Use ordinary constructor splitting to retain constructive axiom dependencies.
+set_option backward.match.sparseCases false
+
 namespace ComputationalPaths.DependentPath
 
 attribute [local irreducible] World.path

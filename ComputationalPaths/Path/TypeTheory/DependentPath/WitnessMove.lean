@@ -25,6 +25,10 @@ path moves the witnesses of its start to witnesses of its end.
 * `Moves.cls`: a path from `a` to `b` in the base moves the class of `q` to that of `p⁻¹ ⬝ q`.
 -/
 
+-- Lean 4.37's sparse matcher depends on choice through core bitwise arithmetic.
+-- Use ordinary constructor splitting to retain constructive axiom dependencies.
+set_option backward.match.sparseCases false
+
 namespace ComputationalPaths.DependentPath
 
 attribute [local irreducible] World.path

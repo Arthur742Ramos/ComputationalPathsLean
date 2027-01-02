@@ -88,7 +88,7 @@ status:
     - declaration: "ComputationalPaths.Path.PalomarAssociativity.assocStep_wellFounded"
       file: "Solution.lean"
       sorry_count: 0
-      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      axioms: ["propext", "Classical.choice"]
       comparator_config: "comparator.json"
     - declaration: "ComputationalPaths.Path.PalomarAssociativity.assoc_normalizes"
       file: "Solution.lean"
@@ -123,7 +123,7 @@ status:
     - declaration: "ComputationalPaths.Path.PalomarAssociativity.pentagon_routes_distinct"
       file: "Solution.lean"
       sorry_count: 0
-      axioms: ["propext", "Quot.sound"]
+      axioms: []
       comparator_config: "comparator.json"
 
 automation:
@@ -134,7 +134,7 @@ automation:
         theorem-boundary review, and metadata verification.
     - method: "agent"
       models: ["Codex"]
-      framework: "Lean 4.33.0, Lake, and Mathlib v4.33.0"
+      framework: "Lean 4.33.0 and Mathlib v4.33.0 (original development); Lean 4.37.1 and Mathlib v4.37.1 (current pinned source), Lake"
       tool_setup: >-
         Proof development, focused compilation, import-closure inspection,
         forbidden-marker checks, axiom auditing, and repository packaging.
@@ -151,7 +151,11 @@ automation:
     Lean and Mathlib revisions are pinned by lean-toolchain and
     lake-manifest.json. Challenge and Solution are compiled independently.
     Challenge imports only Mathlib.Algebra.Free and exposes exactly eight
-    theorem holes; Solution proves all eight declarations.
+    theorem holes; Solution proves all eight declarations. The current
+    constructive weight-decrease proof and pentagon-count contradiction
+    use explicit natural-number laws;
+    per-result inventories are verified by the pinned PalomarAxiomAudit.lean
+    gate. Earlier verification receipts identify their own source revisions.
 
 fidelity:
   divergences: >-

@@ -882,10 +882,10 @@ noncomputable def loopQuotHomeomorphIntVector_at (n : ℕ) (x : Carrier n) :
   by
     letI : Group
         (QuotientFundamentalGroup.LoopQuot (Carrier n) (base n)) :=
-      inferInstanceAs (Group (FundamentalGroup (Carrier n) (base n)))
+      QuotientFundamentalGroup.loopQuotGroup (Carrier n) (base n)
     letI : Group
         (QuotientFundamentalGroup.LoopQuot (Carrier n) x) :=
-      inferInstanceAs (Group (FundamentalGroup (Carrier n) x))
+      QuotientFundamentalGroup.loopQuotGroup (Carrier n) x
     exact
       ((QuotientFundamentalGroup.pathConnectedBasepointContinuousMulEquiv
           (X := Carrier n) (base n) x).toHomeomorph.symm).trans

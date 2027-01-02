@@ -33,9 +33,13 @@ Disjoint branch steps use interchange; same-branch forks recurse inside the
 context. The result contains directed joining traces and a higher certificate
 comparing the complete fork boundary.
 
-`AssocSeq.terminalCoherence` uses well-founded recursion on the source tree to
-compare complete directed reductions. Each recursive call is at a one-step
-reduct, justified by the original termination theorem. `normalizationSquare`
+`AssocSeq.terminalCoherence` uses well-founded recursion on the source tree’s
+natural-number weight to compare complete directed reductions. Each recursive
+call is at a one-step reduct, justified by the same strict weight-decrease
+theorem. The weight-decrease proof uses explicit natural-number inequalities
+and addition normalization rather than `omega`, whose proof dependencies
+changed in Lean 4.37.1. The implementation uses `WellFounded.Nat.fix`, which performs
+recursion on an explicit natural-number budget. `normalizationSquare`
 extends that comparison to inverses and composites. `allParallel` then cancels
 a common normalizing suffix using derived groupoid-law certificates.
 
@@ -125,7 +129,10 @@ generators to occur. Axiom printing reports only Lean's standard `propext` and
 The result constructs a Type-valued certificate in Lean's logic, without
 classical choice. `coherentStep_wellFounded` removes the old termination
 theorem's unnecessary witness selection by eliminating `Nonempty` directly
-inside `Prop`. Some definitions remain `noncomputable` because of Lean's
+inside `Prop`. Lean 4.37.1 implements the general `WellFounded.fix` through
+`Classical.choice`; the measured `WellFounded.Nat.fix` preserves the
+constructive comparison without weakening the no-choice audit. Some
+definitions remain `noncomputable` because of Lean's
 recursor/code-generation interface. This is a logical certificate construction
 relative to Lean's propositional extensionality and quotient soundness, not a
 claim of an extracted executable algorithm or a complexity bound.

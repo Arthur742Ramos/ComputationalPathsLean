@@ -7,7 +7,7 @@ This development was incubated in the focused
 [TopologicalComputationalPaths](https://github.com/Arthur742Ramos/TopologicalComputationalPaths)
 repository. This integrated version separates the reusable integer-matrix
 checker from its finite-torus interpretation and validates both in the main
-library's Lean 4.33 environment.
+library's pinned Lean environment (see `lean-toolchain` and `lake-manifest.json`).
 
 ## Problem and semantics
 

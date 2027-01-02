@@ -289,21 +289,21 @@ theorem nerveCoverMap_nerveEdge (x : K)
 noncomputable def nervePathLift (a b : K)
     (γ : _root_.Path (nerveVertex a) (nerveVertex b)) :
     C(I, SSet.toTop.obj (CategoryTheory.nerve (Under a))) :=
-  (isCoveringMap_nerveCoverMap a).liftPath γ
+  (isCoveringMap_nerveCoverMap a).liftPath γ.toContinuousMap
     (nerveCoverBaseVertex a)
     (γ.source.trans (nerveCoverMap_baseVertex a).symm)
 
 theorem nervePathLift_lifts (a b : K)
     (γ : _root_.Path (nerveVertex a) (nerveVertex b)) :
     nerveCoverMap a ∘ nervePathLift a b γ = γ :=
-  (isCoveringMap_nerveCoverMap a).liftPath_lifts γ
+  (isCoveringMap_nerveCoverMap a).liftPath_lifts γ.toContinuousMap
     (nerveCoverBaseVertex a)
     (γ.source.trans (nerveCoverMap_baseVertex a).symm)
 
 theorem nervePathLift_zero (a b : K)
     (γ : _root_.Path (nerveVertex a) (nerveVertex b)) :
     nervePathLift a b γ 0 = nerveCoverBaseVertex a :=
-  (isCoveringMap_nerveCoverMap a).liftPath_zero γ
+  (isCoveringMap_nerveCoverMap a).liftPath_zero γ.toContinuousMap
     (nerveCoverBaseVertex a)
     (γ.source.trans (nerveCoverMap_baseVertex a).symm)
 
@@ -325,11 +325,12 @@ theorem nervePathArrow_homotopic (a b : K)
     {γ δ : _root_.Path (nerveVertex a) (nerveVertex b)}
     (h : γ.Homotopic δ) :
     nervePathArrow a b γ = nervePathArrow a b δ := by
-  have hend :=
-    (isCoveringMap_nerveCoverMap a).liftPath_apply_one_eq_of_homotopicRel
-      h (nerveCoverBaseVertex a)
-      (γ.source.trans (nerveCoverMap_baseVertex a).symm)
-      (δ.source.trans (nerveCoverMap_baseVertex a).symm)
+  have hend : nervePathLift a b γ 1 = nervePathLift a b δ 1 := by
+    simpa only [nervePathLift] using
+      (isCoveringMap_nerveCoverMap a).liftPath_apply_one_eq_of_homotopicRel
+        h (nerveCoverBaseVertex a)
+        (γ.source.trans (nerveCoverMap_baseVertex a).symm)
+        (δ.source.trans (nerveCoverMap_baseVertex a).symm)
   exact nerveCoverFiberArrow_eq_of_eq a b
     (nervePathLift_one_projects a b γ)
     (nervePathLift_one_projects a b δ) hend
@@ -395,8 +396,9 @@ theorem nervePathLift_nerveEdge
     (nerveEdge
       (nerveCoverInitialMorphism a (Under.mk f))).toContinuousMap =
         nervePathLift a b (nerveEdge f) := by
+  unfold nervePathLift
   apply ((isCoveringMap_nerveCoverMap a).eq_liftPath_iff'
-    (γ := nerveEdge f)
+    (γ := (nerveEdge f).toContinuousMap)
     (e := nerveCoverBaseVertex a)
     (γ_0 := (nerveEdge f).source.trans
       (nerveCoverMap_baseVertex a).symm)).2

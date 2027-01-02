@@ -282,7 +282,7 @@ open Polynomial in
 linearly independent, and the multiplicities in a sum are determined by the class. -/
 theorem simpleClass_coeff : ∀ n : Nat, (simpleClass (X : ℤ[X]) n).coeff n = 1 ∧
     ∀ k, n < k → (simpleClass (X : ℤ[X]) n).coeff k = 0
-  | 0 => ⟨coeff_one_zero, fun k hk => by
+  | 0 => ⟨by simp [simpleClass, coeff_one], fun k hk => by
       rw [simpleClass, coeff_one, if_neg (by omega)]⟩
   | 1 => ⟨coeff_X_one, fun k hk => by
       rw [simpleClass, coeff_X, if_neg (by omega)]⟩

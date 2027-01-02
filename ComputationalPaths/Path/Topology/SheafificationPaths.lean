@@ -372,8 +372,13 @@ noncomputable def points_agree {X A : Type u} {G : Sheaf.{u, u} (discrete X)}
   by_cases h : x = y
   · subst h
     rfl
-  · exact (G.cond.locality (emptyCover _ (fun z hz => h (Subtype.ext
-      ((show z = x.1 from hz.1).symm.trans (show z = y.1 from hz.2))))) _ _
+  · have hempty : ∀ z : X, ¬ (discrete X).mem z ((pointCover U).overlap x y) := by
+      intro z hz
+      have hz' := ((pointCover U).mem_overlap x y z).1 hz
+      exact h (Subtype.ext
+        ((show z = x.1 from hz'.1).symm.trans (show z = y.1 from hz'.2)))
+    exact (G.cond.locality
+      (emptyCover (X := discrete X) ((pointCover U).overlap x y) hempty) _ _
       (fun i => nomatch i)).toEq
 
 /-- On a discrete space the sheafification of a constant presheaf is the sheaf of

@@ -29,8 +29,63 @@ jobs:
         run: python3 scripts/check_library_coverage.py
       - name: Check that every public definition has a docstring
         run: python3 scripts/check_docstrings.py
+      - name: Check the exact dependency-ordered build plan
+        run: python3 scripts/ci-prebuild-plan.py --check
+
+  # A full cold build repeatedly lost its hosted runner. Compile dependency-
+  # ordered batches on successive standard runners, using only successful
+  # exact-revision checkpoints. The final unrestricted build remains required.
+  prebuild-1:
+    needs: invariants
+    uses: ./.github/workflows/lean-prebuild.yml
+    with:
+      stage: 1
+      previous_stage: 0
+
+  prebuild-2:
+    needs: prebuild-1
+    uses: ./.github/workflows/lean-prebuild.yml
+    with:
+      stage: 2
+      previous_stage: 1
+
+  prebuild-3:
+    needs: prebuild-2
+    uses: ./.github/workflows/lean-prebuild.yml
+    with:
+      stage: 3
+      previous_stage: 2
+
+  prebuild-4:
+    needs: prebuild-3
+    uses: ./.github/workflows/lean-prebuild.yml
+    with:
+      stage: 4
+      previous_stage: 3
+
+  prebuild-5:
+    needs: prebuild-4
+    uses: ./.github/workflows/lean-prebuild.yml
+    with:
+      stage: 5
+      previous_stage: 4
+
+  prebuild-6:
+    needs: prebuild-5
+    uses: ./.github/workflows/lean-prebuild.yml
+    with:
+      stage: 6
+      previous_stage: 5
+
+  prebuild-7:
+    needs: prebuild-6
+    uses: ./.github/workflows/lean-prebuild.yml
+    with:
+      stage: 7
+      previous_stage: 6
 
   build:
+    needs: prebuild-7
     name: Build every module of the ComputationalPaths library
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -39,18 +94,15 @@ jobs:
         with:
           persist-credentials: false
 
-      # Only this repository's own build output is cached here. Mathlib comes
-      # from its own cache server, and would not fit in the GitHub cache quota.
-      # Lake checks content hashes, so an older cache only means more rebuilding.
-      - name: Restore the library build
-        id: library-cache
+      # The successful final batch is a required artifact, not a proof receipt.
+      # Never fall back to an older source/toolchain checkpoint.
+      - name: Restore the final exact build checkpoint
+        id: final-checkpoint
         uses: actions/cache/restore@v4
         with:
           path: .lake/build
-          key: library-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.lean', 'lake-manifest.json') }}-${{ hashFiles('**/*.lean') }}
-          restore-keys: |
-            library-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.lean', 'lake-manifest.json') }}-
-
+          key: library-batch-v2-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}-${{ hashFiles('lean-toolchain', 'lakefile.lean', 'lake-manifest.json') }}-7
+          fail-on-cache-miss: true
       - name: Install Lean
         uses: leanprover/lean-action@v1
         with:
@@ -59,17 +111,46 @@ jobs:
           use-github-cache: false
       - name: Fetch the Mathlib files the library imports
         run: scripts/fetch-mathlib-cache.sh
+      - name: Verify the exact final checkout and checkpoint
+        env:
+          EXACT_HIT: ${{ steps.final-checkpoint.outputs.cache-hit }}
+        run: |
+          test "$EXACT_HIT" = true
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code HEAD
 
       - name: Build the default targets
-        run: lake build
-
-      # Saved before the later checks, so a failure there does not lose the build.
-      - name: Save the library build
-        if: steps.library-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        id: build-library
+        # A previous cold build lost contact with the hosted runner. Bound the
+        # Lean runtime task pool while retaining every default target and the
+        # original success/failure semantics.
+        env:
+          LEAN_NUM_THREADS: "2"
+        shell: bash
+        run: |
+          set -o pipefail
+          echo "Hosted runner processors: $(nproc)"
+          free -h
+          # Keep an exact raw log, and show each repeated module-system warning
+          # once in the console. All distinct warnings and every error remain
+          # visible. The pipeline fails if Lake, tee, or awk fails.
+          lake --no-ansi build 2>&1 | tee "$RUNNER_TEMP/cpaths-lake-build.log" | awk '
+            /^warning: .* imports .* designed for use with the module system; consider adding / {
+              if (++seen[$0] > 1) { repeated++; next }
+            }
+            { print; fflush() }
+            END {
+              if (repeated) printf "Repeated identical module-system warnings: %d (raw log written; failure log uploaded).\n", repeated
+            }
+          '
+      - name: Preserve the complete failed build log
+        if: failure() && steps.build-library.outcome == 'failure'
+        uses: actions/upload-artifact@v4
         with:
-          path: .lake/build
-          key: ${{ steps.library-cache.outputs.cache-primary-key }}
+          name: library-build-log-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/cpaths-lake-build.log
+          if-no-files-found: error
+          retention-days: 3
 
       - name: Check a downstream local Lake consumer
         timeout-minutes: 20

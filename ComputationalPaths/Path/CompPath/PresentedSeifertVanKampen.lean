@@ -926,16 +926,29 @@ def leftLetterAction (z : Int) (s : Bool × Bool) : Bool × Bool :=
 def rightLetterAction (z : Int) (s : Bool × Bool) : Bool × Bool :=
   if z % 2 = 0 then s else (!s.1, s.2)
 
+private theorem letterParity (x : Int) : x % 2 = 0 ∨ x % 2 = 1 := by
+  have h0 := Int.emod_nonneg x (show (2 : Int) ≠ 0 by decide)
+  have h2 := Int.emod_lt_of_pos x (show (0 : Int) < 2 by decide)
+  obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le h0
+  rw [hn] at h2 ⊢
+  have lt : n < 2 := Int.ofNat_lt.mp h2
+  cases n with
+  | zero => exact Or.inl rfl
+  | succ n =>
+    cases n with
+    | zero => exact Or.inr rfl
+    | succ n => exact False.elim (Nat.not_lt_of_ge (Nat.succ_le_succ (Nat.succ_le_succ (Nat.zero_le n))) lt)
+
 theorem leftLetterAction_add (x y : Int) (s : Bool × Bool) :
     leftLetterAction (x + y) s = leftLetterAction x (leftLetterAction y s) := by
-  rcases (show x % 2 = 0 ∨ x % 2 = 1 by omega) with hx | hx <;>
-    rcases (show y % 2 = 0 ∨ y % 2 = 1 by omega) with hy | hy <;>
+  rcases (letterParity x) with hx | hx <;>
+    rcases (letterParity y) with hy | hy <;>
       simp [leftLetterAction, Int.add_emod, hx, hy]
 
 theorem rightLetterAction_add (x y : Int) (s : Bool × Bool) :
     rightLetterAction (x + y) s = rightLetterAction x (rightLetterAction y s) := by
-  rcases (show x % 2 = 0 ∨ x % 2 = 1 by omega) with hx | hx <;>
-    rcases (show y % 2 = 0 ∨ y % 2 = 1 by omega) with hy | hy <;>
+  rcases (letterParity x) with hx | hx <;>
+    rcases (letterParity y) with hy | hy <;>
       simp [rightLetterAction, Int.add_emod, hx, hy]
 
 /-- Action of a word, one letter at a time. -/

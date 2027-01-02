@@ -29,6 +29,9 @@ noncomputable example {α A : Type} {a : A} (label : α → Path a a)
   evalPentagonShort label w x y z
 
 #print axioms CoherentPeak.fill
+#print axioms assocStep_weight_decreases
+#print axioms coherentStep_wellFounded
+#print axioms AssocSeq.normalizeTo
 #print axioms AssocSeq.terminalCoherence
 #print axioms AssocHigher.normalizationSquare
 #print axioms AssocHigher.allParallel
@@ -46,6 +49,7 @@ noncomputable example {α A : Type} {a : A} (label : α → Path a a)
       (eval₂ label (pentagonLong w x y z).toRwEq) :=
   nativePentagon label w x y z
 
+#print axioms NativeCell.terminalCoherence
 #print axioms nativePentagon
 #print axioms nativeInterchange
 #print axioms nativeAllParallel
@@ -60,7 +64,12 @@ run_cmd do
     ``AssocHigher.normalizationSquare, ``AssocHigher.allParallel,
     ``evalStep, ``evalTrace, ``nativePentagon, ``nativeInterchange,
     ``nativeAllParallel, ``evalHigher, ``evalHigherRwEq]
-  for root in roots do
+  -- Keep the original bridge roots for the generator/dependency traversal.
+  -- Audit the constructive helper declarations separately to localize any
+  -- future change in core measured recursion or normalization dependencies.
+  let axiomRoots := roots ++ #[``assocStep_weight_decreases,
+    ``coherentStep_wellFounded, ``AssocSeq.normalizeTo, ``NativeCell.terminalCoherence]
+  for root in axiomRoots do
     for ax in ← Lean.collectAxioms root do
       unless #[`propext, `Quot.sound].contains ax do
         throwError "Unapproved axiom in {root}: {ax}"

@@ -201,9 +201,14 @@ theorem continuous_toward {P : Type} [TopologicalSpace P] {s t τ : P → I} (hs
   continuous_cl.comp (by fun_prop)
 
 theorem continuous_mid {P : Type} [TopologicalSpace P] {d : P → ℝ} {τ : P → I} (hd : Continuous d)
-    (hτ : Continuous τ) (h : ∀ p, d p ≤ 1 / 3) : Continuous fun p => mid (d p) (τ p) :=
-  continuous_cl.comp (Continuous.div (by fun_prop) (by fun_prop) fun p => by
-    have := h p; linarith)
+    (hτ : Continuous τ) (h : ∀ p, d p ≤ 1 / 3) : Continuous fun p => mid (d p) (τ p) := by
+  have hnum : Continuous (fun p : P => (τ p : ℝ) - d p) :=
+    (continuous_subtype_val.comp hτ).sub hd
+  have hden : Continuous (fun p : P => 1 - 2 * d p) :=
+    continuous_const.sub (continuous_const.mul hd)
+  have hne (p : P) : 1 - 2 * d p ≠ 0 := by
+    linarith [h p]
+  exact continuous_cl.comp (hnum.div hden hne)
 
 namespace Fib
 

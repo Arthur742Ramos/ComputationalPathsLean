@@ -50,7 +50,7 @@ The rewrite quotient is ambient equality, on every type.
 
 The groupoid rules alone keep the empty trace and a one-step trace apart.
 
-- [`Path.QuotientPathInduction.groupoid_fragment_not_total`](../ComputationalPaths/MainResults.lean#L48) — `propext`, `Quot.sound`
+- [`Path.QuotientPathInduction.groupoid_fragment_not_total`](../ComputationalPaths/MainResults.lean#L48) — `propext`
 
 No loop quotient is equivalent to a type that is not contractible.
 

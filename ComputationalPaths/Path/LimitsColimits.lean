@@ -5,7 +5,7 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.PathAlgebraHomomorphism
 import Mathlib.Logic.Function.Basic
-import Mathlib.Logic.IsEmpty.Basic
+import Mathlib.Basic.IsEmpty.Basic
 
 /-!
 # Limits and Colimits of Types

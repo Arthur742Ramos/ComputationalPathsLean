@@ -114,14 +114,14 @@ main_results = status.fetch("main_results")
 abort "Metadata main-result declarations disagree with Comparator" unless main_results.map { |item| item["declaration"] } == expected
 abort "Every main result must point to Solution.lean" unless main_results.all? { |item| item["file"] == "Solution.lean" }
 expected_result_axioms = [
-  ["propext", "Classical.choice", "Quot.sound"],
+  ["propext", "Classical.choice"],
   ["propext", "Quot.sound"],
   ["propext"],
   ["propext", "Quot.sound"],
   ["propext", "Quot.sound"],
   ["propext", "Quot.sound"],
   [],
-  ["propext", "Quot.sound"]
+  []
 ]
 abort "Per-result axiom inventories are not exact" unless main_results.map { |item| item["axioms"] } == expected_result_axioms
 

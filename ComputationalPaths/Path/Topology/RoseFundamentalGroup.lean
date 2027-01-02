@@ -33,6 +33,11 @@ local instance : SimplyConnectedSpace Tree := CayleyContraction.simplyConnected
 
 /-- Mathlib's fundamental group of the wedge of two circles. -/
 abbrev RosePiOne := FundamentalGroup Rose base
+/-- The canonical fundamental-group element of a based loop, using Mathlib's
+explicit wrapper around endpoint-fixed homotopy classes. -/
+abbrev loopClass (p : _root_.Path base base) : RosePiOne :=
+  FundamentalGroup.fromPath (_root_.Path.Homotopic.Quotient.mk p)
+
 /-- The group of traces on the two loops of the rose. -/
 abbrev RoseScopedGroup := ScopedGroup loopA loopB
 
@@ -49,10 +54,10 @@ def freeGroupEquiv : RosePiOne ≃* G :=
   fundamentalGroupEquiv.trans (MulEquiv.inv' G).symm
 
 theorem fundamentalGroupEquiv_realize (p : RoseTrace) :
-    fundamentalGroupEquiv (_root_.Path.Homotopic.Quotient.mk (GeometricTrace.realize p)) =
+    fundamentalGroupEquiv (loopClass (GeometricTrace.realize p)) =
       MulOpposite.op (encode loopA loopB p) := by
   change CayleyRoseCovering.covering.fundamentalGroupToMulOpposite fiberBase
-      (_root_.Path.Homotopic.Quotient.mk (GeometricTrace.realize p)) = _
+      (loopClass (GeometricTrace.realize p)) = _
   apply CayleyRoseCovering.covering.fundamentalGroupToMulOpposite_apply_eq_Iff.mpr
   change Tree.vertex (encode loopA loopB p * 1) =
     cover.liftPath (GeometricTrace.realize p).toContinuousMap (Tree.vertex 1)
@@ -60,16 +65,16 @@ theorem fundamentalGroupEquiv_realize (p : RoseTrace) :
   rw [mul_one, liftPath_trace_one]
 
 theorem freeGroupEquiv_realize (p : RoseTrace) :
-    freeGroupEquiv (_root_.Path.Homotopic.Quotient.mk (GeometricTrace.realize p)) =
+    freeGroupEquiv (loopClass (GeometricTrace.realize p)) =
       (encode loopA loopB p)⁻¹ := by
   change (MulEquiv.inv' G).symm
-    (fundamentalGroupEquiv (_root_.Path.Homotopic.Quotient.mk (GeometricTrace.realize p))) = _
+    (fundamentalGroupEquiv (loopClass (GeometricTrace.realize p))) = _
   rw [fundamentalGroupEquiv_realize]
   rfl
 
 /-- The actual reduced finite word assigned to an arbitrary continuous loop. -/
 def loopWord (p : _root_.Path base base) : List (Label × Bool) :=
-  (fundamentalGroupEquiv (_root_.Path.Homotopic.Quotient.mk p)).unop.toWord
+  (fundamentalGroupEquiv (loopClass p)).unop.toWord
 
 theorem loopWord_reduced (p : _root_.Path base base) : FreeGroup.IsReduced (loopWord p) :=
   FreeGroup.isReduced_toWord
@@ -85,24 +90,30 @@ theorem loopWord_eq_iff_homotopic (p q : _root_.Path base base) :
   constructor
   · intro h
     apply _root_.Path.Homotopic.Quotient.exact
-    apply fundamentalGroupEquiv.injective
-    apply MulOpposite.unop_injective
-    exact FreeGroup.toWord_inj.mp h
+    have hclass : loopClass p = loopClass q := by
+      apply fundamentalGroupEquiv.injective
+      apply MulOpposite.unop_injective
+      exact FreeGroup.toWord_inj.mp h
+    exact _root_.congrArg FundamentalGroup.toPath hclass
   · intro h
+    have hclass : loopClass p = loopClass q :=
+      _root_.congrArg FundamentalGroup.fromPath (_root_.Path.Homotopic.Quotient.eq.mpr h)
     exact _root_.congrArg
       (fun z : Gᵐᵒᵖ => z.unop.toWord)
-      (_root_.congrArg fundamentalGroupEquiv (_root_.Quotient.sound h))
+      (_root_.congrArg fundamentalGroupEquiv hclass)
 
 /-- All continuous based loops have a finite reduced-word representative. -/
 theorem loop_homotopic_decode (p : _root_.Path base base) :
     _root_.Path.Homotopic p (GeometricTrace.realize (decode loopA loopB (loopWord p))) := by
   apply _root_.Path.Homotopic.Quotient.exact
-  apply fundamentalGroupEquiv.injective
-  rw [fundamentalGroupEquiv_realize, encode_decode]
-  change fundamentalGroupEquiv (_root_.Path.Homotopic.Quotient.mk p) =
-    MulOpposite.op (FreeGroup.mk
-      (fundamentalGroupEquiv (_root_.Path.Homotopic.Quotient.mk p)).unop.toWord)
-  rw [FreeGroup.mk_toWord, MulOpposite.op_unop]
+  have hclass : loopClass p = loopClass (GeometricTrace.realize (decode loopA loopB (loopWord p))) := by
+    apply fundamentalGroupEquiv.injective
+    rw [fundamentalGroupEquiv_realize, encode_decode]
+    change fundamentalGroupEquiv (loopClass p) =
+      MulOpposite.op (FreeGroup.mk
+        (fundamentalGroupEquiv (loopClass p)).unop.toWord)
+    rw [FreeGroup.mk_toWord, MulOpposite.op_unop]
+  exact _root_.congrArg FundamentalGroup.toPath hclass
 
 theorem loop_homotopic_flat_decode (p : _root_.Path base base) :
     _root_.Path.Homotopic p (GeometricTrace.flatRealize (decode loopA loopB (loopWord p))) :=
@@ -129,7 +140,7 @@ def traceQuotientEquiv : RoseScopedGroup ≃ RosePiOne :=
 
 theorem traceQuotientEquiv_mk (p : RoseTrace) :
     traceQuotientEquiv (BasedScopedTraceGroup.mk rosePresentation base p) =
-      _root_.Path.Homotopic.Quotient.mk (GeometricTrace.realize p) := by
+      loopClass (GeometricTrace.realize p) := by
   apply fundamentalGroupEquiv.injective
   change fundamentalGroupEquiv
       (fundamentalGroupEquiv.symm (MulOpposite.op (encode loopA loopB p))) = _
@@ -137,9 +148,10 @@ theorem traceQuotientEquiv_mk (p : RoseTrace) :
 
 theorem traceQuotientEquiv_flat_mk (p : RoseTrace) :
     traceQuotientEquiv (BasedScopedTraceGroup.mk rosePresentation base p) =
-      _root_.Path.Homotopic.Quotient.mk (GeometricTrace.flatRealize p) := by
+      loopClass (GeometricTrace.flatRealize p) := by
   rw [traceQuotientEquiv_mk]
-  exact _root_.Quotient.sound (GeometricTrace.flatRealize_homotopic_binary p).symm
+  exact _root_.congrArg FundamentalGroup.fromPath
+    (_root_.Path.Homotopic.Quotient.eq.mpr (GeometricTrace.flatRealize_homotopic_binary p).symm)
 
 theorem traceQuotientEquiv_mul (p q : RoseScopedGroup) :
     traceQuotientEquiv (p * q) = traceQuotientEquiv q * traceQuotientEquiv p := by

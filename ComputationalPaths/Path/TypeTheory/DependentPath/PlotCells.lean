@@ -45,7 +45,7 @@ theorem shift_apply' {J : X.graph.Vertex → X.graph.Vertex → Type u} (g : X.A
     (n : X.Chain J v) (k : X.At J v) : shift g n k = n (g⁻¹ • k) := by
   have h : k = At.move g (g⁻¹ • k) := (smul_inv_smul g k).symm
   conv_lhs => rw [h]
-  exact Finsupp.mapDomain_apply (MulAction.injective g) _ _
+  exact Finsupp.mapDomain_apply_of_injective (MulAction.injective g) _ _
 
 variable (X v) in
 /-- The space of the interpretation. -/

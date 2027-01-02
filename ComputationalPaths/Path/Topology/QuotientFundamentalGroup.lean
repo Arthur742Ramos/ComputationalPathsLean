@@ -4,6 +4,7 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.FundamentalGroup
+import Mathlib.Algebra.Group.TransferInstance
 import Mathlib.Topology.Constructions.SumProd
 import Mathlib.Topology.Homotopy.HSpaces
 import Mathlib.Topology.Maps.OpenQuotient
@@ -54,8 +55,26 @@ noncomputable instance (priority := 100) loopQuotTopologicalSpace :
   TopologicalSpace.coinduced
     (Quotient.mk' : Loop X x → LoopQuot X x) inferInstance
 
-noncomputable local instance loopQuotGroup : Group (LoopQuot X x) :=
-  inferInstanceAs (Group (FundamentalGroup X x))
+-- Mathlib now represents fundamental-group elements as wrapped endomorphisms;
+-- transport the group through the canonical wrap/unwrap equivalence instead of
+-- relying on definitional equality of the two carriers.
+/-- The canonical equivalence between homotopy classes and wrapped endomorphisms. -/
+abbrev loopQuotEquiv : LoopQuot X x ≃ FundamentalGroup X x where
+  toFun := FundamentalGroup.fromPath
+  invFun := FundamentalGroup.toPath
+  left_inv := fun _ => rfl
+  right_inv := fun _ => rfl
+
+/-- The group structure transported from Mathlib's fundamental group. -/
+noncomputable abbrev loopQuotGroup : Group (LoopQuot X x) :=
+  (loopQuotEquiv X x).group
+
+attribute [local instance] loopQuotGroup
+
+/-- The canonical equivalence with Mathlib's fundamental group preserves multiplication. -/
+noncomputable abbrev loopQuotMulEquiv : LoopQuot X x ≃* FundamentalGroup X x where
+  toEquiv := loopQuotEquiv X x
+  map_mul' := fun _ _ => rfl
 
 /-- The based-loop projection is a quotient map by construction. -/
 theorem loopQuotient_isQuotientMap :

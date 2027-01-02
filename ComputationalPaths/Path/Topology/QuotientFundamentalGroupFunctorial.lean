@@ -65,7 +65,7 @@ attribute [local instance] _root_.Path.Homotopic.setoid
 
 noncomputable local instance functorialLoopQuotGroup
     (Z : Type*) [TopologicalSpace Z] (z : Z) : Group (LoopQuot Z z) :=
-  inferInstanceAs (Group (FundamentalGroup Z z))
+  loopQuotGroup Z z
 
 /-- Postcomposition by a continuous map is continuous on compact-open based
 loop spaces. -/
@@ -99,7 +99,8 @@ theorem continuous_quotientCast {x x' : X} (h : x' = x) :
 bundled with its continuity for the quotient topologies. -/
 def inducedContinuousMonoidHom (f : C(X, Y)) (x : X) :
     LoopQuot X x →ₜ* LoopQuot Y (f x) where
-  toMonoidHom := FundamentalGroup.map f x
+  toMonoidHom := (loopQuotMulEquiv Y (f x)).symm.toMonoidHom.comp
+    ((FundamentalGroup.map f x).comp (loopQuotMulEquiv X x).toMonoidHom)
   continuous_toFun := continuous_quotientMap f x
 
 @[simp]
@@ -163,7 +164,7 @@ def homeomorphInducedContinuousMulEquiv (e : X ≃ₜ Y) (x : X) :
         ext t
         change e (e.symm (γ t)) = γ t
         exact e.apply_symm_apply _
-  map_mul' q r := (FundamentalGroup.map ⟨e, e.continuous⟩ x).map_mul q r
+  map_mul' q r := (inducedContinuousMonoidHom ⟨e, e.continuous⟩ x).map_mul q r
   continuous_toFun := continuous_quotientMap ⟨e, e.continuous⟩ x
   continuous_invFun := by
     have hmap := continuous_quotientMap ⟨e.symm, e.symm.continuous⟩ (e x)
@@ -211,7 +212,9 @@ theorem continuous_basepointChangeInverse {x₀ x₁ : X}
 equivalence of quotient-topological fundamental groups. -/
 def basepointChangeContinuousMulEquiv {x₀ x₁ : X}
     (p : _root_.Path x₀ x₁) : LoopQuot X x₀ ≃ₜ* LoopQuot X x₁ where
-  toMulEquiv := FundamentalGroup.fundamentalGroupMulEquivOfPath p
+  toMulEquiv := (loopQuotMulEquiv X x₀).trans
+    ((FundamentalGroup.fundamentalGroupMulEquivOfPath p).trans
+      (loopQuotMulEquiv X x₁).symm)
   continuous_toFun := by
     let α :=
       (CategoryTheory.Groupoid.isoEquivHom
@@ -221,7 +224,8 @@ def basepointChangeContinuousMulEquiv {x₀ x₁ : X}
       calc
         _ = (α.inv ≫ q) ≫ α.hom := rfl
         _ = α.inv ≫ q ≫ α.hom := Category.assoc _ _ _
-        _ = α.conj q := (CategoryTheory.Iso.conj_apply α q).symm
+        _ = (α.conj (FundamentalGroup.fromPath q)).asHom :=
+          (CategoryTheory.Iso.conj_apply_asHom α (FundamentalGroup.fromPath q)).symm
   continuous_invFun := by
     let α :=
       (CategoryTheory.Groupoid.isoEquivHom
@@ -231,9 +235,10 @@ def basepointChangeContinuousMulEquiv {x₀ x₁ : X}
       calc
         _ = (α.symm.inv ≫ q) ≫ α.symm.hom := rfl
         _ = α.symm.inv ≫ q ≫ α.symm.hom := Category.assoc _ _ _
-        _ = α.symm.conj q :=
-          (CategoryTheory.Iso.conj_apply α.symm q).symm
-        _ = α.conj.symm q := by
+        _ = (α.symm.conj (FundamentalGroup.fromPath q)).asHom :=
+          (CategoryTheory.Iso.conj_apply_asHom α.symm (FundamentalGroup.fromPath q)).symm
+        _ = (α.conj.symm (FundamentalGroup.fromPath q)).asHom := by
+          apply congrArg CategoryTheory.End.asHom
           apply α.conj.injective
           simp
 
@@ -249,9 +254,10 @@ theorem basepointChangeContinuousMulEquiv_apply {x₀ x₁ : X}
     (CategoryTheory.Groupoid.isoEquivHom
       (FundamentalGroupoid.mk x₀) (FundamentalGroupoid.mk x₁)).symm
       (_root_.Path.Homotopic.Quotient.mk p)
-  change α.conj q = _
+  change (α.conj (FundamentalGroup.fromPath q)).asHom = _
   calc
-    α.conj q = α.inv ≫ q ≫ α.hom := CategoryTheory.Iso.conj_apply α q
+    (α.conj (FundamentalGroup.fromPath q)).asHom = α.inv ≫ q ≫ α.hom :=
+      CategoryTheory.Iso.conj_apply_asHom α (FundamentalGroup.fromPath q)
     _ = (α.inv ≫ q) ≫ α.hom := (Category.assoc _ _ _).symm
     _ = _ := rfl
 
@@ -572,7 +578,9 @@ theorem quotientMap_eq_of_pointedHomotopy
           exact (hfix 1).symm.trans (H.apply_one x)) =
       FundamentalGroup.map g x := by
   let hfg : f x = g x := (hfix 1).symm.trans (H.apply_one x)
-  ext q
+  apply MonoidHom.ext
+  rintro ⟨q⟩
+  apply CategoryTheory.End.ext
   rw [FundamentalGroup.mapOfEq_apply]
   change (_root_.Path.Homotopic.Quotient.map q f).cast hfg.symm hfg.symm =
     _root_.Path.Homotopic.Quotient.map q g
@@ -625,9 +633,10 @@ equivalence, obtained from full faithfulness of the corresponding
 fundamental-groupoid equivalence. -/
 noncomputable def homotopyEquivInducedMulEquiv
     (e : X ≃ₕ Y) (x : X) :
-    LoopQuot X x ≃* LoopQuot Y (e x) :=
-  (FundamentalGroupoidFunctor.equivOfHomotopyEquiv e).fullyFaithfulFunctor
-    |>.mulEquivEnd (FundamentalGroupoid.mk x)
+    LoopQuot X x ≃* LoopQuot Y (e x) where
+  toEquiv := (FundamentalGroupoidFunctor.equivOfHomotopyEquiv e).fullyFaithfulFunctor.homEquiv
+    (X := FundamentalGroupoid.mk x) (Y := FundamentalGroupoid.mk x)
+  map_mul' := fun q r => (inducedContinuousMonoidHom e.toFun x).map_mul q r
 
 @[simp]
 theorem homotopyEquivInducedMulEquiv_apply
@@ -671,7 +680,7 @@ noncomputable def homotopyEquivInducedContinuousMulEquiv
       continuous_toFun := continuous_quotientMap e.toFun x
       continuous_invFun := ?_ }
   · intro q r
-    exact (FundamentalGroup.map e.toFun x).map_mul q r
+    exact (inducedContinuousMonoidHom e.toFun x).map_mul q r
   · exact (basepointChangeContinuousMulEquiv p).continuous.comp
       (continuous_quotientMap e.invFun (e x))
 

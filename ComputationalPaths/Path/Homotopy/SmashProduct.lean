@@ -5,7 +5,7 @@ Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.Homotopy.PointedMapCategory
 import ComputationalPaths.Path.Rewrite.RwEq
-import Mathlib.Logic.IsEmpty.Defs
+import Mathlib.Basic.IsEmpty.Defs
 
 /-!
 # Smash Product of Pointed Path Spaces

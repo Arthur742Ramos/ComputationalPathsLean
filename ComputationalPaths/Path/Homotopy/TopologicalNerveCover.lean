@@ -219,8 +219,9 @@ theorem nerveCoverLiftChain_unique (x : K)
     t = nerveCoverLiftChain x s i e he := by
   subst s
   subst e
-  refine ComposableArrows.ext (h := ?_) (w := ?_)
-  · intro j
+  let L := nerveCoverLiftChain x (((nerveCoverFunctor x).mapComposableArrows n).obj t)
+    i (t.obj i) he
+  have hobj (j : Fin (n + 1)) : t.obj j = L.obj j := by
     refine underObjectExt
       (U := t.obj j)
       (V := (nerveCoverLiftChain x
@@ -249,9 +250,20 @@ theorem nerveCoverLiftChain_unique (x : K)
       _ = ((t.obj i).hom ≫
           Groupoid.inv a0i.right) ≫ a0j.right := by
             rw [Under.w a0i]
-  · intro j hj
-    apply Under.UnderMorphism.ext
-    simp [nerveCoverLiftChain, nerveCoverFunctor]
+  have htransport {a b c d : Under x} (ha : a = c) (hb : d = b)
+      (f : a ⟶ b) (g : c ⟶ d)
+      (hra : a.right = c.right) (hrb : d.right = b.right)
+      (hm : f.right = eqToHom hra ≫ g.right ≫ eqToHom hrb) :
+      f = eqToHom ha ≫ g ≫ eqToHom hb := by
+    subst c
+    subst d
+    simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at hm ⊢
+    exact Under.UnderMorphism.ext hm
+  refine ComposableArrows.ext (h := hobj) (w := ?_)
+  intro j hj
+  apply htransport (hobj _) (hobj _).symm _ _ rfl rfl
+  change (t.map' j (j + 1)).right = 𝟙 _ ≫ (t.map' j (j + 1)).right ≫ 𝟙 _
+  exact ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 /-- Bundled unique-simplex-lifting certificate for an under-category
 projection. -/

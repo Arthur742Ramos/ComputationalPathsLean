@@ -79,7 +79,9 @@ theorem eq_zero_of_periodic {α : Type*} {σ : α → α} (hσ : Function.Inject
   have step : ∀ y, f y ≠ 0 → f (σ y) ≠ 0 := fun y hy hy' => by
     have := congrArg (Finsupp.applyAddHom (σ y)) h
     rw [map_add, map_zsmul, map_zsmul] at this
-    simp [Finsupp.mapDomain_apply hσ, hy', hm, hy] at this
+    change m * f.mapDomain σ (σ y) + n * f (σ y) = 0 at this
+    rw [Finsupp.mapDomain_apply_of_injective hσ, hy', mul_zero, add_zero] at this
+    exact (mul_ne_zero hm hy) this
   have all : ∀ k, f (σ^[k] x) ≠ 0 := fun k => by
     induction k with
     | zero => exact hx

@@ -21,6 +21,10 @@ such sets for `a` to such sets for `b`.
   path itself, in both directions.  `mv_square` is naturality.
 -/
 
+-- Lean 4.37's sparse matcher depends on choice through core bitwise arithmetic.
+-- Use ordinary constructor splitting to retain constructive axiom dependencies.
+set_option backward.match.sparseCases false
+
 namespace ComputationalPaths.DependentPath.ClosedTerms
 
 open TypedPath Judgement

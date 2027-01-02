@@ -102,17 +102,18 @@ theorem evalAt_essSurj (hT : Torsion T) : (evalAt (eval A) T).EssSurj := by
     eq_inv_of_mul_eq_one_left (by rw [← hcomp, Groupoid.comp_inv, hid])
   have heq : ∀ n {s t : T} (h : s = t), F' n (eqToHom h) = 1 := fun n s t h => by
     subst h; exact hid n s
-  have hpow : ∀ n {t : T} (l : End t) k, F' n (l ^ k : End t) = F' n l ^ k := fun n t l k => by
+  have hpow : ∀ n {t : T} (l : End t) k,
+      F' n (l ^ k).asHom = F' n l.asHom ^ k := fun n t l k => by
     induction k with
     | zero => rw [pow_zero, pow_zero]; exact hid n t
-    | succ k ih => rw [pow_succ, pow_succ, ← ih]; exact hcomp n l (l ^ k : End t)
+    | succ k ih => rw [pow_succ, pow_succ, ← ih]; exact hcomp n l.asHom (l ^ k).asHom
   -- the loop at the chosen object of the component
   let w {s t : T} (f : s ⟶ t) (n : ℕ) : A := (F' n (u t))⁻¹ * F' n f * F' n (u s)
   have hfin : ∀ {s t : T} (f : s ⟶ t), IsOfFinOrder (w f) := fun {s t} f => by
-    let l : End (b s) := u s ≫ f ≫ Groupoid.inv (u t) ≫ eqToHom (hb f).symm
+    let l : End (b s) := .of (u s ≫ f ≫ Groupoid.inv (u t) ≫ eqToHom (hb f).symm)
     obtain ⟨N, hN, h⟩ := isOfFinOrder_iff_pow_eq_one.1 (hT _ l)
     refine isOfFinOrder_iff_pow_eq_one.2 ⟨N, hN, funext fun n => ?_⟩
-    have e : F' n l = w f n := by
+    have e : F' n l.asHom = w f n := by
       simp only [l, w, hcomp, hinv, heq, one_mul]
     change w f n ^ N = 1
     rw [← e, ← hpow, h]; exact hid n _
@@ -212,12 +213,17 @@ theorem not_isStrongExponential {E : TorsionGroupoid} (ε : E ⊗ numbers ⟶ lo
         simp only [e] }
   obtain ⟨ξ, hξ⟩ := h.exists_map TorsionGroupoid.point f f ζ
   let e : E.of := Functor.obj f ⟨⟨⟩⟩
-  let l : End e := ξ.app ⟨⟨⟩⟩
+  let l : End e := .of (ξ.app ⟨⟨⟩⟩)
   obtain ⟨N, hN, hl⟩ := isOfFinOrder_iff_pow_eq_one.1 (E.torsion e l)
   obtain ⟨m, rfl⟩ : ∃ m, N = m + 1 := ⟨N - 1, by omega⟩
   let x : numbers.of := ⟨m⟩
   -- evaluation at the number `m` is a homomorphism from the loops at `e`
-  let φ : End e →* Roots := (Prod.sectL E.of x ⋙ toFunctor₂ ε).mapEnd e
+  let G := Prod.sectL E.of x ⋙ toFunctor₂ ε
+  let toRoots : End (G.obj e) →* Roots :=
+    { toFun := End.asHom
+      map_one' := rfl
+      map_mul' := fun _ _ => rfl }
+  let φ : End e →* Roots := toRoots.comp (G.mapEnd e)
   have hφ : φ l = a (m + 1) m.succ_pos := hξ ⟨⟨⟩⟩ x
   exact ha (m + 1) m.succ_pos (by rw [← hφ, ← map_pow, hl, map_one])
 

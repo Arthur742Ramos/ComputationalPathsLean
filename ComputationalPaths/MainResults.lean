@@ -45,7 +45,7 @@ main_result Path.QuotientPathInduction.rweqAny uses [propext, Quot.sound]
 main_result Path.QuotientPathInduction.pathRwQuotEquivPLiftEq uses [propext, Quot.sound]
 
 -- The groupoid rules alone keep the empty trace and a one-step trace apart.
-main_result Path.QuotientPathInduction.groupoid_fragment_not_total uses [propext, Quot.sound]
+main_result Path.QuotientPathInduction.groupoid_fragment_not_total uses [propext]
 
 -- No loop quotient is equivalent to a type that is not contractible.
 main_result Path.QuotientPathInduction.no_loop_quotient_equiv_of_not_contractible

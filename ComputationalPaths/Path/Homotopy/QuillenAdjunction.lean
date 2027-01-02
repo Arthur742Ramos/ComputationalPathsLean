@@ -4,7 +4,7 @@ Released under the MIT license as described in the file LICENSE.
 Authors: Arthur Freitas Ramos, David Barros Hulak, Ruy J. G. B. de Queiroz
 -/
 import ComputationalPaths.Path.ModelCategory
-import Mathlib.Logic.IsEmpty.Defs
+import Mathlib.Basic.IsEmpty.Defs
 
 /-!
 # Quillen Adjunctions for Path Model Categories
