@@ -1,4 +1,4 @@
-name: Targeted Lean 4.37.1 NerveCover verification
+name: Targeted Lean 4.37.1 NerveComparison verification
 
 on:
   push:
@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  nerve-cover:
+  nerve-comparison:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -24,7 +24,7 @@ jobs:
           git diff --exit-code HEAD
           test "$(cat lean-toolchain)" = "leanprover/lean4:v4.37.1"
           git rev-parse HEAD
-          git hash-object ComputationalPaths/Path/Homotopy/TopologicalNerveCover.lean
+          git hash-object ComputationalPaths/Path/Homotopy/TopologicalNerveComparison.lean
       - name: Install the pinned Lean toolchain
         uses: leanprover/lean-action@v1
         with:
@@ -33,19 +33,19 @@ jobs:
           use-github-cache: false
       - name: Fetch the pinned Mathlib imports
         run: scripts/fetch-mathlib-cache.sh
-      - name: Compile the actual NerveCover module
+      - name: Compile the actual NerveComparison module
         id: compile
         shell: bash
         run: |
           set -o pipefail
           lean --version
-          lake --no-ansi build +ComputationalPaths.Path.Homotopy.TopologicalNerveCover 2>&1 | tee "$RUNNER_TEMP/nerve-cover-build.log"
+          lake --no-ansi build +ComputationalPaths.Path.Homotopy.TopologicalNerveComparison 2>&1 | tee "$RUNNER_TEMP/nerve-comparison-build.log"
           git diff --exit-code HEAD
       - name: Preserve the actual module build log
         if: ${{ !cancelled() && (steps.compile.outcome == 'success' || steps.compile.outcome == 'failure') }}
         uses: actions/upload-artifact@v4
         with:
-          name: nerve-cover-build-log-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/nerve-cover-build.log
+          name: nerve-comparison-build-log-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/nerve-comparison-build.log
           if-no-files-found: error
           retention-days: 3
