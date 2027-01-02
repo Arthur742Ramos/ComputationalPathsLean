@@ -100,14 +100,42 @@ theorem homotopy_windingA {x y : graph.Point} {p q : Presented.RawPath graph x y
     (h : Presented.Homotopy presentation p q) : windingA p = windingA q := by
   induction h with
   | relator h => cases h; rfl
-  | _ => first | omega | (simp only [windingA]; omega)
+  | refl _ => rfl
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+  | inv_congr _ ih => exact _root_.congrArg (fun z : Int => -z) ih
+  | comp_congr _ _ ih₁ ih₂ => simp only [windingA, ih₁, ih₂]
+  | refl_trans _ => exact Int.zero_add _
+  | trans_refl _ => exact Int.add_zero _
+  | trans_assoc _ _ _ => exact Int.add_assoc _ _ _
+  | symm_trans _ => exact Int.add_left_neg _
+  | trans_symm _ => exact Int.add_right_neg _
+  | symm_symm _ => exact Int.neg_neg _
+  | symm_refl _ => rfl
+  | symm_comp _ _ =>
+      simp only [windingA, Int.neg_add]
+      rw [Int.add_comm]
 
 /-- Homotopies preserve the second winding number. -/
 theorem homotopy_windingB {x y : graph.Point} {p q : Presented.RawPath graph x y}
     (h : Presented.Homotopy presentation p q) : windingB p = windingB q := by
   induction h with
   | relator h => cases h; rfl
-  | _ => first | omega | (simp only [windingB]; omega)
+  | refl _ => rfl
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+  | inv_congr _ ih => exact _root_.congrArg (fun z : Int => -z) ih
+  | comp_congr _ _ ih₁ ih₂ => simp only [windingB, ih₁, ih₂]
+  | refl_trans _ => exact Int.zero_add _
+  | trans_refl _ => exact Int.add_zero _
+  | trans_assoc _ _ _ => exact Int.add_assoc _ _ _
+  | symm_trans _ => exact Int.add_left_neg _
+  | trans_symm _ => exact Int.add_right_neg _
+  | symm_symm _ => exact Int.neg_neg _
+  | symm_refl _ => rfl
+  | symm_comp _ _ =>
+      simp only [windingB, Int.neg_add]
+      rw [Int.add_comm]
 
 /-- The pair of winding numbers of a loop class. -/
 noncomputable def encode : PiOne → Int × Int :=

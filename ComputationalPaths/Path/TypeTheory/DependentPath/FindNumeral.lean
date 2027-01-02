@@ -29,6 +29,10 @@ when their values are equal (`Families.Coherent.connected_iff_value_eq`), so thi
 That needs `0` and `1` to be different, which is proved with the groupoid model and uses choice.
 -/
 
+-- Lean 4.37's sparse matcher depends on choice through core bitwise arithmetic.
+-- Use ordinary constructor splitting to retain constructive axiom dependencies.
+set_option backward.match.sparseCases false
+
 namespace ComputationalPaths.DependentPath
 
 open TypedPath Judgement

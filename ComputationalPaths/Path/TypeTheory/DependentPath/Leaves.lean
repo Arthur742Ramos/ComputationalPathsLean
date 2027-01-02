@@ -19,6 +19,10 @@ import ComputationalPaths.Path.TypeTheory.DependentPath.Triangle
   constant term, applying the end itself, and naturality.
 -/
 
+-- Lean 4.37's sparse matcher depends on choice through core bitwise arithmetic.
+-- Use ordinary constructor splitting to retain constructive axiom dependencies.
+set_option backward.match.sparseCases false
+
 namespace ComputationalPaths.DependentPath
 
 open TypedPath Judgement

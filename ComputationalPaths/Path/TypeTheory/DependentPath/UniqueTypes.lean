@@ -17,6 +17,10 @@ The gluing over worlds (`WitnessLift.lean`, `WitnessMove.lean`) uses this to rea
 domain of a function and the type of the start of a path.
 -/
 
+-- Lean 4.37's sparse matcher depends on choice through core bitwise arithmetic.
+-- Use ordinary constructor splitting to retain constructive axiom dependencies.
+set_option backward.match.sparseCases false
+
 namespace ComputationalPaths.DependentPath
 
 open TypedPath Judgement

@@ -20,7 +20,7 @@ private def deps (env : Environment) (n : Name) : Array Name :=
     | _ => ds
 
 private def inProject (n : Name) : Bool :=
-  n.toString.startsWith "ComputationalPaths."
+  n.toString.startsWith "ComputationalPaths." || n.toString.startsWith "_private.ComputationalPaths."
 
 set_option maxHeartbeats 10000000 in
 run_cmd do
@@ -68,9 +68,13 @@ run_cmd do
     logInfo m!"CONTROL {control}: {(← Lean.collectAxioms control).toList}"
   let mut choiceCache : NameMap Bool := {}
   let mut externalRoots : NameSet := {}
+  let mut emittedEdges : NameMap NameSet := {}
+  let mut mismatches : Array (Name × Array Name) := #[]
   for root in roots do
     let axs ← Lean.collectAxioms root
     logInfo m!"ROOT {root} {axs.toList}"
+    unless axs.size == 2 && axs.contains `propext && axs.contains `Quot.sound do
+      mismatches := mismatches.push (root, axs)
     unless axs.contains `Classical.choice do
       continue
     let mut pending : Array (Name × List Name) := #[(root, [root])]
@@ -87,7 +91,6 @@ run_cmd do
         continue
       let mut any := false
       for d in deps env n do
-        if seen.contains d then continue
         let usesChoice ← match choiceCache.find? d with
           | some b => pure b
           | none => do
@@ -96,9 +99,15 @@ run_cmd do
             pure b
         if usesChoice then
           any := true
-          pending := pending.push (d, d :: path)
+          unless inProject d do
+            let old := (emittedEdges.find? n).getD {}
+            unless old.contains d do
+              emittedEdges := emittedEdges.insert n (old.insert d)
+              logInfo m!"EXTERNAL EDGE {n} -> {d}"
+          unless seen.contains d do
+            pending := pending.push (d, d :: path)
       if !any then
-        logInfo m!"LOCAL TERMINAL {root}: {path.reverse}"
+        logInfo m!"LOCAL TERMINAL (visible edges only) {root}: {path.reverse}"
     logInfo m!"LOCAL VISITED {root}: {i}"
   for root in externalRoots.toArray do
     let mut pending : Array (Name × List Name) := #[(root, [root])]
@@ -127,3 +136,6 @@ run_cmd do
       if !any then
         logInfo m!"EXTERNAL TERMINAL {root}: {path.reverse}"
     logInfo m!"EXTERNAL VISITED {root}: {i} / {pending.size}"
+  logInfo m!"EXACT AXIOM INVENTORY: {roots.size - mismatches.size}/{roots.size} unchanged"
+  for (root, axs) in mismatches do
+    logError m!"EXACT AXIOM MISMATCH: {root}: {axs.toList} (expected [propext, Quot.sound])"

@@ -23,6 +23,10 @@ no normal forms.  The rules that have a typing of a longer term among their prem
 Nothing here uses choice.
 -/
 
+-- Lean 4.37's sparse matcher depends on choice through core bitwise arithmetic.
+-- Use ordinary constructor splitting to retain constructive axiom dependencies.
+set_option backward.match.sparseCases false
+
 namespace ComputationalPaths.DependentPath
 
 open TypedPath Judgement

@@ -27,6 +27,10 @@ universe it does not, and there the rules matter (`hasNumerals_iff`).
 * `hasNumerals_iff_of_numbers`: the exact condition, with a universe or without it.
 -/
 
+-- Lean 4.37's sparse matcher depends on choice through core bitwise arithmetic.
+-- Use ordinary constructor splitting to retain constructive axiom dependencies.
+set_option backward.match.sparseCases false
+
 namespace ComputationalPaths.DependentPath
 
 open TypedPath Judgement World
