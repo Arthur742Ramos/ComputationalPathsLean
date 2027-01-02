@@ -372,7 +372,8 @@ private theorem boundary_projective
   have hκ : along (X := X) (a := ()) (b := ()) (I := (rose _).Edge) (.inl 0) (boundary c) = κ := by
     rw [along_boundary hp, at_cell, at_projective, spread_add, spread_single, spread_single,
       one_zsmul, one_zsmul]
-  let e : X.Arrow () () := arr (X := X) (.refl ())
+  let e : X.Arrow () () :=
+    arr (X := X) (.refl (G := rose (Fin 1 ⊕ Fin 0)) ())
   let k : X.Arrow () () := arr (X := X) cross
   have he (g : X.Arrow () ()) : (f.mapDomain (·.trans e)) g = f g := by
     have hg := Finsupp.mapDomain_apply_of_injective

@@ -251,7 +251,9 @@ theorem nerveCoverLiftChain_unique (x : K)
             rw [Under.w a0i]
   · intro j hj
     apply Under.UnderMorphism.ext
-    simp [nerveCoverLiftChain, nerveCoverFunctor]
+    simp [nerveCoverLiftChain, nerveCoverFunctor, -Under.eqToHom_right]
+    simp only [Under.eqToHom_right, eqToHom_refl, Category.id_comp]
+    exact (Category.comp_id _).symm
 
 /-- Bundled unique-simplex-lifting certificate for an under-category
 projection. -/
