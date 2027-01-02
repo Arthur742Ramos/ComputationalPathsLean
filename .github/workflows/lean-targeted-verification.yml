@@ -1,4 +1,4 @@
-name: Targeted Lean 4.37.1 WitnessUniverse verification
+name: Targeted Lean 4.37.1 WitnessUniverse compatibility verification
 
 on:
   push:
@@ -77,7 +77,15 @@ jobs:
           trap cleanup_telemetry EXIT
           trap 'exit 143' TERM
           trap 'exit 130' INT
-          lake --no-ansi build +ComputationalPaths.Path.TypeTheory.DependentPath.WitnessUniverse 2>&1 | tee "$RUNNER_TEMP/witness-universe-build.log"
+          lake --no-ansi build +ComputationalPaths.Path.TypeTheory.DependentPath.WitnessUniverse 2>&1 | tee "$RUNNER_TEMP/witness-universe-build.log" | awk '
+            /^warning: .* imports .* designed for use with the module system; consider adding / {
+              if (++seen[$0] > 1) { repeated++; next }
+            }
+            { print; fflush() }
+            END {
+              if (repeated) printf "Repeated identical module-system warnings: %d (raw log written).\n", repeated
+            }
+          '
           git diff --exit-code HEAD
       - name: Preserve the actual module build log
         if: ${{ !cancelled() && (steps.compile.outcome == 'success' || steps.compile.outcome == 'failure') }}
@@ -87,3 +95,4 @@ jobs:
           path: ${{ runner.temp }}/witness-universe-build.log
           if-no-files-found: error
           retention-days: 3
+          compression-level: 9
