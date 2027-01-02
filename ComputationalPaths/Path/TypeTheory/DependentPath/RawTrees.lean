@@ -20,6 +20,9 @@ are equal, which `TypeChecking.lean` needs, and it lets `FindNumeral.lean` searc
 terms.  Nothing here uses choice.
 -/
 
+-- Keep compiler-generated matches constructive under Lean 4.37.
+set_option backward.match.sparseCases false
+
 namespace ComputationalPaths.DependentPath
 
 open TypedPath
@@ -91,7 +94,8 @@ theorem size_le_length_write : ∀ (t : RawTree) (l : List Bool),
   | node a b, l => by
       have ha := size_le_length_write a (b.write l)
       have hb := size_le_length_write b l
-      calc a.size + b.size + 1 + l.length = a.size + (b.size + l.length) + 1 := by ac_rfl
+      calc a.size + b.size + 1 + l.length = a.size + (b.size + l.length) + 1 := by
+          rw [Nat.add_right_comm (a.size + b.size) 1 l.length, Nat.add_assoc a.size b.size l.length]
         _ ≤ (a.write (b.write l)).length + 1 :=
           Nat.succ_le_succ (Nat.le_trans (Nat.add_le_add_left hb _) ha)
 
@@ -101,22 +105,69 @@ def bitsToNat : List Bool → Nat
   | false :: l => 2 * bitsToNat l + 1
   | true :: l => 2 * bitsToNat l + 2
 
+private theorem half_le : ∀ n : Nat, n / 2 ≤ n
+  | 0 => by decide
+  | 1 => by decide
+  | n + 2 => by
+      rw [Nat.div_eq_ite, if_pos ⟨Nat.two_pos, Nat.le_add_left 2 n⟩]
+      change n / 2 + 1 ≤ n + 2
+      exact Nat.succ_le_succ (Nat.le_trans (half_le n) (Nat.le_succ n))
+termination_by structural n => n
+
+private theorem half_even (n : Nat) : (2 * n) / 2 = n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+      rw [Nat.mul_succ, Nat.div_eq_ite, if_pos ⟨Nat.two_pos, Nat.le_add_left 2 (2 * n)⟩,
+        Nat.add_sub_cancel, ih]
+
+private theorem half_odd (n : Nat) : (2 * n + 1) / 2 = n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+      rw [Nat.mul_succ, Nat.add_right_comm (2 * n) 2 1, Nat.div_eq_ite,
+        if_pos ⟨Nat.two_pos, Nat.le_add_left 2 (2 * n + 1)⟩, Nat.add_sub_cancel, ih]
+
+/-- Decode using a step budget, decreasing the number by halving at each step. -/
+private def bitsOfNatAux : Nat → Nat → List Bool
+  | 0, _ => []
+  | _ + 1, 0 => []
+  | fuel + 1, n + 1 => (n % 2 == 1) :: bitsOfNatAux fuel (n / 2)
+
+private theorem bitsOfNatAux_eq (fuel fuel' n : Nat) (h : n ≤ fuel) (h' : n ≤ fuel') :
+    bitsOfNatAux fuel n = bitsOfNatAux fuel' n := by
+  induction fuel generalizing fuel' n with
+  | zero => have := Nat.eq_zero_of_le_zero h; subst n; cases fuel' <;> rfl
+  | succ fuel ih =>
+    cases n with
+    | zero => cases fuel' <;> rfl
+    | succ n =>
+      cases fuel' with
+      | zero => exact False.elim (Nat.not_succ_le_zero _ h')
+      | succ fuel' =>
+        simp only [bitsOfNatAux, List.cons.injEq, true_and]
+        exact ih fuel' (n / 2)
+          (Nat.le_trans (half_le n) (Nat.le_of_succ_le_succ h))
+          (Nat.le_trans (half_le n) (Nat.le_of_succ_le_succ h'))
+
 /-- The list of bits with a given number. -/
-def bitsOfNat : Nat → List Bool
-  | 0 => []
-  | n + 1 => (n % 2 == 1) :: bitsOfNat (n / 2)
-termination_by n => n
-decreasing_by exact Nat.lt_succ_of_le (Nat.div_le_self _ _)
+def bitsOfNat (n : Nat) : List Bool := bitsOfNatAux n n
+
+@[simp] theorem bitsOfNat_zero : bitsOfNat 0 = [] := rfl
+
+theorem bitsOfNat_succ (n : Nat) :
+    bitsOfNat (n + 1) = (n % 2 == 1) :: bitsOfNat (n / 2) := by
+  unfold bitsOfNat
+  rw [bitsOfNatAux, bitsOfNatAux_eq n (n / 2) (n / 2) (half_le n) (Nat.le_refl _)]
 
 theorem bitsOfNat_bitsToNat : ∀ l : List Bool, bitsOfNat (bitsToNat l) = l
-  | [] => by rw [bitsToNat, bitsOfNat]
+  | [] => rfl
   | false :: l => by
-      rw [bitsToNat, bitsOfNat, Nat.mul_mod_right, Nat.mul_div_cancel_left _ Nat.two_pos,
-        bitsOfNat_bitsToNat l]
+      rw [bitsToNat, bitsOfNat_succ, Nat.mul_mod_right, half_even, bitsOfNat_bitsToNat l]
       rfl
   | true :: l => by
-      rw [bitsToNat, bitsOfNat, Nat.mul_add_mod, Nat.mul_add_div Nat.two_pos, Nat.add_zero,
-        bitsOfNat_bitsToNat l]
+      rw [bitsToNat, show 2 * bitsToNat l + 2 = (2 * bitsToNat l + 1) + 1 from rfl,
+        bitsOfNat_succ, Nat.mul_add_mod_self_left, half_odd, bitsOfNat_bitsToNat l]
       rfl
 
 /-- The number of a tree. -/

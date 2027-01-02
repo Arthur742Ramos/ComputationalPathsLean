@@ -8,6 +8,39 @@ import Lean.Util.CollectAxioms
 
 open Lean Elab Command
 
+-- Refer to the actual private imported helper (not a copied implementation).
+elab "firstWitnessDiagnostic" : term => do
+  let n := Name.str (Name.str (Name.str
+    (Name.num `_private.ComputationalPaths.Path.TypeTheory.DependentPath.FindNumeral 0)
+    "ComputationalPaths") "DependentPath") "firstWitness"
+  return mkConst n
+
+-- Executable regression controls: a later existence witness must not skip an
+-- earlier successful index; handle immediate and longer unique successes.
+#eval do
+  let results := [
+    (firstWitnessDiagnostic (fun n => n = 2 ∨ n = 5) ⟨5, Or.inr rfl⟩).val,
+    (firstWitnessDiagnostic (fun n => n = 0 ∨ n = 7) ⟨7, Or.inr rfl⟩).val,
+    (firstWitnessDiagnostic (fun n => n = 1000) ⟨1000, rfl⟩).val]
+  unless results == [2, 0, 1000] do
+    throw (IO.userError s!"first-witness regression: {results}")
+  IO.println s!"EXECUTABLE FIRST-WITNESS CONTROLS: {results}"
+
+example : (firstWitnessDiagnostic (fun n => n = 2 ∨ n = 5) ⟨5, Or.inr rfl⟩).val = 2 := by
+  let k := firstWitnessDiagnostic (fun n => n = 2 ∨ n = 5) ⟨5, Or.inr rfl⟩
+  rcases k.property.1 with h | h
+  · exact h
+  · have hlt : 2 < k.val := by rw [h]; decide
+    exact False.elim (k.property.2 2 hlt (Or.inl rfl))
+
+example : (firstWitnessDiagnostic (fun n => n = 2 ∨ n = 5) ⟨5, Or.inr rfl⟩).val ≠ 5 := by
+  intro h
+  let k := firstWitnessDiagnostic (fun n => n = 2 ∨ n = 5) ⟨5, Or.inr rfl⟩
+  change k.val = 5 at h
+  have hlt : 2 < k.val := by rw [h]; decide
+  exact k.property.2 2 hlt (Or.inl rfl)
+
+
 -- Match Lean's axiom collector's type/body/constructor dependencies for source diagnostics.
 private def deps (env : Environment) (n : Name) : Array Name :=
   match env.find? n with
@@ -25,6 +58,17 @@ private def inProject (n : Name) : Bool :=
 set_option maxHeartbeats 10000000 in
 run_cmd do
   let env := (← Lean.getEnv).setExporting false
+  for stem in ["searchAccessible", "firstFrom", "firstWitness"] do
+    let n := Name.str (Name.str (Name.str
+      (Name.num `_private.ComputationalPaths.Path.TypeTheory.DependentPath.FindNumeral 0)
+      "ComputationalPaths") "DependentPath") stem
+    unless (env.find? n).isSome do
+      throwError "Missing actual imported helper: {n}"
+    let axs ← Lean.collectAxioms n
+    logInfo m!"ACTUAL SEARCH HELPER {stem}: {axs.toList}"
+    unless axs.all (fun ax => ax == `propext || ax == `Quot.sound) do
+      logError m!"Unexpected axiom in actual search helper {stem}: {axs.toList}"
+
   let roots := #[
     ``ComputationalPaths.Path.QuotientPathInduction.groupoid_fragment_not_total,
     ``ComputationalPaths.Path.CompPath.CirclePresented.OneGenerator.piOneGroupEquivInt,
@@ -73,7 +117,9 @@ run_cmd do
   for root in roots do
     let axs ← Lean.collectAxioms root
     logInfo m!"ROOT {root} {axs.toList}"
-    unless axs.size == 2 && axs.contains `propext && axs.contains `Quot.sound do
+    let expected := if root == ``ComputationalPaths.Path.QuotientPathInduction.groupoid_fragment_not_total
+      then #[`propext] else #[`propext, `Quot.sound]
+    unless axs.size == expected.size && axs.all expected.contains do
       mismatches := mismatches.push (root, axs)
     unless axs.contains `Classical.choice do
       continue
@@ -136,6 +182,8 @@ run_cmd do
       if !any then
         logInfo m!"EXTERNAL TERMINAL {root}: {path.reverse}"
     logInfo m!"EXTERNAL VISITED {root}: {i} / {pending.size}"
-  logInfo m!"EXACT AXIOM INVENTORY: {roots.size - mismatches.size}/{roots.size} unchanged"
+  logInfo m!"EXACT AXIOM INVENTORY: {roots.size - mismatches.size}/{roots.size} matched"
   for (root, axs) in mismatches do
-    logError m!"EXACT AXIOM MISMATCH: {root}: {axs.toList} (expected [propext, Quot.sound])"
+    let expected := if root == ``ComputationalPaths.Path.QuotientPathInduction.groupoid_fragment_not_total
+      then #[`propext] else #[`propext, `Quot.sound]
+    logError m!"EXACT AXIOM MISMATCH: {root}: {axs.toList} (expected {expected.toList})"

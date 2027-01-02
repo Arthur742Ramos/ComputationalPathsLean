@@ -117,12 +117,66 @@ theorem exists_answerAt {a : Tm S} {k : Nat} (h : Connected R [] .nat a (numeral
   rw [answerAt, Encodable.encodek, Option.bind_some, endNumeral_iff.2 hp]
   rfl
 
+/-- The search advances one step only when the current index fails. -/
+private def searchNext (p : Nat → Prop) (m n : Nat) : Prop :=
+  m = n + 1 ∧ ¬p n
+
+/-- A witness at a finite offset rules out an infinite sequence of failed tests. -/
+private theorem searchAccessible (p : Nat → Prop) (k : Nat) (hk : p k) :
+    ∀ d n, n + d = k → Acc (searchNext p) n := by
+  intro d
+  induction d with
+  | zero =>
+      intro n hn
+      rw [Nat.add_zero] at hn
+      subst n
+      exact Acc.intro _ (fun _ h => False.elim (h.2 hk))
+  | succ d ih =>
+      intro n hn
+      refine Acc.intro _ ?_
+      intro m hm
+      rw [hm.1]
+      apply ih
+      rw [Nat.succ_add, ← Nat.add_succ]
+      exact hn
+
+-- Use the constructive accessibility recursor directly. In Lean 4.37,
+-- general WellFounded.fix uses Classical.choice, but Acc.rec still has a
+-- checked compiler simplification to executable recursion (Acc.rec_eq_recC).
+-- Future Lean versions may restrict Acc.rec to propositional motives.
+/-- Test consecutive indices from `n`; the result is the first successful one. -/
+private def firstFrom (p : Nat → Prop) [DecidablePred p] (n : Nat)
+    (h : Acc (searchNext p) n) :
+    {k : Nat // p k ∧ n ≤ k ∧ ∀ j, n ≤ j → j < k → ¬p j} :=
+  Acc.rec (motive := fun n _ => {k : Nat // p k ∧ n ≤ k ∧ ∀ j, n ≤ j → j < k → ¬p j})
+    (fun n _ ih =>
+      if hn : p n then
+        ⟨n, hn, Nat.le_refl _, fun _ hj hj' => False.elim (Nat.not_lt_of_ge hj hj')⟩
+      else
+        let k := ih (n + 1) ⟨rfl, hn⟩
+        ⟨k.val, k.property.1, Nat.le_trans (Nat.le_succ _) k.property.2.1,
+          fun j hj hj' hp =>
+            (Nat.lt_or_eq_of_le hj).elim
+              (fun hlt => k.property.2.2 j hlt hj' hp)
+              (fun heq => hn (heq ▸ hp))⟩)
+    h
+
+/-- Unbounded decidable search with a supplied existence proof; no choice is used. -/
+private def firstWitness (p : Nat → Prop) [DecidablePred p] (h : ∃ n, p n) :
+    {k : Nat // p k ∧ ∀ j < k, ¬p j} :=
+  have ha : Acc (searchNext p) 0 := by
+    obtain ⟨k, hk⟩ := h
+    exact searchAccessible p k hk k 0 (Nat.zero_add k)
+  let k := firstFrom p 0 ha
+  ⟨k.val, k.property.1, fun j hj => k.property.2.2 j (Nat.zero_le _) hj⟩
+
 /-- **Search for the numeral.**  If a closed number `a` has a path to a numeral, this function finds
 a natural number `k` and a path from `a` to the numeral of `k`. -/
 def searchNumeral {a : Tm S} (h : ∃ k, Connected R [] .nat a (numeral S k)) :
     {x : Nat × Tm S // Derivable R (tm [] x.2 (.id .nat a (numeral S x.1)))} :=
   have h' : ∃ n, (answerAt R a n).isSome := let ⟨_, h⟩ := h; exists_answerAt h
-  ⟨(answerAt R a (Nat.find h')).get (Nat.find_spec h'), of_answerAt (Option.some_get _).symm⟩
+  let i := firstWitness (fun n => (answerAt R a n).isSome) h'
+  ⟨(answerAt R a i.val).get i.property.1, of_answerAt (Option.some_get _).symm⟩
 
 /-! ## Coherent calculi -/
 

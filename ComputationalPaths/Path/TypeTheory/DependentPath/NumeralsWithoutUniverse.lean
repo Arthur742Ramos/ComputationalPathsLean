@@ -167,27 +167,36 @@ theorem CanonMoves.last {Y : Ty S} (H : CanonMoves R Y) {Γ : World S R} {X : Ty
   rw [Hom.base, e₁, e₁, e₂, e₂] at this
   exact this k
 
-theorem canonMoves : ∀ C : Ty S, CanonMoves R C
-  | .base | .fam _ _ | .id _ _ _ | .univ | .el _ => fun _ _ _ _ _ _ _ _ _ _ _ _ => trivial
-  | .nat => by
+-- Generalize over the expression index so Lean can use the structural recursor.
+private abbrev CanonMovesAt (R : Relations G) : {k : Kind} → Exp S k → Prop
+  | .ty, C => CanonMoves R C
+  | .tm, _ => True
+
+private theorem canonMovesAt : ∀ {k : Kind} (C : Exp S k), CanonMovesAt R C
+  | .tm, _ => trivial
+  | .ty, .base | .ty, .fam _ _ | .ty, .id _ _ _ | .ty, .univ | .ty, .el _ =>
+      fun _ _ _ _ _ _ _ _ _ _ _ _ => trivial
+  | .ty, .nat => by
       intro Γ hC A a b p g h hp σ hg ⟨n, k⟩
       have hN : S.Numbers := by cases hC; assumption
       refine ⟨n, ?_⟩
       have := Connected.along hp h hg (.numeral hN (World.path _ h).ok n) (by
         rw [numeral_subst]; exact k)
       rwa [numeral_subst] at this
-  | .sig X Y => by
+  | .ty, .sig X Y => by
       intro Γ hC A a b p g h hp σ hg ⟨k, k'⟩
       obtain ⟨hX, hY⟩ := hC.sig_inv
       obtain ⟨hX', hY'⟩ := hg.regular.2.sig_inv
       have h₁ := Derivable.fst hX' hY' hg
-      refine ⟨canonMoves X hX h hp σ h₁ k, ?_⟩
+      have iX : CanonMoves R X := canonMovesAt X
+      have iY : CanonMoves R Y := canonMovesAt Y
+      refine ⟨iX hX h hp σ h₁ k, ?_⟩
       have h₂ := Derivable.snd hX' hY' hg
       rw [lift_subst_inst] at h₂
-      have := canonMoves Y (Γ := Γ.more hX) hY h hp (σ.extend hX h₁) h₂
+      have := iY (Γ := Γ.more hX) hY h hp (σ.extend hX h₁) h₂
       rw [Hom.extend_comp, Hom.extend_comp] at this
       exact this k'
-  | .pi X Y => by
+  | .ty, .pi X Y => by
       intro Γ hC A a b p g h hp σ hg k x hx kx
       obtain ⟨hF, hX, hY⟩ := hC.pi_inv
       obtain ⟨-, hX', hY'⟩ := hg.regular.2.pi_inv
@@ -199,10 +208,11 @@ theorem canonMoves : ∀ C : Ty S, CanonMoves R C
       rw [← jOver_inst₂] at e
       have hv := Derivable.app hF hX' hY' hg hf
       rw [lift_subst_inst] at hv
-      have iX := canonMoves X
+      have iX : CanonMoves R X := canonMovesAt X
+      have iY : CanonMoves R Y := canonMovesAt Y
       have kf : Canon R X (σ.comp (.at h hp)).sub _ :=
         iX.connected hX (σ.comp (.at h hp)) (by rw [Hom.subst_comp]; exact e.flip) kx
-      have := canonMoves Y (Γ := Γ.more hX) hY h hp (σ.extend hX hf) hv
+      have := iY (Γ := Γ.more hX) hY h hp (σ.extend hX hf) hv
       rw [Hom.extend_comp, Hom.extend_comp] at this
       have kv := this (k _ (by rw [Hom.subst_comp]; exact hf.sub (Hom.base h))
         (iX.back hX h hp σ hf kf))
@@ -214,8 +224,11 @@ theorem canonMoves : ∀ C : Ty S, CanonMoves R C
       have e₁ : ∀ x f : Tm S, (Exp.app f.wk (.var 0)).subst (inst x) = .app f x := fun x f => by
         change Exp.app (f.wk.subst (inst x)) x = _
         rw [Exp.wk_inst]
-      have := (canonMoves Y).last hX hY (σ.comp (.at h hp)) ht e (by rw [e₁]; exact kv)
+      have := iY.last hX hY (σ.comp (.at h hp)) ht e (by rw [e₁]; exact kv)
       rwa [e₁] at this
+termination_by structural _ C => C
+
+theorem canonMoves : ∀ C : Ty S, CanonMoves R C := fun C => canonMovesAt C
 
 /-! ## Every term is good -/
 
